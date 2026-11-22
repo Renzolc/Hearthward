@@ -2,7 +2,9 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.2.0, themed lairs.** Four lesser powers raise furnished, themed lairs. All four are granted while testing (`bGiveTestPowers=1`); quest unlocks come later.
+**Status: 0.2.1, themed lairs.** Four lesser powers raise furnished, themed lairs. All four are granted while testing (`bGiveTestPowers=1`); quest unlocks come later.
+
+**0.2.1:** The Conjuration lair's Shrine of Azura uses Wintersun's visible statue idol (`WSN_Altar_Daedra_Azura_Activator_Idol`) instead of the bare ruins-altar activator, which only showed an empty stone frame. The wooden Dunmer shelf in that lair, the Restoration linen wardrobe, and the Dwemer shelves are turned so their fronts face the walkable floor (they had been placed with bed-style `in_yaw`, which put the back panel toward the room).
 
 Each lair is a small room built on a real stone floor (a vanilla or DLC platform, levelled on the ground), with its own footprint, layout, light colour, clutter and barrier dome:
 
@@ -22,7 +24,7 @@ Each lair is a small room built on a real stone floor (a vanilla or DLC platform
 - grass and flora cleared **only under the footprint**;
 - SMI **Kindled Haven** warmth.
 
-**Shrines:** the Divine shrines are the vanilla shrine activators, so Wintersun worship works on them as it does in the world. Magnus, Azura and Mannimarco are Wintersun's own shrine activators, looked up at runtime from `Wintersun - Faiths of Skyrim.esp`. Without Wintersun those three are skipped (logged), and nothing else changes.
+**Shrines:** the Divine shrines are the vanilla shrine activators, so Wintersun worship works on them as it does in the world. Magnus, Azura and Mannimarco are Wintersun's own shrine activators (Azura is the statue idol, not the bare altar), looked up at runtime from `Wintersun - Faiths of Skyrim.esp`. Without Wintersun those three are skipped (logged), and nothing else changes.
 
 **Placement:**
 - You arrive at the entrance; the lair is built in front of you.

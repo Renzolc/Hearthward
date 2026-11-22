@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renzo-Hearthward 0.2.0 lair layouts: single source of truth.
+"""Renzo-Hearthward 0.2.1 lair layouts: single source of truth.
 
 Every lair is a small room built on a real vanilla/DLC floor platform. This script
   * resolves every base form (Skyrim/DLC by EditorID, Wintersun by local ID, our own esp records),
@@ -32,7 +32,7 @@ ESP = 'Renzo-Hearthward.esp'
 # Wintersun shrine activators (soft dependency: resolved at runtime, skipped if Wintersun is absent).
 WSN = {
     'WSN_Altar_Misc_Magnus_Activator': (0x065C05, r'Clutter\Ruins\Ruins_Altar01.nif', 'Shrine of Magnus'),
-    'WSN_Altar_Daedra_Azura_Activator_Altar': (0x07F163, r'Clutter\Ruins\Ruins_Altar01.nif', 'Shrine of Azura'),
+    'WSN_Altar_Daedra_Azura_Activator_Idol': (0x2D00B0, r'Wintersun\Nickorasu\AzuraStatue01.nif', 'Shrine of Azura'),
     'WSN_Altar_Misc_Mannimarco_Activator': (0x3D283F, r'Clutter\Bones\HumanSkullFullStatic.nif', 'Shrine of Mannimarco'),
 }
 U = 70.0  # units per metre
@@ -95,7 +95,7 @@ def restoration():
     I += [piece('HW_LightRestoration', 0, 60, 0, dz=190, role='light', solid=False)]
     # Back of the ring: Lair Storage and the linen wardrobe either side behind the altar, a candle between.
     I += [piece('HW_LairStorageRef', *polar(30, 250), in_yaw(*polar(30, 250)), role='chest', label='Lair Storage', use=(0, 45)),
-          piece(deco('NobleWardrobe01'), *polar(330, 262), in_yaw(*polar(330, 262)), label='Linen wardrobe'),
+          piece(deco('NobleWardrobe01'), *polar(330, 262), out_yaw(*polar(330, 262)), label='Linen wardrobe'),
           piece('SovCandleStick02Static', *polar(0, 262), 0)]
     # Hearth corner (left): fire with the spit across it, firewood, cooking table with kettle and pot, water barrel.
     hx, hy = polar(270, 262)
@@ -180,16 +180,16 @@ def conjuration():
     I += [piece('MS06NecromanticAltarStatic', 0, 10, 0, scale=0.55, label='Ritual circle'),
           piece('AtrFrgSigilStoneStatic', 0, 10, 0, dz=170, scale=1.4, solid=False),
           piece('HW_LightConjuration', 0, 10, 0, dz=150, role='light', solid=False)]
-    I.append(piece('ImpCandelabraCandle01', *polar(300, 292), 0, scale=0.8))   # dark candelabra beside Azura's altar
+    I.append(piece('ImpCandelabraCandle01', *polar(300, 292), 0, scale=0.8))   # dark candelabra beside Azura's shrine
     # Back: Dunmer bed between a shelf and a nightstand with a skull; Lair Storage beside.
     I += [piece('DLC2DarkElfBedDouble01', 0, 232, 180, role='bed', label='Bed'),
           piece('DLC2DarkElfTableRound01', 118, 280, 0, scale=0.6, label='Nightstand'),
           piece('BoneHumanSkullFullStatic', 118, 280, 30, on='DLC2DarkElfTableRound01', solid=False),
-          piece('DLC2DarkElfShelf03', *polar(322, 292), in_yaw(*polar(322, 292)), scale=0.9, label='Shelf'),
+          piece('DLC2DarkElfShelf03', *polar(322, 292), out_yaw(*polar(322, 292)), scale=0.9, label='Shelf'),
           piece('HW_LairStorageRef', *polar(50, 250), in_yaw(*polar(50, 250)), role='chest', label='Lair Storage', use=(0, 45)),
           piece('HW_LightConjuration', 0, 230, 0, dz=150, role='light', solid=False)]
-    # Wintersun: Azura's altar on the left, Mannimarco (the God of Worms) on a pedestal on the right.
-    I += [piece('WSN_Altar_Daedra_Azura_Activator_Altar', *polar(277, 258), in_yaw(*polar(277, 258)), scale=0.5, role='shrine', label='Shrine of Azura', use=(0, 70)),
+    # Wintersun: Azura's visible statue-idol on the left (not the bare Ruins_Altar01 activator), Mannimarco on a pedestal on the right.
+    I += [piece('WSN_Altar_Daedra_Azura_Activator_Idol', *polar(280, 300), in_yaw(*polar(280, 300)), scale=0.15, role='shrine', label='Shrine of Azura', use=(0, 70)),
           piece('ShrineBaseStatic', *polar(72, 290), in_yaw(*polar(72, 290))),
           piece('WSN_Altar_Misc_Mannimarco_Activator', *polar(72, 290), in_yaw(*polar(72, 290)) + 180, dz=9, scale=1.6, on='ShrineBaseStatic', role='shrine', solid=False,
                 label='Shrine of Mannimarco', use=(0, 45))]
@@ -222,7 +222,7 @@ def dwemer():
     I = []
     # Back wall: bed centred against a run of shelves; Zenithar and Julianos on Dwemer pedestals either side.
     I += [piece('DweFurnitureBedDouble01', 0, 140, 180, role='bed', label='Bed'),
-          piece('DweShelf01', -115, 212, 180, label='Shelf'), piece('DweShelf01', 115, 212, 180, label='Shelf'),
+          piece('DweShelf01', -115, 212, 0, label='Shelf'), piece('DweShelf01', 115, 212, 0, label='Shelf'),
           piece('DweClutterPedestal01', -215, 180, 0), piece('ShrineOfZenithar', -215, 180, 0, dz=87 - 55, on='DweClutterPedestal01', role='shrine', solid=False, label='Shrine of Zenithar', use=(0, -115)),
           piece('DweClutterPedestal01', 215, 180, 0), piece('ShrineofJulianos', 215, 180, 0, dz=87 - 55, on='DweClutterPedestal01', role='shrine', solid=False, label='Shrine of Julianos', use=(0, -115)),
           piece('DweClutterIncenseBrnr01', -115, 212, 0, scale=0.6, on='DweShelf01', solid=False),
