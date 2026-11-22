@@ -12,10 +12,17 @@ File-local IDs (index 01 = this plugin):
   0x820-0x823 SPEL  lesser powers, one per lair
   0x830-0x833 SPEL  sleep buffs (abilities; the DLL adds and removes them in game hours)
   0x840-      MGEF  sleep-buff value modifiers
-  0x850-0x853 STAT  HW_Dome<Lair>: our own barrier domes (meshes/Renzo/Hearthward), one per lair
+  0x850-0x853 STAT  HW_Dome<Lair>: the force-field barrier, one per lair (0.3.0: Tentapalooza's sphere
+                    Ruse\necrosphere.nif, the 0.1.x look, referenced by path; the DLL scales and tints it)
   0x860-0x863 LIGH  HW_Light<Lair>: lair light in the lair's colour
+  0x870-0x873 FURN  HW_Builder<Lair>: the lair builder, a Hearthfire-style crafting workbench disguised as
+                    a theme object (Mara's Ledger, Runecarver's Table, Summoning Table, Engineer's Schematic Table)
+  0x880       KYWD  HW_LairBuilderKeyword: workbench keyword of the builder recipes (COBJ BNAM)
+  0x881-0x886 GLOB  builder state of the lair you are in (the DLL keeps them current; recipe conditions read them)
   0x900-      STAT  HW_Deco_<src>: plain static copies of vanilla clutter meshes (decor only)
-Generated parts (domes, lights, decor) come from esp/generated.json, written by tools/layouts.py.
+  0xA00-      MISC  HW_Tok_*: builder tokens (crafting one = a choice; the DLL applies it and removes the token)
+  0xB00-      COBJ  HW_Recipe_*: builder recipes, free (no components), under HW_LairBuilderKeyword
+Generated parts (domes, lights, decor, builders, deities) come from esp/generated.json, written by tools/layouts.py.
 """
 import json
 import struct, sys
@@ -114,7 +121,7 @@ def m0():
                                       sub('DATA', mgef_data(flags, 1, -1, 1, 0)), sub('DNAM', z('Retired M0 test effect.'))])
     sp = power(0x801, 'HW_M0_SummonTestDome', 'Hearthward: Test Lair (M0)', 'Retired M0 test power.', 0x800)
     st = record('STAT', OWN | 0x802, [sub('EDID', z('HW_M0_TestDome')), sub('OBND', struct.pack('<6h', -296, -296, -296, 296, 296, 296)),
-                                      sub('MODL', z('Renzo\\Hearthward\\DomeConjuration.nif')), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
+                                      sub('MODL', z('Ruse\\necrosphere.nif')), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
     return mg, sp, st
 
 def stat(fid, edid, model, bounds):
@@ -151,6 +158,87 @@ def cell_group():
     blk = grup(obj % 10, [sb], gtype=2)
     return grup('CELL', [blk])
 
+
+# --------------------------------------------------------------------------------------------------
+# Lair builder (Hearthfire pattern: a CreateObject workbench, free recipes that "craft" a token; the DLL
+# sees the token arrive, applies the choice to the lair you are in and takes the token back).
+KYWD_BUILDER = 0x880
+GLOBS = [(0x881, 'HW_OptStations'), (0x882, 'HW_OptExtras'), (0x883, 'HW_OptLights'), (0x884, 'HW_OptBeds'),
+         (0x885, 'HW_ShrineChoice'), (0x886, 'HW_HasWintersun')]
+G = {e: OWN | f for f, e in GLOBS}
+FURN_SRC = {  # builder model -> vanilla furniture whose markers we copy
+    'Furniture\\AlchemyWorkstation.nif': '0xd54ff', 'Furniture\\EnchantingWorkStation.nif': '0xd5501',
+    'DLC02\\Furniture\\CraftingStaffWorkbench01.nif': '0x2017736'}
+DROP_KW = {0x02017738}   # DLC2 staff-enchanter recipe keyword: keep its recipes off our bench
+
+def parse_subs(b):
+    o = 0; out = []
+    while o < len(b):
+        tag = b[o:o + 4].decode(); n = struct.unpack_from('<H', b, o + 4)[0]; out.append((tag, b[o + 6:o + 6 + n])); o += 6 + n
+    return out
+
+def kywd(fid, edid):
+    return record('KYWD', OWN | fid, [sub('EDID', z(edid))])
+
+def glob(fid, edid, value=0.0):
+    return record('GLOB', OWN | fid, [sub('EDID', z(edid)), sub('FNAM', b's'), sub('FLTV', struct.pack('<f', value))])
+
+def builder_furn(d, src):
+    subs = dict(parse_subs(bytes.fromhex(src[FURN_SRC[d['model']]][2])))
+    kw = [k for k in struct.unpack(f'<{len(subs["KWDA"]) // 4}I', subs['KWDA']) if k not in DROP_KW] + [OWN | KYWD_BUILDER]
+    out = [sub('EDID', z(d['edid'])), sub('OBND', subs['OBND']), sub('FULL', z(d['name'])), sub('MODL', subs['MODL'])]
+    out += [sub('KSIZ', struct.pack('<I', len(kw))), sub('KWDA', struct.pack(f'<{len(kw)}I', *kw)),
+            sub('PNAM', subs['PNAM']), sub('FNAM', subs['FNAM']), sub('KNAM', subs['KNAM']), sub('MNAM', subs['MNAM']),
+            sub('WBDT', bytes([1, 0xFF])),          # CreateObject bench, no skill
+            sub('FNPR', subs['FNPR'])]
+    if 'XMRK' in subs:
+        out.append(sub('XMRK', subs['XMRK']))
+    return record('FURN', OWN | d['id'], out)
+
+def ctda(glob_fid, op, value, or_next=False):
+    """GetGlobalValue(glob) <op> value, run on the subject. op: 0 ==, 1 !=, 2 >, 3 >=, 4 <, 5 <=."""
+    return sub('CTDA', struct.pack('<B3sfHHIIIIi', (op << 5) | (1 if or_next else 0), b'\0\0\0', float(value), 74, 0,
+                                   glob_fid, 0, 0, 0, -1))
+
+def token(fid, edid, name, model):
+    return record('MISC', OWN | fid, [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', -8, -8, 0, 8, 8, 8)), sub('FULL', z(name)),
+                                      sub('MODL', z(model)), sub('DATA', struct.pack('<If', 0, 0.0))])
+
+def recipe(fid, edid, tok, conds):
+    return record('COBJ', OWN | fid, [sub('EDID', z(edid))] + conds +
+                  [sub('CNAM', struct.pack('<I', OWN | tok)), sub('BNAM', struct.pack('<I', OWN | KYWD_BUILDER)),
+                   sub('NAM1', struct.pack('<H', 1))])
+
+OPTION_RECIPES = [  # (token edid, menu name, model, conditions)
+    ('HW_Tok_StationsOn', 'Crafting stations: set up', 'Furniture\\AlchemyWorkstation.nif', [('HW_OptStations', 0, 0)]),
+    ('HW_Tok_StationsOff', 'Crafting stations: pack away', 'Furniture\\AlchemyWorkstation.nif', [('HW_OptStations', 0, 1)]),
+    ('HW_Tok_ExtrasOn', 'Furnishings and decor: set out', 'Clutter\\Basket05.NIF', [('HW_OptExtras', 0, 0)]),
+    ('HW_Tok_ExtrasOff', 'Furnishings and decor: put away', 'Clutter\\Basket05.NIF', [('HW_OptExtras', 0, 1)]),
+    ('HW_Tok_LightsOn', 'Extra lights: light', 'Clutter\\Candles\\CandleHornTable01.nif', [('HW_OptLights', 0, 0)]),
+    ('HW_Tok_LightsOff', 'Extra lights: snuff', 'Clutter\\Candles\\CandleHornTable01.nif', [('HW_OptLights', 0, 1)]),
+    ('HW_Tok_BedAdd', 'Follower bed: add one', 'Furniture\\Bedroll\\BedrollGround.nif', [('HW_OptBeds', 4, 3)]),
+    ('HW_Tok_BedRemove', 'Follower bed: remove one', 'Furniture\\Bedroll\\BedrollGround.nif', [('HW_OptBeds', 2, 0)]),
+]
+
+def builder_records(gen):
+    src = json.loads((Path(__file__).resolve().parent / 'furniture_src.json').read_text())
+    furns = [builder_furn(d, src) for d in gen['builders']]
+    toks, cobjs = [], []
+    n = 0
+    for e, name, model, conds in OPTION_RECIPES:
+        toks.append(token(0xA00 + n, e, name, model))
+        cobjs.append(recipe(0xB00 + n, 'HW_Recipe_' + e[7:], 0xA00 + n, [ctda(G[g], op, v) for g, op, v in conds]))
+        n += 1
+    for i, d in enumerate(gen['deities']):
+        e = 'HW_Tok_Shrine_' + ''.join(c for c in d['key'] if c.isalnum())
+        conds = [ctda(G['HW_ShrineChoice'], 1, i)]
+        if d['wsn']:
+            conds.append(ctda(G['HW_HasWintersun'], 0, 1))
+        toks.append(token(0xA00 + n, e, f"Centre shrine: {d['key'][0].upper() + d['key'][1:]}", d['model']))
+        cobjs.append(recipe(0xB00 + n, 'HW_Recipe_' + e[7:], 0xA00 + n, conds))
+        n += 1
+    return furns, toks, cobjs
+
 def tes4(nrec):
     return record('TES4', 0, [
         sub('HEDR', struct.pack('<fiI', 1.71, nrec, 0x980)), sub('CNAM', z('Renzo')),
@@ -165,11 +253,15 @@ def main(out):
     spels = [sp0] + [power(s, f'HW_Summon{e}', n, f'Raise the {n}, or dismiss your standing lair.', m) for m, s, e, n in LAIRS]
     spels += [ability(f, e, n, d, [(x, mags[x]) for x in effs]) for f, e, n, d, effs in BUFFS]
     gen = json.loads((Path(__file__).resolve().parent / 'generated.json').read_text())
-    stats = [st0] + [stat(d['id'], d['edid'], d['model'], [-d['radius'], -d['radius'], -20, d['radius'], d['radius'], 480]) for d in gen['domes']]
+    stats = [st0] + [stat(d['id'], d['edid'], d['model'], d['bounds']) for d in gen['domes']]
     stats += [stat(d['id'], d['edid'], d['model'], d['bounds']) for d in gen['deco']]
     lights = [ligh(d['id'], d['edid'], d['rgb']) for d in gen['lights']]
-    groups = [grup('MGEF', mgefs), grup('SPEL', spels), grup('CONT', [cont()]), grup('LIGH', lights), grup('STAT', stats), cell_group()]
-    nrec = len(mgefs) + len(spels) + 1 + len(lights) + len(stats) + 3
+    furns, toks, cobjs = builder_records(gen)
+    kws = [kywd(KYWD_BUILDER, 'HW_LairBuilderKeyword')]
+    globs = [glob(f, e) for f, e in GLOBS]
+    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('CONT', [cont()]),
+              grup('LIGH', lights), grup('STAT', stats), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
+    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(lights) + len(stats) + len(furns) + len(cobjs) + 3
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')

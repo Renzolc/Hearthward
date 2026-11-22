@@ -40,7 +40,11 @@ namespace HW
         float warmthTopUpSeconds{ 5.0f };
         float coldRestoreAmount{ 10000.0f };
         bool  verboseLog{ true };
-        float maxUnevenUnits{ 120.0f };      // refuse to raise a lair where the floor edge would stand higher than this above the ground
+        float maxUnevenUnits{ 120.0f };      // without terrain shaping: refuse where the floor edge would stand higher than this above the ground
+        bool  shapeTerrain{ true };          // 0.3.0: cut/fill the ground under the floor and blend a ramp around it (restored on pack-up)
+        float maxEarthworkUnits{ 450.0f };   // with terrain shaping: refuse where more than this much ground would have to be cut or filled
+        float terrainRampUnits{ 384.0f };    // width of the blended ring around the floor
+        bool  lockObjects{ true };           // keyframe every placed piece so nothing can be pushed, knocked over or picked up
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

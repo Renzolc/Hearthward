@@ -1,4 +1,5 @@
 #pragma once
+#include "Terrain.h"
 
 namespace HW::Ground
 {
@@ -26,4 +27,14 @@ namespace HW::Ground
     };
     CullStats CullGrass(const RE::NiPoint3& a_center, float a_radius, bool a_restore);
     const char* GrassVerdict();
+
+    // 0.3.0 grass: Community Shaders' grass path keeps its own copy of each instance group, captured when
+    // the engine adds the group, so editing the engine's buffer in place (CullGrass) can't reach what is
+    // drawn. Learned from SkyBuild (Nexus 196275), technique only: re-register the group. Hearthward
+    // removes each group that overlaps the lair and adds it back through the shape's own AddGroup with
+    // the instances under the floor left out and those on the blend ring moved to the shaped ground;
+    // the original instance data is kept and re-added the same way on pack-up.
+    std::size_t RegroupGrass(const Terrain::Footprint& a_fp);
+    std::size_t RestoreGrass();
+    void        TickGrass(const Terrain::Footprint& a_fp);  // regroup grass that streamed in while the lair stands
 }

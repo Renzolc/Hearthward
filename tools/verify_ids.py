@@ -5,11 +5,14 @@ import re, struct, sys, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 D = Path(sys.argv[1])
-rows = re.findall(r'\{ "([^"]+)", 0x([0-9A-F]{6}), [^}]*Role::(\w+), (?:true|false), "([^"]+)" \}', (ROOT / 'src/Layouts.h').read_text())
+rows = re.findall(r'\{ "([^"]+)", 0x([0-9A-F]{6}), [^}]*Role::(\w+), Opt::\w+, (?:true|false), "([^"]+)" \}', (ROOT / 'src/Layouts.h').read_text())
 need = {}
 for p, i, _, e in rows:
     if p != 'Renzo-Hearthward.esp':
         need.setdefault(p, {})[int(i, 16)] = e
+# centre shrine choices (kDeities): any activator with that ID (names checked by hand; EDIDs not in the table)
+for name, p, i in re.findall(r'\{ "[^"]+", "([^"]+)", "([^"]+)", 0x([0-9A-F]{6}), (?:true|false), ', (ROOT / 'src/Layouts.h').read_text()):
+    need.setdefault(p, {}).setdefault(int(i, 16), None)
 BOUND = {b'STAT', b'MSTT', b'FURN', b'ACTI', b'LIGH', b'CONT', b'MISC'}
 bad = 0
 for plug, ids in need.items():
@@ -33,6 +36,6 @@ for plug, ids in need.items():
             off += 24 + sz
     walk(24 + struct.unpack_from('<I', b, 4)[0], len(b))
     for i, e in sorted(ids.items()):
-        t, ed = found.get(i, (None, None)); ok = t in BOUND and ed == e; bad += not ok
+        t, ed = found.get(i, (None, None)); ok = t in BOUND and (e is None or ed == e) and (e is not None or t == b'ACTI'); bad += not ok
         print(f'{"OK " if ok else "BAD"} {plug} {i:06X} {t} {ed} (expected {e})')
 print('BAD', bad); sys.exit(1 if bad else 0)

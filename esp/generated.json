@@ -2,15 +2,15 @@
  "deco": [
   {
    "id": 2304,
-   "edid": "HW_Deco_NobleWardrobe01",
-   "model": "Furniture\\Noble\\NobleWardrobe01.nif",
+   "edid": "HW_Deco_Kettle01",
+   "model": "Clutter\\Kettle01.NIF",
    "bounds": [
-    -41,
-    -14,
+    -27,
+    -26,
     0,
-    41,
-    14,
-    188
+    26,
+    26,
+    40
    ]
   },
   {
@@ -28,45 +28,6 @@
   },
   {
    "id": 2306,
-   "edid": "HW_Deco_Bucket01",
-   "model": "Clutter\\Bucket01.NIF",
-   "bounds": [
-    -17,
-    -18,
-    0,
-    17,
-    18,
-    30
-   ]
-  },
-  {
-   "id": 2307,
-   "edid": "HW_Deco_Basket05",
-   "model": "Clutter\\Basket05.NIF",
-   "bounds": [
-    -25,
-    -24,
-    0,
-    25,
-    24,
-    36
-   ]
-  },
-  {
-   "id": 2308,
-   "edid": "HW_Deco_FlowerBasketDrop",
-   "model": "Clutter\\FlowerBasket.nif",
-   "bounds": [
-    -30,
-    -19,
-    0,
-    30,
-    17,
-    28
-   ]
-  },
-  {
-   "id": 2309,
    "edid": "HW_Deco_GlazedPot01Nordic",
    "model": "Clutter\\GlazedPot01.nif",
    "bounds": [
@@ -79,7 +40,7 @@
    ]
   },
   {
-   "id": 2310,
+   "id": 2307,
    "edid": "HW_Deco_DLC2DarkElfUrn01Food_NoRespawn",
    "model": "DLC02\\Clutter\\DLC2DarkElfUrn01.nif",
    "bounds": [
@@ -92,7 +53,7 @@
    ]
   },
   {
-   "id": 2311,
+   "id": 2308,
    "edid": "HW_Deco_DwarvenPot01",
    "model": "Clutter\\Dwemer\\DwemerPot01.nif",
    "bounds": [
@@ -109,26 +70,54 @@
   {
    "id": 2128,
    "edid": "HW_DomeRestoration",
-   "model": "Renzo\\Hearthward\\DomeRestoration.nif",
-   "radius": 560.0
+   "model": "Ruse\\necrosphere.nif",
+   "bounds": [
+    -574,
+    -574,
+    -574,
+    574,
+    574,
+    574
+   ]
   },
   {
    "id": 2129,
    "edid": "HW_DomeAlteration",
-   "model": "Renzo\\Hearthward\\DomeAlteration.nif",
-   "radius": 424.2640687119285
+   "model": "Ruse\\necrosphere.nif",
+   "bounds": [
+    -438,
+    -438,
+    -438,
+    438,
+    438,
+    438
+   ]
   },
   {
    "id": 2130,
    "edid": "HW_DomeConjuration",
-   "model": "Renzo\\Hearthward\\DomeConjuration.nif",
-   "radius": 358.4
+   "model": "Ruse\\necrosphere.nif",
+   "bounds": [
+    -424,
+    -424,
+    -424,
+    424,
+    424,
+    424
+   ]
   },
   {
    "id": 2131,
    "edid": "HW_DomeDwemer",
-   "model": "Renzo\\Hearthward\\DomeDwemer.nif",
-   "radius": 435.8616989052746
+   "model": "Ruse\\necrosphere.nif",
+   "bounds": [
+    -450,
+    -450,
+    -450,
+    450,
+    450,
+    450
+   ]
   }
  ],
  "lights": [
@@ -167,6 +156,494 @@
     170,
     80
    ]
+  }
+ ],
+ "builders": [
+  {
+   "id": 2160,
+   "edid": "HW_BuilderRestoration",
+   "model": "Furniture\\AlchemyWorkstation.nif",
+   "name": "Mara's Ledger",
+   "lair": "Restoration"
+  },
+  {
+   "id": 2161,
+   "edid": "HW_BuilderAlteration",
+   "model": "Furniture\\EnchantingWorkStation.nif",
+   "name": "Runecarver's Table",
+   "lair": "Alteration"
+  },
+  {
+   "id": 2162,
+   "edid": "HW_BuilderConjuration",
+   "model": "DLC02\\Furniture\\CraftingStaffWorkbench01.nif",
+   "name": "Summoning Table",
+   "lair": "Conjuration"
+  },
+  {
+   "id": 2163,
+   "edid": "HW_BuilderDwemer",
+   "model": "Furniture\\EnchantingWorkStation.nif",
+   "name": "Engineer's Schematic Table",
+   "lair": "Dwemer"
+  }
+ ],
+ "deities": [
+  {
+   "key": "Akatosh",
+   "name": "Shrine of Akatosh",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineAkatosh.nif"
+  },
+  {
+   "key": "Arkay",
+   "name": "Shrine of Arkay",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineArkay.nif"
+  },
+  {
+   "key": "Dibella",
+   "name": "Shrine of Dibella",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineDibella.nif"
+  },
+  {
+   "key": "Julianos",
+   "name": "Shrine of Julianos",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineJulianos.nif"
+  },
+  {
+   "key": "Kynareth",
+   "name": "Shrine of Kynareth",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineKynareth.nif"
+  },
+  {
+   "key": "Mara",
+   "name": "Shrine of Mara",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineMara.nif"
+  },
+  {
+   "key": "Stendarr",
+   "name": "Shrine of Stendarr",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineStendarr.nif"
+  },
+  {
+   "key": "Talos",
+   "name": "Shrine of Talos",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineTalos.nif"
+  },
+  {
+   "key": "Zenithar",
+   "name": "Shrine of Zenithar",
+   "wsn": false,
+   "mode": "ped",
+   "size": null,
+   "model": "Clutter\\Shrines\\ShrineZenithar.nif"
+  },
+  {
+   "key": "Azura",
+   "name": "Shrine of Azura",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    156.7,
+    187.6,
+    225.7
+   ],
+   "model": "Wintersun\\Nickorasu\\AzuraStatue01.nif"
+  },
+  {
+   "key": "Molag Bal",
+   "name": "Shrine of Molag Bal",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    100.7,
+    166.9,
+    180.5
+   ],
+   "model": "Clutter\\Statues\\AltarOfMolagBal\\AltarOfMolagBal01.nif"
+  },
+  {
+   "key": "Malacath",
+   "name": "Shrine of Malacath",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    126.4,
+    136.2,
+    128.3
+   ],
+   "model": "Landscape\\Rocks\\Cairns\\RockCairnEvil04.nif"
+  },
+  {
+   "key": "Sanguine",
+   "name": "Shrine of Sanguine",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    48.2,
+    48.1,
+    73.1
+   ],
+   "model": "Clutter\\Hagraven\\HagravenBloodbowl01.nif"
+  },
+  {
+   "key": "Peryite",
+   "name": "Shrine of Peryite",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    100.5,
+    128.8,
+    106.6
+   ],
+   "model": "Clutter\\Bones\\MammothSkull3.nif"
+  },
+  {
+   "key": "Hircine",
+   "name": "Shrine of Hircine",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    226.0,
+    55.8,
+    52.4
+   ],
+   "model": "Clutter\\Statues\\ShrineofHircine.nif"
+  },
+  {
+   "key": "Jyggalag",
+   "name": "Shrine of Jyggalag",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    126.0,
+    84.0,
+    213.6
+   ],
+   "model": "Wintersun\\Runspect\\statue_fem_warrior.nif"
+  },
+  {
+   "key": "Namira",
+   "name": "Shrine of Namira",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    19.9,
+    28.2,
+    29.2
+   ],
+   "model": "Clutter\\Bones\\HumanSkullFullStatic.nif"
+  },
+  {
+   "key": "Sheogorath",
+   "name": "Shrine of Sheogorath",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    40.9,
+    35.9,
+    20.5
+   ],
+   "model": "Clutter\\Food\\CheeseWheel01B.nif"
+  },
+  {
+   "key": "Vaermina",
+   "name": "Shrine of Vaermina",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    19.9,
+    28.2,
+    29.2
+   ],
+   "model": "Clutter\\Bones\\HumanSkullFullStatic.nif"
+  },
+  {
+   "key": "Hermaeus Mora",
+   "name": "Shrine of Hermaeus Mora",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    32.0,
+    24.0,
+    10.0
+   ],
+   "model": "Wintersun\\Nickorasu\\DiscourseAmaranthineBook.nif"
+  },
+  {
+   "key": "Shor",
+   "name": "Shrine of Shor",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    115.8,
+    89.4,
+    195.1
+   ],
+   "model": "Wintersun\\Oaristys\\StatueWarrior_silver.nif"
+  },
+  {
+   "key": "Sithis",
+   "name": "Shrine of Sithis",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    44.7,
+    38.0,
+    141.8
+   ],
+   "model": "Wintersun\\Runspect\\darkpriest_statue.nif"
+  },
+  {
+   "key": "Trinimac",
+   "name": "Shrine of Trinimac",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    212.9,
+    146.1,
+    69.4
+   ],
+   "model": "Clutter\\Ruins\\Ruins_Altar01.nif"
+  },
+  {
+   "key": "Magnus",
+   "name": "Shrine of Magnus",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    212.9,
+    146.1,
+    69.4
+   ],
+   "model": "Clutter\\Ruins\\Ruins_Altar01.nif"
+  },
+  {
+   "key": "Mannimarco",
+   "name": "Shrine of Mannimarco",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    19.9,
+    28.2,
+    29.2
+   ],
+   "model": "Clutter\\Bones\\HumanSkullFullStatic.nif"
+  },
+  {
+   "key": "Phynaster",
+   "name": "Shrine of Phynaster",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    121.3,
+    89.3,
+    205.6
+   ],
+   "model": "Wintersun\\Oaristys\\StatueWithBird.nif"
+  },
+  {
+   "key": "Xarxes",
+   "name": "Shrine of Xarxes",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    121.3,
+    89.3,
+    205.6
+   ],
+   "model": "Wintersun\\Oaristys\\StatueWithBird.nif"
+  },
+  {
+   "key": "Syrabane",
+   "name": "Shrine of Syrabane",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    212.9,
+    146.1,
+    69.4
+   ],
+   "model": "Clutter\\Ruins\\Ruins_Altar01.nif"
+  },
+  {
+   "key": "Satakal",
+   "name": "Shrine of Satakal",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    45.8,
+    45.8,
+    18.0
+   ],
+   "model": "Wintersun\\Runspect\\goldenbowl.nif"
+  },
+  {
+   "key": "the HoonDing",
+   "name": "Shrine of the HoonDing",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    45.8,
+    45.8,
+    18.0
+   ],
+   "model": "Wintersun\\Runspect\\goldenbowl.nif"
+  },
+  {
+   "key": "Tall Papa",
+   "name": "Shrine of Tall Papa",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    45.8,
+    45.8,
+    18.0
+   ],
+   "model": "Wintersun\\Runspect\\goldenbowl.nif"
+  },
+  {
+   "key": "Morwha",
+   "name": "Shrine of Morwha",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    45.8,
+    45.8,
+    18.0
+   ],
+   "model": "Wintersun\\Runspect\\goldenbowl.nif"
+  },
+  {
+   "key": "Leki",
+   "name": "Shrine of Leki",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    45.8,
+    45.8,
+    18.0
+   ],
+   "model": "Wintersun\\Runspect\\goldenbowl.nif"
+  },
+  {
+   "key": "Sai",
+   "name": "Shrine of Sai",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    48.2,
+    48.1,
+    73.1
+   ],
+   "model": "Clutter\\Hagraven\\HagravenBloodbowl01.nif"
+  },
+  {
+   "key": "the Old Ways",
+   "name": "Shrine of the Old Ways",
+   "wsn": true,
+   "mode": "ped",
+   "size": [
+    48.2,
+    48.1,
+    73.1
+   ],
+   "model": "Clutter\\Hagraven\\HagravenBloodbowl01.nif"
+  },
+  {
+   "key": "Baan Dar",
+   "name": "Shrine of Baan Dar",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    63.2,
+    50.7,
+    186.0
+   ],
+   "model": "Clutter\\Tombstones\\Tombstone01.nif"
+  },
+  {
+   "key": "Rajhin",
+   "name": "Shrine of Rajhin",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    63.2,
+    50.7,
+    186.0
+   ],
+   "model": "Clutter\\Tombstones\\Tombstone01.nif"
+  },
+  {
+   "key": "Riddle'Thar",
+   "name": "Shrine of Riddle'Thar",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    50.7,
+    63.2,
+    151.4
+   ],
+   "model": "Clutter\\Tombstones\\Tombstone02.nif"
+  },
+  {
+   "key": "Ebonarm",
+   "name": "Shrine of Ebonarm",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    137.9,
+    84.7,
+    118.4
+   ],
+   "model": "Wintersun\\Oaristys\\Bird_stone.nif"
+  },
+  {
+   "key": "Jephre",
+   "name": "Shrine of Jephre",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    130.1,
+    98.1,
+    135.9
+   ],
+   "model": "Clutter\\WoodFires\\Campfire01Burning.nif"
+  },
+  {
+   "key": "the Magna-Ge",
+   "name": "Shrine of the Magna-Ge",
+   "wsn": true,
+   "mode": "floor",
+   "size": [
+    167.2,
+    116.3,
+    53.9
+   ],
+   "model": "Clutter\\Ruins\\RuinsFurnitureRubble15.nif"
   }
  ]
 }

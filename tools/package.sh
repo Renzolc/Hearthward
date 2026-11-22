@@ -2,12 +2,13 @@
 # Vortex-ready archive: Data-relative layout (SKSE/Plugins/..., Renzo-Hearthward.esp at the root).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="${1:-0.2.1}"
+VER="${1:-0.3.0}"
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/SKSE/Plugins"
 cp "$ROOT/build/Renzo-Hearthward.dll" "$ROOT/Renzo-Hearthward.ini" "$STAGE/SKSE/Plugins/"
 cp "$ROOT/esp/Renzo-Hearthward.esp" "$STAGE/"
-cp -r "$ROOT/assets/meshes" "$ROOT/assets/textures" "$STAGE/"   # our own dome meshes and texture
+# 0.3.0: no own meshes or textures (the force-field dome uses Tentapalooza's Ruse\necrosphere.nif by path)
+if [ -d "$ROOT/assets" ]; then cp -r "$ROOT/assets/." "$STAGE/"; fi
 mkdir -p "$ROOT/dist"
 OUT="$ROOT/dist/Renzo-Hearthward-$VER.zip"
 rm -f "$OUT"

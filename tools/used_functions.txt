@@ -116,3 +116,13 @@ BGSLocation::HasKeyword
 ID 56626 TESObjectREFR::MoveTo_Impl (via MoveTo / SetPosition)
 TESForm::IsBoundObject
 TESDataHandler::LookupForm (untyped)
+# 0.3.0: terrain shaping, grass regroup, locking, dome tint, lair builder
+TESObjectCELL::GetbhkWorld
+TESObjectREFR::SetMotionType
+NiAVObject::SetMotionType
+BSShaderProperty::SetMaterial
+BSVisit::TraverseScenegraphGeometries
+TESObjectREFR::GetScale
+TESObjectREFR::Get3D
+TESForm::GetFile
+TES::GetSingleton

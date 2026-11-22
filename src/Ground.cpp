@@ -325,4 +325,174 @@ namespace HW::Ground
         }
         return stats;
     }
+
+    namespace
+    {
+        struct Regrouped
+        {
+            RE::FormID                                       cell{ 0 };
+            RE::CellGrassData*                               handle{ nullptr };
+            RE::NiPointer<RE::BSMultiStreamInstanceTriShape> shape;
+            std::uint32_t                                    slot{ 0 };     // position in handle->instanceGroupIndicies
+            std::uint32_t                                    index{ 0 };    // group index now in the shape
+            std::vector<std::uint16_t>                       original;      // original instances (16 halfwords each)
+            std::uint32_t                                    removed{ 0 }, moved{ 0 };
+        };
+        std::optional<Terrain::Footprint> g_grassFp;
+        std::vector<Regrouped>            g_regrouped;
+
+        bool HandleAlive(const Regrouped& a_r)
+        {
+            auto* cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(a_r.cell);
+            auto* extra = cell && cell->IsAttached() ? cell->extraList.GetByType<RE::ExtraCellGrassData>() : nullptr;
+            if (!extra) {
+                return false;
+            }
+            for (auto* h : extra->grassHandles) {
+                if (h == a_r.handle) {
+                    return h->triShape.get() == a_r.shape.get() && a_r.slot < h->instanceGroupIndicies.size() && h->instanceGroupIndicies[a_r.slot] == a_r.index;
+                }
+            }
+            return false;
+        }
+
+        bool Known(const RE::CellGrassData* a_h, std::uint32_t a_slot)
+        {
+            return std::ranges::any_of(g_regrouped, [&](const Regrouped& r) { return r.handle == a_h && r.slot == a_slot; });
+        }
+
+        std::size_t RegroupCells(const Terrain::Footprint& a_fp)
+        {
+            const float reach = *std::max_element(a_fp.outline.begin(), a_fp.outline.end()) + 16.0f + a_fp.ramp;
+            std::vector<RE::TESObjectCELL*> cells;
+            CollectCells(a_fp.center, reach, cells);
+            std::size_t groups = 0, removed = 0, moved = 0;
+            bool        sampled = false;
+            for (auto* cell : cells) {
+                auto* extra = cell->extraList.GetByType<RE::ExtraCellGrassData>();
+                if (!extra) {
+                    continue;
+                }
+                for (auto* handle : extra->grassHandles) {
+                    auto* shape = handle ? handle->triShape.get() : nullptr;
+                    if (!shape) {
+                        continue;
+                    }
+                    auto& rd = shape->GetMultiStreamTrishapeRuntimeData();
+                    if (rd.instanceSize && rd.instanceSize != 32) {
+                        continue;
+                    }
+                    const auto base = shape->world.translate;
+                    for (std::uint32_t slot = 0; slot < handle->instanceGroupIndicies.size(); ++slot) {
+                        const auto idx = handle->instanceGroupIndicies[slot];
+                        if (idx >= rd.instanceGroups.size() || Known(handle, slot)) {
+                            continue;
+                        }
+                        auto* group = rd.instanceGroups[idx];
+                        if (!group || !group->vertexBuffer || !group->vertexBuffer->m_data || !group->instanceCount) {
+                            continue;
+                        }
+                        const float dx = std::max(0.0f, std::abs(group->center.x - a_fp.center.x) - group->size.x);
+                        const float dy = std::max(0.0f, std::abs(group->center.y - a_fp.center.y) - group->size.y);
+                        if (dx * dx + dy * dy > reach * reach) {
+                            continue;
+                        }
+                        const auto  count = std::min<std::size_t>(group->instanceCount, group->vertexBuffer->byteWidth / 32);
+                        const auto* src = static_cast<const std::uint16_t*>(group->vertexBuffer->m_data);
+                        Regrouped   r;
+                        r.cell = cell->GetFormID();
+                        r.handle = handle;
+                        r.shape.reset(shape);
+                        r.slot = slot;
+                        r.original.assign(src, src + count * 16);
+                        std::vector<std::uint16_t> kept;
+                        kept.reserve(r.original.size());
+                        for (std::size_t i = 0; i < count; ++i) {
+                            const auto* in = r.original.data() + i * 16;
+                            const float x = HalfToFloat(in[0]) + base.x, y = HalfToFloat(in[1]) + base.y, z = HalfToFloat(in[2]) + base.z;
+                            if (!sampled && Settings::Get().verboseLog) {
+                                logger::info("Grass sample: group ({:.0f},{:.0f}) inst ({:.0f},{:.0f},{:.0f})", group->center.x, group->center.y, x, y, z);
+                                sampled = true;
+                            }
+                            float      w = 0;
+                            const auto nz = Terrain::Shaped(a_fp, x, y, z, &w);
+                            if (w >= 0.999f) {
+                                ++r.removed;  // under the floor
+                                continue;
+                            }
+                            const auto at = kept.size();
+                            kept.insert(kept.end(), in, in + 16);
+                            if (std::abs(nz - z) > 1.0f) {
+                                kept[at + 2] = FloatToHalf(nz - base.z);  // follow the blended ground
+                                ++r.moved;
+                            }
+                        }
+                        if (!r.removed && !r.moved) {
+                            continue;
+                        }
+                        // Re-register: remove the group, add the filtered copy (Community Shaders captures it in AddGroup).
+                        shape->RemoveGroup(idx);
+                        std::uint32_t newIdx = idx;
+                        if (!kept.empty()) {
+                            newIdx = shape->AddGroup(static_cast<std::uint32_t>(kept.size() / 16), kept[0], 16, 0.0f);
+                        } else {
+                            // nothing left: keep the slot pointing at an empty one-instance group sunk out of sight
+                            auto empty = std::vector<std::uint16_t>(r.original.begin(), r.original.begin() + 16);
+                            empty[2] = FloatToHalf(HalfToFloat(empty[2]) - kSink);
+                            newIdx = shape->AddGroup(1, empty[0], 16, 0.0f);
+                        }
+                        handle->instanceGroupIndicies[slot] = newIdx;
+                        r.index = newIdx;
+                        ++groups;
+                        removed += r.removed;
+                        moved += r.moved;
+                        g_regrouped.push_back(std::move(r));
+                    }
+                }
+            }
+            if (groups) {
+                logger::info("Grass: re-registered {} groups in {} cells: {} instances removed under the floor, {} moved onto the shaped ground", groups,
+                    cells.size(), removed, moved);
+            }
+            return groups;
+        }
+    }
+
+    std::size_t RegroupGrass(const Terrain::Footprint& a_fp)
+    {
+        RestoreGrass();
+        g_grassFp = a_fp;
+        return RegroupCells(a_fp);
+    }
+
+    void TickGrass(const Terrain::Footprint& a_fp)
+    {
+        if (!g_grassFp) {
+            g_grassFp = a_fp;
+        }
+        std::erase_if(g_regrouped, [](const Regrouped& r) { return !HandleAlive(r); });  // unloaded: the game rebuilds it original
+        RegroupCells(*g_grassFp);
+    }
+
+    std::size_t RestoreGrass()
+    {
+        std::size_t back = 0, gone = 0;
+        for (auto it = g_regrouped.rbegin(); it != g_regrouped.rend(); ++it) {
+            auto& r = *it;
+            if (!HandleAlive(r)) {
+                ++gone;
+                continue;
+            }
+            r.shape->RemoveGroup(r.index);
+            const auto idx = r.shape->AddGroup(static_cast<std::uint32_t>(r.original.size() / 16), r.original[0], 16, 0.0f);
+            r.handle->instanceGroupIndicies[r.slot] = idx;
+            ++back;
+        }
+        if (back || gone) {
+            logger::info("Grass: restored {} groups with their original instances ({} had unloaded and come back original)", back, gone);
+        }
+        g_regrouped.clear();
+        g_grassFp.reset();
+        return back;
+    }
 }

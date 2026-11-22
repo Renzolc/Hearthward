@@ -40,8 +40,13 @@ U = 70.0  # units per metre
 # --------------------------------------------------------------------------------------------------
 # Our own esp records referenced by layouts (fixed IDs) and generated decor statics (0x900+).
 OWN = {'HW_LairStorageRef': 0x805}
-for i, t in enumerate(('Restoration', 'Alteration', 'Conjuration', 'Dwemer')):
+LAIR_IDS = ('Restoration', 'Alteration', 'Conjuration', 'Dwemer')
+for i, t in enumerate(LAIR_IDS):
     OWN[f'HW_Light{t}'] = 0x860 + i
+    OWN[f'HW_Builder{t}'] = 0x870 + i
+BUILDER_MODEL = {}   # filled from the lair definitions
+NECRO = r'Ruse\necrosphere.nif'   # Tentapalooza's force-field sphere (the 0.1.x dome), referenced by path, not shipped
+NECRO_R = 296.0
 DECO = {}  # 'HW_Deco_<ed>' -> dict(id, model, bounds)
 def deco(src):
     """A plain static copy of a vanilla container/misc mesh (decor only: nothing to loot, nothing to pick up)."""
@@ -55,15 +60,16 @@ def model_of(ed):
     if ed in WSN: return WSN[ed][1]
     if ed in DECO: return DECO[ed]['model']
     if ed == 'HW_LairStorageRef': return None
+    if ed.startswith('HW_Builder'): return BUILDER_MODEL[ed[10:]]
     f = BY_ED.get(ed)
     return f.get('m') if f else None
 
 # --------------------------------------------------------------------------------------------------
 class P(dict):
     """One placed piece."""
-def piece(ed, x, y, yaw=0.0, *, z=None, dz=0.0, scale=1.0, role='decor', solid=True, on=None, label=None, use=None, light=None):
+def piece(ed, x, y, yaw=0.0, *, z=None, dz=0.0, scale=1.0, role='decor', solid=True, on=None, label=None, use=None, light=None, opt='core'):
     return P(ed=ed, x=float(x), y=float(y), yaw=float(yaw) % 360, z=z, dz=dz, scale=scale, role=role, solid=solid, on=on,
-             label=label, use=use, light=light)
+             label=label, use=use, light=light, opt=opt)
 def out_yaw(x, y):   # local +Y points away from the centre (stations used from the centre side, chairs face in)
     return math.degrees(math.atan2(x, y)) % 360
 def in_yaw(x, y):    # local +Y points to the centre (beds: headboard outward)
@@ -71,187 +77,240 @@ def in_yaw(x, y):    # local +Y points to the centre (beds: headboard outward)
 def polar(deg, r):   # deg clockwise from +Y
     a = math.radians(deg); return r * math.sin(a), r * math.cos(a)
 
-def shrine(divine, x, y, yaw, base='ShrineBaseStatic', base_h=56.0):
+def shrine(divine, x, y, yaw, base='ShrineBaseStatic', base_h=56.0, opt='extra'):
     """A vanilla divine shrine (works with Wintersun worship as it does in the world) on its pedestal."""
-    return [piece(base, x, y, yaw, label=None),
-            piece(divine, x, y, yaw, dz=base_h - 55.0, role='shrine', solid=False, on=base,
+    return [piece(base, x, y, yaw, opt=opt),
+            piece(divine, x, y, yaw, dz=base_h - 55.0, role='shrine', solid=False, on=base, opt=opt,
                   label=divine.replace('Shrine', 'Shrine ').replace('of', 'of ').replace('Of', 'of '), use=(0, -55))]
 
+def pedestal(x, y, yaw=0.0):
+    """The lair's centre shrine pedestal: the DLL puts the chosen deity's shrine on (or in place of) it.
+    The space it reserves is the footprint of the biggest floor-standing choice (Azura's statue)."""
+    return [piece('ShrineBaseStatic', x, y, yaw, role='pedestal', label='Centre shrine', use=(0, -60))]
+
+def builder(lair, x, y, yaw, table, table_scale=1.0, table_dy=52.0):
+    """The lair's planning table: a table with our builder workstation (a crafting FURN) on it, used from local -Y."""
+    tx, ty = x + table_dy * math.sin(math.radians(yaw)), y + table_dy * math.cos(math.radians(yaw))
+    return [piece(table, tx, ty, yaw, scale=table_scale, label='Planning table'),
+            piece(f'HW_Builder{lair}', x, y, yaw, role='builder', solid=False, label='Lair builder', use=(0, -30))]
+
+def light(lair, x, y, dz, opt='core'):
+    return piece(f'HW_Light{lair}', x, y, 0, dz=dz, role='light', solid=False, opt=opt)
+
 # --------------------------------------------------------------------------------------------------
-# The four lairs.
+# The four lairs. Every lair has the same core: Lair Storage, a bed, a campfire with a cooking spit, the
+# centre shrine pedestal and the planning table (lair builder). Crafting stations only where they fit the
+# theme (option 'station'), themed decor (option 'extra'), extra lights (option 'lights', off by default)
+# and up to three follower beds (options 'bed1'..'bed3', off by default). Nothing can be picked up or moved.
 def restoration():
-    """Sanctuary of Mara's Mercy: a pale snow-elf temple dais. You sleep at its heart under the altar of
-    the Divines (Mara, flanked by Arkay and Stendarr); the living ring wraps the dais: hearth on the left,
-    hide-and-herb work on the right, storage and linens at the back, the steps in front kept clear."""
+    """Sanctuary of Mara's Mercy: a pale hexagonal temple. The raised dais in the middle holds the centre
+    shrine, facing you as you come up the steps, and the canopy bed behind it between two nightstands.
+    The lower ring around the dais: Lair Storage at the back, the linen wardrobe and a follower bed back
+    left, the hearth and kitchen on the left, the healer's corner (alchemy lab, herb planter) and the
+    planning table on the right, two more follower beds back right."""
     F = [dict(ed='SERuinsWaygatePlatform01', x=0, y=0, yaw=0, scale=2.0)]
     I = []
-    # Sanctum on the central dais: canopy bed, head to the altar, a candle on a nightstand each side.
-    I += [piece('NobleBedDouble02L', 0, -18, 180, role='bed', label='Bed'),
-          piece('NobleEndTable01', -108, 52, 180, label='Nightstand'), piece('SovCandleStick01Static', -108, 52, 0, on='NobleEndTable01', solid=False),
-          piece('NobleEndTable01', 108, 52, 180, label='Nightstand'), piece('SovCandleStick01Static', 108, 52, 0, on='NobleEndTable01', solid=False)]
-    I += shrine('ShrineofArkay', -62, 128, 180)
-    I += shrine('ShrineofMara', 0, 140, 180)
-    I += shrine('ShrineofStendarr', 62, 128, 180)
-    I += [piece('HW_LightRestoration', 0, 60, 0, dz=190, role='light', solid=False)]
-    # Back of the ring: Lair Storage and the linen wardrobe either side behind the altar, a candle between.
-    I += [piece('HW_LairStorageRef', *polar(30, 250), in_yaw(*polar(30, 250)), role='chest', label='Lair Storage', use=(0, 45)),
-          piece(deco('NobleWardrobe01'), *polar(330, 262), out_yaw(*polar(330, 262)), label='Linen wardrobe'),
-          piece('SovCandleStick02Static', *polar(0, 262), 0)]
-    # Hearth corner (left): fire with the spit across it, firewood, cooking table with kettle and pot, water barrel.
-    hx, hy = polar(270, 262)
-    I += [piece('Campfire01Off', hx, hy, 0, scale=0.55, solid=True, label='Eternal hearth'),
-          piece('FXfireWithEmbers01_lite', hx, hy, 0, dz=4, scale=0.55, solid=False),
-          piece('CraftingCookingFireSpit', hx, hy, 270, scale=0.75, role='cook', solid=False, label='Cooking spit', use=(0, -75)),
-          piece('FirewoodPileMedium01', *polar(236, 300), in_yaw(*polar(236, 300))),
-          piece('UpperTableSquare01', *polar(310, 245), out_yaw(*polar(310, 245)), scale=0.85, label='Cooking table'),
-          piece('Kettle01', *polar(310, 245), 30, on='UpperTableSquare01', solid=False),
-          piece(deco('GlazedPot02Nordic'), *polar(305, 232), 0, on='UpperTableSquare01', solid=False),
-          piece('Barrel02Static', *polar(300, 318), 0, label='Water barrel'),
-          piece(deco('Bucket01'), *polar(289, 322), 0, solid=False),
-          piece('HW_LightRestoration', hx, hy, 0, dz=130, role='light', solid=False)]
-    # Work area (right): tanning rack and grindstone side by side facing the dais, a hide on the floor, herb baskets.
-    I += [piece('CraftingTanningRackMarker', *polar(75, 225), out_yaw(*polar(75, 225)), role='station', label='Tanning rack', use=(0, -30)),
-          piece('CraftingBlacksmithSharpeningWheel', *polar(108, 215), out_yaw(*polar(108, 215)), scale=0.9, role='station', label='Grindstone', use=(0, -30)),
-          piece(deco('Basket05'), *polar(55, 300), 0), piece(deco('FlowerBasketDrop'), *polar(125, 305), 40)]
-    # Front: alchemy lab (right) and the herb planter (left), candles flanking the steps.
-    I += [piece('CraftingAlchemyWorkbench', *polar(145, 225), out_yaw(*polar(145, 225)), role='station', label='Alchemy lab', use=(0, -30)),
-          piece('HHBigPlanter01', *polar(212, 250), 0, label='Herb planter'),
-          piece('SovCandleStick02Static', *polar(163, 300), 90), piece('SovCandleStick02Static', *polar(197, 300), 90),
-          piece('HW_LightRestoration', 0, -250, 0, dz=120, role='light', solid=False)]
+    I += pedestal(0, -84)
+    I += [piece('NobleBedDouble02L', 0, 66, 180, role='bed', label='Bed'),
+          piece('NobleEndTable01', -102, 100, 0, label='Nightstand'), piece('SovCandleStick01Static', -102, 100, 0, on='NobleEndTable01', solid=False),
+          piece('NobleEndTable01', 102, 100, 0, label='Nightstand'), piece('SovCandleStick01Static', 102, 100, 0, on='NobleEndTable01', solid=False),
+          light('Restoration', 0, -40, 210), light('Restoration', 0, 120, 170)]
+    def at(a, r=262): return polar(a, r)
+    I += [piece('HW_LairStorageRef', *at(352, 265), out_yaw(*at(352)), role='chest', label='Lair Storage', use=(0, -45)),
+          piece('SovCandleStick02Static', *at(330, 330), 0, opt='extra')]
+    hx, hy = at(273, 315)
+    I += [piece('Campfire01Off', hx, hy, 0, scale=0.45, solid=True, label='Eternal hearth'),
+          piece('FXfireWithEmbers01_lite', hx, hy, 0, dz=4, scale=0.45, solid=False),
+          piece('CraftingCookingFireSpit', hx, hy, 0, scale=0.7, role='cook', solid=False, label='Cooking spit', use=(0, -75)),
+          piece('UpperTableSquare01', *at(248, 262), out_yaw(*at(248)), scale=0.75, label='Cooking table'),
+          piece(deco('Kettle01'), *at(248, 262), 30, on='UpperTableSquare01', solid=False),
+          piece(deco('GlazedPot02Nordic'), *at(244, 245), 0, on='UpperTableSquare01', solid=False),
+          light('Restoration', hx, hy, 130, opt='lights')]
+    I += [piece('CraftingAlchemyWorkbench', *at(80, 245), out_yaw(*at(80)), role='station', label='Alchemy lab', use=(0, -30), opt='station'),
+          piece('HHBigPlanter01', *at(108, 325), 0, scale=0.7, label='Herb planter', opt='extra'),
+          light('Restoration', *at(80, 260), 140, opt='lights')]
+    I += builder('Restoration', *at(135, 232), out_yaw(*at(135)), 'UpperTableSquare01', 0.75)
+    I += [piece('SovCandleStick02Static', *at(168, 330), 90, opt='extra'), piece('SovCandleStick02Static', *at(192, 330), 90, opt='extra'),
+          light('Restoration', 0, -300, 120, opt='lights')]
+    I += [piece('HHFurnitureBedSingle01', *at(307, 272), out_yaw(*at(307)) + 90, role='bed2', label='Follower bed', opt='bed1'),
+          piece('HHFurnitureBedSingle01', *at(31, 285), out_yaw(*at(31)) - 90, role='bed2', label='Follower bed', opt='bed2'),
+          piece('HHFurnitureBedSingle01', *at(215, 275), out_yaw(*at(215)) + 90, role='bed2', label='Follower bed', opt='bed3')]
     return dict(id='Restoration', lift=4.0, name="Sanctuary of Mara's Mercy", spell=0x820, buff=0x830, buffName="Mara's Mercy",
                 floor=F, items=I, outline=('hex', 2.0), chest=r'Furniture\Noble\NobleChest01.nif', light=(255, 214, 150),
-                dome_rgb=(1.0, 0.85, 0.55), shrines='Mara (centre), Arkay, Stendarr - vanilla divine shrines')
+                dome_rgb=(1.0, 0.85, 0.55), shrine_default='Mara', shrine_room=55.0, builder_model=r'Furniture\AlchemyWorkstation.nif',
+                builder_name="Mara's Ledger")
 
 def alteration():
-    """Stoneward Circle: a blue runic disc ringed by standing stones. Nordic longhouse logic: the fire
-    in the middle, sleeping on furs at the back, the mage's nook (enchanter, alchemy, Magnus altar) to
-    the left, hides and grindstone to the right."""
+    """Bastion of Stone: a Nordic hall on a blue runic floor ringed by standing stones. The centre shrine
+    stands in the middle of the hall; the beds in a row along the back wall (yours on the left, the
+    follower beds beside it) with Lair Storage at the foot of yours; the enchanter's nook (arcane
+    enchanter, alchemy lab) on the left wall; the fire pit and kitchen on the right; planning table front right."""
     S = 0.62; o = 512 * S
     F = [dict(ed='NorPlatBgCorOut01', x=-o, y=-o, yaw=0, scale=S), dict(ed='NorPlatBgCorOut01', x=-o, y=o, yaw=90, scale=S),
          dict(ed='NorPlatBgCorOut01', x=o, y=o, yaw=180, scale=S), dict(ed='NorPlatBgCorOut01', x=o, y=-o, yaw=270, scale=S)]
     I = []
-    # The fire in the middle of the hall, spit across it, used from the entrance side.
-    I += [piece('HHFirePit01', 0, -10, 0, scale=0.9, solid=False, label='Eternal hearth'),
-          piece('FXfireWithEmbers01_lite', 0, -10, 0, dz=-8, scale=0.65, solid=False),
-          piece('CraftingCookingFireSpit', 0, -10, 0, scale=0.75, role='cook', solid=False, label='Cooking spit', use=(0, -80)),
-          piece('HW_LightAlteration', 0, -10, 0, dz=120, role='light', solid=False)]
-    # Sleeping nook (back left): bed on furs against the back wall, nightstand with a horn candle,
-    # Lair Storage at the foot of the bed.
-    I += [piece('HHFurnitureBedSingle01', -190, 190, 180, role='bed', label='Bed'),
-          piece('PeltFloor03', -190, 150, 0, scale=0.9, solid=False),
-          piece('NobleEndTable01', -110, 262, 0, label='Nightstand'),
-          piece('CandleHornTable01', -110, 262, 0, on='NobleEndTable01', solid=False),
-          piece('HW_LairStorageRef', -190, 50, 0, role='chest', label='Lair Storage', use=(0, -45)),
-          piece('HW_LightAlteration', -150, 200, 0, dz=150, role='light', solid=False)]
-    # Kitchen (back centre): cooking table with a pot, water barrel, firewood by the fire.
-    I += [piece('UpperTableSquare01', -40, 135, 0, scale=0.7, label='Cooking table'),
-          piece(deco('GlazedPot01Nordic'), -40, 135, 0, on='UpperTableSquare01', solid=False),
-          piece('Barrel02Static', -30, 245, 0, label='Water barrel'),
-          piece('FirewoodPileMedium01', 62, 150, 0)]
-    # Shrines on the back wall: Kynareth and Julianos (vanilla, Wintersun worship), Magnus altar (Wintersun) on the right wall.
-    I += shrine('ShrineOfKynareth', 50, 262, 0)
-    I += shrine('ShrineofJulianos', 125, 262, 0)
-    I += [piece('WSN_Altar_Misc_Magnus_Activator', 228, 75, 270, scale=0.55, role='shrine', label='Shrine of Magnus', use=(0, 85)),
-          piece('CandleHornFloor01', 250, 200, 0)]
-    # Mage's nook (left wall): arcane enchanter and alchemy lab, used from the room.
-    I += [piece('CraftingEnchantingWorkbench', -175, -70, 270, scale=0.85, role='station', label='Enchanter', use=(0, -30)),
-          piece('CraftingAlchemyWorkbench', -180, -205, 270, scale=0.95, role='station', label='Alchemy lab', use=(0, -30)),
-          piece('HW_LightAlteration', -210, -130, 0, dz=110, role='light', solid=False)]
-    # Work area (right front): tanning rack and grindstone side by side, a hide on the floor.
-    I += [piece('CraftingTanningRackMarker', 180, -110, 90, role='station', label='Tanning rack', use=(0, -30)),
-          piece('CraftingBlacksmithSharpeningWheel', 175, -215, 90, scale=0.85, role='station', label='Grindstone', use=(0, -30)),
-          piece('PeltFloor01', 110, -170, 20, scale=0.45, solid=False)]
-    # Rune stones: a ring of blue standing stones on the ground just outside the hall (the entrance side left open).
+    I += pedestal(0, 10)
+    I += [piece('PeltFloor03', 0, 10, 0, scale=1.1, solid=False, opt='extra'), light('Alteration', 0, 10, 200)]
+    I += [piece('HHFurnitureBedSingle01', -225, 200, 180, role='bed', label='Bed'),
+          piece('NobleEndTable01', -145, 268, 0, label='Nightstand'),
+          piece('CandleHornTable01', -145, 268, 0, on='NobleEndTable01', solid=False),
+          piece('HW_LairStorageRef', -225, 62, 0, role='chest', label='Lair Storage', use=(0, -45)),
+          light('Alteration', -170, 200, 150)]
+    I += [piece('HHFurnitureBedSingle01', -65, 195, 180, role='bed2', label='Follower bed', opt='bed1'),
+          piece('HHFurnitureBedSingle01', 50, 195, 180, role='bed2', label='Follower bed', opt='bed2'),
+          piece('HHFurnitureBedSingle01', 165, 195, 180, role='bed2', label='Follower bed', opt='bed3')]
+    I += [piece('HHFirePit01', 195, -15, 0, scale=0.8, solid=False, label='Eternal hearth'),
+          piece('FXfireWithEmbers01_lite', 195, -15, 0, dz=-8, scale=0.6, solid=False),
+          piece('CraftingCookingFireSpit', 195, -15, 270, scale=0.7, role='cook', solid=False, label='Cooking spit', use=(0, -80)),
+          piece('UpperTableSquare01', 265, 95, 0, scale=0.6, label='Cooking table'),
+          piece(deco('GlazedPot01Nordic'), 265, 95, 0, on='UpperTableSquare01', solid=False),
+          piece('FirewoodPileSmall01', 270, -110, 0, opt='extra'),
+          light('Alteration', 195, -15, 120, opt='lights')]
+    I += [piece('CraftingEnchantingWorkbench', -175, -95, 270, scale=0.85, role='station', label='Arcane enchanter', use=(0, -30), opt='station'),
+          piece('CraftingAlchemyWorkbench', -180, -232, 270, scale=0.95, role='station', label='Alchemy lab', use=(0, -30), opt='station'),
+          light('Alteration', -210, -160, 110, opt='lights')]
+    I += builder('Alteration', 205, -215, 90, 'UpperTableSquare01', 0.7)
+    I += [piece('CandleHornFloor01', 262, 268, 0, opt='extra'),
+          piece('Barrel02Static', 265, 175, 0, label='Water barrel', opt='extra')]
     for k, a in enumerate((0, 45, 90, 135, 225, 270, 315)):
         I.append(piece('TG08StandingStone' if k % 2 else 'GiantObeliskBlue01', *polar(a, 470), a + 180, scale=0.9 if k % 2 else 0.55,
-                       solid=True, role='stone'))
+                       solid=True, role='stone', opt='extra'))
     return dict(id='Alteration', lift=12.0, name='Bastion of Stone', spell=0x821, buff=0x831, buffName='Stoneward Repose',
                 floor=F, items=I, outline=('square', 300.0), chest=r'Clutter\Ruins\Ruins_LargeChest.nif', light=(140, 185, 255),
-                dome_rgb=(0.55, 0.75, 1.0), shrines='Kynareth, Julianos (vanilla) + Magnus (Wintersun)')
+                dome_rgb=(0.55, 0.75, 1.0), shrine_default='Kynareth', shrine_room=85.0, builder_model=r'Furniture\EnchantingWorkStation.nif',
+                builder_name="Runecarver's Table")
 
 def conjuration():
-    """Daedric Pocket Lair: a round slab of Apocrypha stone. The ritual circle (necromantic altar, sigil
-    stone hanging over it) is the centre; Azura's altar faces you across it; Dunmer bed and shelves at the
-    back, the hearth to the left, the work corner to the right, dark candles all round."""
-    S = 0.7
+    """Daedric Pocket Lair: a round slab of Apocrypha stone. The centre shrine stands in the ritual circle
+    (four dark candelabra, the sigil stone hanging above); the Dunmer bed at the back; Lair Storage, the hearth
+    and the kitchen round the left; the arcane enchanter and the staff table (planning table) on the right;
+    follower beds in the gaps round the rim."""
+    S = 0.8
     F = [dict(ed='ApoPlatFree01', x=0, y=0, yaw=0, scale=S)]
     I = []
-    # The ritual circle: necromantic altar with the sigil stone hanging over it, four dark candelabra around.
-    I += [piece('MS06NecromanticAltarStatic', 0, 10, 0, scale=0.55, label='Ritual circle'),
-          piece('AtrFrgSigilStoneStatic', 0, 10, 0, dz=170, scale=1.4, solid=False),
-          piece('HW_LightConjuration', 0, 10, 0, dz=150, role='light', solid=False)]
-    I.append(piece('ImpCandelabraCandle01', *polar(300, 292), 0, scale=0.8))   # dark candelabra beside Azura's shrine
-    # Back: Dunmer bed between a shelf and a nightstand with a skull; Lair Storage beside.
-    I += [piece('DLC2DarkElfBedDouble01', 0, 232, 180, role='bed', label='Bed'),
-          piece('DLC2DarkElfTableRound01', 118, 280, 0, scale=0.6, label='Nightstand'),
-          piece('BoneHumanSkullFullStatic', 118, 280, 30, on='DLC2DarkElfTableRound01', solid=False),
-          piece('DLC2DarkElfShelf03', *polar(322, 292), out_yaw(*polar(322, 292)), scale=0.9, label='Shelf'),
-          piece('HW_LairStorageRef', *polar(50, 250), in_yaw(*polar(50, 250)), role='chest', label='Lair Storage', use=(0, 45)),
-          piece('HW_LightConjuration', 0, 230, 0, dz=150, role='light', solid=False)]
-    # Wintersun: Azura's visible statue-idol on the left (not the bare Ruins_Altar01 activator), Mannimarco on a pedestal on the right.
-    I += [piece('WSN_Altar_Daedra_Azura_Activator_Idol', *polar(280, 300), in_yaw(*polar(280, 300)), scale=0.15, role='shrine', label='Shrine of Azura', use=(0, 70)),
-          piece('ShrineBaseStatic', *polar(72, 290), in_yaw(*polar(72, 290))),
-          piece('WSN_Altar_Misc_Mannimarco_Activator', *polar(72, 290), in_yaw(*polar(72, 290)) + 180, dz=9, scale=1.6, on='ShrineBaseStatic', role='shrine', solid=False,
-                label='Shrine of Mannimarco', use=(0, 45))]
-    # Hearth (front left): fire with the spit across it, firewood, cooking table with a pot, water urn.
-    hx, hy = polar(226, 255)
+    I += pedestal(0, 0)
+    I += [piece('AtrFrgSigilStoneStatic', 0, 0, 0, dz=240, scale=1.4, solid=False, opt='extra'),
+          light('Conjuration', 0, 0, 190)]
+    I += [piece('ImpCandelabraCandle01', *polar(a, 152), 0, scale=0.7, opt='extra') for a in (45, 135, 225, 315)]
+    def at(a, r=300): return polar(a, r)
+    I += [piece('DLC2DarkElfBedDouble01', 0, 298, 180, role='bed', label='Bed'),
+          piece('DLC2DarkElfTableRound01', *at(22, 330), 0, scale=0.6, label='Nightstand'),
+          piece('BoneHumanSkullFullStatic', *at(22, 330), 30, on='DLC2DarkElfTableRound01', solid=False, opt='extra'),
+          piece('HW_LairStorageRef', *at(274, 300), out_yaw(*at(274)), role='chest', label='Lair Storage', use=(0, -45)),
+          light('Conjuration', 0, 290, 150)]
+    hx, hy = at(245, 290)
     I += [piece('Campfire01Off', hx, hy, 0, scale=0.5, label='Eternal hearth'),
           piece('FXfireWithEmbers01_lite', hx, hy, 0, dz=4, scale=0.5, solid=False),
-          piece('CraftingCookingFireSpit', hx, hy, out_yaw(hx, hy), scale=0.75, role='cook', solid=False, label='Cooking spit', use=(0, -75)),
-          piece('FirewoodPileSmall01', *polar(199, 292), in_yaw(*polar(199, 292))),
-          piece('DLC2DarkElfTableRound01', *polar(256, 168), 0, scale=0.8, label='Cooking table'),
-          piece(deco('GlazedPot02Nordic'), *polar(256, 168), 0, on='DLC2DarkElfTableRound01', solid=False),
-          piece(deco('DLC2DarkElfUrn01Food_NoRespawn'), *polar(246, 292), 0, label='Water urn')]
-    # Work (right): tanning rack and grindstone facing the circle, alchemy lab at the front right.
-    I += [piece('CraftingTanningRackMarker', *polar(100, 205), out_yaw(*polar(100, 205)), role='station', label='Tanning rack', use=(0, -30)),
-          piece('CraftingBlacksmithSharpeningWheel', *polar(125, 200), out_yaw(*polar(125, 200)), scale=0.85, role='station', label='Grindstone', use=(0, -30)),
-          piece('CraftingAlchemyWorkbench', *polar(150, 195), out_yaw(*polar(150, 195)), role='station', label='Alchemy lab', use=(0, -30)),
-          piece('HW_LightConjuration', *polar(120, 230), 0, dz=120, role='light', solid=False)]
+          piece('CraftingCookingFireSpit', hx, hy, out_yaw(hx, hy) + 90, scale=0.7, role='cook', solid=False, label='Cooking spit', use=(0, -75)),
+          piece('DLC2DarkElfTableRound01', *at(205, 300), 0, scale=0.7, label='Cooking table'),
+          piece(deco('GlazedPot02Nordic'), *at(205, 300), 0, on='DLC2DarkElfTableRound01', solid=False),
+          piece(deco('DLC2DarkElfUrn01Food_NoRespawn'), *at(224, 345), 0, label='Water urn', opt='extra'),
+          light('Conjuration', hx, hy, 120, opt='lights')]
+    I += [piece('CraftingEnchantingWorkbench', *at(86, 265), out_yaw(*at(86)), scale=0.8, role='station', label='Arcane enchanter', use=(0, -30), opt='station'),
+          light('Conjuration', *at(90, 240), 120, opt='lights')]
+    I += [piece('HW_BuilderConjuration', *at(160, 250), out_yaw(*at(160)), scale=0.9, role='builder', label='Summoning table', use=(0, -30))]
+    I += [piece('HHFurnitureBedSingle01', *at(316, 280), out_yaw(*at(316)) + 90, role='bed2', label='Follower bed', opt='bed1'),
+          piece('HHFurnitureBedSingle01', *at(48, 290), out_yaw(*at(48)) - 90, role='bed2', label='Follower bed', opt='bed2'),
+          piece('HHFurnitureBedSingle01', *at(122, 300), out_yaw(*at(122)) - 90, role='bed2', label='Follower bed', opt='bed3')]
     return dict(id='Conjuration', lift=10.0, name='Daedric Pocket Lair', spell=0x822, buff=0x832, buffName="Oblivion's Pact",
                 floor=F, items=I, outline=('circle', 512.0 * S), chest=r'DLC01\SoulCairn\sc_chest02.nif', light=(175, 105, 255),
-                dome_rgb=(0.70, 0.40, 1.0), shrines='Azura + Mannimarco (Wintersun)')
+                dome_rgb=(0.70, 0.40, 1.0), shrine_default='Azura', shrine_room=80.0, builder_model=r'DLC02\Furniture\CraftingStaffWorkbench01.nif',
+                builder_name='Summoning Table')
 
 def dwemer():
-    """Dwemer Field Station: an orderly square of Dwemer platform. Everything on a grid: bed and shelves
-    on the back wall, workbenches down both sides, boilers and lanterns in the corners, the hearth in a
-    bronze bowl at the front-left, a clear aisle from the entrance to the bed."""
+    """Dwemer Field Station: an orderly rectangle of Dwemer platform. The centre shrine stands in the middle;
+    the bed, follower beds and Lair Storage along the back wall; the forge line (workbench, grindstone,
+    smelter) down the right wing; the hearth in a bronze bowl on the left wing; the planning table front left."""
     S = 0.5; ax = 768 * S; ay = 512 * S; C = 'DLC2DwePlatBgCorOut01'; W = 'DLC2DwePlatBgWall02'
     F = [dict(ed=C, x=-ax, y=-ay, yaw=0, scale=S), dict(ed=C, x=-ax, y=ay, yaw=90, scale=S),
          dict(ed=C, x=ax, y=ay, yaw=180, scale=S), dict(ed=C, x=ax, y=-ay, yaw=270, scale=S),
          dict(ed=W, x=0, y=-ay, yaw=0, scale=S), dict(ed=W, x=0, y=ay, yaw=180, scale=S)]
     I = []
-    # Back wall: bed centred against a run of shelves; Zenithar and Julianos on Dwemer pedestals either side.
-    I += [piece('DweFurnitureBedDouble01', 0, 140, 180, role='bed', label='Bed'),
-          piece('DweShelf01', -115, 212, 0, label='Shelf'), piece('DweShelf01', 115, 212, 0, label='Shelf'),
-          piece('DweClutterPedestal01', -215, 180, 0), piece('ShrineOfZenithar', -215, 180, 0, dz=87 - 55, on='DweClutterPedestal01', role='shrine', solid=False, label='Shrine of Zenithar', use=(0, -115)),
-          piece('DweClutterPedestal01', 215, 180, 0), piece('ShrineofJulianos', 215, 180, 0, dz=87 - 55, on='DweClutterPedestal01', role='shrine', solid=False, label='Shrine of Julianos', use=(0, -115)),
-          piece('DweClutterIncenseBrnr01', -115, 212, 0, scale=0.6, on='DweShelf01', solid=False),
-          piece('HW_LightDwemer', 0, 150, 0, dz=170, role='light', solid=False)]
-    # Left wing, the hearth: a bronze bowl with the spit, firewood in front, cooking table with a pot, water barrel.
-    I += [piece('DweClutterBowlShape01', -300, -70, 0, scale=0.95, dz=14, solid=False, label='Eternal hearth'),
-          piece('FXfireWithEmbers01_lite', -300, -70, 0, dz=10, scale=0.6, solid=False),
-          piece('CraftingCookingFireSpit', -300, -70, 90, scale=0.75, role='cook', solid=False, use=(0, 70), label='Cooking spit'),
-          piece('FirewoodPileSmall01', -235, -195, 0),
-          piece('DweFurnitureTableSqA01', -322, 85, 0, scale=0.65, label='Cooking table'),
-          piece(deco('DwarvenPot01'), -322, 85, 0, on='DweFurnitureTableSqA01', solid=False),
-          piece('Barrel02Static', -335, 205, 0, label='Water barrel'),
-          piece('HW_LightDwemer', -300, -70, 0, dz=130, role='light', solid=False)]
-    # Right wing, the workshop: tanning rack and grindstone against the wall, Lair Storage (Dwemer chest) beside them.
-    I += [piece('CraftingTanningRackMarker', 250, 90, 90, role='station', label='Tanning rack', use=(0, -30)),
-          piece('CraftingBlacksmithSharpeningWheel', 235, -5, 90, scale=0.9, role='station', label='Grindstone', use=(0, -30)),
-          piece('HW_LairStorageRef', 300, -100, 90, role='chest', label='Lair Storage', use=(0, -45)),
-          piece('DweClutterIncenseBrnr01', 325, 205, 0, scale=0.8)]
-    # Centre: a Dwemer table with two chairs, a bench at the foot of the bed; lanterns at the front corners.
-    I += [piece('DweFurnitureTableSqA01', 0, -80, 0, scale=0.8, label='Table'),
-          piece('DweFurnitureChair01STATIC', -90, -80, 90), piece('DweFurnitureChair01STATIC', 90, -80, 270),
-          piece('DweFurnitureBench01Static', 0, 15, 0, scale=0.9),
-          piece('DweFloorLanternOn', -320, -200, 45, scale=0.4), piece('DweFloorLanternOn', 320, -212, 315, scale=0.4),
-          piece('HW_LightDwemer', 0, -80, 0, dz=140, role='light', solid=False)]
+    I += pedestal(0, -45)
+    I += [light('Dwemer', 0, -45, 190)]
+    I += [piece('DweFurnitureBedDouble01', -140, 135, 180, role='bed', label='Bed'),
+          
+          piece('HW_LairStorageRef', -140, -5, 0, role='chest', label='Lair Storage', use=(0, -45)),
+          light('Dwemer', -140, 150, 170)]
+    I += [piece('DweFurnitureBedSingle01', 30, 140, 180, role='bed2', label='Follower bed', opt='bed1'),
+          piece('DweFurnitureBedSingle01', 140, 140, 180, role='bed2', label='Follower bed', opt='bed2'),
+          piece('DweFurnitureBedSingle01', 250, 140, 180, role='bed2', label='Follower bed', opt='bed3')]
+    I += [piece('DweClutterBowlShape01', -295, -105, 0, scale=0.95, dz=14, solid=False, label='Eternal hearth'),
+          piece('FXfireWithEmbers01_lite', -295, -105, 0, dz=10, scale=0.6, solid=False),
+          piece('CraftingCookingFireSpit', -295, -105, 90, scale=0.75, role='cook', solid=False, use=(0, 70), label='Cooking spit'),
+          piece('DweFurnitureTableSqA01', -300, -10, 0, scale=0.6, label='Cooking table'),
+          piece(deco('DwarvenPot01'), -300, -10, 0, on='DweFurnitureTableSqA01', solid=False),
+          light('Dwemer', -295, -105, 130, opt='lights')]
+    I += [piece('CraftingBlacksmithArmorWorkbench', 270, -5, 90, scale=0.9, role='station', label='Workbench', use=(0, -110), opt='station'),
+          piece('CraftingBlacksmithSharpeningWheel', 150, -105, 180, scale=0.9, role='station', label='Grindstone', use=(0, -30), opt='station'),
+          piece('CraftingSmelterMarker1', 290, -150, 90, scale=0.33, role='station', label='Smelter', use=(0, -80), opt='station'),
+          light('Dwemer', 260, -40, 140, opt='lights')]
+    I += builder('Dwemer', -130, -120, 180, 'DweFurnitureTableSqA01', 0.6)
+    I += [piece('DweFloorLanternOn', 335, 215, 0, scale=0.4, opt='extra'),
+          piece('DweShelf01', -320, 200, 0, label='Shelf', opt='extra'), piece('DweClutterIncenseBrnr01', -320, 200, 0, scale=0.6, on='DweShelf01', solid=False, opt='extra')]
     return dict(id='Dwemer', lift=12.0, name='Dwemer Field Station', spell=0x823, buff=0x833, buffName='Tonal Attunement',
                 floor=F, items=I, outline=('rect', 372.0, 250.0), chest=r'Clutter\Dwemer\DweChest01.nif', light=(255, 170, 80),
-                dome_rgb=(1.0, 0.62, 0.25), shrines='Zenithar, Julianos (vanilla)')
+                dome_rgb=(1.0, 0.62, 0.25), shrine_default='Zenithar', shrine_room=78.0, builder_model=r'Furniture\EnchantingWorkStation.nif',
+                builder_name="Engineer's Schematic Table")
 
 LAIRS = [l for l in (restoration(), alteration(), conjuration(), dwemer()) if l]
+for _L in LAIRS:
+    BUILDER_MODEL[_L['id']] = _L['builder_model']
+
+# --------------------------------------------------------------------------------------------------
+# Centre shrine choices. 'ped' = stands on the centre pedestal; 'floor' = replaces the pedestal and stands
+# on the floor (big statues/altars). z is the mesh origin above the pedestal origin / floor, computed from
+# the real mesh bounds so nothing floats or sinks. Vanilla divine shrines already float their emblem 55 u
+# above their origin, i.e. exactly on top of ShrineBaseStatic.
+DIVINES = ['Akatosh', 'Arkay', 'Dibella', 'Julianos', 'Kynareth', 'Mara', 'Stendarr', 'Talos', 'Zenithar']
+WSN_SHRINES = [  # key, Wintersun local id, mode, scale, how far the mesh is sunk (fraction of its height; None = own origin)
+    ('Azura', 0x2D00B0, 'floor', 0.30, 0.0), ('Molag Bal', 0x0C6099, 'floor', 0.60, None), ('Malacath', 0x0C60C4, 'floor', 0.70, 0.0),
+    ('Sanguine', 0x0C60C5, 'ped', 1.0, 0.0), ('Peryite', 0x0FDD3E, 'floor', 0.55, 0.35), ('Hircine', 0x107FC5, 'floor', 0.75, 0.0),
+    ('Jyggalag', 0x107FC6, 'floor', 0.95, 0.0), ('Namira', 0x107FC7, 'ped', 1.6, 0.0), ('Sheogorath', 0x107FC8, 'ped', 1.3, 0.0),
+    ('Vaermina', 0x09D7FA, 'ped', 1.6, 0.0), ('Hermaeus Mora', 0x107FC4, 'ped', 1.0, 0.0), ('Shor', 0x107FCB, 'floor', 1.0, 0.0),
+    ('Sithis', 0x107FCC, 'floor', 1.0, 0.0), ('Trinimac', 0x107FCD, 'floor', 0.75, 0.0), ('Magnus', 0x065C05, 'floor', 0.75, 0.0),
+    ('Mannimarco', 0x3D283F, 'ped', 1.6, 0.0), ('Phynaster', 0x0935B3, 'floor', 0.55, 0.0), ('Xarxes', 0x0F8C25, 'floor', 0.55, 0.0),
+    ('Syrabane', 0x019B85, 'floor', 0.75, 0.0), ('Satakal', 0x1B964C, 'ped', 2.0, 0.0), ('the HoonDing', 0x1B964D, 'ped', 2.0, 0.0),
+    ('Tall Papa', 0x1B964E, 'ped', 2.0, 0.0), ('Morwha', 0x1C89C7, 'ped', 2.0, 0.0), ('Leki', 0x26FD37, 'ped', 2.0, 0.0),
+    ('Sai', 0x1B964F, 'ped', 1.0, 0.0), ('the Old Ways', 0x1B964B, 'ped', 1.0, 0.0), ('Baan Dar', 0x1B9650, 'floor', 0.9, 0.0),
+    ('Rajhin', 0x1B9652, 'floor', 0.9, 0.0), ("Riddle'Thar", 0x1B9653, 'floor', 0.9, 0.0), ('Ebonarm', 0x1B9651, 'floor', 0.9, 0.0),
+    ('Jephre', 0x2D0116, 'floor', 0.5, 0.0), ('the Magna-Ge', 0x3F5FA1, 'floor', 0.6, 0.0),
+]
+WSN_MODELS = {
+    0x2D00B0: r'Wintersun\Nickorasu\AzuraStatue01.nif', 0x0C6099: r'Clutter\Statues\AltarOfMolagBal\AltarOfMolagBal01.nif',
+    0x0C60C4: r'Landscape\Rocks\Cairns\RockCairnEvil04.nif', 0x0C60C5: r'Clutter\Hagraven\HagravenBloodbowl01.nif',
+    0x0FDD3E: r'Clutter\Bones\MammothSkull3.nif', 0x107FC5: r'Clutter\Statues\ShrineofHircine.nif',
+    0x107FC6: r'Wintersun\Runspect\statue_fem_warrior.nif', 0x107FC7: r'Clutter\Bones\HumanSkullFullStatic.nif',
+    0x107FC8: r'Clutter\Food\CheeseWheel01B.nif', 0x09D7FA: r'Clutter\Bones\HumanSkullFullStatic.nif',
+    0x107FC4: r'Wintersun\Nickorasu\DiscourseAmaranthineBook.nif', 0x107FCB: r'Wintersun\Oaristys\StatueWarrior_silver.nif',
+    0x107FCC: r'Wintersun\Runspect\darkpriest_statue.nif', 0x107FCD: r'Clutter\Ruins\Ruins_Altar01.nif',
+    0x065C05: r'Clutter\Ruins\Ruins_Altar01.nif', 0x3D283F: r'Clutter\Bones\HumanSkullFullStatic.nif',
+    0x0935B3: r'Wintersun\Oaristys\StatueWithBird.nif', 0x0F8C25: r'Wintersun\Oaristys\StatueWithBird.nif',
+    0x019B85: r'Clutter\Ruins\Ruins_Altar01.nif', 0x1B964C: r'Wintersun\Runspect\goldenbowl.nif', 0x1B964D: r'Wintersun\Runspect\goldenbowl.nif',
+    0x1B964E: r'Wintersun\Runspect\goldenbowl.nif', 0x1C89C7: r'Wintersun\Runspect\goldenbowl.nif', 0x26FD37: r'Wintersun\Runspect\goldenbowl.nif',
+    0x1B964F: r'Clutter\Hagraven\HagravenBloodbowl01.nif', 0x1B964B: r'Clutter\Hagraven\HagravenBloodbowl01.nif',
+    0x1B9650: r'Clutter\Tombstones\Tombstone01.nif', 0x1B9652: r'Clutter\Tombstones\Tombstone01.nif', 0x1B9653: r'Clutter\Tombstones\Tombstone02.nif',
+    0x1B9651: r'Wintersun\Oaristys\Bird_stone.nif', 0x2D0116: r'Clutter\WoodFires\Campfire01Burning.nif',
+    0x3F5FA1: r'Clutter\Ruins\RuinsFurnitureRubble15.nif',
+}
+def deity_table():
+    rows = []
+    for d in DIVINES:
+        ed = f'Shrineof{d}' if f'Shrineof{d}' in BY_ED else f'ShrineOf{d}'
+        f = BY_ED[ed]
+        rows.append(dict(key=d, name=f'Shrine of {d}', plugin=f['f'], id=int(f['id'], 16) & 0xFFFFFF, mode='ped', scale=1.0, z=0.0,
+                         model=f['m'], wsn=False, half=21.0))
+    for key, fid, mode, sc, sunk in WSN_SHRINES:
+        m = WSN_MODELS[fid]
+        b = render.bounds(m)
+        lo, hi = b if b is not None else (np.array([-16., -12., 0.]), np.array([16., 12., 10.]))  # skinned book (renderer can't read skins)
+        z = 0.0 if sunk is None else -lo[2] * sc - sunk * (hi[2] - lo[2]) * sc
+        if mode == 'ped':
+            z += 56.0           # top of ShrineBaseStatic
+        rows.append(dict(key=key, name=f'Shrine of {key}', plugin=WINTERSUN, id=fid, mode=mode, scale=sc, z=round(float(z), 1), model=m, wsn=True,
+                         size=[round(float(v), 1) for v in (hi - lo) * sc],
+                         half=round(float(max(abs(lo[0]), abs(lo[1]), hi[0], hi[1]) * sc), 1)))
+    return rows
 
 # --------------------------------------------------------------------------------------------------
 # Geometry from the real meshes.
@@ -447,6 +506,37 @@ def check_reach(L, Z):
             probs.append(f"{p['label'] or p['ed']} at ({p['x']:.0f},{p['y']:.0f}) cannot be reached from the entrance")
     return probs
 
+FRONT_NEG_Y = ('station', 'chest', 'builder')   # used from local -Y
+FRONT_EDS = ('NobleWardrobe01', 'DLC2DarkElfShelf03', 'DweShelf01', 'CommonShelf04', 'UpperShelf02')
+def check_facing(L):
+    """Fronts must face the room: a station/chest/builder/shelf's front (local -Y) points at the floor's centre side."""
+    probs = []
+    for p in L['items']:
+        if p['role'] not in FRONT_NEG_Y and not any(e in p['ed'] for e in FRONT_EDS):
+            continue
+        if p['role'] == 'cook':
+            continue
+        a = math.radians(p['yaw']); fx, fy = -math.sin(a), -math.cos(a)      # front direction (local -Y)
+        d = math.hypot(p['x'], p['y'])
+        if d < 60:
+            continue
+        if (fx * -p['x'] + fy * -p['y']) / d < -0.2:
+            probs.append(f"FACING {p['label'] or p['ed']} at ({p['x']:.0f},{p['y']:.0f}) yaw {p['yaw']:.0f}: front faces away from the room")
+    return probs
+
+def check_shrine_room(L):
+    """The centre pedestal reserves a square of shrine_room half-size for floor-standing shrines."""
+    ped = next(p for p in L['items'] if p['role'] == 'pedestal')
+    r = L['shrine_room']
+    box = np.array([[-r, -r], [r, -r], [r, r], [-r, r]]) + np.array([ped['x'], ped['y']])
+    probs = []
+    for q in L['items']:
+        if q is ped or not q['solid'] or q['role'] in ('light', 'stone'):
+            continue
+        if overlap(box, rect(q)):
+            probs.append(f"SHRINE ROOM centre shrine space ({r:.0f}) overlaps {q['label'] or q['ed']}")
+    return probs
+
 CUR = {}
 def finish(L):
     CUR['chest'] = L['chest']
@@ -455,7 +545,7 @@ def finish(L):
     R = max(outline_radius(L, d) for d in range(0, 360, 5))
     L['radius'] = R
     L['entrance'] = (0.0, -outline_radius(L, 180) + 45)
-    probs = settle(L, Z) + check_overlaps(L) + check_reach(L, Z)
+    probs = settle(L, Z) + check_overlaps(L) + check_reach(L, Z) + check_facing(L) + check_shrine_room(L)
     # level of the floor's outer edge (the dome sits there) and of the entrance
     ring = []
     for d in range(0, 360, 5):
@@ -536,17 +626,18 @@ def three_quarter(L, path, size=(1400, 950)):
     R = L['radius']
     eye = np.array([R * 1.05, -R * 2.05, R * 1.25]); tgt = np.array([0, 0, 40.0])
     P = render.persp(42, size[0] / size[1], 30, 20000); V = render.look_at(eye, tgt)
-    sc = scene_of(L) + [ground_plane(L['ground_z'])]
+    sc = scene_of(L, with_dome=False) + [ground_plane(L['ground_z'])]
     im = render.render(sc, (P, V), size, bg=(0.60, 0.70, 0.82), sun=(0.45, -0.55, 0.7))
     d = ImageDraw.Draw(im, 'RGBA'); d.rectangle([0, 0, size[0], 40], fill=(0, 0, 0, 140))
-    d.text((12, 8), f"{L['name']} - 3/4 view (real meshes; lights and fire FX not shown)", fill=(255, 255, 255, 255), font=font(20))
+    d.text((12, 8), f"{L['name']} - 3/4 view (real meshes; force-field dome, lights and fire FX not drawn)", fill=(255, 255, 255, 255), font=font(20))
     im.save(path)
 
 
 # --------------------------------------------------------------------------------------------------
 # Outputs for the DLL and the esp.
 ROLE = dict(decor='kDecor', bed='kBed', cook='kCook', chest='kChest', light='kLight', floor='kFloor', shrine='kShrine',
-            station='kStation', stone='kStone')
+            station='kStation', stone='kStone', pedestal='kPedestal', builder='kBuilder', bed2='kFollowerBed')
+OPT = dict(core='kCore', station='kStation', extra='kExtra', lights='kLights', bed1='kBed1', bed2='kBed2', bed3='kBed3')
 DOME_BASE = 0x850
 
 def resolve(ed):
@@ -595,50 +686,72 @@ def clear_radius(L):
 
 def write_outputs():
     h = ['// Generated by tools/layouts.py. Do not edit by hand.', '#pragma once', '', 'namespace HW::Layouts', '{',
-         '    enum class Role : std::uint8_t { kDecor, kBed, kCook, kChest, kLight, kFloor, kShrine, kStation, kStone };',
-         '    struct Item { const char* plugin; RE::FormID id; float x, y, z, yaw, scale; Role role; bool optional; const char* editorID; };',
+         '    enum class Role : std::uint8_t { kDecor, kBed, kCook, kChest, kLight, kFloor, kShrine, kStation, kStone, kPedestal, kBuilder, kFollowerBed };',
+         '    // Which lair-builder option a piece belongs to (kCore is always there).',
+         '    enum class Opt : std::uint8_t { kCore, kStation, kExtra, kLights, kBed1, kBed2, kBed3 };',
+         '    struct Item { const char* plugin; RE::FormID id; float x, y, z, yaw, scale; Role role; Opt opt; bool optional; const char* editorID; };',
          '    struct Probe { float x, y, floorZ; bool edge; };',
          '    struct Lair',
          '    {',
          '        const char* id; const char* name; RE::FormID power; RE::FormID buff; const char* buffName;',
-         '        RE::FormID dome;       // our STAT, shaped to the floor outline; its rim is at the mesh origin',
-         '        float domeZ;           // floor edge level relative to the floor origin (the dome rim sits here)',
+         '        RE::FormID dome;       // our STAT using the force-field sphere; centred on the floor edge level',
+         '        float domeZ;           // floor edge level relative to the floor origin (the sphere equator sits here)',
+         '        float domeScale;       // sphere scale so its equator runs just outside the floor outline',
+         '        float domeR, domeG, domeB;  // per-lair force-field tint',
          '        float lift;            // how far the floor edge stands above flat ground',
          '        float rimRadius;       // furthest point of the floor outline (barrier radius)',
          '        float clearRadius;     // flora/grass clearing radius (floor at ground level + standing stones)',
          '        float entranceY;       // where you stand when you cast (lair-local, -Y side)',
          '        const char* chestModel;',
+         '        RE::FormID builder;    // our crafting FURN (the lair builder)',
+         '        const char* defaultShrine;  // deity key used when no choice was made and the player\'s deity is unknown',
+         '        float shrineRoom;      // floor-standing centre shrines are scaled down to fit this half-extent',
+         '        const float* outline;  // floor outline radius every 5 degrees, clockwise from local +Y (72 values)',
          '        const Item* items; std::size_t count; const Probe* probes; std::size_t probeCount;',
-         '    };', '']
-    sizes = {}; gen = dict(deco=[], domes=[], lights=[])
+         '    };',
+         '    // Centre shrine choices. pedestal=true: stands on the centre pedestal; false: replaces it, on the floor.',
+         '    struct Deity { const char* key; const char* name; const char* plugin; RE::FormID id; bool pedestal; float scale; float z; float halfExtent; bool wintersun; };',
+         '']
+    sizes = {}; gen = dict(deco=[], domes=[], lights=[], builders=[], deities=[])
     for i, L in enumerate(LAIRS):
         rows = []
         for f in L['floor']:
             pl, fid, opt = resolve(f['ed'])
-            rows.append((pl, fid, f['x'], f['y'], 0.0, f['yaw'], f['scale'], 'floor', opt, f['ed']))
+            rows.append((pl, fid, f['x'], f['y'], 0.0, f['yaw'], f['scale'], 'floor', 'core', opt, f['ed']))
         for p in L['items']:
             pl, fid, opt = resolve(p['ed'])
-            rows.append((pl, fid, p['x'], p['y'], p['z'] if p['role'] != 'stone' else p['dz'], p['yaw'], p['scale'], p['role'], opt, p['ed']))
+            rows.append((pl, fid, p['x'], p['y'], p['z'] if p['role'] != 'stone' else p['dz'], p['yaw'], p['scale'], p['role'], p['opt'], opt, p['ed']))
         h.append(f"    inline constexpr Item k{L['id']}[] = {{")
-        for pl, fid, x, y, z, yaw, sc, role, opt, ed in rows:
-            h.append(f'        {{ "{pl}", 0x{fid:06X}, {x:.1f}f, {y:.1f}f, {z:.1f}f, {yaw % 360:.1f}f, {sc:.3f}f, Role::{ROLE[role]}, {"true" if opt else "false"}, "{ed}" }},')
+        for pl, fid, x, y, z, yaw, sc, role, o, opt, ed in rows:
+            h.append(f'        {{ "{pl}", 0x{fid:06X}, {x:.1f}f, {y:.1f}f, {z:.1f}f, {yaw % 360:.1f}f, {sc:.3f}f, Role::{ROLE[role]}, Opt::{OPT[o]}, {"true" if opt else "false"}, "{ed}" }},')
         h.append('    };')
         pr = samples(L)
         h.append(f"    inline constexpr Probe k{L['id']}Probes[] = {{")
         for x, y, fz, e in pr:
             h.append(f'        {{ {x:.1f}f, {y:.1f}f, {fz:.1f}f, {"true" if e else "false"} }},')
         h.append('    };')
+        h.append(f"    inline constexpr float k{L['id']}Outline[72] = {{ " + ', '.join(f'{outline_radius(L, a * 5):.1f}f' for a in range(72)) + ' };')
         L['_clear'] = max(clear_radius(L), L['radius'] + 20.0)
+        L['dome_scale'] = (L['radius'] + 14.0) / NECRO_R
         sizes[L['id']] = dict(rim=round(L['radius'], 1), clear=round(L['_clear'], 1), edge_z=round(L['edge_z'], 1), lift=L['lift'],
-                              entrance=round(L['entrance'][1], 1), pieces=len(rows), probes=len(pr))
-        gen['domes'].append(dict(id=DOME_BASE + i, edid=f"HW_Dome{L['id']}", model=f"Renzo\\Hearthward\\Dome{L['id']}.nif", radius=L['radius']))
+                              entrance=round(L['entrance'][1], 1), pieces=len(rows), probes=len(pr), dome_scale=round(L['dome_scale'], 3))
+        R = round(L['radius'] + 14.0)
+        gen['domes'].append(dict(id=DOME_BASE + i, edid=f"HW_Dome{L['id']}", model=NECRO, bounds=[-R, -R, -R, R, R, R]))
         gen['lights'].append(dict(id=OWN[f"HW_Light{L['id']}"], edid=f"HW_Light{L['id']}", rgb=list(L['light'])))
+        gen['builders'].append(dict(id=OWN[f"HW_Builder{L['id']}"], edid=f"HW_Builder{L['id']}", model=L['builder_model'], name=L['builder_name'], lair=L['id']))
     h.append('    inline constexpr Lair kLairs[] = {')
     for i, L in enumerate(LAIRS):
         chest = L['chest'].replace('\\', '\\\\')
+        r, g, b = L['dome_rgb']
         h.append(f'        {{ "{L["id"]}", "{L["name"]}", 0x{L["spell"]:03X}, 0x{L["buff"]:03X}, "{L["buffName"]}", 0x{DOME_BASE + i:03X}, '
-                 f'{L["edge_z"]:.1f}f, {L["lift"]:.1f}f, {L["radius"]:.1f}f, {L["_clear"]:.1f}f, {L["entrance"][1]:.1f}f, "{chest}", '
+                 f'{L["edge_z"]:.1f}f, {L["dome_scale"]:.4f}f, {r:.2f}f, {g:.2f}f, {b:.2f}f, '
+                 f'{L["lift"]:.1f}f, {L["radius"]:.1f}f, {L["_clear"]:.1f}f, {L["entrance"][1]:.1f}f, "{chest}", 0x{OWN["HW_Builder" + L["id"]]:03X}, "{L["shrine_default"]}", {L["shrine_room"]:.1f}f, k{L["id"]}Outline, '
                  f'k{L["id"]}, std::size(k{L["id"]}), k{L["id"]}Probes, std::size(k{L["id"]}Probes) }},')
+    h += ['    };', '']
+    h.append('    inline constexpr Deity kDeities[] = {')
+    for d in deity_table():
+        h.append(f'        {{ "{d["key"]}", "{d["name"]}", "{d["plugin"]}", 0x{d["id"]:06X}, {"true" if d["mode"] == "ped" else "false"}, {d["scale"]:.3f}f, {d["z"]:.1f}f, {d["half"]:.1f}f, {"true" if d["wsn"] else "false"} }},')
+        gen['deities'].append(dict(key=d['key'], name=d['name'], wsn=d['wsn'], mode=d['mode'], size=d.get('size'), model=d['model']))
     h += ['    };', '}', '']
     (ROOT / 'src' / 'Layouts.h').write_text('\n'.join(h))
     for name, d in DECO.items():
@@ -663,9 +776,6 @@ if __name__ == '__main__':
         out = ROOT / 'docs' / 'plans'; out.mkdir(parents=True, exist_ok=True)
         for L in LAIRS:
             L.setdefault('dome_z', L['edge_z']); L.setdefault('edge_ref', L['edge_z'] - L['lift']); L.setdefault('ground_z', L['edge_z'] - L['lift'])
-            L.setdefault('dome_scale', 1.0)
-            dm = ROOT / 'assets' / 'meshes' / 'Renzo' / 'Hearthward' / f"Dome{L['id']}.nif"
-            if dm.exists():
-                L['dome_model'] = str(dm)
+            L['dome_model'] = NECRO
             plan_image(L, out / f"{L['id']}.png"); three_quarter(L, out / f"{L['id']}-3q.png")
             print('wrote', out / f"{L['id']}.png", out / f"{L['id']}-3q.png")

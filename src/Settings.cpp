@@ -81,6 +81,10 @@ namespace HW
             else if (key == "fcoldrestoreamount") coldRestoreAmount = std::max(f, 0.0f);
             else if (key == "bverboselog") verboseLog = b;
             else if (key == "fmaxunevenunits") maxUnevenUnits = std::clamp(f, 20.0f, 600.0f);
+            else if (key == "bshapeterrain") shapeTerrain = b;
+            else if (key == "fmaxearthworkunits") maxEarthworkUnits = std::clamp(f, 50.0f, 1500.0f);
+            else if (key == "fterrainrampunits") terrainRampUnits = std::clamp(f, 128.0f, 1024.0f);
+            else if (key == "blockobjects") lockObjects = b;
         }
         for (auto& [id, l] : lairs) {
             logger::info("Lair '{}': dome {}m footprint {}m + {}m", id, l.domeRadiusMeters, l.footprintRadiusMeters, l.footprintMarginMeters);
@@ -90,5 +94,6 @@ namespace HW
         logger::info("Settings: default dome {}m footprint {}m + {}m, hold +{}m shield {} pact {} cooldown {}s flora {} grass {} warmth {} ({} every {}s)",
             defaults.domeRadiusMeters, defaults.footprintRadiusMeters, defaults.footprintMarginMeters, holdOutsideMeters, projectileShield, sanctuaryPact, brokenCooldownSeconds,
             clearFlora, clearGrass, instantWarmth, coldRestoreAmount, warmthTopUpSeconds);
+        logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects);
     }
 }

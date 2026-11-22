@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.2.1 LANGUAGES CXX)
+project(RenzoHearthward VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Settings.cpp
         src/Lair.cpp
         src/Ground.cpp
+        src/Terrain.cpp
         src/Warmth.cpp
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Renzo-Hearthward")
