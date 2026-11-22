@@ -91,3 +91,24 @@ ID 400503 IFormFactory factories initialized flag
 Script::SetCommand
 Script::CompileAndRun
 ID 441582 Script::CompileAndRun_Impl (AE_CHECK >= 1.6.1130 branch)
+# 0.1.0: first-wave lairs (placement, chest, sleep buffs, automaton, upkeep)
+TES::GetLandHeight
+TESObjectREFR::MoveTo
+TESObjectREFR::SetAngle
+TESObjectREFR::ActivateRef
+TESObjectREFR::GetCurrentLocation
+TESObjectREFR::GetAngleZ
+Actor::AddSpell
+Actor::RemoveSpell
+Actor::HasSpell
+Calendar::GetSingleton
+Calendar::GetHoursPassed
+Calendar::GetDaysPassed
+ActorValueOwner::DamageActorValue
+ActorValueList::GetActorValueInfo
+ActorValueList::GetSingleton
+TESDataHandler::LookupFormID
+TESDataHandler::LookupForm
+TESDataHandler::GetSingleton
+BGSLocation::HasKeyword
+ID 56626 TESObjectREFR::MoveTo_Impl (via MoveTo / SetPosition)

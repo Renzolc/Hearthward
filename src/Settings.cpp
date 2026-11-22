@@ -58,7 +58,15 @@ namespace HW
                 f = std::stof(val);
             } catch (...) {
             }
-            if (key == "bgivetestpower") giveTestPower = b;
+            if (key == "bgivetestpowers" || key == "bgivetestpower") giveTestPowers = b;
+            else if (key == "btestmode") testMode = b;
+            else if (key == "bblockinsettlements") blockInSettlements = b;
+            else if (key == "fresummoncooldowngamehours") resummonCooldownHours = std::clamp(f, 0.0f, 48.0f);
+            else if (key == "fsleepminhours") sleepMinHours = std::clamp(f, 1.0f, 24.0f);
+            else if (key == "fbuffdurationgamehours") buffDurationHours = std::clamp(f, 1.0f, 240.0f);
+            else if (key == "bupkeep") upkeep = b;
+            else if (key == "fupkeeppercentperhour") upkeepPercentPerHour = std::clamp(f, 0.0f, 50.0f);
+            else if (key == "fupkeepfloorpercent") upkeepFloorPercent = std::clamp(f, 0.0f, 100.0f);
             else if (key == "fdomeradiusmeters") size->domeRadiusMeters = std::clamp(f, 3.0f, 40.0f);
             else if (key == "ffootprintradiusmeters") size->footprintRadiusMeters = std::clamp(f, 1.0f, 20.0f);
             else if (key == "ffootprintmarginmeters") size->footprintMarginMeters = std::clamp(f, 0.0f, 5.0f);
@@ -76,6 +84,8 @@ namespace HW
         for (auto& [id, l] : lairs) {
             logger::info("Lair '{}': dome {}m footprint {}m + {}m", id, l.domeRadiusMeters, l.footprintRadiusMeters, l.footprintMarginMeters);
         }
+        logger::info("Settings: test powers {} test mode {} settlements blocked {} cooldown {}h sleep {}h buff {}h upkeep {} {}%/h floor {}%",
+            giveTestPowers, testMode, blockInSettlements, resummonCooldownHours, sleepMinHours, buffDurationHours, upkeep, upkeepPercentPerHour, upkeepFloorPercent);
         logger::info("Settings: default dome {}m footprint {}m + {}m, hold +{}m shield {} pact {} cooldown {}s flora {} grass {} warmth {} ({} every {}s)",
             defaults.domeRadiusMeters, defaults.footprintRadiusMeters, defaults.footprintMarginMeters, holdOutsideMeters, projectileShield, sanctuaryPact, brokenCooldownSeconds,
             clearFlora, clearGrass, instantWarmth, coldRestoreAmount, warmthTopUpSeconds);

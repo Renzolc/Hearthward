@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Write Renzo-Hearthward.esp (M0) from scratch: ESL-flagged, master Skyrim.esm only.
+"""Write Renzo-Hearthward.esp from scratch: ESL-flagged, master Skyrim.esm only.
 
-Records (file-local IDs, index 01 = this plugin):
-  0x800 MGEF HW_M0_SummonTestDomeEffect  Script archetype, self, fire-and-forget, no script attached
-  0x801 SPEL HW_M0_SummonTestDome        lesser power that toggles the test lair (the DLL reacts)
-  0x802 STAT HW_M0_TestDome              visual dome, mesh ruse\\necrosphere.nif (Tentapalooza.bsa, no collision)
+File-local IDs (index 01 = this plugin):
+  0x800 MGEF / 0x801 SPEL / 0x802 STAT   M0 test lair (kept so older saves resolve; the power is removed on load)
+  0x803 ACTI HW_HearthAutomaton          flavour helper; the DLL opens the hearth's cooking menu on activate
+  0x804 CELL HW_HoldingCell              interior holding cell for the persistent Lair Storage chest
+  0x805 REFR HW_LairStorageRef           persistent chest (shared by all lairs; moved in and out by the DLL)
+  0x806 REFR HW_HoldingMarker            XMarker the chest returns to on dismiss
+  0x807 CONT HW_LairStorage              chest base (non-respawning, empty)
+  0x810-0x813 MGEF  summon effects (Script archetype, no script; the DLL reacts)
+  0x820-0x823 SPEL  lesser powers, one per lair
+  0x830-0x833 SPEL  sleep buffs (abilities; the DLL adds and removes them in game hours)
+  0x840-      MGEF  sleep-buff value modifiers
 """
 import struct, sys
 from pathlib import Path
 
-OWN = 0x01000000  # 1 master -> own records use index 01
+OWN = 0x01000000
 
 def sub(tag, data):
     assert len(data) < 0x10000
@@ -22,67 +29,135 @@ def record(tag, fid, subs, flags=0):
     body = b''.join(subs)
     return tag.encode() + struct.pack('<IIIIHH', len(body), flags, fid, 0, 44, 0) + body
 
-def grup(label, recs):
+def grup(label, recs, gtype=0):
     body = b''.join(recs)
-    return b'GRUP' + struct.pack('<I4sIIHH', 24 + len(body), label.encode(), 0, 0, 0, 0) + body
+    lab = label.encode() if isinstance(label, str) else struct.pack('<I', label)
+    return b'GRUP' + struct.pack('<I4siIHH', 24 + len(body), lab, gtype, 0, 0, 0) + body
 
-def mgef():
-    flags = 0x200 | 0x400 | 0x800 | 0x04000000      # no duration, no magnitude, no area, painless
-    d = struct.pack('<IfIii', flags, 0.0, 0, -1, -1)   # flags, base cost, assoc item, skill, resist AV
-    d += struct.pack('<HH', 0, 0)                      # counter effect count, pad
-    d += struct.pack('<IfIIIIfff', 0, 0.0, 0, 0, 0, 0, 0.0, 0.0, 0.0)  # light, taper wt, hit/ench shader, min skill, area, cast time, taper curve, taper dur
-    d += struct.pack('<f', 0.0)                        # second AV weight
-    d += struct.pack('<Ii', 1, -1)                     # archetype 1 = Script, actor value none
-    d += struct.pack('<II', 0, 0)                      # projectile, explosion
-    d += struct.pack('<IIi', 1, 0, -1)                 # cast type fire&forget, delivery self, second AV none
-    d += struct.pack('<III', 0, 0, 0)                  # casting art, hit art, impact data set
-    d += struct.pack('<fIfI', 0.0, 0, 1.0, 0)          # skill usage mult, dual art, dual scale, enchant art
-    d += struct.pack('<IIIII', 0, 0, 0, 0, 0)          # hit visuals, enchant visuals, equip ability, IMAD, perk
-    d += struct.pack('<Iff', 1, 0.0, 0.0)              # sound level normal, AI score, AI delay
-    assert len(d) == 152, len(d)
-    return record('MGEF', OWN | 0x800, [
-        sub('EDID', z('HW_M0_SummonTestDomeEffect')),
-        sub('FULL', z('Raise Test Lair')),
-        sub('DATA', d),
-        sub('DNAM', z('Raises or dismisses the Hearthward M0 test lair.')),
-    ])
+def mgef_data(flags, archetype, av, cast, delivery, skill=-1):
+    d = struct.pack('<IfIii', flags, 0.0, 0, skill, -1)
+    d += struct.pack('<HH', 0, 0)
+    d += struct.pack('<IfIIIIfff', 0, 0.0, 0, 0, 0, 0, 0.0, 0.0, 0.0)
+    d += struct.pack('<f', 0.0)
+    d += struct.pack('<Ii', archetype, av)
+    d += struct.pack('<II', 0, 0)
+    d += struct.pack('<IIi', cast, delivery, -1)
+    d += struct.pack('<III', 0, 0, 0)
+    d += struct.pack('<fIfI', 0.0, 0, 1.0, 0)
+    d += struct.pack('<IIIII', 0, 0, 0, 0, 0)
+    d += struct.pack('<Iff', 1, 0.0, 0.0)
+    assert len(d) == 152
+    return d
 
-def spel():
-    spit = struct.pack('<IIIfIIffI', 0, 0x1, 3, 0.0, 1, 0, 0.0, 0.0, 0)  # cost 0, manual cost, lesser power, F&F, self
-    return record('SPEL', OWN | 0x801, [
-        sub('EDID', z('HW_M0_SummonTestDome')),
-        sub('OBND', b'\0' * 12),
-        sub('FULL', z('Hearthward: Test Lair (M0)')),
-        sub('ETYP', struct.pack('<I', 0x00025BEE)),     # VoiceEquipSlot, like vanilla powers
-        sub('DESC', z('M0 prototype. Raise the test lair here, or dismiss it.')),
-        sub('SPIT', spit),
-        sub('EFID', struct.pack('<I', OWN | 0x800)),
-        sub('EFIT', struct.pack('<fII', 0.0, 0, 0)),
-    ])
+def summon_mgef(fid, edid, name, desc):
+    flags = 0x200 | 0x400 | 0x800 | 0x04000000
+    return record('MGEF', OWN | fid, [sub('EDID', z(edid)), sub('FULL', z(name)),
+                                      sub('DATA', mgef_data(flags, 1, -1, 1, 0)), sub('DNAM', z(desc))])
 
-def stat():
-    return record('STAT', OWN | 0x802, [
-        sub('EDID', z('HW_M0_TestDome')),
-        sub('OBND', struct.pack('<6h', -296, -296, -296, 296, 296, 296)),
-        sub('MODL', z('ruse\\necrosphere.nif')),
-        sub('DNAM', bytes.fromhex('0000b4420000000000000000')),  # max angle 90, no material
-    ])
+def buff_mgef(fid, edid, name, av, desc):
+    flags = 0x2 | 0x200 | 0x800  # recover, no duration, no area
+    return record('MGEF', OWN | fid, [sub('EDID', z(edid)), sub('FULL', z(name)),
+                                      sub('DATA', mgef_data(flags, 0, av, 0, 0)), sub('DNAM', z(desc))])
+
+def power(fid, edid, name, desc, eff):
+    spit = struct.pack('<IIIfIIffI', 0, 0x1, 3, 0.0, 1, 0, 0.0, 0.0, 0)
+    return record('SPEL', OWN | fid, [
+        sub('EDID', z(edid)), sub('OBND', b'\0' * 12), sub('FULL', z(name)),
+        sub('ETYP', struct.pack('<I', 0x00025BEE)), sub('DESC', z(desc)), sub('SPIT', spit),
+        sub('EFID', struct.pack('<I', OWN | eff)), sub('EFIT', struct.pack('<fII', 0.0, 0, 0))])
+
+def ability(fid, edid, name, desc, effects):
+    spit = struct.pack('<IIIfIIffI', 0, 0x1, 4, 0.0, 0, 0, 0.0, 0.0, 0)  # ability, constant, self
+    subs = [sub('EDID', z(edid)), sub('OBND', b'\0' * 12), sub('FULL', z(name)),
+            sub('ETYP', struct.pack('<I', 0x00013F44)), sub('DESC', z(desc)), sub('SPIT', spit)]
+    for eff, mag in effects:
+        subs += [sub('EFID', struct.pack('<I', OWN | eff)), sub('EFIT', struct.pack('<fII', float(mag), 0, 0))]
+    return record('SPEL', OWN | fid, subs)
+
+# ActorValue indices (CommonLibSSE-NG RE::ActorValue)
+AV = dict(HealRateMult=155, RestorationPowerModifier=151, ResistDisease=45, DamageResist=39,
+          AlterationModifier=108, ConjurationPowerModifier=148, ConjurationModifier=109,
+          SmithingPowerModifier=139, StaminaRateMult=157)
+
+BUFF_EFFECTS = [  # (fid, edid, name, av, magnitude, description)
+    (0x840, 'HW_BuffMara_HealRate', "Mara's Mercy: Mending", 'HealRateMult', 25, 'Health regenerates 25% faster.'),
+    (0x841, 'HW_BuffMara_Restoration', "Mara's Mercy: Devotion", 'RestorationPowerModifier', 10, 'Restoration spells are 10% stronger.'),
+    (0x842, 'HW_BuffMara_Disease', "Mara's Mercy: Purity", 'ResistDisease', 25, 'Resist Disease +25%.'),
+    (0x843, 'HW_BuffStone_Armor', 'Stoneward Repose: Stoneskin', 'DamageResist', 40, '+40 armor rating.'),
+    (0x844, 'HW_BuffStone_Alteration', 'Stoneward Repose: Focus', 'AlterationModifier', 10, 'Alteration spells cost 10% less.'),
+    (0x845, 'HW_BuffPact_Summons', "Oblivion's Pact: Binding", 'ConjurationPowerModifier', 25, 'Conjuration spells are 25% more potent (summons last longer).'),
+    (0x846, 'HW_BuffPact_Conjuration', "Oblivion's Pact: Focus", 'ConjurationModifier', 10, 'Conjuration spells cost 10% less.'),
+    (0x847, 'HW_BuffTonal_Smithing', 'Tonal Attunement: Calibration', 'SmithingPowerModifier', 10, 'Smithing improvements are 10% better.'),
+    (0x848, 'HW_BuffTonal_Stamina', 'Tonal Attunement: Cadence', 'StaminaRateMult', 20, 'Stamina regenerates 20% faster.'),
+]
+BUFFS = [  # (fid, edid, name, desc, effect fids)
+    (0x830, 'HW_BuffMarasMercy', "Mara's Mercy", 'Slept in the Sanctuary: Health regen +25%, Restoration 10% stronger, Resist Disease +25%. 24 game hours.', [0x840, 0x841, 0x842]),
+    (0x831, 'HW_BuffStonewardRepose', 'Stoneward Repose', 'Slept in the Bastion: +40 armor, Alteration spells cost 10% less. 24 game hours.', [0x843, 0x844]),
+    (0x832, 'HW_BuffOblivionsPact', "Oblivion's Pact", 'Slept in the Pocket Lair: summons last longer, Conjuration spells cost 10% less. 24 game hours.', [0x845, 0x846]),
+    (0x833, 'HW_BuffTonalAttunement', 'Tonal Attunement', 'Slept in the Field Station: Smithing improvements 10% better, Stamina regen +20%. 24 game hours.', [0x847, 0x848]),
+]
+LAIRS = [  # (mgef, spel, edid, name)
+    (0x810, 0x820, 'Restoration', "Sanctuary of Mara's Mercy"),
+    (0x811, 0x821, 'Alteration', 'Bastion of Stone'),
+    (0x812, 0x822, 'Conjuration', 'Daedric Pocket Lair'),
+    (0x813, 0x823, 'Dwemer', 'Dwemer Field Station'),
+]
+
+def m0():
+    flags = 0x200 | 0x400 | 0x800 | 0x04000000
+    mg = record('MGEF', OWN | 0x800, [sub('EDID', z('HW_M0_SummonTestDomeEffect')), sub('FULL', z('Raise Test Lair')),
+                                      sub('DATA', mgef_data(flags, 1, -1, 1, 0)), sub('DNAM', z('Retired M0 test effect.'))])
+    sp = power(0x801, 'HW_M0_SummonTestDome', 'Hearthward: Test Lair (M0)', 'Retired M0 test power.', 0x800)
+    st = record('STAT', OWN | 0x802, [sub('EDID', z('HW_M0_TestDome')), sub('OBND', struct.pack('<6h', -296, -296, -296, 296, 296, 296)),
+                                      sub('MODL', z('ruse\\necrosphere.nif')), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
+    return mg, sp, st
+
+def acti():
+    return record('ACTI', OWN | 0x803, [
+        sub('EDID', z('HW_HearthAutomaton')), sub('OBND', struct.pack('<6h', -57, -55, -29, 57, 55, 30)),
+        sub('FULL', z('Hearth Automaton')), sub('MODL', z('Actors\\DwarvenSpider\\DwarvenSpiderStatic.nif')),
+        sub('RNAM', z('Cook')), sub('FNAM', struct.pack('<H', 0))])
+
+def cont():
+    return record('CONT', OWN | 0x807, [
+        sub('EDID', z('HW_LairStorage')), sub('OBND', struct.pack('<6h', -48, -23, 0, 48, 26, 49)),
+        sub('FULL', z('Lair Storage')), sub('MODL', z('Clutter\\Upperclass\\UpperChest01.nif')),
+        sub('DATA', struct.pack('<Bf', 0, 0.0))])
+
+def refr(fid, edid, base, pos):
+    return record('REFR', OWN | fid, [sub('EDID', z(edid)), sub('NAME', struct.pack('<I', base)),
+                                      sub('DATA', struct.pack('<6f', *pos, 0.0, 0.0, 0.0))], flags=0x400)  # persistent
+
+def cell_group():
+    cid = OWN | 0x804
+    cell = record('CELL', cid, [sub('EDID', z('HW_HoldingCell')), sub('DATA', struct.pack('<H', 0x1)),
+                                sub('XCLL', bytes(92)), sub('FULL', z('Hearthward Holding'))])
+    persistent = grup(cid, [refr(0x805, 'HW_LairStorageRef', OWN | 0x807, (0.0, 0.0, 0.0)),
+                            refr(0x806, 'HW_HoldingMarker', 0x0000003B, (0.0, 0.0, 0.0))], gtype=8)
+    children = grup(cid, [persistent], gtype=6)
+    obj = 0x804
+    sb = grup((obj // 10) % 10, [cell, children], gtype=3)
+    blk = grup(obj % 10, [sb], gtype=2)
+    return grup('CELL', [blk])
 
 def tes4(nrec):
-    hedr = struct.pack('<fiI', 1.71, nrec, 0x803)
     return record('TES4', 0, [
-        sub('HEDR', hedr),
-        sub('CNAM', z('Renzo')),
-        sub('SNAM', z('Hearthward M0 prototype. Inspired by Tentapalooza.')),
-        sub('MAST', z('Skyrim.esm')),
-        sub('DATA', b'\0' * 8),
-    ], flags=0x200)  # ESL
+        sub('HEDR', struct.pack('<fiI', 1.71, nrec, 0x850)), sub('CNAM', z('Renzo')),
+        sub('SNAM', z('Hearthward: summoned lairs. Inspired by Tentapalooza.')),
+        sub('MAST', z('Skyrim.esm')), sub('DATA', b'\0' * 8)], flags=0x200)
 
 def main(out):
-    recs = [('MGEF', [mgef()]), ('SPEL', [spel()]), ('STAT', [stat()])]
-    data = tes4(3) + b''.join(grup(l, r) for l, r in recs)
+    mg0, sp0, st0 = m0()
+    mgefs = [mg0] + [summon_mgef(m, f'HW_Summon{e}Effect', n, f'Raise the {n} here, or dismiss your standing lair.') for m, _, e, n in LAIRS]
+    mgefs += [buff_mgef(f, e, n, AV[av], d) for f, e, n, av, _, d in BUFF_EFFECTS]
+    mags = {f: m for f, _, _, _, m, _ in BUFF_EFFECTS}
+    spels = [sp0] + [power(s, f'HW_Summon{e}', n, f'Raise the {n}, or dismiss your standing lair.', m) for m, s, e, n in LAIRS]
+    spels += [ability(f, e, n, d, [(x, mags[x]) for x in effs]) for f, e, n, d, effs in BUFFS]
+    groups = [grup('MGEF', mgefs), grup('SPEL', spels), grup('ACTI', [acti()]), grup('CONT', [cont()]), grup('STAT', [st0]), cell_group()]
+    nrec = len(mgefs) + len(spels) + 1 + 1 + 1 + 3
+    data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
-    print(f'wrote {out} ({len(data)} bytes)')
+    print(f'wrote {out} ({len(data)} bytes, {nrec} records)')
 
 if __name__ == '__main__':
     main(sys.argv[1] if len(sys.argv) > 1 else 'Renzo-Hearthward.esp')

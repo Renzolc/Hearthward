@@ -2,8 +2,8 @@
 
 namespace HW
 {
-    // Size of one lair. Each theme's final size is fitted to its built contents later; for now
-    // every lair falls back to the [M0] defaults unless it has its own [Lair:<Id>] section.
+    // Size of one lair. Each theme's size is fitted to its built layout (compiled in from
+    // tools/layouts.py); a [Lair:<Id>] ini section overrides it.
     struct LairSize
     {
         float domeRadiusMeters{ 7.0f };       // barrier dome covering the shelter
@@ -21,7 +21,15 @@ namespace HW
         }
         void Load();
 
-        bool  giveTestPower{ true };
+        bool  giveTestPowers{ true };        // give all four lair powers on load (quest unlocks come in M5)
+        bool  testMode{ true };              // skips the re-summon cooldown while testing
+        bool  blockInSettlements{ true };
+        float resummonCooldownHours{ 1.0f }; // game hours after a dismiss
+        float sleepMinHours{ 6.0f };
+        float buffDurationHours{ 24.0f };
+        bool  upkeep{ true };
+        float upkeepPercentPerHour{ 2.0f };
+        float upkeepFloorPercent{ 25.0f };
         float holdOutsideMeters{ 3.0f };
         bool  projectileShield{ true };
         bool  sanctuaryPact{ true };

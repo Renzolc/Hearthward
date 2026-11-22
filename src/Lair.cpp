@@ -1,7 +1,18 @@
 #include "Lair.h"
 #include "Ground.h"
+#include "Layouts.h"
 #include "Settings.h"
 #include "Warmth.h"
+
+// Declared but not defined by CommonLibSSE-NG; layout matches Papyrus OnSleepStart(start, desiredEnd).
+namespace RE
+{
+    struct TESSleepStartEvent
+    {
+        float startTime;
+        float endTime;
+    };
+}
 
 namespace HW::Lair
 {
@@ -10,19 +21,31 @@ namespace HW::Lair
         using clock = std::chrono::steady_clock;
 
         constexpr std::string_view kPlugin = "Renzo-Hearthward.esp"sv;
-        constexpr RE::FormID       kMGEF = 0x800;
-        constexpr RE::FormID       kSPEL = 0x801;
-        constexpr RE::FormID       kSTAT = 0x802;
+        constexpr RE::FormID       kM0Spell = 0x801;
+        constexpr RE::FormID       kDomeSTAT = 0x802;
+        constexpr RE::FormID       kAutomatonACTI = 0x803;
+        constexpr RE::FormID       kChestRef = 0x805;
+        constexpr RE::FormID       kHoldMarker = 0x806;
         constexpr float            kDomeMeshRadius = 296.0f;  // ruse\necrosphere.nif bound
+        constexpr float            kBedReach = 320.0f;        // sleeping "in the lair's bed": within this of it
 
-        RE::EffectSetting* g_effect{ nullptr };
-        RE::SpellItem*     g_spell{ nullptr };
-        RE::TESObjectSTAT* g_domeBase{ nullptr };
+        struct Def
+        {
+            const Layouts::Lair* layout{ nullptr };
+            RE::EffectSetting*   effect{ nullptr };
+            RE::SpellItem*       power{ nullptr };
+            RE::SpellItem*       buff{ nullptr };
+        };
+        std::vector<Def>       g_defs;
+        RE::TESObjectSTAT*     g_domeBase{ nullptr };
+        RE::TESObjectACTI*     g_automaton{ nullptr };
+        RE::SpellItem*         g_m0Spell{ nullptr };
 
         struct State
         {
             bool                    active{ false };
             bool                    barrierUp{ false };
+            std::int32_t            lair{ -1 };
             RE::FormID              domeRef{ 0 };
             RE::FormID              worldspace{ 0 };
             RE::NiPoint3            center{};
@@ -30,6 +53,10 @@ namespace HW::Lair
             float                   hold{ 0.0f };         // dome + hold-off
             float                   clearRadius{ 0.0f };  // footprint + margin
             std::vector<RE::FormID> flora;
+            std::vector<RE::FormID> objects;  // refs this lair placed (deleted on dismiss)
+            RE::FormID              bedRef{ 0 };
+            RE::FormID              cookRef{ 0 };
+            float                   lastUpkeepHours{ 0.0f };
             clock::time_point       brokenUntil{};
             bool                    playerInside{ false };
             bool                    pactWarned{ false };
@@ -40,9 +67,28 @@ namespace HW::Lair
         };
         State g;
 
-        // Event sinks and SKSE tasks can run off the main thread (0.0.1 log: Toggle ran on job threads,
-        // so Disable and the D3D upload happened there). Everything that touches refs, 3D or the GPU
-        // is queued here and run from PlayerCharacter::Update on the main thread.
+        // Survives dismiss: cooldown and the one active sleep buff.
+        struct Persist
+        {
+            float      dismissedAtHours{ -1000.0f };
+            RE::FormID buffSpell{ 0 };
+            float      buffExpiresHours{ 0.0f };
+            bool       sleepInLair{ false };
+            float      sleepStartHours{ 0.0f };
+            std::int32_t sleepLair{ -1 };
+        };
+        Persist gp;
+
+        // 0.0.1/0.0.2 test-lair leftovers from an older save: cleaned up once on load.
+        struct Legacy
+        {
+            RE::FormID              domeRef{ 0 };
+            RE::NiPoint3            center{};
+            float                   clearRadius{ 0.0f };
+            std::vector<RE::FormID> flora;
+        };
+        std::optional<Legacy> g_legacy;
+
         std::mutex                         g_queueLock;
         std::vector<std::function<void()>> g_queue;
         void QueueMain(std::function<void()> a_fn)
@@ -74,9 +120,32 @@ namespace HW::Lair
             return std::sqrt(dx * dx + dy * dy);
         }
 
-        RE::TESObjectREFR* DomeRef()
+        float HoursNow()
         {
-            return g.domeRef ? RE::TESForm::LookupByID<RE::TESObjectREFR>(g.domeRef) : nullptr;
+            auto* cal = RE::Calendar::GetSingleton();
+            return cal ? cal->GetHoursPassed() : 0.0f;
+        }
+
+        RE::TESObjectREFR* Ref(RE::FormID a_id)
+        {
+            return a_id ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_id) : nullptr;
+        }
+        RE::TESObjectREFR* DomeRef() { return Ref(g.domeRef); }
+
+        const Def* Current()
+        {
+            return (g.lair >= 0 && g.lair < static_cast<std::int32_t>(g_defs.size())) ? &g_defs[g.lair] : nullptr;
+        }
+
+        LairSize SizeFor(const Layouts::Lair& a_l)
+        {
+            auto& s = Settings::Get();
+            std::string k(a_l.id);
+            std::transform(k.begin(), k.end(), k.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (const auto it = s.lairs.find(k); it != s.lairs.end()) {
+                return it->second;  // ini override
+            }
+            return LairSize{ a_l.domeMeters, a_l.footprintMeters, s.defaults.footprintMarginMeters };
         }
 
         bool IsAlly(RE::Actor* a_actor, RE::PlayerCharacter* a_player)
@@ -126,16 +195,41 @@ namespace HW::Lair
             return found;
         }
 
-        void Summon()
+        bool InSettlement(RE::PlayerCharacter* a_player)
+        {
+            auto* loc = a_player->GetCurrentLocation();
+            for (int depth = 0; loc && depth < 4; ++depth, loc = loc->parentLoc) {
+                for (const RE::FormID kw : { 0x13168u, 0x13166u, 0x130DCu, 0xFC1A3u }) {  // City, Town, Dwelling, PlayerHouse
+                    if (auto* k = RE::TESForm::LookupByID<RE::BGSKeyword>(kw); k && loc->HasKeyword(k)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        RE::NiPoint3 Local(const RE::NiPoint3& a_center, float a_heading, float a_x, float a_y)
+        {
+            const float c = std::cos(a_heading), s = std::sin(a_heading);
+            return { a_center.x + a_x * c + a_y * s, a_center.y - a_x * s + a_y * c, a_center.z };
+        }
+
+        void Summon(std::int32_t a_idx)
         {
             auto& s = Settings::Get();
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto* cell = player ? player->GetParentCell() : nullptr;
+            const auto& def = g_defs[a_idx];
+            const auto& L = *def.layout;
             if (!player || !g_domeBase) {
                 return;
             }
             if (!cell || cell->IsInteriorCell() || !player->GetWorldspace()) {
-                Notify("Hearthward (M0): the test lair can only be raised outdoors.");
+                Notify(std::format("The {} can only be raised outdoors.", L.name));
+                return;
+            }
+            if (s.blockInSettlements && InSettlement(player)) {
+                Notify("There's no room to raise a lair here. Find open wilderness.");
                 return;
             }
             if (const auto now = clock::now(); now < g.brokenUntil) {
@@ -143,19 +237,26 @@ namespace HW::Lair
                 Notify(std::format("Hearth Broken: the ward will not answer for {}:{:02}.", left / 60, left % 60));
                 return;
             }
-            const auto& size = s.Size("Test");
+            const float hoursSince = HoursNow() - gp.dismissedAtHours;
+            if (!s.testMode && hoursSince < s.resummonCooldownHours) {
+                Notify(std::format("The hearth-ward is still settling. Try again in {:.0f} minutes (game time).", (s.resummonCooldownHours - hoursSince) * 60.0f));
+                return;
+            }
+            const auto  size = SizeFor(L);
             const float domeR = Settings::Units(size.domeRadiusMeters);
             const float holdR = Settings::Units(size.domeRadiusMeters + s.holdOutsideMeters);
             const float clearR = Settings::Units(size.footprintRadiusMeters + size.footprintMarginMeters);
             if (player->IsInCombat() || AnyHostileWithin(player->GetPosition(), holdR)) {
-                Notify("Hearthward (M0): you can't raise a lair with enemies this close.");
+                Notify("You can't raise a lair with enemies this close.");
                 return;
             }
             auto dome = player->PlaceObjectAtMe(g_domeBase, true);
             if (!dome) {
-                Notify("Hearthward (M0): failed to place the test dome.");
+                Notify("Hearthward: failed to place the lair.");
                 return;
             }
+            g = State{};
+            g.lair = a_idx;
             g.center = player->GetPosition();
             g.radius = domeR;
             g.hold = holdR;
@@ -166,33 +267,112 @@ namespace HW::Lair
             g.worldspace = player->GetWorldspace()->GetFormID();
             g.active = true;
             g.barrierUp = true;
-            g.playerInside = false;
-            g.pactWarned = false;
+            g.lastUpkeepHours = HoursNow();
+            // Clear the footprint first so the new pieces aren't caught by it.
             g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.clearRadius) : std::vector<RE::FormID>{};
-            g.lastGrass = {};  // Tick culls the footprint grass on this same frame
-            logger::info("Summon: dome {:08X} at ({:.0f},{:.0f},{:.0f}) dome {:.0f} hold {:.0f} clear {:.0f} ws {:08X}",
-                g.domeRef, g.center.x, g.center.y, g.center.z, g.radius, g.hold, g.clearRadius, g.worldspace);
-            Notify("Hearthward (M0): test lair raised.");
+            g.lastGrass = {};
+
+            const float heading = player->GetAngleZ();
+            auto*       dh = RE::TESDataHandler::GetSingleton();
+            auto*       tes = RE::TES::GetSingleton();
+            int         placed = 0, missing = 0;
+            for (std::size_t i = 0; i < L.count; ++i) {
+                const auto& it = L.items[i];
+                auto        pos = Local(g.center, heading, it.x, it.y);
+                float       ground = 0.0f;
+                if (tes && tes->GetLandHeight(RE::NiPoint3{ pos.x, pos.y, g.center.z + 200.0f }, ground) && std::abs(ground - g.center.z) < 300.0f) {
+                    pos.z = ground;
+                }
+                pos.z += it.z;
+                const RE::NiPoint3 angle{ 0.0f, 0.0f, heading + it.yaw * std::numbers::pi_v<float> / 180.0f };
+                if (it.role == Layouts::Role::kChest) {
+                    if (auto* chest = Ref(dh->LookupFormID(kChestRef, kPlugin))) {
+                        chest->MoveTo(dome.get());
+                        chest->SetPosition(pos);
+                        chest->SetAngle(angle);
+                        chest->Enable(false);
+                        auto* cc = chest->GetParentCell();
+                        logger::info("Lair Storage moved in: cell {:08X} at ({:.0f},{:.0f},{:.0f})", cc ? cc->GetFormID() : 0, chest->GetPosition().x, chest->GetPosition().y, chest->GetPosition().z);
+                        ++placed;
+                    } else {
+                        ++missing;
+                    }
+                    continue;
+                }
+                auto* base = dh->LookupForm<RE::TESBoundObject>(it.id, it.plugin);
+                if (!base) {
+                    logger::warn("{}: {} {:06X} ({}) not found; skipped", L.id, it.plugin, it.id, it.editorID);
+                    ++missing;
+                    continue;
+                }
+                auto ref = dome->PlaceObjectAtMe(base, false);
+                if (!ref) {
+                    ++missing;
+                    continue;
+                }
+                ref->SetPosition(pos);
+                ref->SetAngle(angle);
+                if (it.scale != 1.0f) {
+                    ref->SetScale(it.scale);
+                }
+                g.objects.push_back(ref->GetFormID());
+                if (it.role == Layouts::Role::kBed) {
+                    g.bedRef = ref->GetFormID();
+                } else if (it.role == Layouts::Role::kCook) {
+                    g.cookRef = ref->GetFormID();
+                }
+                ++placed;
+            }
+            logger::info("Summon {}: dome {:08X} at ({:.0f},{:.0f},{:.0f}) heading {:.0f} dome {:.0f} hold {:.0f} clear {:.0f}; placed {} missing {} flora {}",
+                L.id, g.domeRef, g.center.x, g.center.y, g.center.z, heading * 180.0f / std::numbers::pi_v<float>, g.radius, g.hold, g.clearRadius, placed, missing, g.flora.size());
+            Notify(std::format("The {} rises around you.", L.name));
         }
 
-        void Dismiss()
+        void RemovePlaced(const std::vector<RE::FormID>& a_objects)
         {
+            for (const auto id : a_objects) {
+                if (auto* ref = Ref(id)) {
+                    ref->Disable();
+                    ref->SetDelete(true);
+                }
+            }
+        }
+
+        void StowChest()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* chest = Ref(dh->LookupFormID(kChestRef, kPlugin));
+            auto* marker = Ref(dh->LookupFormID(kHoldMarker, kPlugin));
+            if (chest && marker) {
+                chest->MoveTo(marker);
+            }
+        }
+
+        void Dismiss(bool a_quiet = false)
+        {
+            const auto* def = Current();
             Ground::RestoreFlora(g.flora);
             if (Settings::Get().clearGrass) {
                 Ground::CullGrass(g.center, g.clearRadius, true);
             }
+            RemovePlaced(g.objects);
+            StowChest();
             if (auto* dome = DomeRef()) {
                 dome->Disable();
                 dome->SetDelete(true);
             }
+            logger::info("Dismiss {}: removed {} pieces, restored {} flora", def ? def->layout->id : "?", g.objects.size(), g.flora.size());
             const auto broken = g.brokenUntil;
             g = State{};
             g.brokenUntil = broken;
             g.lastToggle = clock::now();
-            Notify("Hearthward (M0): test lair dismissed.");
+            gp.dismissedAtHours = HoursNow();
+            if (!a_quiet) {
+                Notify(def ? std::format("The {} folds away. Lair Storage keeps your things.", def->layout->name) : "Your lair folds away.");
+            }
         }
 
-        void Toggle()
+        void Toggle(std::int32_t a_idx)
         {
             const auto now = clock::now();
             if (now - g.lastToggle < 1s) {
@@ -202,7 +382,65 @@ namespace HW::Lair
             if (g.active) {
                 Dismiss();
             } else {
-                Summon();
+                Summon(a_idx);
+            }
+        }
+
+        void ApplyBuff(const Def& a_def)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !a_def.buff) {
+                return;
+            }
+            for (const auto& d : g_defs) {
+                if (d.buff && player->HasSpell(d.buff)) {
+                    player->RemoveSpell(d.buff);
+                }
+            }
+            player->AddSpell(a_def.buff);
+            gp.buffSpell = a_def.buff->GetFormID();
+            gp.buffExpiresHours = HoursNow() + Settings::Get().buffDurationHours;
+            Notify(std::format("{}: you wake rested in the {} ({:.0f} hours).", a_def.layout->buffName, a_def.layout->name, Settings::Get().buffDurationHours));
+        }
+
+        void CheckBuffExpiry()
+        {
+            if (!gp.buffSpell || HoursNow() < gp.buffExpiresHours) {
+                return;
+            }
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* spell = RE::TESForm::LookupByID<RE::SpellItem>(gp.buffSpell);
+            if (player && spell && player->HasSpell(spell)) {
+                player->RemoveSpell(spell);
+                Notify(std::format("{} has faded.", spell->GetName()));
+            }
+            gp.buffSpell = 0;
+        }
+
+        void Upkeep(RE::PlayerCharacter* a_player)
+        {
+            auto& s = Settings::Get();
+            const float now = HoursNow();
+            const float hours = now - g.lastUpkeepHours;
+            if (hours < 1.0f) {
+                return;
+            }
+            const int whole = static_cast<int>(hours);
+            g.lastUpkeepHours += static_cast<float>(whole);
+            if (!s.upkeep || g.playerInside) {
+                return;
+            }
+            auto*       av = a_player->AsActorValueOwner();
+            const float maxM = av->GetPermanentActorValue(RE::ActorValue::kMagicka);
+            const float floor = maxM * s.upkeepFloorPercent / 100.0f;
+            const float cur = av->GetActorValue(RE::ActorValue::kMagicka);
+            const float want = maxM * s.upkeepPercentPerHour / 100.0f * static_cast<float>(whole);
+            const float take = std::min(want, std::max(0.0f, cur - floor));
+            if (take > 0.0f) {
+                av->DamageActorValue(RE::ActorValue::kMagicka, take);
+                if (s.verboseLog) {
+                    logger::info("Upkeep: {} game hour(s) away, -{:.1f} Magicka (floor {:.0f})", whole, take, floor);
+                }
             }
         }
 
@@ -303,22 +541,41 @@ namespace HW::Lair
             }
         }
 
+        void CleanupLegacy()
+        {
+            if (!g_legacy) {
+                return;
+            }
+            Ground::RestoreFlora(g_legacy->flora);
+            Ground::CullGrass(g_legacy->center, g_legacy->clearRadius, true);
+            if (auto* dome = Ref(g_legacy->domeRef)) {
+                dome->Disable();
+                dome->SetDelete(true);
+            }
+            logger::info("Cleaned up the old M0 test lair from this save (flora {})", g_legacy->flora.size());
+            g_legacy.reset();
+        }
+
         void Tick()
         {
             DrainQueue();
+            CheckBuffExpiry();
             if (!g.active) {
                 return;
             }
             auto& s = Settings::Get();
             auto* player = RE::PlayerCharacter::GetSingleton();
-            auto* ws = player ? player->GetWorldspace() : nullptr;
+            if (!player) {
+                return;
+            }
+            Upkeep(player);
+            auto* ws = player->GetWorldspace();
             if (!ws || ws->GetFormID() != g.worldspace) {
                 g.playerInside = false;
                 return;
             }
             const auto now = clock::now();
 
-            // Hearth Broken cooldown end: rekindle only when no hostile stands inside the hold ring.
             if (!g.barrierUp && now >= g.brokenUntil && !AnyHostileWithin(g.center, g.hold)) {
                 g.barrierUp = true;
                 g.pactWarned = false;
@@ -344,7 +601,7 @@ namespace HW::Lair
 
             if (s.clearGrass && dPlayer < 12000.0f && now - g.lastGrass >= 2s) {
                 g.lastGrass = now;
-                Ground::CullGrass(g.center, g.clearRadius, false);  // footprint only; also catches grass that streams in later
+                Ground::CullGrass(g.center, g.clearRadius, false);
             }
 
             if (g.barrierUp) {
@@ -353,7 +610,6 @@ namespace HW::Lair
             }
         }
 
-        // ---- per-frame hook: PlayerCharacter::Update (vfunc 0xAD) ----
         struct PlayerUpdate
         {
             static void thunk(RE::PlayerCharacter* a_this, float a_delta)
@@ -364,10 +620,19 @@ namespace HW::Lair
             static inline REL::Relocation<decltype(thunk)> func;
         };
 
-        // ---- events ----
+        constexpr std::array kAutomatonLines{
+            "Hearth Automaton: *whirr* Hearth temperature: optimal.",
+            "Hearth Automaton: *click-click* Spit balanced. Proceed with cooking.",
+            "Hearth Automaton: *tonal chirp* Fuel reserves: eternal.",
+            "Hearth Automaton: *hiss* Ingredients are yours to choose.",
+        };
+
         struct Sinks :
             RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
-            RE::BSTEventSink<RE::TESHitEvent>
+            RE::BSTEventSink<RE::TESHitEvent>,
+            RE::BSTEventSink<RE::TESActivateEvent>,
+            RE::BSTEventSink<RE::TESSleepStartEvent>,
+            RE::BSTEventSink<RE::TESSleepStopEvent>
         {
             static Sinks* Get()
             {
@@ -377,10 +642,74 @@ namespace HW::Lair
 
             RE::BSEventNotifyControl ProcessEvent(const RE::TESMagicEffectApplyEvent* a_event, RE::BSTEventSource<RE::TESMagicEffectApplyEvent>*) override
             {
-                if (a_event && g_effect && a_event->magicEffect == g_effect->GetFormID() &&
-                    a_event->caster && a_event->caster.get() == RE::PlayerCharacter::GetSingleton()) {
-                    QueueMain([] { Toggle(); });
+                if (!a_event || !a_event->caster || a_event->caster.get() != RE::PlayerCharacter::GetSingleton()) {
+                    return RE::BSEventNotifyControl::kContinue;
                 }
+                for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_defs.size()); ++i) {
+                    if (g_defs[i].effect && a_event->magicEffect == g_defs[i].effect->GetFormID()) {
+                        QueueMain([i] { Toggle(i); });
+                        break;
+                    }
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESActivateEvent* a_event, RE::BSTEventSource<RE::TESActivateEvent>*) override
+            {
+                if (!a_event || !a_event->objectActivated || !a_event->actionRef || !g_automaton ||
+                    a_event->actionRef.get() != RE::PlayerCharacter::GetSingleton()) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (a_event->objectActivated->GetBaseObject() != g_automaton) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                QueueMain([] {
+                    auto* player = RE::PlayerCharacter::GetSingleton();
+                    auto* cook = Ref(g.cookRef);
+                    if (!player || !cook) {
+                        Notify("Hearth Automaton: *sad beep* No hearth detected.");
+                        return;
+                    }
+                    static std::size_t n = 0;
+                    Notify(kAutomatonLines[n++ % kAutomatonLines.size()]);
+                    cook->ActivateRef(player, 0, nullptr, 1, false);  // the normal cooking menu; you cook by hand
+                });
+                return RE::BSEventNotifyControl::kContinue;
+            }
+
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent*, RE::BSTEventSource<RE::TESSleepStartEvent>*) override
+            {
+                QueueMain([] {
+                    auto* player = RE::PlayerCharacter::GetSingleton();
+                    auto* bed = Ref(g.bedRef);
+                    gp.sleepInLair = g.active && player && bed && player->GetPosition().GetDistance(bed->GetPosition()) < kBedReach;
+                    gp.sleepStartHours = HoursNow();
+                    gp.sleepLair = g.lair;
+                    logger::info("Sleep start: in lair bed {}", gp.sleepInLair);
+                });
+                return RE::BSEventNotifyControl::kContinue;
+            }
+
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStopEvent* a_event, RE::BSTEventSource<RE::TESSleepStopEvent>*) override
+            {
+                const bool interrupted = a_event && a_event->interrupted;
+                QueueMain([interrupted] {
+                    if (!gp.sleepInLair) {
+                        return;
+                    }
+                    gp.sleepInLair = false;
+                    const float slept = HoursNow() - gp.sleepStartHours;
+                    const float need = Settings::Get().sleepMinHours;
+                    logger::info("Sleep stop: slept {:.2f} h in lair {} (interrupted {})", slept, gp.sleepLair, interrupted);
+                    if (gp.sleepLair < 0 || gp.sleepLair >= static_cast<std::int32_t>(g_defs.size())) {
+                        return;
+                    }
+                    if (slept + 0.05f >= need) {
+                        ApplyBuff(g_defs[gp.sleepLair]);
+                    } else {
+                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} in the lair's bed for {}.", slept, need, g_defs[gp.sleepLair].layout->buffName));
+                    }
+                });
                 return RE::BSEventNotifyControl::kContinue;
             }
 
@@ -401,7 +730,6 @@ namespace HW::Lair
                     if (!c || !t || !IsAlly(c, player) || IsAlly(t, player)) {
                         return;
                     }
-                    // Killing blows arrive after death, so also accept "was fighting us" via the combat target.
                     auto       tgt = t->GetActorRuntimeData().currentCombatTarget.get();
                     const bool hostileTarget = t->IsHostileToActor(player) || (tgt && IsAlly(tgt.get(), player));
                     if (hostileTarget && Dist2D(c->GetPosition(), g.center) < g.radius) {
@@ -413,30 +741,65 @@ namespace HW::Lair
         };
 
         // ---- co-save ----
-        constexpr std::uint32_t kRecord = 'HWM0';
-        constexpr std::uint32_t kVersion = 2;
+        constexpr std::uint32_t kRecordLair = 'HWL1';
+        constexpr std::uint32_t kRecordPersist = 'HWP1';
+        constexpr std::uint32_t kRecordM0 = 'HWM0';
+        constexpr std::uint32_t kVersion = 1;
+
+        void WriteIds(SKSE::SerializationInterface* a_intfc, const std::vector<RE::FormID>& a_ids)
+        {
+            const auto n = static_cast<std::uint32_t>(a_ids.size());
+            a_intfc->WriteRecordData(n);
+            for (const auto id : a_ids) {
+                a_intfc->WriteRecordData(id);
+            }
+        }
+        std::vector<RE::FormID> ReadIds(SKSE::SerializationInterface* a_intfc)
+        {
+            std::vector<RE::FormID> out;
+            std::uint32_t           n = 0;
+            a_intfc->ReadRecordData(n);
+            for (std::uint32_t i = 0; i < n && i < 100000; ++i) {
+                RE::FormID id = 0, nid = 0;
+                a_intfc->ReadRecordData(id);
+                if (a_intfc->ResolveFormID(id, nid)) {
+                    out.push_back(nid);
+                }
+            }
+            return out;
+        }
+        RE::FormID ResolveId(SKSE::SerializationInterface* a_intfc, RE::FormID a_id)
+        {
+            RE::FormID nid = 0;
+            return (a_id && a_intfc->ResolveFormID(a_id, nid)) ? nid : 0;
+        }
 
         void OnSave(SKSE::SerializationInterface* a_intfc)
         {
-            if (!a_intfc->OpenRecord(kRecord, kVersion)) {
-                return;
+            if (a_intfc->OpenRecord(kRecordLair, kVersion)) {
+                const std::uint8_t active = g.active, up = g.barrierUp;
+                const auto         now = clock::now();
+                const float        cdLeft = g.brokenUntil > now ? std::chrono::duration<float>(g.brokenUntil - now).count() : 0.0f;
+                a_intfc->WriteRecordData(active);
+                a_intfc->WriteRecordData(up);
+                a_intfc->WriteRecordData(g.lair);
+                a_intfc->WriteRecordData(g.domeRef);
+                a_intfc->WriteRecordData(g.worldspace);
+                a_intfc->WriteRecordData(g.center);
+                a_intfc->WriteRecordData(g.radius);
+                a_intfc->WriteRecordData(g.hold);
+                a_intfc->WriteRecordData(g.clearRadius);
+                a_intfc->WriteRecordData(cdLeft);
+                a_intfc->WriteRecordData(g.bedRef);
+                a_intfc->WriteRecordData(g.cookRef);
+                a_intfc->WriteRecordData(g.lastUpkeepHours);
+                WriteIds(a_intfc, g.flora);
+                WriteIds(a_intfc, g.objects);
             }
-            const std::uint8_t active = g.active, up = g.barrierUp;
-            const auto         now = clock::now();
-            const float        cdLeft = g.brokenUntil > now ? std::chrono::duration<float>(g.brokenUntil - now).count() : 0.0f;
-            const auto         n = static_cast<std::uint32_t>(g.flora.size());
-            a_intfc->WriteRecordData(active);
-            a_intfc->WriteRecordData(up);
-            a_intfc->WriteRecordData(g.domeRef);
-            a_intfc->WriteRecordData(g.worldspace);
-            a_intfc->WriteRecordData(g.center);
-            a_intfc->WriteRecordData(g.radius);
-            a_intfc->WriteRecordData(g.hold);
-            a_intfc->WriteRecordData(g.clearRadius);
-            a_intfc->WriteRecordData(cdLeft);
-            a_intfc->WriteRecordData(n);
-            for (const auto id : g.flora) {
-                a_intfc->WriteRecordData(id);
+            if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
+                a_intfc->WriteRecordData(gp.dismissedAtHours);
+                a_intfc->WriteRecordData(gp.buffSpell);
+                a_intfc->WriteRecordData(gp.buffExpiresHours);
             }
         }
 
@@ -444,56 +807,96 @@ namespace HW::Lair
         {
             std::uint32_t type, version, length;
             while (a_intfc->GetNextRecordInfo(type, version, length)) {
-                if (type != kRecord || version != kVersion) {
-                    continue;
-                }
-                std::uint8_t active = 0, up = 0;
-                float        cdLeft = 0;
-                std::uint32_t n = 0;
-                State s;
-                a_intfc->ReadRecordData(active);
-                a_intfc->ReadRecordData(up);
-                a_intfc->ReadRecordData(s.domeRef);
-                a_intfc->ReadRecordData(s.worldspace);
-                a_intfc->ReadRecordData(s.center);
-                a_intfc->ReadRecordData(s.radius);
-                a_intfc->ReadRecordData(s.hold);
-                a_intfc->ReadRecordData(s.clearRadius);
-                a_intfc->ReadRecordData(cdLeft);
-                a_intfc->ReadRecordData(n);
-                for (std::uint32_t i = 0; i < n && i < 100000; ++i) {
-                    RE::FormID id = 0, nid = 0;
-                    a_intfc->ReadRecordData(id);
-                    if (a_intfc->ResolveFormID(id, nid)) {
-                        s.flora.push_back(nid);
+                if (type == kRecordLair && version == kVersion) {
+                    std::uint8_t active = 0, up = 0;
+                    float        cdLeft = 0;
+                    State        s;
+                    a_intfc->ReadRecordData(active);
+                    a_intfc->ReadRecordData(up);
+                    a_intfc->ReadRecordData(s.lair);
+                    a_intfc->ReadRecordData(s.domeRef);
+                    a_intfc->ReadRecordData(s.worldspace);
+                    a_intfc->ReadRecordData(s.center);
+                    a_intfc->ReadRecordData(s.radius);
+                    a_intfc->ReadRecordData(s.hold);
+                    a_intfc->ReadRecordData(s.clearRadius);
+                    a_intfc->ReadRecordData(cdLeft);
+                    a_intfc->ReadRecordData(s.bedRef);
+                    a_intfc->ReadRecordData(s.cookRef);
+                    a_intfc->ReadRecordData(s.lastUpkeepHours);
+                    s.flora = ReadIds(a_intfc);
+                    s.objects = ReadIds(a_intfc);
+                    s.domeRef = ResolveId(a_intfc, s.domeRef);
+                    s.worldspace = ResolveId(a_intfc, s.worldspace);
+                    s.bedRef = ResolveId(a_intfc, s.bedRef);
+                    s.cookRef = ResolveId(a_intfc, s.cookRef);
+                    s.active = active && s.domeRef && s.lair >= 0 && s.lair < static_cast<std::int32_t>(g_defs.size());
+                    s.barrierUp = up;
+                    s.brokenUntil = clock::now() + std::chrono::milliseconds(static_cast<std::int64_t>(cdLeft * 1000.0f));
+                    g = std::move(s);
+                    logger::info("Co-save: lair {} active {} barrier {} dome {:08X} pieces {} flora {}", g.lair, g.active, g.barrierUp, g.domeRef, g.objects.size(), g.flora.size());
+                } else if (type == kRecordPersist && version == kVersion) {
+                    a_intfc->ReadRecordData(gp.dismissedAtHours);
+                    a_intfc->ReadRecordData(gp.buffSpell);
+                    a_intfc->ReadRecordData(gp.buffExpiresHours);
+                    gp.buffSpell = ResolveId(a_intfc, gp.buffSpell);
+                } else if (type == kRecordM0 && (version == 1 || version == 2)) {
+                    // Older test builds: remember the test dome so it can be removed and its flora restored.
+                    std::uint8_t active = 0, up = 0;
+                    Legacy       l;
+                    RE::FormID   ws = 0;
+                    float        radius = 0, hold = 0, cd = 0;
+                    a_intfc->ReadRecordData(active);
+                    a_intfc->ReadRecordData(up);
+                    a_intfc->ReadRecordData(l.domeRef);
+                    a_intfc->ReadRecordData(ws);
+                    a_intfc->ReadRecordData(l.center);
+                    a_intfc->ReadRecordData(radius);
+                    if (version == 2) {
+                        a_intfc->ReadRecordData(hold);
+                        a_intfc->ReadRecordData(l.clearRadius);
+                    } else {
+                        l.clearRadius = radius;
+                    }
+                    a_intfc->ReadRecordData(cd);
+                    l.flora = ReadIds(a_intfc);
+                    l.domeRef = ResolveId(a_intfc, l.domeRef);
+                    if (active && l.domeRef) {
+                        g_legacy = std::move(l);
                     }
                 }
-                RE::FormID nid = 0;
-                s.domeRef = (s.domeRef && a_intfc->ResolveFormID(s.domeRef, nid)) ? nid : 0;
-                s.worldspace = (s.worldspace && a_intfc->ResolveFormID(s.worldspace, nid)) ? nid : 0;
-                s.active = active && s.domeRef;
-                s.barrierUp = up;
-                s.brokenUntil = clock::now() + std::chrono::milliseconds(static_cast<std::int64_t>(cdLeft * 1000.0f));
-                g = std::move(s);
-                logger::info("Co-save: active {} barrier {} dome {:08X} flora {} cooldown {:.0f}s", g.active, g.barrierUp, g.domeRef, g.flora.size(), cdLeft);
             }
         }
 
         void OnRevert(SKSE::SerializationInterface*)
         {
             g = State{};
+            gp = Persist{};
+            g_legacy.reset();
         }
     }
 
     bool Install()
     {
         auto* dh = RE::TESDataHandler::GetSingleton();
-        g_effect = dh ? dh->LookupForm<RE::EffectSetting>(kMGEF, kPlugin) : nullptr;
-        g_spell = dh ? dh->LookupForm<RE::SpellItem>(kSPEL, kPlugin) : nullptr;
-        g_domeBase = dh ? dh->LookupForm<RE::TESObjectSTAT>(kSTAT, kPlugin) : nullptr;
-        logger::info("Forms: MGEF {} SPEL {} STAT {}", g_effect != nullptr, g_spell != nullptr, g_domeBase != nullptr);
-        if (!g_effect || !g_spell || !g_domeBase) {
-            logger::error("{} not loaded or records missing; Hearthward M0 disabled", kPlugin);
+        if (!dh) {
+            return false;
+        }
+        g_domeBase = dh->LookupForm<RE::TESObjectSTAT>(kDomeSTAT, kPlugin);
+        g_automaton = dh->LookupForm<RE::TESObjectACTI>(kAutomatonACTI, kPlugin);
+        g_m0Spell = dh->LookupForm<RE::SpellItem>(kM0Spell, kPlugin);
+        g_defs.clear();
+        for (const auto& L : Layouts::kLairs) {
+            Def d;
+            d.layout = &L;
+            d.power = dh->LookupForm<RE::SpellItem>(L.power, kPlugin);
+            d.effect = (d.power && !d.power->effects.empty() && d.power->effects[0]) ? d.power->effects[0]->baseEffect : nullptr;
+            d.buff = dh->LookupForm<RE::SpellItem>(L.buff, kPlugin);
+            logger::info("Lair {}: power {} effect {} buff {} pieces {} (dome {}m footprint {}m)", L.id, d.power != nullptr, d.effect != nullptr, d.buff != nullptr, L.count, L.domeMeters, L.footprintMeters);
+            g_defs.push_back(d);
+        }
+        if (!g_domeBase || std::ranges::any_of(g_defs, [](const Def& d) { return !d.power || !d.effect; })) {
+            logger::error("{} not loaded or records missing; Hearthward disabled", kPlugin);
             return false;
         }
         Warmth::Detect();
@@ -501,21 +904,36 @@ namespace HW::Lair
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESActivateEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
 
         REL::Relocation<std::uintptr_t> vtbl{ RE::VTABLE_PlayerCharacter[0] };
         PlayerUpdate::func = vtbl.write_vfunc(0xAD, PlayerUpdate::thunk);
-        logger::info("Installed: PlayerCharacter::Update hook, magic-effect and hit sinks");
+        logger::info("Installed: PlayerCharacter::Update hook; magic-effect, hit, activate and sleep sinks");
         return true;
     }
 
     void OnGameReady()
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
-        if (Settings::Get().giveTestPower && g_spell && player && !player->HasSpell(g_spell)) {
-            player->AddSpell(g_spell);
-            logger::info("Gave the player the M0 test power");
+        if (!player) {
+            return;
         }
-        g.lastGrass = {};  // re-cull grass on next tick after a load
+        if (g_m0Spell && player->HasSpell(g_m0Spell)) {
+            player->RemoveSpell(g_m0Spell);
+            logger::info("Removed the retired M0 test power");
+        }
+        if (Settings::Get().giveTestPowers) {
+            for (const auto& d : g_defs) {
+                if (d.power && !player->HasSpell(d.power)) {
+                    player->AddSpell(d.power);
+                    logger::info("Test mode: gave {}", d.layout->name);
+                }
+            }
+        }
+        QueueMain([] { CleanupLegacy(); });
+        g.lastGrass = {};
     }
 
     void InstallSerialization()
