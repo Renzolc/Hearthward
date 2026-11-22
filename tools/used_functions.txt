@@ -1,0 +1,84 @@
+# Every CommonLibSSE-NG function Renzo-Hearthward calls that could resolve an Address Library ID.
+# Virtual calls (Actor::SetPosition 0xA9, IsDead, IsInCombat, TESObjectREFR::Disable, SetDelete,
+# IVirtualMachine::DispatchStaticCall, D3D11 calls) go through the vtable: no ID.
+PlayerCharacter::GetSingleton
+SendHUDMessage::ShowHUDMessage
+TESForm::LookupByID
+TESForm::LookupByEditorID
+TESForm::GetName
+TESDataHandler::GetSingleton
+TESDataHandler::LookupForm
+TESDataHandler::LookupFormID
+TESDataHandler::LookupModByName
+TESDataHandler::LookupLoadedModByName
+TESDataHandler::LookupLoadedLightModByName
+TESObjectCELL::IsInteriorCell
+TESObjectCELL::IsExteriorCell
+TESObjectCELL::IsAttached
+TESObjectCELL::GetCoordinates
+TESObjectREFR::GetWorldspace
+TESObjectREFR::GetBaseObject
+TESObjectREFR::PlaceObjectAtMe
+TESObjectREFR::SetPosition
+TESObjectREFR::SetScale
+TESObjectREFR::Enable
+TESObjectREFR::IsDisabled
+TESObjectREFR::IsDeleted
+TESObjectREFR::IsPersistent
+TESObjectREFR::GetHandle
+TESObjectREFR::CreateRefHandle
+TES::GetSingleton
+TES::ForEachReferenceInRange
+ProcessLists::GetSingleton
+ProcessLists::ForEachHighActor
+Actor::IsHostileToActor
+Actor::IsPlayerTeammate
+Actor::IsCommandedActor
+Actor::GetCommandingActor
+Actor::GetMount
+Actor::IsInRagdollState
+Actor::GetActorRuntimeData
+Actor::AddSpell
+Actor::HasSpell
+Projectile::Kill
+MagicItem::IsHostile
+Renderer::GetSingleton
+ExtraDataList::GetByType
+BaseExtraList::GetByType
+VirtualMachine::GetSingleton
+ScriptEventSourceHolder::GetSingleton
+# Per-frame hook: VTABLE_PlayerCharacter[0], vfunc 0xAD (Update)
+ID 208040 VTABLE_PlayerCharacter[0]
+# Transitive / header-inline IDs: handles, locks, allocator, scrap heap, string pool
+ID 16212 BSPointerHandle CreateHandle
+ID 12922 BSPointerHandle LookupHandle(Actor)
+ID 12332 BSPointerHandle LookupHandle(REFR)
+ID 77239 BSPointerHandleManager GetHandleEntries
+ID 400619 BSPointerHandleManager head
+ID 400620 BSPointerHandleManager tail
+ID 400622 BSPointerHandleManager entries
+ID 400621 BSPointerHandleManager lock
+ID 68233 BSReadWriteLock::LockForRead
+ID 68234 BSReadWriteLock::LockForWrite
+ID 68239 BSReadWriteLock::UnlockForRead
+ID 68240 BSReadWriteLock::UnlockForWrite
+ID 11141 MemoryManager::GetSingleton
+ID 68115 MemoryManager::Allocate
+ID 68117 MemoryManager::Deallocate
+ID 68088 MemoryManager::GetThreadScrapHeap
+ID 68116 MemoryManager::Reallocate
+ID 36091 MemoryManager misc
+ID 68144 ScrapHeap::Allocate
+ID 68146 ScrapHeap::Deallocate
+ID 69192 BSStringPool::GetEntry
+ID 69193 BSStringPool::GetEntry(wide)
+ID 69200 BSStringPool::Entry::release
+# Transitive IDs reached through the calls above (checked by hand in CommonLibSSE-NG sources)
+TESDataHandler::CreateReferenceAtLocation
+ID 13723 TESDataHandler::CreateReferenceAtLocation (via PlaceObjectAtMe)
+ID 400507 TESForm::GetAllForms map (via LookupByID)
+ID 400517 TESForm::GetAllForms lock
+ID 400509 TESForm::GetAllFormsByEditorID map (via LookupByEditorID)
+ID 400518 TESForm::GetAllFormsByEditorID lock
+SkyrimVM::GetSingleton
+ID 400475 SkyrimVM singleton (via Internal::VirtualMachine::GetSingleton)
