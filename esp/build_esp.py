@@ -3,7 +3,7 @@
 
 File-local IDs (index 01 = this plugin):
   0x800 MGEF / 0x801 SPEL / 0x802 STAT   M0 test lair (kept so older saves resolve; the power is removed on load)
-  0x803 ACTI HW_HearthAutomaton          flavour helper; the DLL opens the hearth's cooking menu on activate
+  0x803                                   (retired in 0.2.0: the Hearth Automaton is gone)
   0x804 CELL HW_HoldingCell              interior holding cell for the persistent Lair Storage chest
   0x805 REFR HW_LairStorageRef           persistent chest (shared by all lairs; moved in and out by the DLL)
   0x806 REFR HW_HoldingMarker            XMarker the chest returns to on dismiss
@@ -12,7 +12,12 @@ File-local IDs (index 01 = this plugin):
   0x820-0x823 SPEL  lesser powers, one per lair
   0x830-0x833 SPEL  sleep buffs (abilities; the DLL adds and removes them in game hours)
   0x840-      MGEF  sleep-buff value modifiers
+  0x850-0x853 STAT  HW_Dome<Lair>: our own barrier domes (meshes/Renzo/Hearthward), one per lair
+  0x860-0x863 LIGH  HW_Light<Lair>: lair light in the lair's colour
+  0x900-      STAT  HW_Deco_<src>: plain static copies of vanilla clutter meshes (decor only)
+Generated parts (domes, lights, decor) come from esp/generated.json, written by tools/layouts.py.
 """
+import json
 import struct, sys
 from pathlib import Path
 
@@ -109,14 +114,20 @@ def m0():
                                       sub('DATA', mgef_data(flags, 1, -1, 1, 0)), sub('DNAM', z('Retired M0 test effect.'))])
     sp = power(0x801, 'HW_M0_SummonTestDome', 'Hearthward: Test Lair (M0)', 'Retired M0 test power.', 0x800)
     st = record('STAT', OWN | 0x802, [sub('EDID', z('HW_M0_TestDome')), sub('OBND', struct.pack('<6h', -296, -296, -296, 296, 296, 296)),
-                                      sub('MODL', z('ruse\\necrosphere.nif')), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
+                                      sub('MODL', z('Renzo\\Hearthward\\DomeConjuration.nif')), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
     return mg, sp, st
 
-def acti():
-    return record('ACTI', OWN | 0x803, [
-        sub('EDID', z('HW_HearthAutomaton')), sub('OBND', struct.pack('<6h', -57, -55, -29, 57, 55, 30)),
-        sub('FULL', z('Hearth Automaton')), sub('MODL', z('Actors\\DwarvenSpider\\DwarvenSpiderStatic.nif')),
-        sub('RNAM', z('Cook')), sub('FNAM', struct.pack('<H', 0))])
+def stat(fid, edid, model, bounds):
+    b = [max(-32768, min(32767, int(round(v)))) for v in bounds]
+    return record('STAT', OWN | fid, [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', *b)),
+                                      sub('MODL', z(model)), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
+
+def ligh(fid, edid, rgb, radius=420, fade=1.35):
+    # DATA: time, radius, colour RGBA, flags, falloff exponent, FOV, near clip, flicker period, intensity amp, movement amp, value, weight
+    data = struct.pack('<iI4BIffffffIf', -1, radius, rgb[0], rgb[1], rgb[2], 0, 0, 1.0, 90.0, 0.001, 0.0, 0.0, 0.0, 0, 0.0)
+    assert len(data) == 48, len(data)
+    return record('LIGH', OWN | fid, [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', -8, -8, -8, 8, 8, 8)),
+                                      sub('DATA', data), sub('FNAM', struct.pack('<f', fade))])
 
 def cont():
     return record('CONT', OWN | 0x807, [
@@ -142,7 +153,7 @@ def cell_group():
 
 def tes4(nrec):
     return record('TES4', 0, [
-        sub('HEDR', struct.pack('<fiI', 1.71, nrec, 0x850)), sub('CNAM', z('Renzo')),
+        sub('HEDR', struct.pack('<fiI', 1.71, nrec, 0x980)), sub('CNAM', z('Renzo')),
         sub('SNAM', z('Hearthward: summoned lairs. Inspired by Tentapalooza.')),
         sub('MAST', z('Skyrim.esm')), sub('DATA', b'\0' * 8)], flags=0x200)
 
@@ -153,8 +164,12 @@ def main(out):
     mags = {f: m for f, _, _, _, m, _ in BUFF_EFFECTS}
     spels = [sp0] + [power(s, f'HW_Summon{e}', n, f'Raise the {n}, or dismiss your standing lair.', m) for m, s, e, n in LAIRS]
     spels += [ability(f, e, n, d, [(x, mags[x]) for x in effs]) for f, e, n, d, effs in BUFFS]
-    groups = [grup('MGEF', mgefs), grup('SPEL', spels), grup('ACTI', [acti()]), grup('CONT', [cont()]), grup('STAT', [st0]), cell_group()]
-    nrec = len(mgefs) + len(spels) + 1 + 1 + 1 + 3
+    gen = json.loads((Path(__file__).resolve().parent / 'generated.json').read_text())
+    stats = [st0] + [stat(d['id'], d['edid'], d['model'], [-d['radius'], -d['radius'], -20, d['radius'], d['radius'], 480]) for d in gen['domes']]
+    stats += [stat(d['id'], d['edid'], d['model'], d['bounds']) for d in gen['deco']]
+    lights = [ligh(d['id'], d['edid'], d['rgb']) for d in gen['lights']]
+    groups = [grup('MGEF', mgefs), grup('SPEL', spels), grup('CONT', [cont()]), grup('LIGH', lights), grup('STAT', stats), cell_group()]
+    nrec = len(mgefs) + len(spels) + 1 + len(lights) + len(stats) + 3
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')

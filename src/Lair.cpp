@@ -22,12 +22,8 @@ namespace HW::Lair
 
         constexpr std::string_view kPlugin = "Renzo-Hearthward.esp"sv;
         constexpr RE::FormID       kM0Spell = 0x801;
-        constexpr RE::FormID       kDomeSTAT = 0x802;
-        constexpr RE::FormID       kAutomatonACTI = 0x803;
         constexpr RE::FormID       kChestRef = 0x805;
         constexpr RE::FormID       kHoldMarker = 0x806;
-        constexpr float            kDomeMeshRadius = 296.0f;  // ruse\necrosphere.nif bound
-        constexpr float            kBedReach = 320.0f;        // sleeping "in the lair's bed": within this of it
 
         struct Def
         {
@@ -35,10 +31,9 @@ namespace HW::Lair
             RE::EffectSetting*   effect{ nullptr };
             RE::SpellItem*       power{ nullptr };
             RE::SpellItem*       buff{ nullptr };
+            RE::TESObjectSTAT*   dome{ nullptr };  // our own dome mesh, shaped to this lair's floor
         };
         std::vector<Def>       g_defs;
-        RE::TESObjectSTAT*     g_domeBase{ nullptr };
-        RE::TESObjectACTI*     g_automaton{ nullptr };
         RE::SpellItem*         g_m0Spell{ nullptr };
 
         struct State
@@ -145,7 +140,7 @@ namespace HW::Lair
             if (const auto it = s.lairs.find(k); it != s.lairs.end()) {
                 return it->second;  // ini override
             }
-            return LairSize{ a_l.domeMeters, a_l.footprintMeters, s.defaults.footprintMarginMeters };
+            return LairSize{ a_l.rimRadius / Settings::kUnitsPerMeter, a_l.clearRadius / Settings::kUnitsPerMeter, s.defaults.footprintMarginMeters };
         }
 
         bool IsAlly(RE::Actor* a_actor, RE::PlayerCharacter* a_player)
@@ -204,19 +199,28 @@ namespace HW::Lair
             return (form && form->IsBoundObject()) ? static_cast<RE::TESBoundObject*>(form) : nullptr;
         }
 
-        // Startup self-test: every layout piece must resolve to a bound object of the expected plugin.
+        // Startup self-test: every required layout piece must resolve to a bound object of the expected plugin.
+        // Optional pieces (Wintersun shrines) are counted separately: they are skipped when Wintersun is absent.
         void SelfTest()
         {
             auto*       dh = RE::TESDataHandler::GetSingleton();
-            std::size_t total = 0, ok = 0;
+            std::size_t total = 0, ok = 0, optTotal = 0, optOk = 0;
             std::string missing;
             for (const auto& L : Layouts::kLairs) {
                 for (std::size_t i = 0; i < L.count; ++i) {
                     const auto& it = L.items[i];
+                    const bool  good = it.role == Layouts::Role::kChest ?
+                                           (dh && RE::TESForm::LookupByID<RE::TESObjectREFR>(dh->LookupFormID(it.id, it.plugin)) != nullptr) :
+                                           LookupBase(it) != nullptr;
+                    if (it.optional) {
+                        ++optTotal;
+                        optOk += good;
+                        if (!good) {
+                            logger::info("Self-test: {} optional piece {} {:06X} ({}) not available; it will be skipped", L.id, it.plugin, it.id, it.editorID);
+                        }
+                        continue;
+                    }
                     ++total;
-                    const bool good = it.role == Layouts::Role::kChest ?
-                                          (dh && RE::TESForm::LookupByID<RE::TESObjectREFR>(dh->LookupFormID(it.id, it.plugin)) != nullptr) :
-                                          LookupBase(it) != nullptr;
                     if (good) {
                         ++ok;
                     } else {
@@ -225,8 +229,28 @@ namespace HW::Lair
                     }
                 }
             }
-            logger::info("Self-test: {}/{} layout pieces resolve across {} lairs{}{}", ok, total, std::size(Layouts::kLairs),
-                ok == total ? " - OK" : " - MISSING: ", missing);
+            for (const auto& d : g_defs) {
+                if (!d.dome) {
+                    missing += std::format("{}{}:dome", missing.empty() ? "" : ", ", d.layout->id);
+                }
+            }
+            logger::info("Self-test: {}/{} layout pieces resolve across {} lairs, optional Wintersun shrines {}/{}{}{}", ok, total, std::size(Layouts::kLairs),
+                optOk, optTotal, missing.empty() ? " - OK" : " - MISSING: ", missing);
+        }
+
+        // The Lair Storage chest wears the current lair's chest model (the base form is shared by all lairs).
+        void DressChest(RE::TESObjectREFR* a_chest, const Layouts::Lair& a_lair, bool a_reload)
+        {
+            auto* base = a_chest ? a_chest->GetBaseObject() : nullptr;
+            auto* cont = base ? base->As<RE::TESObjectCONT>() : nullptr;  // form-type check, no RTTI
+            if (!cont) {
+                return;
+            }
+            static_cast<RE::TESModel*>(cont)->SetModel(a_lair.chestModel);  // virtual: no Address Library ID
+            if (a_reload && !a_chest->IsDisabled()) {
+                a_chest->Disable();
+                a_chest->Enable(false);
+            }
         }
 
         bool InSettlement(RE::PlayerCharacter* a_player)
@@ -255,7 +279,7 @@ namespace HW::Lair
             auto* cell = player ? player->GetParentCell() : nullptr;
             const auto& def = g_defs[a_idx];
             const auto& L = *def.layout;
-            if (!player || !g_domeBase) {
+            if (!player || !def.dome) {
                 return;
             }
             if (!cell || cell->IsInteriorCell() || !player->GetWorldspace()) {
@@ -277,26 +301,70 @@ namespace HW::Lair
                 return;
             }
             const auto  size = SizeFor(L);
-            const float domeR = Settings::Units(size.domeRadiusMeters);
-            const float holdR = Settings::Units(size.domeRadiusMeters + s.holdOutsideMeters);
-            const float clearR = Settings::Units(size.footprintRadiusMeters + size.footprintMarginMeters);
+            const float domeR = L.rimRadius;
+            const float holdR = domeR + Settings::Units(s.holdOutsideMeters);
+            const float clearR = L.clearRadius + Settings::Units(size.footprintMarginMeters);
             if (player->IsInCombat() || AnyHostileWithin(player->GetPosition(), holdR)) {
                 Notify("You can't raise a lair with enemies this close.");
                 return;
             }
-            auto dome = player->PlaceObjectAtMe(g_domeBase, true);
+
+            // You stand at the entrance; the lair is built in front of you.
+            const float  heading = player->GetAngleZ();
+            const auto   ppos = player->GetPosition();
+            const auto   center = Local(ppos, heading, 0.0f, -L.entranceY);
+            auto*        tes = RE::TES::GetSingleton();
+            const auto   land = [&](float a_x, float a_y, float& a_out) {
+                float h = 0.0f;
+                if (tes && tes->GetLandHeight(RE::NiPoint3{ a_x, a_y, ppos.z + 1500.0f }, h) && std::abs(h - ppos.z) < 1500.0f) {
+                    a_out = h;
+                    return true;
+                }
+                return false;
+            };
+
+            // Level the floor: high enough that no probe point is below the ground (edge probes keep the lair's
+            // lift), but refuse if that would leave the floor edge standing too far above the lowest ground.
+            float zOrigin = -std::numeric_limits<float>::infinity();
+            float edgeLow = std::numeric_limits<float>::infinity();
+            int   probes = 0;
+            for (std::size_t i = 0; i < L.probeCount; ++i) {
+                const auto& pr = L.probes[i];
+                const auto  p = Local(center, heading, pr.x, pr.y);
+                float       h = 0.0f;
+                if (!land(p.x, p.y, h)) {
+                    continue;
+                }
+                ++probes;
+                zOrigin = std::max(zOrigin, h - pr.floorZ + (pr.edge ? L.lift : 2.0f));
+                if (pr.edge) {
+                    edgeLow = std::min(edgeLow, h);
+                }
+            }
+            if (probes == 0) {
+                zOrigin = ppos.z - L.domeZ + L.lift;
+                edgeLow = ppos.z;
+            }
+            const float exposed = zOrigin + L.domeZ - edgeLow;
+            if (exposed > s.maxUnevenUnits) {
+                logger::info("Summon {}: refused, floor edge would stand {:.0f} units above the lowest ground (max {:.0f}; {} probes)", L.id, exposed, s.maxUnevenUnits, probes);
+                Notify(std::format("The ground here is too uneven for the {}. Find flatter ground.", L.name));
+                return;
+            }
+
+            auto dome = player->PlaceObjectAtMe(def.dome, true);
             if (!dome) {
                 Notify("Hearthward: failed to place the lair.");
                 return;
             }
             g = State{};
             g.lair = a_idx;
-            g.center = player->GetPosition();
+            g.center = RE::NiPoint3{ center.x, center.y, zOrigin + L.domeZ };
             g.radius = domeR;
             g.hold = holdR;
             g.clearRadius = clearR;
             dome->SetPosition(g.center);
-            dome->SetScale(g.radius / kDomeMeshRadius);
+            dome->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, heading });
             g.domeRef = dome->GetFormID();
             g.worldspace = player->GetWorldspace()->GetFormID();
             g.active = true;
@@ -306,27 +374,29 @@ namespace HW::Lair
             g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.clearRadius) : std::vector<RE::FormID>{};
             g.lastGrass = {};
 
-            const float heading = player->GetAngleZ();
-            auto*       dh = RE::TESDataHandler::GetSingleton();
-            auto*       tes = RE::TES::GetSingleton();
-            int         placed = 0, missing = 0;
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            int   placed = 0, missing = 0, skipped = 0;
             for (std::size_t i = 0; i < L.count; ++i) {
                 const auto& it = L.items[i];
-                auto        pos = Local(g.center, heading, it.x, it.y);
-                float       ground = 0.0f;
-                if (tes && tes->GetLandHeight(RE::NiPoint3{ pos.x, pos.y, g.center.z + 200.0f }, ground) && std::abs(ground - g.center.z) < 300.0f) {
-                    pos.z = ground;
+                auto        pos = Local(center, heading, it.x, it.y);
+                if (it.role == Layouts::Role::kStone) {
+                    float h = zOrigin + L.domeZ - L.lift;
+                    land(pos.x, pos.y, h);
+                    pos.z = h + it.z;  // standing stones stand on the ground outside the floor
+                } else {
+                    pos.z = zOrigin + it.z;
                 }
-                pos.z += it.z;
                 const RE::NiPoint3 angle{ 0.0f, 0.0f, heading + it.yaw * std::numbers::pi_v<float> / 180.0f };
                 if (it.role == Layouts::Role::kChest) {
                     if (auto* chest = Ref(dh->LookupFormID(kChestRef, kPlugin))) {
+                        DressChest(chest, L, false);
                         chest->MoveTo(dome.get());
                         chest->SetPosition(pos);
                         chest->SetAngle(angle);
+                        chest->Disable();
                         chest->Enable(false);
                         auto* cc = chest->GetParentCell();
-                        logger::info("Lair Storage moved in: cell {:08X} at ({:.0f},{:.0f},{:.0f})", cc ? cc->GetFormID() : 0, chest->GetPosition().x, chest->GetPosition().y, chest->GetPosition().z);
+                        logger::info("Lair Storage moved in ({}): cell {:08X} at ({:.0f},{:.0f},{:.0f})", L.chestModel, cc ? cc->GetFormID() : 0, chest->GetPosition().x, chest->GetPosition().y, chest->GetPosition().z);
                         ++placed;
                     } else {
                         ++missing;
@@ -335,8 +405,13 @@ namespace HW::Lair
                 }
                 auto* base = LookupBase(it);
                 if (!base) {
-                    logger::warn("{}: {} {:06X} ({}) not found; skipped", L.id, it.plugin, it.id, it.editorID);
-                    ++missing;
+                    if (it.optional) {
+                        logger::info("{}: optional {} ({} {:06X}) not loaded; skipped", L.id, it.editorID, it.plugin, it.id);
+                        ++skipped;
+                    } else {
+                        logger::warn("{}: {} {:06X} ({}) not found; skipped", L.id, it.plugin, it.id, it.editorID);
+                        ++missing;
+                    }
                     continue;
                 }
                 auto ref = dome->PlaceObjectAtMe(base, false);
@@ -354,12 +429,14 @@ namespace HW::Lair
                     g.bedRef = ref->GetFormID();
                 } else if (it.role == Layouts::Role::kCook) {
                     g.cookRef = ref->GetFormID();
+                } else if (it.role == Layouts::Role::kShrine && s.verboseLog) {
+                    logger::info("{}: shrine {} ({} {:06X}) placed", L.id, it.editorID, it.plugin, it.id);
                 }
                 ++placed;
             }
-            logger::info("Summon {}: dome {:08X} at ({:.0f},{:.0f},{:.0f}) heading {:.0f} dome {:.0f} hold {:.0f} clear {:.0f}; placed {} missing {} flora {}",
-                L.id, g.domeRef, g.center.x, g.center.y, g.center.z, heading * 180.0f / std::numbers::pi_v<float>, g.radius, g.hold, g.clearRadius, placed, missing, g.flora.size());
-            Notify(std::format("The {} rises around you.", L.name));
+            logger::info("Summon {}: centre ({:.0f},{:.0f}) floor origin z {:.0f}, dome {:08X} rim z {:.0f} (edge {:.0f} above lowest ground, {} probes), heading {:.0f}, barrier {:.0f} hold {:.0f} clear {:.0f}; placed {} missing {} optional skipped {} flora {}",
+                L.id, center.x, center.y, zOrigin, g.domeRef, g.center.z, exposed, probes, heading * 180.0f / std::numbers::pi_v<float>, g.radius, g.hold, g.clearRadius, placed, missing, skipped, g.flora.size());
+            Notify(std::format("The {} rises before you.", L.name));
         }
 
         void RemovePlaced(const std::vector<RE::FormID>& a_objects)
@@ -434,6 +511,8 @@ namespace HW::Lair
             player->AddSpell(a_def.buff);
             gp.buffSpell = a_def.buff->GetFormID();
             gp.buffExpiresHours = HoursNow() + Settings::Get().buffDurationHours;
+            logger::info("Blessing applied: {} ({:08X}) from the {}, has it {}, expires at {:.2f} h", a_def.layout->buffName, gp.buffSpell, a_def.layout->name,
+                player->HasSpell(a_def.buff), gp.buffExpiresHours);
             Notify(std::format("{}: you wake rested in the {} ({:.0f} hours).", a_def.layout->buffName, a_def.layout->name, Settings::Get().buffDurationHours));
         }
 
@@ -654,17 +733,9 @@ namespace HW::Lair
             static inline REL::Relocation<decltype(thunk)> func;
         };
 
-        constexpr std::array kAutomatonLines{
-            "Hearth Automaton: *whirr* Hearth temperature: optimal.",
-            "Hearth Automaton: *click-click* Spit balanced. Proceed with cooking.",
-            "Hearth Automaton: *tonal chirp* Fuel reserves: eternal.",
-            "Hearth Automaton: *hiss* Ingredients are yours to choose.",
-        };
-
         struct Sinks :
             RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
             RE::BSTEventSink<RE::TESHitEvent>,
-            RE::BSTEventSink<RE::TESActivateEvent>,
             RE::BSTEventSink<RE::TESSleepStartEvent>,
             RE::BSTEventSink<RE::TESSleepStopEvent>
         {
@@ -688,62 +759,47 @@ namespace HW::Lair
                 return RE::BSEventNotifyControl::kContinue;
             }
 
-            RE::BSEventNotifyControl ProcessEvent(const RE::TESActivateEvent* a_event, RE::BSTEventSource<RE::TESActivateEvent>*) override
+            // 0.1.x queued this work to the next PlayerCharacter::Update, which doesn't run while you sleep:
+            // start and stop were both evaluated after waking, so every sleep measured 0 hours. The clock and the
+            // in-lair check are read here, when the event fires; only the spell change is queued.
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent* a_event, RE::BSTEventSource<RE::TESSleepStartEvent>*) override
             {
-                if (!a_event || !a_event->objectActivated || !a_event->actionRef || !g_automaton ||
-                    a_event->actionRef.get() != RE::PlayerCharacter::GetSingleton()) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                if (a_event->objectActivated->GetBaseObject() != g_automaton) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                QueueMain([] {
-                    auto* player = RE::PlayerCharacter::GetSingleton();
-                    auto* cook = Ref(g.cookRef);
-                    if (!player || !cook) {
-                        Notify("Hearth Automaton: *sad beep* No hearth detected.");
-                        return;
-                    }
-                    static std::size_t n = 0;
-                    Notify(kAutomatonLines[n++ % kAutomatonLines.size()]);
-                    cook->ActivateRef(player, 0, nullptr, 1, false);  // the normal cooking menu; you cook by hand
-                });
-                return RE::BSEventNotifyControl::kContinue;
-            }
-
-            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent*, RE::BSTEventSource<RE::TESSleepStartEvent>*) override
-            {
-                QueueMain([] {
-                    auto* player = RE::PlayerCharacter::GetSingleton();
-                    auto* bed = Ref(g.bedRef);
-                    gp.sleepInLair = g.active && player && bed && player->GetPosition().GetDistance(bed->GetPosition()) < kBedReach;
-                    gp.sleepStartHours = HoursNow();
-                    gp.sleepLair = g.lair;
-                    logger::info("Sleep start: in lair bed {}", gp.sleepInLair);
-                });
+                auto*       player = RE::PlayerCharacter::GetSingleton();
+                const float now = HoursNow();
+                const float dist = (g.active && player) ? Dist2D(player->GetPosition(), g.center) : -1.0f;
+                auto*       bed = Ref(g.bedRef);
+                const float bedDist = (bed && player) ? player->GetPosition().GetDistance(bed->GetPosition()) : -1.0f;
+                gp.sleepInLair = g.active && player && dist >= 0.0f && dist < g.radius;
+                gp.sleepStartHours = now;
+                gp.sleepLair = gp.sleepInLair ? g.lair : -1;
+                logger::info("Sleep start at {:.2f} h (event {:.2f}->{:.2f} days): lair {} active {}, {:.0f} units from centre (barrier {:.0f}), {:.0f} from the lair bed -> {}",
+                    now, a_event ? a_event->startTime : 0.0f, a_event ? a_event->endTime : 0.0f, g.lair, g.active, dist, g.radius, bedDist,
+                    gp.sleepInLair ? "counts for the blessing" : "outside any lair, no blessing");
                 return RE::BSEventNotifyControl::kContinue;
             }
 
             RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStopEvent* a_event, RE::BSTEventSource<RE::TESSleepStopEvent>*) override
             {
-                const bool interrupted = a_event && a_event->interrupted;
-                QueueMain([interrupted] {
-                    if (!gp.sleepInLair) {
-                        return;
-                    }
-                    gp.sleepInLair = false;
-                    const float slept = HoursNow() - gp.sleepStartHours;
-                    const float need = Settings::Get().sleepMinHours;
-                    logger::info("Sleep stop: slept {:.2f} h in lair {} (interrupted {})", slept, gp.sleepLair, interrupted);
-                    if (gp.sleepLair < 0 || gp.sleepLair >= static_cast<std::int32_t>(g_defs.size())) {
-                        return;
-                    }
-                    if (slept + 0.05f >= need) {
-                        ApplyBuff(g_defs[gp.sleepLair]);
-                    } else {
-                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} in the lair's bed for {}.", slept, need, g_defs[gp.sleepLair].layout->buffName));
-                    }
-                });
+                const bool  interrupted = a_event && a_event->interrupted;
+                const float now = HoursNow();
+                const float slept = now - gp.sleepStartHours;
+                const float need = Settings::Get().sleepMinHours;
+                logger::info("Sleep stop at {:.2f} h: slept {:.2f} h (need {:.1f}), interrupted {}, in lair {} ({})", now, slept, need, interrupted, gp.sleepInLair, gp.sleepLair);
+                if (!gp.sleepInLair) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                gp.sleepInLair = false;
+                const auto lair = gp.sleepLair;
+                if (lair < 0 || lair >= static_cast<std::int32_t>(g_defs.size())) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (slept + 0.05f >= need) {
+                    QueueMain([lair] { ApplyBuff(g_defs[lair]); });
+                } else {
+                    QueueMain([slept, need, lair] {
+                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} inside the {} for {}.", slept, need, g_defs[lair].layout->name, g_defs[lair].layout->buffName));
+                    });
+                }
                 return RE::BSEventNotifyControl::kContinue;
             }
 
@@ -916,8 +972,6 @@ namespace HW::Lair
         if (!dh) {
             return false;
         }
-        g_domeBase = dh->LookupForm<RE::TESObjectSTAT>(kDomeSTAT, kPlugin);
-        g_automaton = dh->LookupForm<RE::TESObjectACTI>(kAutomatonACTI, kPlugin);
         g_m0Spell = dh->LookupForm<RE::SpellItem>(kM0Spell, kPlugin);
         g_defs.clear();
         for (const auto& L : Layouts::kLairs) {
@@ -926,10 +980,12 @@ namespace HW::Lair
             d.power = dh->LookupForm<RE::SpellItem>(L.power, kPlugin);
             d.effect = (d.power && !d.power->effects.empty() && d.power->effects[0]) ? d.power->effects[0]->baseEffect : nullptr;
             d.buff = dh->LookupForm<RE::SpellItem>(L.buff, kPlugin);
-            logger::info("Lair {}: power {} effect {} buff {} pieces {} (dome {}m footprint {}m)", L.id, d.power != nullptr, d.effect != nullptr, d.buff != nullptr, L.count, L.domeMeters, L.footprintMeters);
+            d.dome = dh->LookupForm<RE::TESObjectSTAT>(L.dome, kPlugin);
+            logger::info("Lair {}: power {} effect {} buff {} dome {} pieces {} (barrier {:.0f} units, clear {:.0f}, rim {:.0f} above the floor origin, lift {:.0f})",
+                L.id, d.power != nullptr, d.effect != nullptr, d.buff != nullptr, d.dome != nullptr, L.count, L.rimRadius, L.clearRadius, L.domeZ, L.lift);
             g_defs.push_back(d);
         }
-        if (!g_domeBase || std::ranges::any_of(g_defs, [](const Def& d) { return !d.power || !d.effect; })) {
+        if (std::ranges::any_of(g_defs, [](const Def& d) { return !d.power || !d.effect || !d.dome; })) {
             logger::error("{} not loaded or records missing; Hearthward disabled", kPlugin);
             return false;
         }
@@ -939,13 +995,12 @@ namespace HW::Lair
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
-        holder->AddEventSink<RE::TESActivateEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
 
         REL::Relocation<std::uintptr_t> vtbl{ RE::VTABLE_PlayerCharacter[0] };
         PlayerUpdate::func = vtbl.write_vfunc(0xAD, PlayerUpdate::thunk);
-        logger::info("Installed: PlayerCharacter::Update hook; magic-effect, hit, activate and sleep sinks");
+        logger::info("Installed: PlayerCharacter::Update hook; magic-effect, hit and sleep sinks");
         return true;
     }
 
@@ -967,7 +1022,17 @@ namespace HW::Lair
                 }
             }
         }
-        QueueMain([] { CleanupLegacy(); });
+        QueueMain([] {
+            CleanupLegacy();
+            // The chest's model swap lives in memory only: put the standing lair's chest model back after a load.
+            if (const auto* def = Current(); def && g.active) {
+                auto* dh = RE::TESDataHandler::GetSingleton();
+                if (auto* chest = Ref(dh->LookupFormID(kChestRef, kPlugin))) {
+                    DressChest(chest, *def->layout, true);
+                    logger::info("Lair Storage model restored for the standing {}", def->layout->id);
+                }
+            }
+        });
         g.lastGrass = {};
     }
 

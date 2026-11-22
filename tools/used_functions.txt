@@ -47,6 +47,8 @@ ExtraDataList::GetByType
 BaseExtraList::GetByType
 VirtualMachine::GetSingleton
 ScriptEventSourceHolder::GetSingleton
+TESModel::SetModel
+TESForm::As
 # Per-frame hook: VTABLE_PlayerCharacter[0], vfunc 0xAD (Update)
 ID 208040 VTABLE_PlayerCharacter[0]
 # Transitive / header-inline IDs: handles, locks, allocator, scrap heap, string pool

@@ -2,39 +2,53 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.1.0, first-wave lairs.** Four lesser powers raise furnished, themed lairs. All four are granted while testing (`bGiveTestPowers=1`); quest unlocks come later.
+**Status: 0.2.0, themed lairs.** Four lesser powers raise furnished, themed lairs. All four are granted while testing (`bGiveTestPowers=1`); quest unlocks come later.
 
-| Lair | Stations and decor | Sleep buff (6 h in its bed, 24 game h) |
-|---|---|---|
-| Sanctuary of Mara's Mercy (Restoration) | Alchemy lab, Mara shrine, candle ring, planters | Mara's Mercy |
-| Bastion of Stone (Alteration) | Enchanter, rune stones, blue crystals, stone wall arc | Stoneward Repose |
-| Daedric Pocket Lair (Conjuration) | Enchanter and alchemy lab, necromantic altar with a floating sigil stone, braziers | Oblivion's Pact |
-| Dwemer Field Station (Dwemer) | Armor workbench and smelter, raised Dwemer floor, lanterns, steam boiler | Tonal Attunement |
+Each lair is a small room built on a real stone floor (a vanilla or DLC platform, levelled on the ground), with its own footprint, layout, light colour, clutter and barrier dome:
 
-**Every lair also gets:**
-- a double bed;
-- the shared, persistent **Lair Storage** chest;
-- the **Everburning Hearth** (a vanilla cooking spit with `CraftingCookpot`, so every recipe mod shows);
-- the **Hearth Automaton**, which opens the normal cooking menu (you still cook by hand);
-- a tanning rack, a grindstone, firewood and water;
-- the **True Barrier** (hostiles held 3 m outside the dome, projectiles stopped, and the Sanctuary Pact);
+| Lair | Floor and shape | Shrines | Theme pieces | Sleep blessing (6 h inside, 24 game h) |
+|---|---|---|---|---|
+| Sanctuary of Mara's Mercy (Restoration) | Pale Snow Elf waygate dais, hexagonal, stepped | Mara (centre), Arkay, Stendarr | Canopy bed on the dais, gold candles, linen wardrobe, herb planter and baskets, alchemy lab | Mara's Mercy |
+| Bastion of Stone (Alteration) | Nordic platform, square, ringed by blue rune stones | Kynareth, Julianos, Magnus (Wintersun) | Central fire pit, bed on furs, horn candles, arcane enchanter and alchemy lab | Stoneward Repose |
+| Daedric Pocket Lair (Conjuration) | Apocrypha slab, round | Azura, Mannimarco (both Wintersun) | Necromantic ritual altar with a floating sigil stone, Dunmer bed and furniture, skulls, dark candelabra, alchemy lab | Oblivion's Pact |
+| Dwemer Field Station (Dwemer) | Dwemer platform, long rectangle | Zenithar, Julianos (on Dwemer pedestals) | Dwemer bed, shelves, table and chairs, a bronze-bowl hearth, incense burner, floor lanterns | Tonal Attunement |
+
+**Every lair also has:**
+- a sleeping nook (bed, nightstand or shelves, light);
+- a hearth corner: the eternal hearth with the cooking spit (`CraftingCookpot`, so every recipe mod shows), firewood, a pot on a table and water;
+- a work area: tanning rack and grindstone together;
+- the shared, persistent **Lair Storage** chest, which takes each lair's own chest model;
+- the **True Barrier**: hostiles are held 3 m outside the dome, projectiles are stopped, and the Sanctuary Pact applies;
 - grass and flora cleared **only under the footprint**;
 - SMI **Kindled Haven** warmth.
 
-Each lair's dome is fitted to its layout (7 m each for the first wave), and an ini `[Lair:<Id>]` section can override it. A standing lair costs a small Magicka upkeep while you're away.
+**Shrines:** the Divine shrines are the vanilla shrine activators, so Wintersun worship works on them as it does in the world. Magnus, Azura and Mannimarco are Wintersun's own shrine activators, looked up at runtime from `Wintersun - Faiths of Skyrim.esp`. Without Wintersun those three are skipped (logged), and nothing else changes.
 
-**Meshes:**
-- Everything is a vanilla, Dawnguard or Dragonborn form, placed by reference; no meshes are shipped.
-- The dome uses `ruse\necrosphere.nif` from Tentapalooza if it's installed. Without Tentapalooza it's invisible, and the barrier works anyway.
+**Placement:**
+- You arrive at the entrance; the lair is built in front of you.
+- The floor is levelled so no part of it is below the ground, and its edge sinks into the terrain on slopes.
+- If the ground is too uneven (the floor edge would stand more than `fMaxUnevenUnits` above the lowest ground), the lair refuses to rise.
+
+**Dome:** Hearthward's own mesh and texture, shaped to each lair's floor outline, tinted per lair (warm gold, pale blue, violet, bronze). Its rim sits on the floor edge. Nothing from Tentapalooza is used or needed.
+
+A standing lair costs a small Magicka upkeep while you're away.
 
 No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
 
 ## Requirements
-SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Optional: Survival Mode Improved (warmth) and Tentapalooza (the dome visual).
+SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Optional: Survival Mode Improved (warmth) and Wintersun (three extra shrines).
 
 ## Build
-`./build.sh` (Linux: clang-cl + lld-link + xwin sysroot + prebuilt vcpkg deps), then
-`python3 tools/iddb_check.py build/Renzo-Hearthward.dll <versionlib-1-7-104-0.bin> <CommonLibSSE-NG>` (strict 1.7.104 Address Library check)
-and `python3 esp/build_esp.py esp/Renzo-Hearthward.esp`. Layouts live in `tools/layouts.py`, which generates `src/Layouts.h` and the plans in `docs/plans/`. `tools/package.sh` makes the Vortex archive in `dist/`.
+1. `./build.sh` (Linux: clang-cl + lld-link + xwin sysroot + prebuilt vcpkg deps).
+2. `python3 tools/iddb_check.py build/Renzo-Hearthward.dll <versionlib-1-7-104-0.bin> <CommonLibSSE-NG>` (strict 1.7.104 Address Library check).
+3. Layouts live in `tools/layouts.py`. It checks overlaps, floor levels and reachability, and writes:
+   - `src/Layouts.h`;
+   - `esp/generated.json`;
+   - `tools/sizes.json`;
+   - with `--plans`, the plans in `docs/plans/`.
+4. `tools/dome.py` writes the dome meshes and texture into `assets/`.
+5. `python3 esp/build_esp.py esp/Renzo-Hearthward.esp`.
+6. `python3 tools/verify_ids.py <Data>` checks every layout form against the real masters.
+7. `tools/package.sh` makes the Vortex archive in `dist/`.
 
-See `docs/first-wave-test-plan.md` for the in-game checklist (the M0 plan is kept in `docs/M0-test-plan.md`).
+See `docs/test-plan.md` for the in-game checklist.

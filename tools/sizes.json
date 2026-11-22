@@ -1,18 +1,38 @@
 {
- "Restoration": [
-  7.0,
-  5.75
- ],
- "Alteration": [
-  7.0,
-  6.0
- ],
- "Conjuration": [
-  7.0,
-  6.0
- ],
- "Dwemer": [
-  7.0,
-  6.0
- ]
+ "Restoration": {
+  "rim": 560.0,
+  "clear": 580.0,
+  "edge_z": -64.0,
+  "lift": 4.0,
+  "entrance": -440.0,
+  "pieces": 35,
+  "probes": 100
+ },
+ "Alteration": {
+  "rim": 424.3,
+  "clear": 545.8,
+  "edge_z": -0.2,
+  "lift": 12.0,
+  "entrance": -255.0,
+  "pieces": 37,
+  "probes": 61
+ },
+ "Conjuration": {
+  "rim": 358.4,
+  "clear": 378.4,
+  "edge_z": -0.0,
+  "lift": 10.0,
+  "entrance": -313.4,
+  "pieces": 25,
+  "probes": 39
+ },
+ "Dwemer": {
+  "rim": 435.9,
+  "clear": 455.9,
+  "edge_z": -0.0,
+  "lift": 12.0,
+  "entrance": -205.0,
+  "pieces": 34,
+  "probes": 66
+ }
 }

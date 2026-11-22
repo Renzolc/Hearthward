@@ -5,7 +5,7 @@ import re, struct, sys, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 D = Path(sys.argv[1])
-rows = re.findall(r'\{ "([^"]+)", 0x([0-9A-F]{6}), [^}]*Role::(\w+), "([^"]+)" \}', (ROOT / 'src/Layouts.h').read_text())
+rows = re.findall(r'\{ "([^"]+)", 0x([0-9A-F]{6}), [^}]*Role::(\w+), (?:true|false), "([^"]+)" \}', (ROOT / 'src/Layouts.h').read_text())
 need = {}
 for p, i, _, e in rows:
     if p != 'Renzo-Hearthward.esp':
@@ -13,13 +13,20 @@ for p, i, _, e in rows:
 BOUND = {b'STAT', b'MSTT', b'FURN', b'ACTI', b'LIGH', b'CONT', b'MISC'}
 bad = 0
 for plug, ids in need.items():
+    if not (D / plug).exists():
+        print(f'MISSING plugin {plug}'); bad += 1; continue
     b = (D / plug).read_bytes(); found = {}
+    # a plugin's own records carry its master count as the load-order byte
+    nmast = 0; o = 24; hsz = struct.unpack_from('<I', b, 4)[0]
+    while o < 24 + hsz:
+        t = b[o:o+4]; n = struct.unpack_from('<H', b, o+4)[0]
+        nmast += t == b'MAST'; o += 6 + n
     def walk(off, end):
         while off < end:
             if b[off:off+4] == b'GRUP':
                 sz = struct.unpack_from('<I', b, off+4)[0]; walk(off+24, off+sz); off += sz; continue
             t = b[off:off+4]; sz, fl, fid = struct.unpack_from('<III', b, off+4)
-            if fid >> 24 == 0 and fid & 0xFFFFFF in ids:
+            if fid >> 24 == nmast and fid & 0xFFFFFF in ids:
                 d = b[off+24:off+24+sz]
                 if fl & 0x40000: d = zlib.decompress(d[4:])
                 found[fid & 0xFFFFFF] = (t, d[6:6+struct.unpack_from('<H', d, 4)[0]-1].decode('latin1') if d[:4] == b'EDID' else '')

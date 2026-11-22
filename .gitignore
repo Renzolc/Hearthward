@@ -1,3 +1,5 @@
 build/
 *.log
 dist/*.zip
+__pycache__/
+*.pyc

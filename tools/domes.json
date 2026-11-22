@@ -1,0 +1,42 @@
+{
+ "Restoration": {
+  "mesh": "Renzo\\Hearthward\\DomeRestoration.nif",
+  "height": 407.1,
+  "rim": "hex",
+  "edge_z": -64.0,
+  "lift": 4.0,
+  "verts": 2784,
+  "tris": 5400,
+  "bytes": 110923
+ },
+ "Alteration": {
+  "mesh": "Renzo\\Hearthward\\DomeAlteration.nif",
+  "height": 340.0,
+  "rim": "square",
+  "edge_z": -0.2,
+  "lift": 12.0,
+  "verts": 2784,
+  "tris": 5400,
+  "bytes": 110922
+ },
+ "Conjuration": {
+  "mesh": "Renzo\\Hearthward\\DomeConjuration.nif",
+  "height": 340.0,
+  "rim": "circle",
+  "edge_z": -0.0,
+  "lift": 10.0,
+  "verts": 2784,
+  "tris": 5400,
+  "bytes": 110923
+ },
+ "Dwemer": {
+  "mesh": "Renzo\\Hearthward\\DomeDwemer.nif",
+  "height": 340.0,
+  "rim": "rect",
+  "edge_z": -0.0,
+  "lift": 12.0,
+  "verts": 2784,
+  "tris": 5400,
+  "bytes": 110918
+ }
+}

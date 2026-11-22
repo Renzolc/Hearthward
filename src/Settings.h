@@ -2,8 +2,8 @@
 
 namespace HW
 {
-    // Size of one lair. Each theme's size is fitted to its built layout (compiled in from
-    // tools/layouts.py); a [Lair:<Id>] ini section overrides it.
+    // Clearing margin of one lair. Since 0.2.0 the dome and footprint are fixed by each lair's floor and
+    // dome mesh (compiled in from tools/layouts.py); only the margin can still be overridden per lair.
     struct LairSize
     {
         float domeRadiusMeters{ 7.0f };       // barrier dome covering the shelter
@@ -40,6 +40,7 @@ namespace HW
         float warmthTopUpSeconds{ 5.0f };
         float coldRestoreAmount{ 10000.0f };
         bool  verboseLog{ true };
+        float maxUnevenUnits{ 120.0f };      // refuse to raise a lair where the floor edge would stand higher than this above the ground
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

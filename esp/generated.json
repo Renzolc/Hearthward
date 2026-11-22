@@ -1,0 +1,172 @@
+{
+ "deco": [
+  {
+   "id": 2304,
+   "edid": "HW_Deco_NobleWardrobe01",
+   "model": "Furniture\\Noble\\NobleWardrobe01.nif",
+   "bounds": [
+    -41,
+    -14,
+    0,
+    41,
+    14,
+    188
+   ]
+  },
+  {
+   "id": 2305,
+   "edid": "HW_Deco_GlazedPot02Nordic",
+   "model": "Clutter\\GlazedPot02.nif",
+   "bounds": [
+    -16,
+    -16,
+    0,
+    16,
+    16,
+    42
+   ]
+  },
+  {
+   "id": 2306,
+   "edid": "HW_Deco_Bucket01",
+   "model": "Clutter\\Bucket01.NIF",
+   "bounds": [
+    -17,
+    -18,
+    0,
+    17,
+    18,
+    30
+   ]
+  },
+  {
+   "id": 2307,
+   "edid": "HW_Deco_Basket05",
+   "model": "Clutter\\Basket05.NIF",
+   "bounds": [
+    -25,
+    -24,
+    0,
+    25,
+    24,
+    36
+   ]
+  },
+  {
+   "id": 2308,
+   "edid": "HW_Deco_FlowerBasketDrop",
+   "model": "Clutter\\FlowerBasket.nif",
+   "bounds": [
+    -30,
+    -19,
+    0,
+    30,
+    17,
+    28
+   ]
+  },
+  {
+   "id": 2309,
+   "edid": "HW_Deco_GlazedPot01Nordic",
+   "model": "Clutter\\GlazedPot01.nif",
+   "bounds": [
+    -18,
+    -18,
+    0,
+    18,
+    18,
+    31
+   ]
+  },
+  {
+   "id": 2310,
+   "edid": "HW_Deco_DLC2DarkElfUrn01Food_NoRespawn",
+   "model": "DLC02\\Clutter\\DLC2DarkElfUrn01.nif",
+   "bounds": [
+    -25,
+    -25,
+    0,
+    25,
+    25,
+    74
+   ]
+  },
+  {
+   "id": 2311,
+   "edid": "HW_Deco_DwarvenPot01",
+   "model": "Clutter\\Dwemer\\DwemerPot01.nif",
+   "bounds": [
+    -20,
+    -20,
+    0,
+    20,
+    20,
+    41
+   ]
+  }
+ ],
+ "domes": [
+  {
+   "id": 2128,
+   "edid": "HW_DomeRestoration",
+   "model": "Renzo\\Hearthward\\DomeRestoration.nif",
+   "radius": 560.0
+  },
+  {
+   "id": 2129,
+   "edid": "HW_DomeAlteration",
+   "model": "Renzo\\Hearthward\\DomeAlteration.nif",
+   "radius": 424.2640687119285
+  },
+  {
+   "id": 2130,
+   "edid": "HW_DomeConjuration",
+   "model": "Renzo\\Hearthward\\DomeConjuration.nif",
+   "radius": 358.4
+  },
+  {
+   "id": 2131,
+   "edid": "HW_DomeDwemer",
+   "model": "Renzo\\Hearthward\\DomeDwemer.nif",
+   "radius": 435.8616989052746
+  }
+ ],
+ "lights": [
+  {
+   "id": 2144,
+   "edid": "HW_LightRestoration",
+   "rgb": [
+    255,
+    214,
+    150
+   ]
+  },
+  {
+   "id": 2145,
+   "edid": "HW_LightAlteration",
+   "rgb": [
+    140,
+    185,
+    255
+   ]
+  },
+  {
+   "id": 2146,
+   "edid": "HW_LightConjuration",
+   "rgb": [
+    175,
+    105,
+    255
+   ]
+  },
+  {
+   "id": 2147,
+   "edid": "HW_LightDwemer",
+   "rgb": [
+    255,
+    170,
+    80
+   ]
+  }
+ ]
+}

@@ -80,12 +80,13 @@ namespace HW
             else if (key == "fwarmthtopupseconds") warmthTopUpSeconds = std::clamp(f, 1.0f, 60.0f);
             else if (key == "fcoldrestoreamount") coldRestoreAmount = std::max(f, 0.0f);
             else if (key == "bverboselog") verboseLog = b;
+            else if (key == "fmaxunevenunits") maxUnevenUnits = std::clamp(f, 20.0f, 600.0f);
         }
         for (auto& [id, l] : lairs) {
             logger::info("Lair '{}': dome {}m footprint {}m + {}m", id, l.domeRadiusMeters, l.footprintRadiusMeters, l.footprintMarginMeters);
         }
-        logger::info("Settings: test powers {} test mode {} settlements blocked {} cooldown {}h sleep {}h buff {}h upkeep {} {}%/h floor {}%",
-            giveTestPowers, testMode, blockInSettlements, resummonCooldownHours, sleepMinHours, buffDurationHours, upkeep, upkeepPercentPerHour, upkeepFloorPercent);
+        logger::info("Settings: test powers {} test mode {} settlements blocked {} cooldown {}h sleep {}h buff {}h upkeep {} {}%/h floor {}% max uneven {}u",
+            giveTestPowers, testMode, blockInSettlements, resummonCooldownHours, sleepMinHours, buffDurationHours, upkeep, upkeepPercentPerHour, upkeepFloorPercent, maxUnevenUnits);
         logger::info("Settings: default dome {}m footprint {}m + {}m, hold +{}m shield {} pact {} cooldown {}s flora {} grass {} warmth {} ({} every {}s)",
             defaults.domeRadiusMeters, defaults.footprintRadiusMeters, defaults.footprintMarginMeters, holdOutsideMeters, projectileShield, sanctuaryPact, brokenCooldownSeconds,
             clearFlora, clearGrass, instantWarmth, coldRestoreAmount, warmthTopUpSeconds);
