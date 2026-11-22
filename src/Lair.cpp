@@ -195,6 +195,40 @@ namespace HW::Lair
             return found;
         }
 
+        // 0.1.0 used LookupForm<TESBoundObject>, whose FORMTYPE check never matches a concrete
+        // type (STAT, FURN, ACTI...), so every piece came back null. Resolve untyped, then check bound.
+        RE::TESBoundObject* LookupBase(const Layouts::Item& a_item)
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* form = dh ? dh->LookupForm(a_item.id, a_item.plugin) : nullptr;
+            return (form && form->IsBoundObject()) ? static_cast<RE::TESBoundObject*>(form) : nullptr;
+        }
+
+        // Startup self-test: every layout piece must resolve to a bound object of the expected plugin.
+        void SelfTest()
+        {
+            auto*       dh = RE::TESDataHandler::GetSingleton();
+            std::size_t total = 0, ok = 0;
+            std::string missing;
+            for (const auto& L : Layouts::kLairs) {
+                for (std::size_t i = 0; i < L.count; ++i) {
+                    const auto& it = L.items[i];
+                    ++total;
+                    const bool good = it.role == Layouts::Role::kChest ?
+                                          (dh && RE::TESForm::LookupByID<RE::TESObjectREFR>(dh->LookupFormID(it.id, it.plugin)) != nullptr) :
+                                          LookupBase(it) != nullptr;
+                    if (good) {
+                        ++ok;
+                    } else {
+                        logger::error("Self-test: {} piece {} {:06X} ({}) does not resolve", L.id, it.plugin, it.id, it.editorID);
+                        missing += std::format("{}{}:{}", missing.empty() ? "" : ", ", L.id, it.editorID);
+                    }
+                }
+            }
+            logger::info("Self-test: {}/{} layout pieces resolve across {} lairs{}{}", ok, total, std::size(Layouts::kLairs),
+                ok == total ? " - OK" : " - MISSING: ", missing);
+        }
+
         bool InSettlement(RE::PlayerCharacter* a_player)
         {
             auto* loc = a_player->GetCurrentLocation();
@@ -299,7 +333,7 @@ namespace HW::Lair
                     }
                     continue;
                 }
-                auto* base = dh->LookupForm<RE::TESBoundObject>(it.id, it.plugin);
+                auto* base = LookupBase(it);
                 if (!base) {
                     logger::warn("{}: {} {:06X} ({}) not found; skipped", L.id, it.plugin, it.id, it.editorID);
                     ++missing;
@@ -899,6 +933,7 @@ namespace HW::Lair
             logger::error("{} not loaded or records missing; Hearthward disabled", kPlugin);
             return false;
         }
+        SelfTest();
         Warmth::Detect();
 
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();

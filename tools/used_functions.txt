@@ -112,3 +112,5 @@ TESDataHandler::LookupForm
 TESDataHandler::GetSingleton
 BGSLocation::HasKeyword
 ID 56626 TESObjectREFR::MoveTo_Impl (via MoveTo / SetPosition)
+TESForm::IsBoundObject
+TESDataHandler::LookupForm (untyped)
