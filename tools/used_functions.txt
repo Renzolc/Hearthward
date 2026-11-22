@@ -82,3 +82,12 @@ ID 400509 TESForm::GetAllFormsByEditorID map (via LookupByEditorID)
 ID 400518 TESForm::GetAllFormsByEditorID lock
 SkyrimVM::GetSingleton
 ID 400475 SkyrimVM singleton (via Internal::VirtualMachine::GetSingleton)
+# 0.0.2: console-style disable/enable of flora, 3D check, grass upload via the buffer's device
+TESObjectREFR::Get3D
+TESObjectREFR::Disable
+IFormFactory::GetFormFactories
+ID 400508 IFormFactory form factories table
+ID 400503 IFormFactory factories initialized flag
+Script::SetCommand
+Script::CompileAndRun
+ID 441582 Script::CompileAndRun_Impl (AE_CHECK >= 1.6.1130 branch)

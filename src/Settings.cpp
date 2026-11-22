@@ -25,9 +25,21 @@ namespace HW
             return;
         }
         std::string line;
+        LairSize*   size = &defaults;
         while (std::getline(in, line)) {
             line = Trim(line);
-            if (line.empty() || line[0] == ';' || line[0] == '#' || line[0] == '[') {
+            if (line.empty() || line[0] == ';' || line[0] == '#') {
+                continue;
+            }
+            if (line[0] == '[') {
+                auto sec = Trim(line.substr(1, line.find(']') == std::string::npos ? std::string::npos : line.find(']') - 1));
+                std::transform(sec.begin(), sec.end(), sec.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                if (sec.rfind("lair:", 0) == 0) {
+                    auto [it, _] = lairs.try_emplace(Trim(sec.substr(5)), defaults);
+                    size = &it->second;
+                } else {
+                    size = &defaults;
+                }
                 continue;
             }
             const auto eq = line.find('=');
@@ -47,7 +59,9 @@ namespace HW
             } catch (...) {
             }
             if (key == "bgivetestpower") giveTestPower = b;
-            else if (key == "fdomeradiusmeters") domeRadiusMeters = std::clamp(f, 6.0f, 40.0f);
+            else if (key == "fdomeradiusmeters") size->domeRadiusMeters = std::clamp(f, 3.0f, 40.0f);
+            else if (key == "ffootprintradiusmeters") size->footprintRadiusMeters = std::clamp(f, 1.0f, 20.0f);
+            else if (key == "ffootprintmarginmeters") size->footprintMarginMeters = std::clamp(f, 0.0f, 5.0f);
             else if (key == "fholdoutsidemeters") holdOutsideMeters = std::clamp(f, 1.0f, 10.0f);
             else if (key == "bprojectileshield") projectileShield = b;
             else if (key == "bsanctuarypact") sanctuaryPact = b;
@@ -59,8 +73,11 @@ namespace HW
             else if (key == "fcoldrestoreamount") coldRestoreAmount = std::max(f, 0.0f);
             else if (key == "bverboselog") verboseLog = b;
         }
-        logger::info("Settings: radius {}m hold +{}m shield {} pact {} cooldown {}s flora {} grass {} warmth {} ({} every {}s)",
-            domeRadiusMeters, holdOutsideMeters, projectileShield, sanctuaryPact, brokenCooldownSeconds,
+        for (auto& [id, l] : lairs) {
+            logger::info("Lair '{}': dome {}m footprint {}m + {}m", id, l.domeRadiusMeters, l.footprintRadiusMeters, l.footprintMarginMeters);
+        }
+        logger::info("Settings: default dome {}m footprint {}m + {}m, hold +{}m shield {} pact {} cooldown {}s flora {} grass {} warmth {} ({} every {}s)",
+            defaults.domeRadiusMeters, defaults.footprintRadiusMeters, defaults.footprintMarginMeters, holdOutsideMeters, projectileShield, sanctuaryPact, brokenCooldownSeconds,
             clearFlora, clearGrass, instantWarmth, coldRestoreAmount, warmthTopUpSeconds);
     }
 }

@@ -62,34 +62,68 @@ namespace HW::Ground
 
         bool Upload(RE::BSGraphics::VertexBuffer* a_vb, CullStats& a_stats)
         {
-            auto* renderer = RE::BSGraphics::Renderer::GetSingleton();
-            if (!renderer || !a_vb->buffer) {
+            if (!a_vb->buffer) {
                 ++a_stats.uploadFailed;
                 return false;
             }
-            auto* context = renderer->GetRuntimeData().context;
+            // 0.0.1 took the context from Renderer runtime data; on 1.7.104 that offset is the device
+            // ("forwarder"), so the upload never reached the GPU. Ask the buffer for its own device instead.
+            REX::W32::ID3D11Device*        device = nullptr;
+            REX::W32::ID3D11DeviceContext* context = nullptr;
+            a_vb->buffer->GetDevice(&device);
+            if (device) {
+                device->GetImmediateContext(&context);
+            }
             if (!context) {
-                ++a_stats.uploadFailed;
-                return false;
-            }
-            REX::W32::D3D11_BUFFER_DESC desc{};
-            a_vb->buffer->GetDesc(&desc);
-            if (desc.usage == REX::W32::D3D11_USAGE_DEFAULT) {
-                context->UpdateSubresource(a_vb->buffer, 0, nullptr, a_vb->m_data, 0, 0);
-                return true;
-            }
-            if (desc.usage == REX::W32::D3D11_USAGE_DYNAMIC) {
-                REX::W32::D3D11_MAPPED_SUBRESOURCE mapped{};
-                if (context->Map(a_vb->buffer, 0, REX::W32::D3D11_MAP_WRITE_DISCARD, 0, &mapped) >= 0 && mapped.data) {
-                    std::memcpy(mapped.data, a_vb->m_data, std::min<std::size_t>(a_vb->byteWidth, desc.byteWidth));
-                    context->Unmap(a_vb->buffer, 0);
-                    return true;
+                if (device) {
+                    device->Release();
                 }
                 ++a_stats.uploadFailed;
                 return false;
             }
-            ++a_stats.immutable;
-            return false;
+            bool                         ok = false;
+            REX::W32::D3D11_BUFFER_DESC desc{};
+            a_vb->buffer->GetDesc(&desc);
+            if (desc.usage == REX::W32::D3D11_USAGE_DEFAULT) {
+                context->UpdateSubresource(a_vb->buffer, 0, nullptr, a_vb->m_data, 0, 0);
+                ok = true;
+            } else if (desc.usage == REX::W32::D3D11_USAGE_DYNAMIC) {
+                REX::W32::D3D11_MAPPED_SUBRESOURCE mapped{};
+                if (context->Map(a_vb->buffer, 0, REX::W32::D3D11_MAP_WRITE_DISCARD, 0, &mapped) >= 0 && mapped.data) {
+                    std::memcpy(mapped.data, a_vb->m_data, std::min<std::size_t>(a_vb->byteWidth, desc.byteWidth));
+                    context->Unmap(a_vb->buffer, 0);
+                    ok = true;
+                } else {
+                    ++a_stats.uploadFailed;
+                }
+            } else {
+                ++a_stats.immutable;
+            }
+            if (ok) {
+                ++a_stats.uploads;
+                a_stats.lastUsage = static_cast<std::uint32_t>(desc.usage);
+            }
+            context->Release();
+            device->Release();
+            return ok;
+        }
+
+        // Disable/enable exactly like the console command, which reliably drops the 3D of
+        // trees and plants. Falls back to the raw vfunc if the script form can't be created.
+        void ConsoleOnRef(RE::TESObjectREFR* a_ref, const char* a_cmd)
+        {
+            static RE::Script* script = [] {
+                auto* factory = RE::IFormFactory::GetConcreteFormFactoryByType<RE::Script>();
+                return factory ? factory->Create() : nullptr;
+            }();
+            if (script) {
+                script->SetCommand(a_cmd);
+                script->CompileAndRun(a_ref);
+            } else if (std::strcmp(a_cmd, "disable") == 0) {
+                a_ref->Disable();
+            } else {
+                a_ref->Enable(false);
+            }
         }
 
         void CollectCells(const RE::NiPoint3& a_center, float a_radius, std::vector<RE::TESObjectCELL*>& a_out)
@@ -152,10 +186,16 @@ namespace HW::Ground
         });
         for (const auto id : out) {  // disable after the walk, not during it
             if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id)) {
-                ref->Disable();
+                ConsoleOnRef(ref, "disable");
             }
         }
-        logger::info("Flora: disabled {} TREE/FLOR references within {:.0f} units", out.size(), a_radius);
+        std::size_t still3D = 0;
+        for (const auto id : out) {
+            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id); ref && ref->Get3D()) {
+                ++still3D;
+            }
+        }
+        logger::info("Flora: disabled {} TREE/FLOR references within {:.0f} units ({} still have 3D right after)", out.size(), a_radius, still3D);
         return out;
     }
 
@@ -164,7 +204,7 @@ namespace HW::Ground
         std::size_t n = 0;
         for (const auto id : a_refs) {
             if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id); ref && ref->IsDisabled()) {
-                ref->Enable(false);
+                ConsoleOnRef(ref, "enable");
                 ++n;
             }
         }
@@ -281,6 +321,7 @@ namespace HW::Ground
             logger::info("Grass {}: cells {} groupsNear {} culled {} restored {} noCpu {} immutable {} uploadFail {} padInUse {} -> {}",
                 a_restore ? "restore" : "cull", stats.cells, stats.groupsNear, stats.culled, stats.restored,
                 stats.noCpuCopy, stats.immutable, stats.uploadFailed, stats.paddingNonZero, g_verdict);
+            logger::info("Grass upload: {} buffer updates via the buffer's own device context (usage {})", stats.uploads, stats.lastUsage);
         }
         return stats;
     }

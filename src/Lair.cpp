@@ -26,7 +26,9 @@ namespace HW::Lair
             RE::FormID              domeRef{ 0 };
             RE::FormID              worldspace{ 0 };
             RE::NiPoint3            center{};
-            float                   radius{ 0.0f };
+            float                   radius{ 0.0f };       // dome
+            float                   hold{ 0.0f };         // dome + hold-off
+            float                   clearRadius{ 0.0f };  // footprint + margin
             std::vector<RE::FormID> flora;
             clock::time_point       brokenUntil{};
             bool                    playerInside{ false };
@@ -37,6 +39,28 @@ namespace HW::Lair
             clock::time_point       lastToggle{};
         };
         State g;
+
+        // Event sinks and SKSE tasks can run off the main thread (0.0.1 log: Toggle ran on job threads,
+        // so Disable and the D3D upload happened there). Everything that touches refs, 3D or the GPU
+        // is queued here and run from PlayerCharacter::Update on the main thread.
+        std::mutex                         g_queueLock;
+        std::vector<std::function<void()>> g_queue;
+        void QueueMain(std::function<void()> a_fn)
+        {
+            std::scoped_lock l(g_queueLock);
+            g_queue.push_back(std::move(a_fn));
+        }
+        void DrainQueue()
+        {
+            std::vector<std::function<void()>> work;
+            {
+                std::scoped_lock l(g_queueLock);
+                work.swap(g_queue);
+            }
+            for (auto& fn : work) {
+                fn();
+            }
+        }
 
         void Notify(const std::string& a_msg)
         {
@@ -119,7 +143,11 @@ namespace HW::Lair
                 Notify(std::format("Hearth Broken: the ward will not answer for {}:{:02}.", left / 60, left % 60));
                 return;
             }
-            if (player->IsInCombat() || AnyHostileWithin(player->GetPosition(), s.HoldRadius())) {
+            const auto& size = s.Size("Test");
+            const float domeR = Settings::Units(size.domeRadiusMeters);
+            const float holdR = Settings::Units(size.domeRadiusMeters + s.holdOutsideMeters);
+            const float clearR = Settings::Units(size.footprintRadiusMeters + size.footprintMarginMeters);
+            if (player->IsInCombat() || AnyHostileWithin(player->GetPosition(), holdR)) {
                 Notify("Hearthward (M0): you can't raise a lair with enemies this close.");
                 return;
             }
@@ -129,7 +157,9 @@ namespace HW::Lair
                 return;
             }
             g.center = player->GetPosition();
-            g.radius = s.Radius();
+            g.radius = domeR;
+            g.hold = holdR;
+            g.clearRadius = clearR;
             dome->SetPosition(g.center);
             dome->SetScale(g.radius / kDomeMeshRadius);
             g.domeRef = dome->GetFormID();
@@ -138,13 +168,10 @@ namespace HW::Lair
             g.barrierUp = true;
             g.playerInside = false;
             g.pactWarned = false;
-            g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.radius) : std::vector<RE::FormID>{};
-            if (s.clearGrass) {
-                Ground::CullGrass(g.center, g.radius, false);
-                g.lastGrass = clock::now();
-            }
-            logger::info("Summon: dome {:08X} at ({:.0f},{:.0f},{:.0f}) radius {:.0f} hold {:.0f} ws {:08X}",
-                g.domeRef, g.center.x, g.center.y, g.center.z, g.radius, s.HoldRadius(), g.worldspace);
+            g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.clearRadius) : std::vector<RE::FormID>{};
+            g.lastGrass = {};  // Tick culls the footprint grass on this same frame
+            logger::info("Summon: dome {:08X} at ({:.0f},{:.0f},{:.0f}) dome {:.0f} hold {:.0f} clear {:.0f} ws {:08X}",
+                g.domeRef, g.center.x, g.center.y, g.center.z, g.radius, g.hold, g.clearRadius, g.worldspace);
             Notify("Hearthward (M0): test lair raised.");
         }
 
@@ -152,7 +179,7 @@ namespace HW::Lair
         {
             Ground::RestoreFlora(g.flora);
             if (Settings::Get().clearGrass) {
-                Ground::CullGrass(g.center, g.radius, true);
+                Ground::CullGrass(g.center, g.clearRadius, true);
             }
             if (auto* dome = DomeRef()) {
                 dome->Disable();
@@ -195,7 +222,7 @@ namespace HW::Lair
 
         void Pushback(RE::PlayerCharacter* a_player)
         {
-            const float hold = Settings::Get().HoldRadius();
+            const float hold = g.hold;
             int         pushed = 0;
             auto*       pl = RE::ProcessLists::GetSingleton();
             if (!pl) {
@@ -278,6 +305,7 @@ namespace HW::Lair
 
         void Tick()
         {
+            DrainQueue();
             if (!g.active) {
                 return;
             }
@@ -291,7 +319,7 @@ namespace HW::Lair
             const auto now = clock::now();
 
             // Hearth Broken cooldown end: rekindle only when no hostile stands inside the hold ring.
-            if (!g.barrierUp && now >= g.brokenUntil && !AnyHostileWithin(g.center, s.HoldRadius())) {
+            if (!g.barrierUp && now >= g.brokenUntil && !AnyHostileWithin(g.center, g.hold)) {
                 g.barrierUp = true;
                 g.pactWarned = false;
                 if (auto* dome = DomeRef()) {
@@ -316,7 +344,7 @@ namespace HW::Lair
 
             if (s.clearGrass && dPlayer < 12000.0f && now - g.lastGrass >= 2s) {
                 g.lastGrass = now;
-                Ground::CullGrass(g.center, g.radius, false);  // catches grass that streamed in after summon
+                Ground::CullGrass(g.center, g.clearRadius, false);  // footprint only; also catches grass that streams in later
             }
 
             if (g.barrierUp) {
@@ -351,7 +379,7 @@ namespace HW::Lair
             {
                 if (a_event && g_effect && a_event->magicEffect == g_effect->GetFormID() &&
                     a_event->caster && a_event->caster.get() == RE::PlayerCharacter::GetSingleton()) {
-                    SKSE::GetTaskInterface()->AddTask([] { Toggle(); });
+                    QueueMain([] { Toggle(); });
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -363,7 +391,7 @@ namespace HW::Lair
                 }
                 RE::NiPointer<RE::TESObjectREFR> cause = a_event->cause;
                 RE::NiPointer<RE::TESObjectREFR> target = a_event->target;
-                SKSE::GetTaskInterface()->AddTask([cause, target] {
+                QueueMain([cause, target] {
                     if (!g.active || !g.barrierUp) {
                         return;
                     }
@@ -386,7 +414,7 @@ namespace HW::Lair
 
         // ---- co-save ----
         constexpr std::uint32_t kRecord = 'HWM0';
-        constexpr std::uint32_t kVersion = 1;
+        constexpr std::uint32_t kVersion = 2;
 
         void OnSave(SKSE::SerializationInterface* a_intfc)
         {
@@ -403,6 +431,8 @@ namespace HW::Lair
             a_intfc->WriteRecordData(g.worldspace);
             a_intfc->WriteRecordData(g.center);
             a_intfc->WriteRecordData(g.radius);
+            a_intfc->WriteRecordData(g.hold);
+            a_intfc->WriteRecordData(g.clearRadius);
             a_intfc->WriteRecordData(cdLeft);
             a_intfc->WriteRecordData(n);
             for (const auto id : g.flora) {
@@ -427,6 +457,8 @@ namespace HW::Lair
                 a_intfc->ReadRecordData(s.worldspace);
                 a_intfc->ReadRecordData(s.center);
                 a_intfc->ReadRecordData(s.radius);
+                a_intfc->ReadRecordData(s.hold);
+                a_intfc->ReadRecordData(s.clearRadius);
                 a_intfc->ReadRecordData(cdLeft);
                 a_intfc->ReadRecordData(n);
                 for (std::uint32_t i = 0; i < n && i < 100000; ++i) {

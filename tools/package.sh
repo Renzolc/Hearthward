@@ -2,12 +2,11 @@
 # Vortex-ready archive: Data-relative layout (SKSE/Plugins/..., Renzo-Hearthward.esp at the root).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="${1:-0.0.1-M0}"
+VER="${1:-0.0.2}"
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/SKSE/Plugins"
 cp "$ROOT/build/Renzo-Hearthward.dll" "$ROOT/Renzo-Hearthward.ini" "$STAGE/SKSE/Plugins/"
 cp "$ROOT/esp/Renzo-Hearthward.esp" "$STAGE/"
-cp "$ROOT/README.md" "$STAGE/Renzo-Hearthward-README.md"
 mkdir -p "$ROOT/dist"
 OUT="$ROOT/dist/Renzo-Hearthward-$VER.zip"
 rm -f "$OUT"

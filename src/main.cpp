@@ -42,7 +42,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
     InitializeLogging();
     SKSE::Init(a_skse);
-    logger::info("Renzo-Hearthward " HW_VERSION_STRING " M0 prototype (Address Library, Skyrim 1.7.104)");
+    logger::info("Renzo-Hearthward " HW_VERSION_STRING " M0 (Address Library, Skyrim 1.7.104)");
     HW::Settings::Get().Load();
     HW::Lair::InstallSerialization();
     if (auto* messaging = SKSE::GetMessagingInterface()) {

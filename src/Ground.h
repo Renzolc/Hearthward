@@ -3,6 +3,7 @@
 namespace HW::Ground
 {
     // Flora: disable TREE/FLOR references inside the footprint, remember them, re-enable on dismiss.
+    // Must run on the main thread.
     std::vector<RE::FormID> ClearFlora(RE::TESObjectREFR* a_center, float a_radius);
     void                    RestoreFlora(const std::vector<RE::FormID>& a_refs);
 
@@ -20,6 +21,8 @@ namespace HW::Ground
         std::uint32_t immutable{ 0 };
         std::uint32_t uploadFailed{ 0 };
         std::uint32_t paddingNonZero{ 0 };
+        std::uint32_t uploads{ 0 };
+        std::uint32_t lastUsage{ 0 };
     };
     CullStats CullGrass(const RE::NiPoint3& a_center, float a_radius, bool a_restore);
     const char* GrassVerdict();
