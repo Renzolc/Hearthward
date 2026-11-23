@@ -67,6 +67,9 @@ namespace HW::Lair
             clock::time_point       lastSlow{};
             RE::FormID              bedRef{ 0 };
             RE::FormID              cookRef{ 0 };
+            RE::FormID              campfireRef{ 0 };      // Campfire's interactive fire (not saved: found from objectItems)
+            bool                    campfireAgeOut{ false };  // its age-out is switched off
+            clock::time_point       lastCampfireCheck{};
             float                   lastUpkeepHours{ 0.0f };
             clock::time_point       brokenUntil{};
             bool                    playerInside{ false };
@@ -397,9 +400,80 @@ namespace HW::Lair
             return DeityIndex("Mara");
         }
 
+        // 0.3.3: the lair hearth is Campfire's own interactive campfire (Campfire.esm _Camp_Campfire, the
+        // furniture the player builds), placed from its base object so its CampCampfire script initialises the
+        // same way as a player-built fire (fuel, lighting, Campfire menu, cooking pot snap). Looked up at run
+        // time: no Campfire.esm master. Without Campfire the 0.3.2 hearth (static fire + FX) is used.
+        constexpr RE::FormID kCampfireBase = 0x0009F2;
+        constexpr auto       kCampfirePlugin = "Campfire.esm";
+
+        RE::TESBoundObject* CampfireBase()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* f = dh ? dh->LookupForm(kCampfireBase, kCampfirePlugin) : nullptr;
+            return f && f->GetFormType() == RE::FormType::Furniture ? static_cast<RE::TESBoundObject*>(f) : nullptr;
+        }
+        bool IsHearthBase(const Layouts::Item& a_it)
+        {
+            const std::string_view e = a_it.editorID ? a_it.editorID : "";
+            return e == "Campfire01Off" || e == "HHFirePit01" || e == "DweClutterBowlShape01";
+        }
+        bool IsHearthFx(const Layouts::Item& a_it)
+        {
+            return a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_lite";
+        }
+
+        RE::VMHandle HandleOf(RE::TESObjectREFR* a_ref)
+        {
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            return policy ? policy->GetHandleForObject(a_ref->GetFormType(), a_ref) : 0;
+        }
+
+        // A lair's campfire must not "age out" (Campfire deletes an unused fire after 24 game hours).
+        bool DisableCampfireAgeOut(RE::TESObjectREFR* a_ref)
+        {
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto handle = vm ? HandleOf(a_ref) : 0;
+            RE::BSTSmartPointer<RE::BSScript::Object> obj;
+            if (!handle || !vm->FindBoundObject(handle, "CampCampfire", obj) || !obj) {
+                return false;
+            }
+            auto* var = obj->GetVariable("::Setting_DisableAgeOut_var");
+            if (!var) {
+                return false;
+            }
+            var->SetBool(true);
+            return true;
+        }
+
+        // Campfire's own take-down removes its steam, fuel, embers, ashes, light, sit spots, cook-pot marker and
+        // trigger volume, then deletes the fire itself.
+        bool CampfireTakeDown(RE::TESObjectREFR* a_ref)
+        {
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto handle = vm ? HandleOf(a_ref) : 0;
+            if (!handle) {
+                return false;
+            }
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            auto* args = RE::MakeFunctionArguments();
+            return vm->DispatchMethodCall(handle, "CampCampfire", "TakeDown", args, cb);
+        }
+
+        struct PendingDelete
+        {
+            RE::FormID        id;
+            clock::time_point at;
+        };
+        std::vector<PendingDelete> g_campfireCleanup;  // safety net if Campfire's take-down did not delete the fire
+
         bool Wanted(const Layouts::Item& a_it, const Options& a_o, std::int32_t a_shrine)
         {
             using O = Layouts::Opt;
+            if (IsHearthFx(a_it) && CampfireBase()) {
+                return false;  // Campfire's fire makes its own flames once lit
+            }
             if (a_it.role == Layouts::Role::kPedestal) {
                 return a_shrine < 0 || Layouts::kDeities[a_shrine].pedestal;  // floor-standing shrines replace the pedestal
             }
@@ -659,7 +733,11 @@ namespace HW::Lair
                     chest->GetPosition().y, chest->GetPosition().z);
                 return chest->GetFormID();
             }
-            auto* base = LookupBase(it);
+            auto*      base = LookupBase(it);
+            const bool campfire = IsHearthBase(it) && CampfireBase();
+            if (campfire) {
+                base = CampfireBase();
+            }
             if (!base) {
                 if (it.optional) {
                     logger::info("{}: optional {} {:06X} ({}) not loaded; skipped", L.id, it.plugin, it.id, it.editorID);
@@ -672,10 +750,16 @@ namespace HW::Lair
             if (!ref) {
                 return 0;
             }
-            ref->SetPosition(pos);
+            ref->SetPosition(campfire ? RE::NiPoint3{ pos.x, pos.y, pos.z - it.z } : pos);  // the campfire stands on the floor
             ref->SetAngle(angle);
-            if (it.scale != 1.0f) {
-                ref->SetScale(it.scale);
+            if (it.scale != 1.0f && !campfire) {
+                ref->SetScale(it.scale);  // Campfire places its parts for a full-size fire
+            }
+            if (campfire) {
+                g.campfireRef = ref->GetFormID();
+                g.campfireAgeOut = false;
+                logger::info("Hearth: {} placed Campfire's interactive campfire {:08X} (Campfire.esm {:06X}) in place of {}", L.id, ref->GetFormID(), kCampfireBase,
+                    it.editorID);
             }
             g.objects.push_back(ref->GetFormID());
             g.objectItems.push_back(a_item);
@@ -915,10 +999,73 @@ namespace HW::Lair
 
         void RemovePlaced(const std::vector<RE::FormID>& a_objects)
         {
+            auto* camp = CampfireBase();
             for (const auto id : a_objects) {
                 if (auto* ref = Ref(id)) {
+                    if (camp && ref->GetBaseObject() == camp && !ref->IsDisabled()) {
+                        if (CampfireTakeDown(ref)) {
+                            g_campfireCleanup.push_back({ id, clock::now() + 5s });  // it deletes itself; check in 5 s
+                            logger::info("Hearth: asked Campfire to take down campfire {:08X}", id);
+                            continue;
+                        }
+                        logger::warn("Hearth: Campfire take-down of {:08X} could not be called; removing it directly", id);
+                    }
                     ref->Disable();
                     ref->SetDelete(true);
+                }
+            }
+        }
+
+        void CampfireUpkeep()
+        {
+            const auto now = clock::now();
+            std::erase_if(g_campfireCleanup, [&](const PendingDelete& p) {
+                if (now < p.at) {
+                    return false;
+                }
+                if (auto* ref = Ref(p.id); ref && !ref->IsDeleted()) {
+                    ref->Disable();
+                    ref->SetDelete(true);
+                    logger::info("Hearth: campfire {:08X} was still there after its take-down; removed", p.id);
+                }
+                return true;
+            });
+            if (!g.active || now - g.lastCampfireCheck < 5s) {
+                return;
+            }
+            g.lastCampfireCheck = now;
+            const auto* def = Current();
+            auto*       camp = CampfireBase();
+            if (!def || !camp) {
+                return;
+            }
+            if (!g.campfireRef) {  // after a load: find it among the placed pieces
+                for (std::size_t k = 0; k < g.objects.size() && k < g.objectItems.size(); ++k) {
+                    if (g.objectItems[k] < def->layout->count && IsHearthBase(def->layout->items[g.objectItems[k]])) {
+                        g.campfireRef = g.objects[k];
+                        g.campfireAgeOut = false;
+                    }
+                }
+            }
+            auto* ref = g.campfireRef ? Ref(g.campfireRef) : nullptr;
+            if (ref && !ref->IsDeleted() && !ref->IsDisabled()) {
+                if (!g.campfireAgeOut && DisableCampfireAgeOut(ref)) {
+                    g.campfireAgeOut = true;
+                    logger::info("Hearth: campfire {:08X} will not age out", ref->GetFormID());
+                }
+                return;
+            }
+            // Gone (aged out before the switch took, or removed by Campfire): put a fresh one back.
+            for (std::size_t k = 0; k < g.objects.size() && k < g.objectItems.size(); ++k) {
+                if (g.objects[k] == g.campfireRef) {
+                    const auto item = g.objectItems[k];
+                    g.objects.erase(g.objects.begin() + static_cast<std::ptrdiff_t>(k));
+                    g.objectItems.erase(g.objectItems.begin() + static_cast<std::ptrdiff_t>(k));
+                    g.campfireRef = 0;
+                    if (PlacePiece(item)) {
+                        logger::info("Hearth: the lair campfire was gone; placed a new one");
+                    }
+                    break;
                 }
             }
         }
@@ -1149,6 +1296,7 @@ namespace HW::Lair
         {
             DrainQueue();
             CheckBuffExpiry();
+            CampfireUpkeep();
             if (!g.active) {
                 return;
             }

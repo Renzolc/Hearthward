@@ -2,7 +2,10 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.3.2, shaped ground and the lair builder (fixes).** Four lesser powers raise furnished, themed lairs. All four are granted while testing (`bGiveTestPowers=1`); quest unlocks come later.
+**Status: 0.3.3, shaped ground, the lair builder and a Campfire hearth.** Four lesser powers raise furnished, themed lairs. All four are granted while testing (`bGiveTestPowers=1`); quest unlocks come later.
+
+**0.3.3:**
+- **The hearth is Campfire's interactive campfire.** With Campfire (Campfire.esm) loaded, each lair's hearth (the Restoration and Conjuration campfire, the Alteration fire pit, the Dwemer brazier bowl) is Campfire's own `_Camp_Campfire`, the furniture a player-built campfire is, placed from its base object so Campfire's `CampCampfire` script sets it up exactly as for a fire you build: add fuel, light it, the Campfire menu, sitting and the cooking-pot spot. It starts unlit like any new Campfire fire. The cooking spit stays. The fire is keyframed like every other piece, its age-out is switched off, and if it ever disappears while the lair stands a new one is put back. Pack-up calls Campfire's own take-down (which removes its fuel, light, embers, steam, sit spots and markers), then makes sure the fire is gone. Campfire.esm is looked up at run time and is **not** a master; without it the old static hearth and flames are used.
 
 **0.3.2 (fixes after the in-game test of 0.3.1):**
 - **Grass is removed when it loads, not edited afterwards.** 0.3.1's log showed the edits and refreshes ran (70 groups, 318 blades) but the grass stayed: with Grass Cache files, NGIO and Community Shaders' Grass Optimizations, what is drawn is built from a group's data when it is created, so later edits never show. The AddGroup detour now drops every blade inside the floor and the inner half of the blend ring from the instance data before the group is created, and raising or packing up a lair unloads and reloads the grass of the cells it touches through the game's own grass task (cache or generation). Cells that stream in later are filtered too; pack-up reloads them unfiltered. Log: "Grass: filter on ...", then "Grass: N groups created since the reload, M with blades cut, K blades removed".

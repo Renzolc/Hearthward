@@ -137,3 +137,5 @@ TESObjectREFR::HasQuestObject
 TESObjectREFR::IsPersistent
 SkyrimVM::GetSingleton
 IObjectHandlePolicy::GetHandleForObject
+VirtualMachine::GetSingleton
+TESDataHandler::LookupForm
