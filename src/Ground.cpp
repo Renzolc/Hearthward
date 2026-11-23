@@ -328,6 +328,72 @@ namespace HW::Ground
 
     namespace
     {
+        // 0.3.1: 0.3.0 removed each group and added a filtered copy, but the new copy came back at a NEW index
+        // while Community Shaders' grass path (hooked on the shape's AddGroup) keeps drawing its capture of the
+        // OLD index, so nothing changed on screen. Technique learned from SkyBuild (no code copied): edit the
+        // group's instances in place at the same index, then ask the shape to "add" that group again; our
+        // detour on the native AddGroup (ID 76323) answers that one call with the existing index without
+        // inserting anything, so whatever wraps AddGroup re-captures the edited group where it already was.
+        struct RefreshKey
+        {
+            const void*   shape{ nullptr };
+            std::uint32_t index{ 0 };
+        };
+        thread_local RefreshKey t_refresh;
+        using AddGroupFn = std::uint32_t (*)(RE::BSMultiStreamInstanceTriShape*, std::uint32_t, std::uint16_t*, std::uint32_t, float);
+        AddGroupFn g_addGroup = nullptr;
+        std::uint32_t g_refreshes = 0;
+
+        std::uint32_t AddGroupThunk(RE::BSMultiStreamInstanceTriShape* a_this, std::uint32_t a_num, std::uint16_t* a_data, std::uint32_t a_stride, float a_arg4)
+        {
+            if (a_this && a_this == t_refresh.shape) {
+                ++g_refreshes;
+                return t_refresh.index;
+            }
+            return g_addGroup(a_this, a_num, a_data, a_stride, a_arg4);
+        }
+
+        void Refresh(RE::BSMultiStreamInstanceTriShape* a_shape, std::uint32_t a_index, std::uint32_t a_count, std::uint16_t* a_data)
+        {
+            if (!g_addGroup || !a_count) {
+                return;
+            }
+            t_refresh = { a_shape, a_index };
+            a_shape->AddGroup(a_count, *a_data, 16, 0.0f);  // virtual: through any wrapper, then our detour
+            t_refresh = {};
+        }
+    }
+
+    bool InstallGrassHook()
+    {
+        REL::Relocation<std::uintptr_t> target{ RELOCATION_ID(74595, 76323) };
+        const auto                      addr = target.address();
+        // mov rax,rsp / push rsi / push rdi: position-independent, so the 5 bytes run unchanged from the gateway.
+        constexpr std::array<std::uint8_t, 5> kPrologue{ 0x48, 0x8B, 0xC4, 0x56, 0x57 };
+        if (std::memcmp(reinterpret_cast<const void*>(addr), kPrologue.data(), kPrologue.size()) != 0) {
+            const auto* b = reinterpret_cast<const std::uint8_t*>(addr);
+            logger::error("Grass hook: AddGroup prologue is {:02X} {:02X} {:02X} {:02X} {:02X}, not the 1.7.104 one; grass edits stay in the engine buffer only",
+                b[0], b[1], b[2], b[3], b[4]);
+            return false;
+        }
+        SKSE::AllocTrampoline(64);
+        auto& tr = SKSE::GetTrampoline();
+        auto* gw = static_cast<std::uint8_t*>(tr.allocate(kPrologue.size() + 14));
+        std::memcpy(gw, kPrologue.data(), kPrologue.size());
+        gw[5] = 0xFF;
+        gw[6] = 0x25;
+        const std::uint32_t zero = 0;
+        std::memcpy(gw + 7, &zero, 4);
+        const std::uint64_t resume = addr + kPrologue.size();
+        std::memcpy(gw + 11, &resume, 8);
+        g_addGroup = reinterpret_cast<AddGroupFn>(gw);
+        tr.write_branch<5>(addr, AddGroupThunk);
+        logger::info("Grass hook: native AddGroup detoured at +{:X} (same-index refresh for Community Shaders grass)", addr - REL::Module::get().base());
+        return true;
+    }
+
+    namespace
+    {
         struct Regrouped
         {
             RE::FormID                                       cell{ 0 };
@@ -405,11 +471,10 @@ namespace HW::Ground
                         r.shape.reset(shape);
                         r.slot = slot;
                         r.original.assign(src, src + count * 16);
-                        std::vector<std::uint16_t> kept;
-                        kept.reserve(r.original.size());
+                        auto* dst = static_cast<std::uint16_t*>(group->vertexBuffer->m_data);
                         for (std::size_t i = 0; i < count; ++i) {
-                            const auto* in = r.original.data() + i * 16;
-                            const float x = HalfToFloat(in[0]) + base.x, y = HalfToFloat(in[1]) + base.y, z = HalfToFloat(in[2]) + base.z;
+                            auto*       io = dst + i * 16;
+                            const float x = HalfToFloat(io[0]) + base.x, y = HalfToFloat(io[1]) + base.y, z = HalfToFloat(io[2]) + base.z;
                             if (!sampled && Settings::Get().verboseLog) {
                                 logger::info("Grass sample: group ({:.0f},{:.0f}) inst ({:.0f},{:.0f},{:.0f})", group->center.x, group->center.y, x, y, z);
                                 sampled = true;
@@ -417,32 +482,20 @@ namespace HW::Ground
                             float      w = 0;
                             const auto nz = Terrain::Shaped(a_fp, x, y, z, &w);
                             if (w >= 0.999f) {
-                                ++r.removed;  // under the floor
-                                continue;
-                            }
-                            const auto at = kept.size();
-                            kept.insert(kept.end(), in, in + 16);
-                            if (std::abs(nz - z) > 1.0f) {
-                                kept[at + 2] = FloatToHalf(nz - base.z);  // follow the blended ground
+                                io[2] = FloatToHalf(z - kSink - base.z);  // under the floor: sink it out of sight
+                                ++r.removed;
+                            } else if (std::abs(nz - z) > 1.0f) {
+                                io[2] = FloatToHalf(nz - base.z);  // follow the blended ground
                                 ++r.moved;
                             }
                         }
                         if (!r.removed && !r.moved) {
                             continue;
                         }
-                        // Re-register: remove the group, add the filtered copy (Community Shaders captures it in AddGroup).
-                        shape->RemoveGroup(idx);
-                        std::uint32_t newIdx = idx;
-                        if (!kept.empty()) {
-                            newIdx = shape->AddGroup(static_cast<std::uint32_t>(kept.size() / 16), kept[0], 16, 0.0f);
-                        } else {
-                            // nothing left: keep the slot pointing at an empty one-instance group sunk out of sight
-                            auto empty = std::vector<std::uint16_t>(r.original.begin(), r.original.begin() + 16);
-                            empty[2] = FloatToHalf(HalfToFloat(empty[2]) - kSink);
-                            newIdx = shape->AddGroup(1, empty[0], 16, 0.0f);
-                        }
-                        handle->instanceGroupIndicies[slot] = newIdx;
-                        r.index = newIdx;
+                        CullStats us;
+                        Upload(group->vertexBuffer, us);
+                        Refresh(shape, idx, static_cast<std::uint32_t>(count), dst);
+                        r.index = idx;
                         ++groups;
                         removed += r.removed;
                         moved += r.moved;
@@ -451,8 +504,8 @@ namespace HW::Ground
                 }
             }
             if (groups) {
-                logger::info("Grass: re-registered {} groups in {} cells: {} instances removed under the floor, {} moved onto the shaped ground", groups,
-                    cells.size(), removed, moved);
+                logger::info("Grass: edited {} groups in place in {} cells: {} instances sunk under the floor, {} moved onto the shaped ground; {} same-index refreshes{}",
+                    groups, cells.size(), removed, moved, g_refreshes, g_addGroup ? "" : " (hook not installed: engine buffer only)");
             }
             return groups;
         }
@@ -483,9 +536,18 @@ namespace HW::Ground
                 ++gone;
                 continue;
             }
-            r.shape->RemoveGroup(r.index);
-            const auto idx = r.shape->AddGroup(static_cast<std::uint32_t>(r.original.size() / 16), r.original[0], 16, 0.0f);
-            r.handle->instanceGroupIndicies[r.slot] = idx;
+            auto& rd = r.shape->GetMultiStreamTrishapeRuntimeData();
+            auto* group = r.index < rd.instanceGroups.size() ? rd.instanceGroups[r.index] : nullptr;
+            if (!group || !group->vertexBuffer || !group->vertexBuffer->m_data) {
+                ++gone;
+                continue;
+            }
+            const auto n = std::min<std::size_t>(r.original.size(), group->vertexBuffer->byteWidth / 2);
+            auto*      dst = static_cast<std::uint16_t*>(group->vertexBuffer->m_data);
+            std::copy_n(r.original.begin(), n, dst);
+            CullStats us;
+            Upload(group->vertexBuffer, us);
+            Refresh(r.shape.get(), r.index, static_cast<std::uint32_t>(n / 16), dst);
             ++back;
         }
         if (back || gone) {

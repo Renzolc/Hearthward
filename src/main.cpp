@@ -1,3 +1,4 @@
+#include "Ground.h"
 #include "Lair.h"
 #include "Settings.h"
 
@@ -45,6 +46,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
     logger::info("Renzo-Hearthward " HW_VERSION_STRING " first-wave lairs (Address Library, Skyrim 1.7.104)");
     HW::Settings::Get().Load();
     HW::Lair::InstallSerialization();
+    HW::Ground::InstallGrassHook();
     if (auto* messaging = SKSE::GetMessagingInterface()) {
         messaging->RegisterListener(OnMessage);
     }

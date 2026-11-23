@@ -854,7 +854,26 @@ namespace HW::Lair
             }
         }
 
-        // Per-lair force-field tint on the shared sphere mesh: give this dome its own effect material, then colour it.
+        // Per-lair force-field colour on the shared sphere mesh. 0.3.0 only set the effect material's base colour,
+        // but the sphere's own texture (Campfire's _Camp_MageSphereTex) is pure blue (red channel 0) and its inner
+        // lit shell is that same blue texture under a sky cubemap, so every tint multiplied out to the same blue.
+        // 0.3.1: the effect shells get Hearthward's own near-white field texture (procedural, shipped in this mod),
+        // so the base colour IS the colour, and the inner blue shell is hidden on our dome only.
+        RE::NiSourceTexture* DomeTexture()
+        {
+            static RE::NiPointer<RE::NiTexture> tex;
+            static bool                         tried = false;
+            if (!tried) {
+                tried = true;
+                RE::BSShaderManager::GetTexture("textures\\Renzo\\Hearthward\\DomeField.dds", true, tex, false);
+                if (!tex) {
+                    RE::BSShaderManager::GetTexture("Renzo\\Hearthward\\DomeField.dds", true, tex, false);
+                }
+                logger::info("Dome: field texture {}", tex ? "loaded" : "NOT loaded (tint falls back to the blue sphere texture)");
+            }
+            return tex ? netimmerse_cast<RE::NiSourceTexture*>(tex.get()) : nullptr;
+        }
+
         void TintDome()
         {
             const auto* def = Current();
@@ -865,22 +884,33 @@ namespace HW::Lair
             }
             g.tinted = obj;
             const auto& L = *def->layout;
-            int         n = 0;
+            auto*       field = DomeTexture();
+            int         n = 0, hidden = 0;
             RE::BSVisit::TraverseScenegraphGeometries(obj, [&](RE::BSGeometry* a_geom) {
                 auto* prop = a_geom->GetGeometryRuntimeData().shaderProperty.get();
                 auto* eff = prop ? netimmerse_cast<RE::BSEffectShaderProperty*>(prop) : nullptr;
                 if (!eff || !eff->material) {
+                    if (field && prop && netimmerse_cast<RE::BSLightingShaderProperty*>(prop)) {
+                        a_geom->SetAppCulled(true);  // the blue lit inner shell (this dome reference only)
+                        ++hidden;
+                    }
                     return RE::BSVisit::BSVisitControl::kContinue;
                 }
                 eff->SetMaterial(eff->material, true);  // unique copy: the sphere is shared with other mods' domes
                 auto* mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
+                if (field) {
+                    mat->sourceTexture.reset(field);
+                }
                 mat->baseColor.red = L.domeR;
                 mat->baseColor.green = L.domeG;
                 mat->baseColor.blue = L.domeB;
+                mat->baseColor.alpha = 1.0f;
+                mat->baseColorScale = std::min(mat->baseColorScale, 1.25f);  // the sphere's x2/x8 glow would clip every hue to white-yellow
                 ++n;
                 return RE::BSVisit::BSVisitControl::kContinue;
             });
-            logger::info("Dome: {} tinted ({:.2f},{:.2f},{:.2f}) on {} effect shapes, scale {:.3f}", L.id, L.domeR, L.domeG, L.domeB, n, dome->GetScale());
+            logger::info("Dome: {} coloured ({:.2f},{:.2f},{:.2f}) on {} effect shapes ({} field texture), {} inner shells hidden, scale {:.3f}", L.id,
+                L.domeR, L.domeG, L.domeB, n, field ? "own" : "original", hidden, dome->GetScale());
         }
 
         void RemovePlaced(const std::vector<RE::FormID>& a_objects)

@@ -166,10 +166,14 @@ KYWD_BUILDER = 0x880
 GLOBS = [(0x881, 'HW_OptStations'), (0x882, 'HW_OptExtras'), (0x883, 'HW_OptLights'), (0x884, 'HW_OptBeds'),
          (0x885, 'HW_ShrineChoice'), (0x886, 'HW_HasWintersun')]
 G = {e: OWN | f for f, e in GLOBS}
-FURN_SRC = {  # builder model -> vanilla furniture whose markers we copy
-    'Furniture\\AlchemyWorkstation.nif': '0xd54ff', 'Furniture\\EnchantingWorkStation.nif': '0xd5501',
-    'DLC02\\Furniture\\CraftingStaffWorkbench01.nif': '0x2017736'}
-DROP_KW = {0x02017738}   # DLC2 staff-enchanter recipe keyword: keep its recipes off our bench
+FURN_SRC = {  # builder model -> furniture whose markers/flags we copy
+    # 0.3.1: every lair builder is Hearthfire's carpenter's workbench (BYOHHouseCarpentersWorkbench, HearthFires.esm
+    # 0x003065). Only its Skyrim.esm keywords are kept (no HearthFires master); its VMAD (BYOHWorkbenchScript) is not.
+    '_BYOH\\Furniture\\CraftingWorkbench01.nif': '0x2003065'}
+# Keep only Skyrim.esm keywords (FurnitureForce3rdPerson, FurnitureSpecial, isBlacksmithWorkbench for the
+# workbench animation, RaceToScale). Never copy a station keyword such as isAlchemy/WICraftingAlchemy (0.3.0 bug:
+# those made the builder open the alchemy menu) or a vanilla recipe keyword (BYOHCarpenterTable).
+NEVER_KW = {0x4F6E6, 0x4F6E7, 0x5A04D, 0xF7B23}
 
 def parse_subs(b):
     o = 0; out = []
@@ -185,8 +189,8 @@ def glob(fid, edid, value=0.0):
 
 def builder_furn(d, src):
     subs = dict(parse_subs(bytes.fromhex(src[FURN_SRC[d['model']]][2])))
-    kw = [k for k in struct.unpack(f'<{len(subs["KWDA"]) // 4}I', subs['KWDA']) if k not in DROP_KW] + [OWN | KYWD_BUILDER]
-    out = [sub('EDID', z(d['edid'])), sub('OBND', subs['OBND']), sub('FULL', z(d['name'])), sub('MODL', subs['MODL'])]
+    kw = [k for k in struct.unpack(f'<{len(subs["KWDA"]) // 4}I', subs['KWDA']) if k < 0x01000000 and k not in NEVER_KW] + [OWN | KYWD_BUILDER]
+    out = [sub('EDID', z(d['edid'])), sub('OBND', subs['OBND']), sub('FULL', z(d['name'])), sub('MODL', subs['MODL'])] + ([sub('MODT', subs['MODT'])] if 'MODT' in subs else [])
     out += [sub('KSIZ', struct.pack('<I', len(kw))), sub('KWDA', struct.pack(f'<{len(kw)}I', *kw)),
             sub('PNAM', subs['PNAM']), sub('FNAM', subs['FNAM']), sub('KNAM', subs['KNAM']), sub('MNAM', subs['MNAM']),
             sub('WBDT', bytes([1, 0xFF])),          # CreateObject bench, no skill

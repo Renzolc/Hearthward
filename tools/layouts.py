@@ -88,11 +88,10 @@ def pedestal(x, y, yaw=0.0):
     The space it reserves is the footprint of the biggest floor-standing choice (Azura's statue)."""
     return [piece('ShrineBaseStatic', x, y, yaw, role='pedestal', label='Centre shrine', use=(0, -60))]
 
-def builder(lair, x, y, yaw, table, table_scale=1.0, table_dy=52.0):
-    """The lair's planning table: a table with our builder workstation (a crafting FURN) on it, used from local -Y."""
-    tx, ty = x + table_dy * math.sin(math.radians(yaw)), y + table_dy * math.cos(math.radians(yaw))
-    return [piece(table, tx, ty, yaw, scale=table_scale, label='Planning table'),
-            piece(f'HW_Builder{lair}', x, y, yaw, role='builder', solid=False, label='Lair builder', use=(0, -30))]
+BENCH = r'_BYOH\Furniture\CraftingWorkbench01.nif'   # Hearthfire carpenter's workbench (mesh by path, no master)
+def builder(lair, x, y, yaw, *_ignored, scale=1.0):
+    """The lair builder: Hearthfire's carpenter's workbench, standing on the floor, used from local -Y (marker at the origin)."""
+    return [piece(f'HW_Builder{lair}', x, y, yaw, scale=scale, role='builder', solid=True, label='Lair builder', use=(0, -30))]
 
 def light(lair, x, y, dz, opt='core'):
     return piece(f'HW_Light{lair}', x, y, 0, dz=dz, role='light', solid=False, opt=opt)
@@ -137,7 +136,7 @@ def restoration():
           piece('HHFurnitureBedSingle01', *at(215, 275), out_yaw(*at(215)) + 90, role='bed2', label='Follower bed', opt='bed3')]
     return dict(id='Restoration', lift=4.0, name="Sanctuary of Mara's Mercy", spell=0x820, buff=0x830, buffName="Mara's Mercy",
                 floor=F, items=I, outline=('hex', 2.0), chest=r'Furniture\Noble\NobleChest01.nif', light=(255, 214, 150),
-                dome_rgb=(1.0, 0.85, 0.55), shrine_default='Mara', shrine_room=55.0, builder_model=r'Furniture\AlchemyWorkstation.nif',
+                dome_rgb=(1.0, 0.66, 0.0), shrine_default='Mara', shrine_room=55.0, builder_model=BENCH,
                 builder_name="Mara's Ledger")
 
 def alteration():
@@ -164,7 +163,7 @@ def alteration():
           piece('CraftingCookingFireSpit', 195, -15, 270, scale=0.7, role='cook', solid=False, label='Cooking spit', use=(0, -80)),
           piece('UpperTableSquare01', 265, 95, 0, scale=0.6, label='Cooking table'),
           piece(deco('GlazedPot01Nordic'), 265, 95, 0, on='UpperTableSquare01', solid=False),
-          piece('FirewoodPileSmall01', 270, -110, 0, opt='extra'),
+          piece('FirewoodPileSmall01', 285, -80, 0, opt='extra'),
           light('Alteration', 195, -15, 120, opt='lights')]
     I += [piece('CraftingEnchantingWorkbench', -175, -95, 270, scale=0.85, role='station', label='Arcane enchanter', use=(0, -30), opt='station'),
           piece('CraftingAlchemyWorkbench', -180, -232, 270, scale=0.95, role='station', label='Alchemy lab', use=(0, -30), opt='station'),
@@ -177,7 +176,7 @@ def alteration():
                        solid=True, role='stone', opt='extra'))
     return dict(id='Alteration', lift=12.0, name='Bastion of Stone', spell=0x821, buff=0x831, buffName='Stoneward Repose',
                 floor=F, items=I, outline=('square', 300.0), chest=r'Clutter\Ruins\Ruins_LargeChest.nif', light=(140, 185, 255),
-                dome_rgb=(0.55, 0.75, 1.0), shrine_default='Kynareth', shrine_room=85.0, builder_model=r'Furniture\EnchantingWorkStation.nif',
+                dome_rgb=(0.55, 0.95, 1.0), shrine_default='Kynareth', shrine_room=85.0, builder_model=BENCH,
                 builder_name="Runecarver's Table")
 
 def conjuration():
@@ -208,13 +207,13 @@ def conjuration():
           light('Conjuration', hx, hy, 120, opt='lights')]
     I += [piece('CraftingEnchantingWorkbench', *at(86, 265), out_yaw(*at(86)), scale=0.8, role='station', label='Arcane enchanter', use=(0, -30), opt='station'),
           light('Conjuration', *at(90, 240), 120, opt='lights')]
-    I += [piece('HW_BuilderConjuration', *at(160, 250), out_yaw(*at(160)), scale=0.9, role='builder', label='Summoning table', use=(0, -30))]
+    I += builder('Conjuration', *at(160, 250), out_yaw(*at(160)))
     I += [piece('HHFurnitureBedSingle01', *at(316, 280), out_yaw(*at(316)) + 90, role='bed2', label='Follower bed', opt='bed1'),
           piece('HHFurnitureBedSingle01', *at(48, 290), out_yaw(*at(48)) - 90, role='bed2', label='Follower bed', opt='bed2'),
           piece('HHFurnitureBedSingle01', *at(122, 300), out_yaw(*at(122)) - 90, role='bed2', label='Follower bed', opt='bed3')]
     return dict(id='Conjuration', lift=10.0, name='Daedric Pocket Lair', spell=0x822, buff=0x832, buffName="Oblivion's Pact",
                 floor=F, items=I, outline=('circle', 512.0 * S), chest=r'DLC01\SoulCairn\sc_chest02.nif', light=(175, 105, 255),
-                dome_rgb=(0.70, 0.40, 1.0), shrine_default='Azura', shrine_room=80.0, builder_model=r'DLC02\Furniture\CraftingStaffWorkbench01.nif',
+                dome_rgb=(0.50, 0.05, 1.0), shrine_default='Azura', shrine_room=80.0, builder_model=BENCH,
                 builder_name='Summoning Table')
 
 def dwemer():
@@ -245,12 +244,12 @@ def dwemer():
           piece('CraftingBlacksmithSharpeningWheel', 150, -105, 180, scale=0.9, role='station', label='Grindstone', use=(0, -30), opt='station'),
           piece('CraftingSmelterMarker1', 290, -150, 90, scale=0.33, role='station', label='Smelter', use=(0, -80), opt='station'),
           light('Dwemer', 260, -40, 140, opt='lights')]
-    I += builder('Dwemer', -130, -120, 180, 'DweFurnitureTableSqA01', 0.6)
+    I += builder('Dwemer', -165, -120, 180)
     I += [piece('DweFloorLanternOn', 335, 215, 0, scale=0.4, opt='extra'),
           piece('DweShelf01', -320, 200, 0, label='Shelf', opt='extra'), piece('DweClutterIncenseBrnr01', -320, 200, 0, scale=0.6, on='DweShelf01', solid=False, opt='extra')]
     return dict(id='Dwemer', lift=12.0, name='Dwemer Field Station', spell=0x823, buff=0x833, buffName='Tonal Attunement',
                 floor=F, items=I, outline=('rect', 372.0, 250.0), chest=r'Clutter\Dwemer\DweChest01.nif', light=(255, 170, 80),
-                dome_rgb=(1.0, 0.62, 0.25), shrine_default='Zenithar', shrine_room=78.0, builder_model=r'Furniture\EnchantingWorkStation.nif',
+                dome_rgb=(0.95, 0.36, 0.04), shrine_default='Zenithar', shrine_room=78.0, builder_model=BENCH,
                 builder_name="Engineer's Schematic Table")
 
 LAIRS = [l for l in (restoration(), alteration(), conjuration(), dwemer()) if l]
@@ -326,6 +325,8 @@ def local_bounds(ed):
         return np.array([-68., -25., 0.]), np.array([68., 25., 32.])
     if ed.startswith('HW_Light'):
         return np.array([-5., -5., 0.]), np.array([5., 5., 5.])
+    if ed.startswith('HW_Builder'):  # Hearthfire workbench: CK bounds (the preview parser mis-rotates its child node)
+        return np.array([-72., -10., 0.]), np.array([81., 75., 64.])
     if not m:
         raise SystemExit(f'no model for {ed}')
     b = render.bounds(m)

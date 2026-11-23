@@ -162,28 +162,28 @@
   {
    "id": 2160,
    "edid": "HW_BuilderRestoration",
-   "model": "Furniture\\AlchemyWorkstation.nif",
+   "model": "_BYOH\\Furniture\\CraftingWorkbench01.nif",
    "name": "Mara's Ledger",
    "lair": "Restoration"
   },
   {
    "id": 2161,
    "edid": "HW_BuilderAlteration",
-   "model": "Furniture\\EnchantingWorkStation.nif",
+   "model": "_BYOH\\Furniture\\CraftingWorkbench01.nif",
    "name": "Runecarver's Table",
    "lair": "Alteration"
   },
   {
    "id": 2162,
    "edid": "HW_BuilderConjuration",
-   "model": "DLC02\\Furniture\\CraftingStaffWorkbench01.nif",
+   "model": "_BYOH\\Furniture\\CraftingWorkbench01.nif",
    "name": "Summoning Table",
    "lair": "Conjuration"
   },
   {
    "id": 2163,
    "edid": "HW_BuilderDwemer",
-   "model": "Furniture\\EnchantingWorkStation.nif",
+   "model": "_BYOH\\Furniture\\CraftingWorkbench01.nif",
    "name": "Engineer's Schematic Table",
    "lair": "Dwemer"
   }

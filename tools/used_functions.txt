@@ -126,3 +126,5 @@ TESObjectREFR::GetScale
 TESObjectREFR::Get3D
 TESForm::GetFile
 TES::GetSingleton
+ID 76323 Grass native AddGroup detour (BSMultiStreamInstanceTriShape)
+BSShaderManager::GetTexture

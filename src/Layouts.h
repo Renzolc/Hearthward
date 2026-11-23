@@ -51,7 +51,6 @@ namespace HW::Layouts
         { "Skyrim.esm", 0x0BAD0C, 241.3f, 42.5f, 0.0f, 80.0f, 1.000f, Role::kStation, Opt::kStation, false, "CraftingAlchemyWorkbench" },
         { "Skyrim.esm", 0x02FD82, 309.1f, -100.4f, 0.0f, 0.0f, 0.700f, Role::kDecor, Opt::kExtra, false, "HHBigPlanter01" },
         { "Renzo-Hearthward.esp", 0x000860, 256.1f, 45.1f, 140.0f, 0.0f, 1.000f, Role::kLight, Opt::kLights, false, "HW_LightRestoration" },
-        { "Skyrim.esm", 0x02136C, 200.8f, -200.8f, 0.0f, 135.0f, 0.750f, Role::kDecor, Opt::kCore, false, "UpperTableSquare01" },
         { "Renzo-Hearthward.esp", 0x000870, 164.0f, -164.0f, 0.0f, 135.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_BuilderRestoration" },
         { "Skyrim.esm", 0x0DAB8A, 68.6f, -322.8f, 0.0f, 90.0f, 1.000f, Role::kDecor, Opt::kExtra, false, "SovCandleStick02Static" },
         { "Skyrim.esm", 0x0DAB8A, -68.6f, -322.8f, 0.0f, 90.0f, 1.000f, Role::kDecor, Opt::kExtra, false, "SovCandleStick02Static" },
@@ -184,12 +183,11 @@ namespace HW::Layouts
         { "Skyrim.esm", 0x068ADB, 195.0f, -15.0f, -0.0f, 270.0f, 0.700f, Role::kCook, Opt::kCore, false, "CraftingCookingFireSpit" },
         { "Skyrim.esm", 0x02136C, 265.0f, 95.0f, -0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "UpperTableSquare01" },
         { "Renzo-Hearthward.esp", 0x000902, 265.0f, 95.0f, 37.8f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "HW_Deco_GlazedPot01Nordic" },
-        { "Skyrim.esm", 0x0185B6, 270.0f, -110.0f, -0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kExtra, false, "FirewoodPileSmall01" },
+        { "Skyrim.esm", 0x0185B6, 285.0f, -80.0f, -0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kExtra, false, "FirewoodPileSmall01" },
         { "Renzo-Hearthward.esp", 0x000861, 195.0f, -15.0f, 120.0f, 0.0f, 1.000f, Role::kLight, Opt::kLights, false, "HW_LightAlteration" },
         { "Skyrim.esm", 0x0BAD0D, -175.0f, -95.0f, -0.0f, 270.0f, 0.850f, Role::kStation, Opt::kStation, false, "CraftingEnchantingWorkbench" },
         { "Skyrim.esm", 0x0BAD0C, -180.0f, -232.0f, -0.0f, 270.0f, 0.950f, Role::kStation, Opt::kStation, false, "CraftingAlchemyWorkbench" },
         { "Renzo-Hearthward.esp", 0x000861, -210.0f, -160.0f, 110.0f, 0.0f, 1.000f, Role::kLight, Opt::kLights, false, "HW_LightAlteration" },
-        { "Skyrim.esm", 0x02136C, 257.0f, -215.0f, -0.0f, 90.0f, 0.700f, Role::kDecor, Opt::kCore, false, "UpperTableSquare01" },
         { "Renzo-Hearthward.esp", 0x000871, 205.0f, -215.0f, -0.0f, 90.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_BuilderAlteration" },
         { "Skyrim.esm", 0x01F249, 262.0f, 268.0f, -0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kExtra, false, "CandleHornFloor01" },
         { "Skyrim.esm", 0x10C0E3, 265.0f, 175.0f, -0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kExtra, false, "Barrel02Static" },
@@ -288,7 +286,7 @@ namespace HW::Layouts
         { "Renzo-Hearthward.esp", 0x000862, -262.8f, -122.6f, 120.0f, 0.0f, 1.000f, Role::kLight, Opt::kLights, false, "HW_LightConjuration" },
         { "Skyrim.esm", 0x0BAD0D, 264.4f, 18.5f, -0.0f, 86.0f, 0.800f, Role::kStation, Opt::kStation, false, "CraftingEnchantingWorkbench" },
         { "Renzo-Hearthward.esp", 0x000862, 240.0f, 0.0f, 120.0f, 0.0f, 1.000f, Role::kLight, Opt::kLights, false, "HW_LightConjuration" },
-        { "Renzo-Hearthward.esp", 0x000872, 85.5f, -234.9f, -0.0f, 160.0f, 0.900f, Role::kBuilder, Opt::kCore, false, "HW_BuilderConjuration" },
+        { "Renzo-Hearthward.esp", 0x000872, 85.5f, -234.9f, -0.0f, 160.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_BuilderConjuration" },
         { "Skyrim.esm", 0x02FBC7, -194.5f, 201.4f, -0.0f, 46.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "HHFurnitureBedSingle01" },
         { "Skyrim.esm", 0x02FBC7, 215.5f, 194.0f, -0.0f, 318.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "HHFurnitureBedSingle01" },
         { "Skyrim.esm", 0x02FBC7, 254.4f, -159.0f, -0.0f, 32.0f, 1.000f, Role::kFollowerBed, Opt::kBed3, false, "HHFurnitureBedSingle01" },
@@ -370,8 +368,7 @@ namespace HW::Layouts
         { "Skyrim.esm", 0x06E9C2, 150.0f, -105.0f, -0.0f, 180.0f, 0.900f, Role::kStation, Opt::kStation, false, "CraftingBlacksmithSharpeningWheel" },
         { "Skyrim.esm", 0x09C6CE, 290.0f, -150.0f, -0.0f, 90.0f, 0.330f, Role::kStation, Opt::kStation, false, "CraftingSmelterMarker1" },
         { "Renzo-Hearthward.esp", 0x000863, 260.0f, -40.0f, 140.0f, 0.0f, 1.000f, Role::kLight, Opt::kLights, false, "HW_LightDwemer" },
-        { "Skyrim.esm", 0x0889B0, -130.0f, -172.0f, -0.0f, 180.0f, 0.600f, Role::kDecor, Opt::kCore, false, "DweFurnitureTableSqA01" },
-        { "Renzo-Hearthward.esp", 0x000873, -130.0f, -120.0f, -0.0f, 180.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_BuilderDwemer" },
+        { "Renzo-Hearthward.esp", 0x000873, -165.0f, -120.0f, -0.0f, 180.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_BuilderDwemer" },
         { "Skyrim.esm", 0x0E72C8, 335.0f, 215.0f, -0.0f, 0.0f, 0.400f, Role::kDecor, Opt::kExtra, false, "DweFloorLanternOn" },
         { "Skyrim.esm", 0x01EDD8, -320.0f, 200.0f, -0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kExtra, false, "DweShelf01" },
         { "Skyrim.esm", 0x08D5FB, -320.0f, 200.0f, 110.9f, 0.0f, 0.600f, Role::kDecor, Opt::kExtra, false, "DweClutterIncenseBrnr01" },
@@ -446,10 +443,10 @@ namespace HW::Layouts
     };
     inline constexpr float kDwemerOutline[72] = { 250.0f, 251.0f, 253.9f, 258.8f, 266.0f, 275.8f, 288.7f, 305.2f, 326.4f, 353.6f, 388.9f, 435.9f, 429.5f, 410.5f, 395.9f, 385.1f, 377.7f, 373.4f, 372.0f, 373.4f, 377.7f, 385.1f, 395.9f, 410.5f, 429.5f, 435.9f, 388.9f, 353.6f, 326.4f, 305.2f, 288.7f, 275.8f, 266.0f, 258.8f, 253.9f, 251.0f, 250.0f, 251.0f, 253.9f, 258.8f, 266.0f, 275.8f, 288.7f, 305.2f, 326.4f, 353.6f, 388.9f, 435.9f, 429.5f, 410.5f, 395.9f, 385.1f, 377.7f, 373.4f, 372.0f, 373.4f, 377.7f, 385.1f, 395.9f, 410.5f, 429.5f, 435.9f, 388.9f, 353.6f, 326.4f, 305.2f, 288.7f, 275.8f, 266.0f, 258.8f, 253.9f, 251.0f };
     inline constexpr Lair kLairs[] = {
-        { "Restoration", "Sanctuary of Mara's Mercy", 0x820, 0x830, "Mara's Mercy", 0x850, -64.0f, 1.9392f, 1.00f, 0.85f, 0.55f, 4.0f, 560.0f, 580.0f, -440.0f, "Furniture\\Noble\\NobleChest01.nif", 0x870, "Mara", 55.0f, kRestorationOutline, kRestoration, std::size(kRestoration), kRestorationProbes, std::size(kRestorationProbes) },
-        { "Alteration", "Bastion of Stone", 0x821, 0x831, "Stoneward Repose", 0x851, -0.2f, 1.4806f, 0.55f, 0.75f, 1.00f, 12.0f, 424.3f, 545.8f, -255.0f, "Clutter\\Ruins\\Ruins_LargeChest.nif", 0x871, "Kynareth", 85.0f, kAlterationOutline, kAlteration, std::size(kAlteration), kAlterationProbes, std::size(kAlterationProbes) },
-        { "Conjuration", "Daedric Pocket Lair", 0x822, 0x832, "Oblivion's Pact", 0x852, -0.0f, 1.4311f, 0.70f, 0.40f, 1.00f, 10.0f, 409.6f, 429.6f, -364.6f, "DLC01\\SoulCairn\\sc_chest02.nif", 0x872, "Azura", 80.0f, kConjurationOutline, kConjuration, std::size(kConjuration), kConjurationProbes, std::size(kConjurationProbes) },
-        { "Dwemer", "Dwemer Field Station", 0x823, 0x833, "Tonal Attunement", 0x853, -0.0f, 1.5198f, 1.00f, 0.62f, 0.25f, 12.0f, 435.9f, 455.9f, -205.0f, "Clutter\\Dwemer\\DweChest01.nif", 0x873, "Zenithar", 78.0f, kDwemerOutline, kDwemer, std::size(kDwemer), kDwemerProbes, std::size(kDwemerProbes) },
+        { "Restoration", "Sanctuary of Mara's Mercy", 0x820, 0x830, "Mara's Mercy", 0x850, -64.0f, 1.9392f, 1.00f, 0.66f, 0.00f, 4.0f, 560.0f, 580.0f, -440.0f, "Furniture\\Noble\\NobleChest01.nif", 0x870, "Mara", 55.0f, kRestorationOutline, kRestoration, std::size(kRestoration), kRestorationProbes, std::size(kRestorationProbes) },
+        { "Alteration", "Bastion of Stone", 0x821, 0x831, "Stoneward Repose", 0x851, -0.2f, 1.4806f, 0.55f, 0.95f, 1.00f, 12.0f, 424.3f, 545.8f, -255.0f, "Clutter\\Ruins\\Ruins_LargeChest.nif", 0x871, "Kynareth", 85.0f, kAlterationOutline, kAlteration, std::size(kAlteration), kAlterationProbes, std::size(kAlterationProbes) },
+        { "Conjuration", "Daedric Pocket Lair", 0x822, 0x832, "Oblivion's Pact", 0x852, -0.0f, 1.4311f, 0.50f, 0.05f, 1.00f, 10.0f, 409.6f, 429.6f, -364.6f, "DLC01\\SoulCairn\\sc_chest02.nif", 0x872, "Azura", 80.0f, kConjurationOutline, kConjuration, std::size(kConjuration), kConjurationProbes, std::size(kConjurationProbes) },
+        { "Dwemer", "Dwemer Field Station", 0x823, 0x833, "Tonal Attunement", 0x853, -0.0f, 1.5198f, 0.95f, 0.36f, 0.04f, 12.0f, 435.9f, 455.9f, -205.0f, "Clutter\\Dwemer\\DweChest01.nif", 0x873, "Zenithar", 78.0f, kDwemerOutline, kDwemer, std::size(kDwemer), kDwemerProbes, std::size(kDwemerProbes) },
     };
 
     inline constexpr Deity kDeities[] = {

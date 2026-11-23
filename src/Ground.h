@@ -34,6 +34,7 @@ namespace HW::Ground
     // removes each group that overlaps the lair and adds it back through the shape's own AddGroup with
     // the instances under the floor left out and those on the blend ring moved to the shaped ground;
     // the original instance data is kept and re-added the same way on pack-up.
+    bool        InstallGrassHook();  // call at plugin load, before any grass exists
     std::size_t RegroupGrass(const Terrain::Footprint& a_fp);
     std::size_t RestoreGrass();
     void        TickGrass(const Terrain::Footprint& a_fp);  // regroup grass that streamed in while the lair stands

@@ -5,7 +5,7 @@
   "edge_z": -64.0,
   "lift": 4.0,
   "entrance": -440.0,
-  "pieces": 29,
+  "pieces": 28,
   "probes": 100,
   "dome_scale": 1.939
  },
@@ -15,7 +15,7 @@
   "edge_z": -0.2,
   "lift": 12.0,
   "entrance": -255.0,
-  "pieces": 36,
+  "pieces": 35,
   "probes": 61,
   "dome_scale": 1.481
  },
@@ -35,7 +35,7 @@
   "edge_z": -0.0,
   "lift": 12.0,
   "entrance": -205.0,
-  "pieces": 29,
+  "pieces": 28,
   "probes": 66,
   "dome_scale": 1.52
  }

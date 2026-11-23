@@ -1,6 +1,8 @@
 #include "Terrain.h"
 #include "Settings.h"
 
+#include <set>
+
 // See Terrain.h. Layouts verified against SkyrimSE.exe 1.7.104 (disassembly of the heightfield shapes'
 // getAabb/getHeightAt and of LAND quad loading), not taken from SkyBuild's code.
 namespace HW::Terrain
@@ -469,23 +471,50 @@ namespace HW::Terrain
             return { static_cast<std::int8_t>(std::lround(nx * 127)), static_cast<std::int8_t>(std::lround(ny * 127)), static_cast<std::int8_t>(std::lround(nz * 127)) };
         }
 
-        bool VerifyMapping(const RE::EXTERIOR_DATA* a_c, int a_q, const float* a_h)
+        // LAND heights are stored relative to a per-cell base: the engine's own height interpolation (1.7.104
+        // ID 18763, also read by SkyBuild) adds the float at LoadedLandData+0x49C0. 0.3.0 compared the raw
+        // samples with GetLandHeight and so rejected every quad. Read the base, then confirm it against
+        // GetLandHeight; if the two disagree, take the offset GetLandHeight itself implies (when consistent).
+        float StoredBase(RE::TESObjectLAND::LoadedLandData* a_data)
+        {
+            float base = 0.0f;
+            std::memcpy(&base, &a_data->unk49C0, sizeof(base));
+            return std::isfinite(base) ? base : 0.0f;
+        }
+
+        std::optional<float> VerifyMapping(const RE::EXTERIOR_DATA* a_c, int a_q, const float* a_raw, float a_base)
         {
             auto* tes = RE::TES::GetSingleton();
             if (!tes) {
-                return false;
+                return std::nullopt;
             }
-            int ok = 0, tried = 0;
-            for (const auto [i, j] : { std::pair{ 1, 1 }, std::pair{ 15, 2 }, std::pair{ 3, 14 }, std::pair{ 12, 12 }, std::pair{ 8, 8 } }) {
+            std::vector<float> diffs;
+            for (const auto [i, j] : { std::pair{ 1, 1 }, std::pair{ 15, 2 }, std::pair{ 3, 14 }, std::pair{ 12, 12 }, std::pair{ 8, 8 }, std::pair{ 5, 9 } }) {
                 const auto p = VertexXY(a_c, a_q, i, j);
                 float      h = 0;
-                if (tes->GetLandHeight(RE::NiPoint3{ p.x, p.y, a_h[j * kN + i] + 500.0f }, h)) {
-                    ++tried;
-                    ok += std::abs(h - a_h[j * kN + i]) < 1.5f;
+                if (tes->GetLandHeight(RE::NiPoint3{ p.x, p.y, a_raw[j * kN + i] + a_base + 2000.0f }, h) && std::isfinite(h)) {
+                    diffs.push_back(h - a_raw[j * kN + i]);
                 }
             }
-            return tried >= 3 && ok == tried;
+            if (diffs.size() < 3) {
+                return std::nullopt;
+            }
+            std::sort(diffs.begin(), diffs.end());
+            const float med = diffs[diffs.size() / 2];
+            const auto  agree = std::ranges::count_if(diffs, [&](float d) { return std::abs(d - med) < 2.0f; });
+            if (agree < static_cast<std::ptrdiff_t>(diffs.size()) - 1) {
+                logger::warn("Terrain: cell ({},{}) quad {}: GetLandHeight offsets disagree ({:.1f}..{:.1f}, stored base {:.1f})", a_c->cellX, a_c->cellY, a_q,
+                    diffs.front(), diffs.back(), a_base);
+                return std::nullopt;
+            }
+            if (std::abs(med - a_base) > 2.0f) {
+                logger::info("Terrain: cell ({},{}) quad {}: using the height base GetLandHeight implies ({:.1f}) instead of the stored {:.1f}", a_c->cellX,
+                    a_c->cellY, a_q, med, a_base);
+            }
+            return med;
         }
+
+        std::set<std::tuple<RE::FormID, int, const void*>> g_failed;  // quads already reported unusable (no log spam)
 
         bool ApplyQuad(const Footprint& a_fp, RE::TESObjectCELL* a_cell, const RE::EXTERIOR_DATA* a_c, int a_q, bool a_reapply)
         {
@@ -494,17 +523,28 @@ namespace HW::Terrain
             if (!data) {
                 return false;
             }
-            float* h = data->heights[a_q];
-            if (!VerifyMapping(a_c, a_q, h)) {
+            const auto key = std::tuple{ a_cell->GetFormID(), a_q, static_cast<const void*>(data) };
+            if (g_failed.contains(key)) {
+                return false;
+            }
+            float*     raw = data->heights[a_q];
+            const auto base = VerifyMapping(a_c, a_q, raw, StoredBase(data));
+            if (!base) {
                 ++g_skipped;
+                g_failed.insert(key);
                 logger::warn("Terrain: cell ({},{}) quad {}: height grid does not match GetLandHeight; left alone", a_c->cellX, a_c->cellY, a_q);
                 return false;
             }
+            std::array<float, kVerts> abs{};
+            for (int k = 0; k < kVerts; ++k) {
+                abs[k] = raw[k] + *base;
+            }
+            const float* h = abs.data();
             Quad q;
             q.cell = a_cell->GetFormID();
             q.q = a_q;
             q.data = data;
-            std::copy_n(h, kVerts, q.heights.begin());
+            std::copy_n(raw, kVerts, q.heights.begin());
             std::copy_n(data->normals[a_q], kVerts, q.normals.begin());
 
             std::array<float, kVerts> nh{};
@@ -530,10 +570,14 @@ namespace HW::Terrain
             q.collision = MatchCollision(a_cell, a_q, h);
             if (!q.collision) {
                 ++g_skipped;
+                g_failed.insert(key);
                 logger::warn("Terrain: cell ({},{}) quad {}: no matching heightfield; left alone (would leave ground you can't stand on)", a_c->cellX, a_c->cellY, a_q);
                 return false;
             }
-            std::copy(nh.begin(), nh.end(), h);
+            for (int k = 0; k < kVerts; ++k) {
+                raw[k] = nh[k] - *base;
+            }
+            h = nh.data();
             for (int j = 0; j < kN; ++j) {
                 for (int i = 0; i < kN; ++i) {
                     data->normals[a_q][j * kN + i] = NormalFrom(h, i, j);
@@ -648,6 +692,7 @@ namespace HW::Terrain
     {
         Restore();
         g_fp = a_fp;
+        g_failed.clear();
         g_skipped = g_renderEdits = g_collisionEdits = g_reapplied = 0;
         const float reach = *std::max_element(a_fp.outline.begin(), a_fp.outline.end()) + 16.0f + a_fp.ramp;
         std::vector<RE::TESObjectCELL*> cells;
@@ -769,6 +814,7 @@ namespace HW::Terrain
             a_intfc->ReadRecordData(qd);
             a_intfc->ReadRecordData(hs);
         }
+        g_failed.clear();
         g_fp = fp;  // Tick re-shapes the freshly loaded (original) ground
         logger::info("Co-save: terrain shaping for the standing lair ({} quads at save time) will be re-applied as cells load", n);
     }
@@ -776,6 +822,7 @@ namespace HW::Terrain
     void Revert()
     {
         g_quads.clear();  // a new game/load replaces all loaded cells: nothing to put back by hand
+        g_failed.clear();
         g_fp.reset();
     }
 }
