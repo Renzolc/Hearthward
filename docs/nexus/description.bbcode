@@ -1,6 +1,6 @@
 [center][size=6][b][color=#e8c36a]Hearthward[/color][/b][/size]
 [size=4][i]Summoned lairs for the wandering mage: raise a furnished, warded camp anywhere in the wild, then pack it all away again.[/i][/size]
-[size=2]Version 0.5.1 · by Renzo[/size][/center]
+[size=2]Version 0.6.0 · by Renzo[/size][/center]
 
 [line]
 
@@ -13,7 +13,7 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 
 [size=5][b][color=#e8c36a]The four lairs[/color][/b][/size]
 [list]
-[*][b][color=#f3d27a]Sanctuary of Mara's Mercy[/color][/b] (Restoration). A Snow Elf waygate dais under a warm gold dome, with a canopy bed and nightstands, a shrine of Mara, a cooking table and a hearth. Sleeping here grants [i]Mara's Mercy[/i]: faster Health regeneration, 10% stronger Restoration and Resist Disease.
+[*][b][color=#f3d27a]Sanctuary of Mara's Mercy[/color][/b] (Restoration). A Snow Elf waygate dais under a warm gold dome, with a canopy bed and nightstands, a shrine and statue of Mara, Imperial candelabras, rugs, braziers, flower planters, a cooking table and a hearth. Sleeping here grants [i]Mara's Mercy[/i]: faster Health regeneration, 10% stronger Restoration and Resist Disease.
 [*][b][color=#9fe3ff]Bastion of Stone[/color][/b] (Alteration). A square Nordic platform under an icy cyan dome, with a bed on furs and a shrine of Kynareth on a pelt. Sleeping here grants [i]Stoneward Repose[/i]: +40 armor and 10% cheaper Alteration.
 [*][b][color=#c79bff]Daedric Pocket Lair[/color][/b] (Conjuration). A round Apocrypha slab under a violet dome, with a Dunmer double bed and Azura's shrine. Sleeping here grants [i]Oblivion's Pact[/i]: summons last longer and Conjuration costs 10% less.
 [*][b][color=#e0a060]Dwemer Field Station[/color][/b] (Dwemer). A long Dwemer platform under a bronze dome, with a Dwemer double bed, Zenithar's shrine, a workbench, grindstone and smelter. Sleeping here grants [i]Tonal Attunement[/i]: 10% better Smithing improvements and faster Stamina regeneration.
@@ -30,7 +30,7 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 [b]Lair builders (Hearthfire-style)[/b]
 [list]
 [*]Every lair has a builder that uses Hearthfire's carpenter's workbench: Mara's Ledger, Runecarver's Table, Summoning Table or Engineer's Schematic Table.
-[*][b]49 free recipes[/b] switch the crafting stations on or off, add extra furnishings and decor, extra lights and up to 3 follower beds, and choose the [b]centre shrine[/b]: the nine Divines, plus 32 Wintersun deities when Wintersun is installed.
+[*][b]49 free recipes[/b] switch the crafting stations on or off, add extra furnishings and decor, extra lights and up to 3 follower beds, and choose the [b]centre shrine[/b]: the nine Divines, plus 32 Wintersun deities when Wintersun is installed. Since 0.6.0 a deity's shrine is listed only once you have received that deity's blessing (INI toggle).
 [*]Choices are remembered per lair.
 [/list]
 
@@ -44,7 +44,7 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 [b]Raising and packing up[/b]
 [list]
 [*]Cast a lair's power anywhere outdoors. You arrive at the entrance and the lair is built in front of you.
-[*][b]Real ground levelling (new in 0.5.0):[/b] the ground under the floor is levelled to meet it and blended back over a ring around it, using [b]SkyBuild[/b]'s terrain code: the visible ground (with its own landscape textures), its collision and the game's height data all match, so you walk on what you see. Grass in the footprint is hidden and grass on the ramp follows the new ground. Since 0.5.1 every object that would intersect the lair (fallen logs, rocks, stumps, bushes, fences, furniture) is disabled too, and exactly those come back on pack-up. Since 0.5.1 a lair always rises outdoors, on any ground (INI toggles bring back the old "too steep" and settlement refusals).
+[*][b]Real ground levelling (new in 0.5.0):[/b] the ground under the floor is levelled to meet it and blended back over a ring around it, using [b]SkyBuild[/b]'s terrain code: the visible ground (with its own landscape textures), its collision and the game's height data all match, so you walk on what you see. Grass in the footprint is hidden and grass on the ramp follows the new ground. Since 0.5.1 everything inside the dome (fallen logs of any size, rocks, stumps, bushes, plants and, since 0.6.0, loose world items) is hidden too, and exactly those come back on pack-up; the lair never touches its own pieces. Inside the dome rain and snow are kept out (0.6.0, visual only). Since 0.5.1 a lair always rises outdoors, on any ground (INI toggles bring back the old "too steep" and settlement refusals).
 [*]Every piece is locked in place: nothing can be pushed, knocked over or picked up.
 [*][b]Lair Storage[/b] is one persistent chest shared by all four lairs. It takes each lair's style and is safely stowed when you pack up.
 [*][b]Pack-up[/b] (cast the power again) removes every piece and puts back the trees, rocks, plants, grass and terrain. The levelled ground is kept in the SKSE co-save while the lair stands and rebuilt whenever its cells load. Nothing is written to the plugin or the world permanently: pack up, or uninstall, and the game's own ground comes back exactly.
@@ -146,4 +146,4 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 [*][b]SKSE64[/b], [b]Address Library for SKSE Plugins[/b], [b]CommonLibSSE-NG[/b]: the plugin foundation.
 [*]Hearthfire, Dawnguard and Dragonborn, for the vanilla pieces the lairs are built from.
 [/list]
-[size=2]Since 0.5.0 Hearthward includes SkyBuild's GPL code, so the plugin as a whole is licensed GPL-3.0-or-later; Hearthward's own source files are also available under MIT. The complete source is in the optional file Renzo-Hearthward-0.5.1-source.zip. Licenses and notices are installed in SKSE/Plugins/Renzo-Hearthward-licenses. CommonLibSSE-NG is linked under its modding exception. No third-party meshes or textures are included.[/size]
+[size=2]Since 0.5.0 Hearthward includes SkyBuild's GPL code, so the plugin as a whole is licensed GPL-3.0-or-later; Hearthward's own source files are also available under MIT. The complete source is in the optional file Renzo-Hearthward-0.6.0-source.zip. Licenses and notices are installed in SKSE/Plugins/Renzo-Hearthward-licenses. CommonLibSSE-NG is linked under its modding exception. No third-party meshes or textures are included.[/size]

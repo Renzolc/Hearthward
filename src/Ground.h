@@ -15,7 +15,8 @@ namespace HW::Ground
     // at run time (the player's own and Hearthward's), persistent/quest/alias refs, enable-parented refs,
     // player-owned refs, scripted furniture/activators, trigger volumes, markers and anything larger than
     // a_maxHalf. Returns the refs it disabled (re-enable with RestoreFlora).
-    std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf);
+    std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf, bool a_items = true,
+        const std::unordered_set<RE::FormID>* a_keep = nullptr);  // 0.5.2: Hearthward's own refs, never touched
 
     // Grass cull prototype. Walks the loaded cells' ExtraCellGrassData instance groups and moves every
     // grass instance inside the footprint 30000 units underground (CPU copy + GPU buffer upload).

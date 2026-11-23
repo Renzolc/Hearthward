@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0
+- Clearing covers the whole dome perimeter and pre-placed loose world items (`bClearLooseItems=1`); persistent-flagged mod
+  trees/logs/stumps are cleared (0.5.1 skipped them as "persistent" - the log that stayed); logs, trunks, stumps and trees are
+  cleared at any size; landscape-scale pieces are skipped by model path (mountains, cliffs, roads, glaciers...); markers are
+  no longer disabled. Everything is restored exactly on pack-up.
+- Hard rule: an explicit owned set of every ref any lair placed (co-save `HWOR`) is excluded from clearing absolutely;
+  self-test after each clearing, on dismiss and on load; host unit test `tests/run_tests.sh`.
+- Sanctuary of Mara's Mercy: kettle and pot removed; Statue of Mara, candelabras, Temple of Mara bowl, rugs, braziers,
+  flower planters, shelf, end table, candles and two soft lights added (vanilla statics only).
+- `bDomeBlocksWeather=1`: rain and snow particles hidden while the player is inside a dome (visual only).
+- `bGateShrinesByBlessing=1`: each deity's shrine recipe needs that deity's blessing received once (co-save `HWB1`,
+  globals `HW_Blessed_<deity>` 0xD00+).
+
 ## 0.5.1
 - Lairs always place outdoors. The ground is levelled since 0.5.0, so the placement refusals are off by default:
   - `bBlockInSettlements=0` (the "There's no room to raise a lair here" prompt in cities, towns and homes);

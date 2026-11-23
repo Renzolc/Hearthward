@@ -241,6 +241,7 @@ def builder_records(gen):
         conds = [ctda(G['HW_ShrineChoice'], 1, i)]
         if d['wsn']:
             conds.append(ctda(G['HW_HasWintersun'], 0, 1))
+        conds.append(ctda(BLESSED + i, 0, 1))  # 0.6.0: only once this deity's blessing has been received (set by the DLL)
         toks.append(token(0xA00 + n, e, f"Centre shrine: {d['key'][0].upper() + d['key'][1:]}", d['model']))
         cobjs.append(recipe(0xB00 + n, 'HW_Recipe_' + e[7:], 0xA00 + n, conds))
         n += 1
@@ -248,6 +249,7 @@ def builder_records(gen):
 
 # 0.4.0: the Daedric Pocket Lair is learned from a spell tome (a vanilla Conjuration tome in all but its spell).
 TOME, TOME_LIST, TOME_GLOB = 0xC00, 0xC01, 0xC02
+BLESSED = OWN | 0xD00  # 0.6.0: HW_Blessed_<deity>, one per kDeities entry (src/Blessings.h)
 TOME_TEXT = ("Spell Tome: Daedric Pocket Lair\n\nA conjurer's working for folding a sliver of Oblivion around a sleeping "
              "place: a slab of Apocrypha's stone, Azura's dusk overhead, and a ward that keeps the hungry dark outside.")
 
@@ -285,6 +287,7 @@ def main(out):
     furns, toks, cobjs = builder_records(gen)
     kws = [kywd(KYWD_BUILDER, 'HW_LairBuilderKeyword')]
     globs = [glob(f, e) for f, e in GLOBS] + [glob(TOME_GLOB, 'HW_TomePocketLairChanceNone', 100.0)]
+    globs += [glob(BLESSED + i, 'HW_Blessed_' + ''.join(c for c in d['key'] if c.isalnum())) for i, d in enumerate(gen['deities'])]
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()]),
               grup('LIGH', lights), grup('STAT', stats), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(lights) + len(stats) + len(furns) + len(cobjs) + 3 + 2

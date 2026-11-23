@@ -2,32 +2,19 @@
  "deco": [
   {
    "id": 2304,
-   "edid": "HW_Deco_Kettle01",
-   "model": "Clutter\\Kettle01.NIF",
+   "edid": "HW_Deco_SilverBowl01",
+   "model": "Clutter\\Silver\\SilverBowl01.nif",
    "bounds": [
-    -27,
-    -26,
+    -18,
+    -18,
     0,
-    26,
-    26,
-    40
+    18,
+    18,
+    14
    ]
   },
   {
    "id": 2305,
-   "edid": "HW_Deco_GlazedPot02Nordic",
-   "model": "Clutter\\GlazedPot02.nif",
-   "bounds": [
-    -16,
-    -16,
-    0,
-    16,
-    16,
-    42
-   ]
-  },
-  {
-   "id": 2306,
    "edid": "HW_Deco_GlazedPot01Nordic",
    "model": "Clutter\\GlazedPot01.nif",
    "bounds": [
@@ -37,6 +24,19 @@
     18,
     18,
     31
+   ]
+  },
+  {
+   "id": 2306,
+   "edid": "HW_Deco_GlazedPot02Nordic",
+   "model": "Clutter\\GlazedPot02.nif",
+   "bounds": [
+    -16,
+    -16,
+    0,
+    16,
+    16,
+    42
    ]
   },
   {

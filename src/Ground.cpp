@@ -1,4 +1,5 @@
 #include "Ground.h"
+#include "ClearGuard.h"
 #include "Settings.h"
 
 #include <atomic>
@@ -276,7 +277,8 @@ namespace HW::Ground
         return out;
     }
 
-    std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf)
+    std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf, bool a_items,
+        const std::unordered_set<RE::FormID>* a_keep)
     {
         std::vector<RE::FormID>         out;
         std::vector<RE::TESObjectCELL*> cells;
@@ -295,7 +297,8 @@ namespace HW::Ground
         };
         for (auto* cell : cells) {
             cell->ForEachReference([&](RE::TESObjectREFR* ref) {
-                if (!ref || ref->IsDisabled() || ref->IsDeleted() || ref->GetFormID() >= 0xFF000000 || ref == player) {
+                // 0.6.0: the hard rule - nothing the lair placed (run-time refs, the owned set) is ever a candidate.
+                if (!ref || ref->IsDisabled() || ref->IsDeleted() || ref == player || !ClearGuard::MayClear(ref->GetFormID(), a_keep)) {
                     return RE::BSContainer::ForEachResult::kContinue;  // run-time refs: the player's drops, Hearthward's pieces
                 }
                 auto* base = ref->GetBaseObject();
@@ -305,8 +308,16 @@ namespace HW::Ground
                 }
                 const auto type = base->GetFormType();
                 using FT = RE::FormType;
-                if (type != FT::Static && type != FT::MovableStatic && type != FT::Tree && type != FT::Flora && type != FT::Furniture && type != FT::Activator) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // actors, doors, containers, items, lights, markers...
+                // 0.5.2: loose world items too (books, notes, misc clutter, ingredients, potions, gear...).
+                const bool item = type == FT::Misc || type == FT::Book || type == FT::Ingredient || type == FT::AlchemyItem || type == FT::Weapon ||
+                                  type == FT::Armor || type == FT::Ammo || type == FT::Scroll || type == FT::SoulGem || type == FT::Note ||
+                                  type == FT::Light;
+                if (item && (!a_items || (type == FT::Light && !static_cast<RE::TESObjectLIGH*>(base)->CanBeCarried()))) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // fixed light sources stay
+                }
+                const bool visual = type == FT::Static || type == FT::MovableStatic || type == FT::Tree || type == FT::Flora;
+                if (!item && !visual && type != FT::Furniture && type != FT::Activator) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // actors, doors, containers, keys, markers...
                 }
                 // Bounds in the ref's own frame (yaw only; tilted pieces get the full extent vertically).
                 const auto&  bd = bound->boundData;
@@ -336,20 +347,45 @@ namespace HW::Ground
                 auto*       model = base->As<RE::TESModel>();
                 std::string m = model && model->GetModel() ? model->GetModel() : "";
                 std::ranges::transform(m, m.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-                if (m.find("markers\\") != std::string::npos || m.find("water\\") != std::string::npos) {
+                // 0.5.2: markers (XMarker, COC heading, current markers...) and FX are never touched. 0.5.1 matched only
+                // "markers\\" and disabled marker_current01.nif and markercocheading.nif.
+                if (m.find("marker") != std::string::npos || m.find("water\\") != std::string::npos || m.find("effects\\") != std::string::npos ||
+                    m.find("fxs\\") != std::string::npos || (m.empty() && !item)) {
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
-                if (half > a_maxHalf || m.find("mountains\\") != std::string::npos || m.find("cliff") != std::string::npos) {
+                // 0.5.2: only true landscape-scale pieces are protected, by model path (cliffs, mountains, roads, glaciers,
+                // rock walls). Trees and anything log/trunk/stump-like is cleared at any size (a fallen trunk across the
+                // dome is several hundred units long). Size alone protects only other statics bigger than a_maxHalf.
+                bool landscape = false;
+                for (const char* k : { "mountains\\", "cliff", "roads\\", "road", "glacier", "icewall", "rockwall", "mountain", "canyon", "riverbed", "waterfall" }) {
+                    landscape = landscape || m.find(k) != std::string::npos;
+                }
+                bool woody = type == FT::Tree;
+                for (const char* k : { "log", "trunk", "stump", "fallen", "tree", "branch", "driftwood", "root" }) {
+                    woody = woody || m.find(k) != std::string::npos;
+                }
+                if (landscape || (half > a_maxHalf && !woody && !item)) {
                     ++huge;
                     skip(ref, bound, "landscape-sized (cliff, mountain, road)");
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
-                if (ref->IsPersistent() || ref->HasQuestObject() || ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) {
-                    skip(ref, bound, "persistent or quest");
+                // 0.5.2: "persistent" alone no longer protects scenery or loose items. Landscape and tree mods flag
+                // ordinary trees, logs and stumps persistent (0.5.1 left TreePineForestCutLog01 and pine_cut_stump01
+                // standing for that). Quest items and alias refs are still protected, and persistent furniture and
+                // activators still are (AI and quests use them).
+                if (const auto* file = ref->GetFile(0); file && file->GetFilename() == "Renzo-Hearthward.esp") {
+                    return RE::BSContainer::ForEachResult::kContinue;  // our own records (Lair Storage)
+                }
+                if (ref->HasQuestObject() || ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) {
+                    skip(ref, bound, "quest");
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
-                if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent)) {
-                    skip(ref, bound, "enabled by another ref");
+                if (ref->IsPersistent() && (type == FT::Furniture || type == FT::Activator)) {
+                    skip(ref, bound, "persistent furniture/activator");
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent) || ref->extraList.HasType(RE::ExtraDataType::kEnableStateChildren)) {
+                    skip(ref, bound, "enable parent/child of other refs");
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
                 if (ref->extraList.HasType(RE::ExtraDataType::kPrimitive)) {

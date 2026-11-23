@@ -116,21 +116,44 @@ def restoration():
           light('Restoration', 0, -40, 210), light('Restoration', 0, 120, 170)]
     def at(a, r=262): return polar(a, r)
     I += [piece('HW_LairStorageRef', *at(352, 265), out_yaw(*at(352)), role='chest', label='Lair Storage', use=(0, -45)),
-          piece('SovCandleStick02Static', *at(330, 330), 0, opt='extra')]
+          # 0.6.0: Mara's statue and her temple's offering bowl in the back corners.
+          piece('RiftenTempleofMaraBowl01', *at(0, 396), 0, scale=0.65, label="Mara's offering bowl"),
+          piece('StatueMara01', *at(332, 362), in_yaw(*at(332)), scale=0.5, label='Statue of Mara')]
     hx, hy = at(273, 315)
     I += [piece('Campfire01Off', hx, hy, 0, scale=0.45, solid=True, label='Eternal hearth'),
           piece('FXfireWithEmbers01_lite', hx, hy, 0, dz=4, scale=0.45, solid=False),
           piece('CraftingCookingFireSpit', hx, hy, 0, scale=0.7, role='cook', solid=False, label='Cooking spit', use=(0, -75)),
+          # 0.6.0: no kettle or pot; a candle and a bowl of the temple's on the table instead.
           piece('UpperTableSquare01', *at(248, 262), out_yaw(*at(248)), scale=0.75, label='Cooking table'),
-          piece(deco('Kettle01'), *at(248, 262), 30, on='UpperTableSquare01', solid=False),
-          piece(deco('GlazedPot02Nordic'), *at(244, 245), 0, on='UpperTableSquare01', solid=False),
+          piece('CandleHornTable01', *at(250, 268), 30, on='UpperTableSquare01', solid=False),
+          piece(deco('SilverBowl01'), *at(244, 252), 0, on='UpperTableSquare01', solid=False),
           light('Restoration', hx, hy, 130, opt='lights')]
     I += [piece('CraftingAlchemyWorkbench', *at(80, 245), out_yaw(*at(80)), role='station', label='Alchemy lab', use=(0, -30), opt='station'),
-          piece('HHBigPlanter01', *at(108, 325), 0, scale=0.7, label='Herb planter', opt='extra'),
+          piece('HHBigPlanter01', *at(108, 325), 0, scale=0.7, label='Herb planter'),
           light('Restoration', *at(80, 260), 140, opt='lights')]
     I += builder('Restoration', *at(135, 232), out_yaw(*at(135)), 'UpperTableSquare01', 0.75)
-    I += [piece('SovCandleStick02Static', *at(168, 330), 90, opt='extra'), piece('SovCandleStick02Static', *at(192, 330), 90, opt='extra'),
-          light('Restoration', 0, -300, 120, opt='lights')]
+    # 0.6.0: the way in - a round rug at the foot of the steps, tall candelabras and two small braziers either side,
+    # flower planters along the front walls, soft light.
+    I += [piece('RugRound01', 0, -330, 0, solid=False, label='Rug'),
+          piece('ImpCandelabraCandle02', *at(6, 340), 0, scale=0.8, label='Candelabra'),
+          piece('ImpCandelabraCandle02', *at(343, 342), 0, scale=0.8, label='Candelabra'),
+          piece('ImpBrazier01', *at(172, 462), 0, scale=0.7, label='Brazier'),
+          piece('FXfireWithEmbers01_lite', *at(172, 462), 0, dz=16, scale=0.22, solid=False),
+          piece('ImpBrazier01', *at(188, 462), 0, scale=0.7, label='Brazier'),
+          piece('FXfireWithEmbers01_lite', *at(188, 462), 0, dz=16, scale=0.22, solid=False),
+          piece('HHBigPlanter01', *at(164, 410), 0, scale=0.5, label='Flower planter'),
+          piece('HHBigPlanter01', *at(196, 410), 0, scale=0.5, label='Flower planter'),
+          light('Restoration', 0, -300, 120),
+          light('Restoration', *at(180, 440), 90)]
+    # 0.6.0: the dais: small rugs either side of the bed.
+    I += [piece('RugRound03', -150, 40, 0, scale=0.55, solid=False),
+          piece('RugRound03', 150, 40, 0, scale=0.55, solid=False)]
+    # 0.6.0: a low shelf with candles and a bowl by the way in, an end table with a candle by the herb planter.
+    I += [piece('UpperShelf02', *at(150, 362), out_yaw(*at(150)), scale=0.7, label='Shelf'),
+          piece('SovCandleStick03Static', *at(146, 362), 0, on='UpperShelf02', solid=False),
+          piece(deco('SilverBowl01'), *at(154, 362), 0, on='UpperShelf02', solid=False),
+          piece('NobleEndTable01', *at(64, 335), 0, label='End table'),
+          piece('CandleHornTable01', *at(64, 335), 0, on='NobleEndTable01', solid=False)]
     I += [piece('HHFurnitureBedSingle01', *at(307, 272), out_yaw(*at(307)) + 90, role='bed2', label='Follower bed', opt='bed1'),
           piece('HHFurnitureBedSingle01', *at(31, 285), out_yaw(*at(31)) - 90, role='bed2', label='Follower bed', opt='bed2'),
           piece('HHFurnitureBedSingle01', *at(215, 275), out_yaw(*at(215)) + 90, role='bed2', label='Follower bed', opt='bed3')]

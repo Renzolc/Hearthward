@@ -197,3 +197,4 @@ ID 80780 MOPP compile
 ID 80785 MOPP compile 2
 Actor::GetActorBase
 TESObjectREFR::GetAngle
+Sky::GetSingleton

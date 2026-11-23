@@ -1,4 +1,6 @@
 #include "Lair.h"
+#include "Blessings.h"
+#include "ClearGuard.h"
 #include "Ground.h"
 #include "Layouts.h"
 #include "Settings.h"
@@ -97,6 +99,7 @@ namespace HW::Lair
             bool       sleepInLair{ false };
             float      sleepStartHours{ 0.0f };
             std::vector<RE::FormID> pendingEnable;  // 0.5.1: cleared refs to re-enable once their cell is in memory
+            std::unordered_set<RE::FormID> owned;    // 0.6.0: every ref a lair placed (dome, pieces, shrine, hearth, chest); never cleared
             std::int32_t sleepLair{ -1 };
         };
         Persist gp;
@@ -164,6 +167,54 @@ namespace HW::Lair
         {
             return a_id ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_id) : nullptr;
         }
+
+        // 0.6.0 hard rule: a lair never disables, hides or moves a ref it placed itself.
+        void Own(RE::FormID a_id)
+        {
+            if (a_id) {
+                gp.owned.insert(a_id);
+            }
+        }
+        std::unordered_set<RE::FormID> OwnedSet()
+        {
+            std::unordered_set<RE::FormID> out = gp.owned;
+            for (const auto id : g.objects) {
+                out.insert(id);
+            }
+            for (const auto id : { g.domeRef, g.campfireRef, g.bedRef, g.cookRef }) {
+                if (id) {
+                    out.insert(id);
+                }
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                if (const auto chest = dh->LookupFormID(kChestRef, kPlugin)) {
+                    out.insert(chest);
+                }
+            }
+            return out;
+        }
+        // The self-test: zero lair-owned refs may be in the cleared lists. Anything found is taken out and enabled again.
+        std::size_t ClearSelfTest(const char* a_when)
+        {
+            const auto owned = OwnedSet();
+            auto bad = ClearGuard::StripOwned(g.flora, owned);
+            const auto badPending = ClearGuard::StripOwned(gp.pendingEnable, owned);
+            bad.insert(bad.end(), badPending.begin(), badPending.end());
+            for (const auto id : bad) {
+                if (auto* ref = Ref(id); ref && ref->IsDisabled() && !ref->IsDeleted() && id != g.campfireRef) {
+                    ref->Enable(false);
+                }
+                logger::error("Clear self-test ({}): lair-owned ref {:08X} was in the cleared list - removed and enabled again", a_when, id);
+            }
+            if (bad.empty()) {
+                logger::info("Clear self-test ({}): {} cleared refs, {} pending, {} lair-owned refs checked - 0 lair-owned refs in the cleared list - OK", a_when,
+                    g.flora.size(), gp.pendingEnable.size(), owned.size());
+            } else {
+                logger::error("Clear self-test ({}): FAILED - {} lair-owned ref(s) were in the cleared list (fixed)", a_when, bad.size());
+            }
+            return bad.size();
+        }
+
         RE::TESObjectREFR* DomeRef() { return Ref(g.domeRef); }
 
         const Def* Current()
@@ -681,7 +732,15 @@ namespace HW::Lair
             if (s.clearObjects) {
                 // 0.5.1: every placed object whose bounds would intersect the lair (logs, rocks, stumps, bushes,
                 // fences, furniture...), not only the named flora/clutter models of 0.3.2.
-                g.flora = Ground::ClearObjects(g.center, g.clearRadius + s.objectClearMarginUnits, g.zOrigin - 512.0f, g.center.z + domeR, s.maxClearObjectUnits);
+                // 0.5.2: the whole dome perimeter (dome radius or footprint + margin, whichever is larger), loose items too.
+                // Runs once, before any piece is placed; Hearthward's own refs are excluded by ID as well.
+                // 0.6.0: the explicit owned set (every ref any lair placed, kept across save/load and re-summons) is
+                // built before the clearing and excluded absolutely; the self-test below checks the result.
+                Own(g.domeRef);
+                const auto keep = OwnedSet();
+                g.flora = Ground::ClearObjects(g.center, std::max(g.clearRadius, g.radius) + s.objectClearMarginUnits, g.zOrigin - 512.0f, g.center.z + domeR,
+                    s.maxClearObjectUnits, s.clearLooseItems, &keep);
+                ClearSelfTest("summon");
             } else {
                 g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.clearRadius) : std::vector<RE::FormID>{};
             }
@@ -797,11 +856,13 @@ namespace HW::Lair
             }
             if (campfire) {
                 g.campfireRef = ref->GetFormID();
+                Own(g.campfireRef);
                 g.campfireAgeOut = false;
                 logger::info("Hearth: {} placed Campfire's interactive campfire {:08X} (Campfire.esm {:06X}) in place of {}", L.id, ref->GetFormID(), kCampfireBase,
                     it.editorID);
             }
             g.objects.push_back(ref->GetFormID());
+            Own(ref->GetFormID());
             g.objectItems.push_back(a_item);
             if (it.role == Layouts::Role::kBed) {
                 g.bedRef = ref->GetFormID();
@@ -857,6 +918,7 @@ namespace HW::Lair
                 ref->SetScale(scale);
             }
             g.objects.push_back(ref->GetFormID());
+            Own(ref->GetFormID());
             g.objectItems.push_back(kShrineItem);
             logger::info("Centre shrine: {} ({} {:06X}) {} at scale {:.2f}", d.name, d.plugin, d.id, d.pedestal ? "on the pedestal" : "on the floor", scale);
         }
@@ -953,6 +1015,42 @@ namespace HW::Lair
         // Nothing in a lair can be pushed, knocked over or picked up: every piece is a static copy or furniture,
         // and on top of that each piece's collision is switched to keyframed once its 3D exists (shrines and some
         // furniture carry dynamic clutter collision in their meshes).
+        // 0.5.2: a placed piece must never stay disabled while its lair stands (whatever disabled it).
+        // 0.6.0: the dome keeps the rain and snow out - visual only. The engine draws precipitation as one particle
+        // geometry around the camera (Sky::precip, current and fading-out last); while the player stands inside a
+        // standing dome both are app-culled every tick, and un-culled the moment they step out, the lair goes, the
+        // worldspace changes or the toggle is off. Nothing is written to the weather, the save or any record.
+        bool g_weatherCulled{ false };
+        void WeatherShield(bool a_on)
+        {
+            if (!a_on && !g_weatherCulled) {
+                return;
+            }
+            auto* sky = RE::Sky::GetSingleton();
+            auto* precip = sky ? sky->precip : nullptr;
+            if (precip) {
+                for (auto* geo : { precip->currentPrecip.get(), precip->lastPrecip.get() }) {
+                    if (geo && geo->GetAppCulled() != a_on) {
+                        geo->SetAppCulled(a_on);
+                    }
+                }
+            }
+            if (a_on != g_weatherCulled) {
+                g_weatherCulled = a_on;
+                logger::info("Weather shield: {}", a_on ? "inside the dome, rain and snow hidden" : "off, rain and snow shown again");
+            }
+        }
+
+        void KeepPiecesEnabled()
+        {
+            for (const auto id : g.objects) {
+                if (auto* ref = Ref(id); ref && id != g.campfireRef && ref->IsDisabled() && !ref->IsDeleted()) {  // Campfire runs its own fire
+                    ref->Enable(false);
+                    logger::warn("Piece {:08X} was disabled while the lair stands; enabled it again", id);
+                }
+            }
+        }
+
         void LockPieces()
         {
             if (!Settings::Get().lockObjects) {
@@ -1130,9 +1228,11 @@ namespace HW::Lair
                 dome->Disable();
                 dome->SetDelete(true);
             }
+            ClearSelfTest("dismiss");
             for (const auto id : Ground::RestoreFlora(g.flora)) {
                 gp.pendingEnable.push_back(id);
             }
+            std::erase_if(gp.owned, [](RE::FormID a_id) { auto* r = Ref(a_id); return !r || r->IsDeleted(); });  // removed pieces; kept: anything still there
             Ground::CullGrass(g.center, g.clearRadius, true);  // instances sunk by 0.1.x/0.2.x builds, if any
             bool grass = false;
             if (g.terrainStroke) {
@@ -1347,6 +1447,7 @@ namespace HW::Lair
             DrainQueue();
             CheckBuffExpiry();
             Unlocks::Tick();
+            Blessings::Tick();
             CampfireUpkeep();
             if (!gp.pendingEnable.empty()) {
                 static clock::time_point lastPending{};
@@ -1359,6 +1460,7 @@ namespace HW::Lair
                 }
             }
             if (!g.active) {
+                WeatherShield(false);
                 return;
             }
             auto& s = Settings::Get();
@@ -1370,6 +1472,7 @@ namespace HW::Lair
             auto* ws = player->GetWorldspace();
             if (!ws || ws->GetFormID() != g.worldspace) {
                 g.playerInside = false;
+                WeatherShield(false);
                 return;
             }
             const auto now = clock::now();
@@ -1396,9 +1499,11 @@ namespace HW::Lair
                 }
             }
             g.playerInside = inside;
+            WeatherShield(inside && s.domeBlocksWeather);
 
             if (now - g.lastSlow >= 1s) {
                 g.lastSlow = now;
+                KeepPiecesEnabled();
                 LockPieces();
                 TintDome();
                 (void)dPlayer;  // 0.5.0: SkyBuild's terrain update rebuilds edited cells as they stream in
@@ -1545,6 +1650,7 @@ namespace HW::Lair
         constexpr std::uint32_t kRecordM0 = 'HWM0';
         constexpr std::uint32_t kRecordOptions = 'HWO1';
         constexpr std::uint32_t kRecordGround = 'HWG1';
+        constexpr std::uint32_t kRecordOwned = 'HWOR';  // 0.6.0: the lair-owned ref set
         constexpr std::uint32_t kRecordPending = 'HWE1';  // 0.5.1: cleared refs waiting to be re-enabled  // 0.5.0: stroke + footprint of the standing lair's ground edit
         constexpr std::uint32_t kVersion = 1;
         constexpr std::uint32_t kLairVersion = 2;  // 0.3.0: + heading, floor origin, centre shrine, item index per piece
@@ -1628,8 +1734,12 @@ namespace HW::Lair
             if (a_intfc->OpenRecord(kRecordPending, kVersion)) {
                 WriteIds(a_intfc, gp.pendingEnable);
             }
+            if (a_intfc->OpenRecord(kRecordOwned, kVersion)) {
+                WriteIds(a_intfc, std::vector<RE::FormID>(gp.owned.begin(), gp.owned.end()));
+            }
             SkyBuild::Terrain::SaveAll(a_intfc);
             Unlocks::Save(a_intfc);
+            Blessings::Save(a_intfc);
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
                 a_intfc->WriteRecordData(gp.dismissedAtHours);
                 a_intfc->WriteRecordData(gp.buffSpell);
@@ -1719,9 +1829,16 @@ namespace HW::Lair
                     logger::info("Co-save: builder options for {} lairs", n);
                 } else if (type == Unlocks::kRecord) {
                     Unlocks::Load(a_intfc, version);
+                } else if (type == Blessings::kRecord) {
+                    Blessings::Load(a_intfc, version);
                 } else if (type == Terrain::kRecord) {
                     // 0.3.x/0.4.x in-memory ground shaping: nothing to restore (it never reached the save).
                     logger::info("Co-save: skipped the old ground-shaping record (0.5.0 levels the ground again)");
+                } else if (type == kRecordOwned && version == kVersion) {
+                    for (const auto id : ReadIds(a_intfc)) {
+                        gp.owned.insert(id);
+                    }
+                    logger::info("Co-save: {} lair-owned refs", gp.owned.size());
                 } else if (type == kRecordPending && version == kVersion) {
                     gp.pendingEnable = ReadIds(a_intfc);
                     logger::info("Co-save: {} cleared refs still to re-enable", gp.pendingEnable.size());
@@ -1774,6 +1891,7 @@ namespace HW::Lair
             Terrain::Revert();
             SkyBuild::Terrain::Reset();
             Unlocks::Revert();
+            Blessings::Revert();
         }
     }
 
@@ -1805,6 +1923,7 @@ namespace HW::Lair
         if (!Unlocks::Install()) {
             logger::error("Unlocks: tome records missing from {}; quest unlocks still work", kPlugin);
         }
+        Blessings::Install();
 
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
@@ -1857,12 +1976,19 @@ namespace HW::Lair
             }
         }
         Unlocks::OnGameReady(a_newGame);
+        Blessings::OnGameReady();
         g_hasWintersun = RE::TESDataHandler::GetSingleton()->LookupModByName(kWintersun) != nullptr;
         g.locked.clear();
         g.tinted = nullptr;
         Ground::ClearGrassFilter();  // TickGrass turns it back on (and reloads the grass) if a lair is standing
         QueueMain([] {
             CleanupLegacy();
+            for (const auto id : g.objects) {  // 0.6.0: a co-save from 0.5.x has no owned record: the standing lair's refs are owned
+                Own(id);
+            }
+            Own(g.domeRef);
+            Own(g.campfireRef);
+            ClearSelfTest("load");
             if (Settings::Get().prepareUninstall && g.active) {
                 // 0.5.1: put everything back (pieces, cleared objects, grass, ground) so the save can go on without the mod.
                 logger::info("Prepare uninstall: packing up the standing lair");
