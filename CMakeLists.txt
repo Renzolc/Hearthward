@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.3.3 LANGUAGES CXX)
+project(RenzoHearthward VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -22,6 +22,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Ground.cpp
         src/Terrain.cpp
         src/Warmth.cpp
+        src/Unlocks.cpp
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Renzo-Hearthward")
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h")

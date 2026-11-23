@@ -85,6 +85,13 @@ namespace HW
             else if (key == "fmaxearthworkunits") maxEarthworkUnits = std::clamp(f, 50.0f, 1500.0f);
             else if (key == "fterrainrampunits") terrainRampUnits = std::clamp(f, 128.0f, 1024.0f);
             else if (key == "blockobjects") lockObjects = b;
+            else if (key == "brelockunearnedpowers") relockUnearnedPowers = b;
+            else if (key == "bunlockdwemerwithoutdawnguard") unlockDwemerWithoutDawnguard = b;
+            else if (key == "ftomedropchance") tomeDropChance = std::clamp(f, 0.0f, 100.0f);
+            else if (key == "ftomevendorskill") tomeVendorSkill = std::clamp(f, 0.0f, 100.0f);
+            else if (key.rfind("bforceunlock", 0) == 0 && key.size() > 12) {
+                if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
+            }
         }
         for (auto& [id, l] : lairs) {
             logger::info("Lair '{}': dome {}m footprint {}m + {}m", id, l.domeRadiusMeters, l.footprintRadiusMeters, l.footprintMarginMeters);
@@ -94,6 +101,8 @@ namespace HW
         logger::info("Settings: default dome {}m footprint {}m + {}m, hold +{}m shield {} pact {} cooldown {}s flora {} grass {} warmth {} ({} every {}s)",
             defaults.domeRadiusMeters, defaults.footprintRadiusMeters, defaults.footprintMarginMeters, holdOutsideMeters, projectileShield, sanctuaryPact, brokenCooldownSeconds,
             clearFlora, clearGrass, instantWarmth, coldRestoreAmount, warmthTopUpSeconds);
+        logger::info("Settings: relock unearned {} tome drop {}% vendors at Conjuration {} force unlocks {} Dwemer without Dawnguard {}", relockUnearnedPowers, tomeDropChance,
+            tomeVendorSkill, forceUnlock.size(), unlockDwemerWithoutDawnguard);
         logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects);
     }
 }

@@ -14,6 +14,19 @@ for p, i, _, e in rows:
 for name, p, i in re.findall(r'\{ "[^"]+", "([^"]+)", "([^"]+)", 0x([0-9A-F]{6}), (?:true|false), ', (ROOT / 'src/Layouts.h').read_text()):
     need.setdefault(p, {}).setdefault(int(i, 16), None)
 BOUND = {b'STAT', b'MSTT', b'FURN', b'ACTI', b'LIGH', b'CONT', b'MISC'}
+# 0.4.0 unlocks (src/Unlocks.cpp, esp tome): quests, vendor chests, necromancer faction/class, tome keywords and art
+EXTRA = {
+    'Skyrim.esm': {0x0211D5: (b'QUST', 't02'), 0x0D0755: (b'QUST', 'MGRitual05'),
+                   0x098BA2: (b'CONT', 'MerchantWCollegePhinisChest'), 0x0A298A: (b'CONT', 'MerchantWhiterunFarengarsChest'),
+                   0x0A2989: (b'CONT', 'MerchantSolitudeSybilleStentorChest'), 0x0A2988: (b'CONT', 'MerchantRiftenWylandriahsChest'),
+                   0x0A2987: (b'CONT', 'MerchantDawnstarMadenasChest'), 0x0A3F1B: (b'CONT', 'MerchantWindhelmWuunferthsChest'),
+                   0x09438A: (b'CONT', 'MerchantMarkarthWizardsChest'), 0x034B74: (b'FACT', 'NecromancerFaction'),
+                   0x0C969F: (b'CLAS', 'CombatMageNecro'), 0x0937A2: (b'KYWD', None), 0x0937A5: (b'KYWD', None), 0x02FBB6: (b'STAT', None)},
+    'Dawnguard.esm': {0x005817: (b'QUST', 'DLC1LD')},
+}
+for plug, ids in EXTRA.items():
+    for i in ids:
+        need.setdefault(plug, {}).setdefault(i, None)
 bad = 0
 for plug, ids in need.items():
     if not (D / plug).exists():
@@ -36,6 +49,11 @@ for plug, ids in need.items():
             off += 24 + sz
     walk(24 + struct.unpack_from('<I', b, 4)[0], len(b))
     for i, e in sorted(ids.items()):
-        t, ed = found.get(i, (None, None)); ok = t in BOUND and (e is None or ed == e) and (e is not None or t == b'ACTI'); bad += not ok
+        t, ed = found.get(i, (None, None))
+        if i in EXTRA.get(plug, {}):
+            et, e = EXTRA[plug][i]; ok = t == et and (e is None or ed == e)
+        else:
+            ok = t in BOUND and (e is None or ed == e) and (e is not None or t == b'ACTI')
+        bad += not ok
         print(f'{"OK " if ok else "BAD"} {plug} {i:06X} {t} {ed} (expected {e})')
 print('BAD', bad); sys.exit(1 if bad else 0)

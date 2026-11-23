@@ -22,6 +22,9 @@ File-local IDs (index 01 = this plugin):
   0x900-      STAT  HW_Deco_<src>: plain static copies of vanilla clutter meshes (decor only)
   0xA00-      MISC  HW_Tok_*: builder tokens (crafting one = a choice; the DLL applies it and removes the token)
   0xB00-      COBJ  HW_Recipe_*: builder recipes, free (no components), under HW_LairBuilderKeyword
+  0xC00       BOOK  HW_SpellTomePocketLair: Spell Tome: Daedric Pocket Lair (teaches the Conjuration lair power)
+  0xC01       LVLI  HW_LItemTomePocketLair: the tome; the DLL adds it to court-wizard and Phinis merchant chests
+  0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
 Generated parts (domes, lights, decor, builders, deities) come from esp/generated.json, written by tools/layouts.py.
 """
 import json
@@ -243,6 +246,25 @@ def builder_records(gen):
         n += 1
     return furns, toks, cobjs
 
+# 0.4.0: the Daedric Pocket Lair is learned from a spell tome (a vanilla Conjuration tome in all but its spell).
+TOME, TOME_LIST, TOME_GLOB = 0xC00, 0xC01, 0xC02
+TOME_TEXT = ("Spell Tome: Daedric Pocket Lair\n\nA conjurer's working for folding a sliver of Oblivion around a sleeping "
+             "place: a slab of Apocrypha's stone, Azura's dusk overhead, and a ward that keeps the hungry dark outside.")
+
+def tome():
+    data = struct.pack('<BBHIIf', 0x04, 0, 0, OWN | 0x822, 900, 1.0)  # teaches spell: HW_SummonConjuration
+    return record('BOOK', OWN | TOME, [
+        sub('EDID', z('HW_SpellTomePocketLair')), sub('OBND', struct.pack('<6h', -9, -11, -1, 9, 11, 2)),
+        sub('FULL', z('Spell Tome: Daedric Pocket Lair')), sub('MODL', z('Clutter\\Books\\SpellTomeConjurationLowPoly.nif')),
+        sub('DESC', z(TOME_TEXT)), sub('KSIZ', struct.pack('<I', 2)), sub('KWDA', struct.pack('<II', 0x000937A2, 0x000937A5)),
+        sub('DATA', data), sub('INAM', struct.pack('<I', 0x0002FBB6)), sub('CNAM', struct.pack('<I', 0))])
+
+def tome_list():
+    return record('LVLI', OWN | TOME_LIST, [
+        sub('EDID', z('HW_LItemTomePocketLair')), sub('OBND', b'\0' * 12), sub('LVLD', b'\0'), sub('LVLF', b'\x03'),
+        sub('LVLG', struct.pack('<I', OWN | TOME_GLOB)), sub('LLCT', b'\x01'),
+        sub('LVLO', struct.pack('<HHIHH', 1, 0, OWN | TOME, 1, 0))])
+
 def tes4(nrec):
     return record('TES4', 0, [
         sub('HEDR', struct.pack('<fiI', 1.71, nrec, 0x980)), sub('CNAM', z('Renzo')),
@@ -262,10 +284,10 @@ def main(out):
     lights = [ligh(d['id'], d['edid'], d['rgb']) for d in gen['lights']]
     furns, toks, cobjs = builder_records(gen)
     kws = [kywd(KYWD_BUILDER, 'HW_LairBuilderKeyword')]
-    globs = [glob(f, e) for f, e in GLOBS]
-    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('CONT', [cont()]),
+    globs = [glob(f, e) for f, e in GLOBS] + [glob(TOME_GLOB, 'HW_TomePocketLairChanceNone', 100.0)]
+    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()]),
               grup('LIGH', lights), grup('STAT', stats), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
-    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(lights) + len(stats) + len(furns) + len(cobjs) + 3
+    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(lights) + len(stats) + len(furns) + len(cobjs) + 3 + 2
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')

@@ -2,7 +2,23 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.3.3, shaped ground, the lair builder and a Campfire hearth.** Four lesser powers raise furnished, themed lairs. All four are granted while testing (`bGiveTestPowers=1`); quest unlocks come later.
+**Status: 0.4.0, earned lair powers.** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.4.0: earning the powers** (plan: `docs/plans/power-unlocks.md`)
+
+| Lair | How you learn its power |
+|---|---|
+| Sanctuary of Mara's Mercy | Finish **The Book of Love** (Temple of Mara, Riften): T02 stage 200 |
+| Bastion of Stone | Finish Tolfdir's **Alteration Ritual Spell** (College of Winterhold): MGRitual05 stage 200 |
+| Dwemer Field Station | Finish **Lost to the Ages** (Dawnguard), any ending: DLC1LD stage 255 |
+| Daedric Pocket Lair | Read **Spell Tome: Daedric Pocket Lair**: about a 3% drop from slain necromancers; court wizards (Farengar, Sybille Stentor, Wylandriah, Madena, Wuunferth, Calcelmo) and Phinis Gestor stock it from their next restock once your Conjuration is 50 |
+
+- The quests are read at run time (Dawnguard is looked up, not a master), on every load and whenever one of them changes stage, so quests finished before updating unlock on the first load. Unlocking shows "You can now raise the ... (Lesser power learned)".
+- **Existing saves:** once per save, powers held without having earned them (the free test powers of earlier builds) are taken back (`bRelockUnearnedPowers=1`). A lair that is standing keeps its power until you pack it up with it; the Lair Storage chest is never touched. Set `bRelockUnearnedPowers=0` to keep them.
+- The tome (900 gold) is a vanilla-style Conjuration spell tome. The vendor list is added to the merchant chests by the DLL (no container overrides); its chance-none global stays at 100 until your base Conjuration is 50 and goes back to 100 once you know the power. The drop never repeats while you carry a tome or know the power.
+- INI `[Unlocks]`: `bRelockUnearnedPowers`, `fTomeDropChance`, `fTomeVendorSkill`, `bUnlockDwemerWithoutDawnguard`, `bForceUnlock<Lair>`.
+- No new dialogue, quests or quest markers; nothing for DBVO to voice. The esp still has Skyrim.esm as its only master.
+
 
 **0.3.3:**
 - **The hearth is Campfire's interactive campfire.** With Campfire (Campfire.esm) loaded, each lair's hearth (the Restoration and Conjuration campfire, the Alteration fire pit, the Dwemer brazier bowl) is Campfire's own `_Camp_Campfire`, the furniture a player-built campfire is, placed from its base object so Campfire's `CampCampfire` script sets it up exactly as for a fire you build: add fuel, light it, the Campfire menu, sitting and the cooking-pot spot. It starts unlit like any new Campfire fire. The cooking spit stays. The fire is keyframed like every other piece, its age-out is switched off, and if it ever disappears while the lair stands a new one is put back. Pack-up calls Campfire's own take-down (which removes its fuel, light, embers, steam, sit spots and markers), then makes sure the fire is gone. Campfire.esm is looked up at run time and is **not** a master; without it the old static hearth and flames are used.

@@ -3,6 +3,7 @@
 #include "Layouts.h"
 #include "Settings.h"
 #include "Terrain.h"
+#include "Unlocks.h"
 #include "Warmth.h"
 
 // Declared but not defined by CommonLibSSE-NG; layout matches Papyrus OnSleepStart(start, desiredEnd).
@@ -1296,6 +1297,7 @@ namespace HW::Lair
         {
             DrainQueue();
             CheckBuffExpiry();
+            Unlocks::Tick();
             CampfireUpkeep();
             if (!g.active) {
                 return;
@@ -1564,6 +1566,7 @@ namespace HW::Lair
                 }
             }
             Terrain::Save(a_intfc);
+            Unlocks::Save(a_intfc);
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
                 a_intfc->WriteRecordData(gp.dismissedAtHours);
                 a_intfc->WriteRecordData(gp.buffSpell);
@@ -1651,6 +1654,8 @@ namespace HW::Lair
                         }
                     }
                     logger::info("Co-save: builder options for {} lairs", n);
+                } else if (type == Unlocks::kRecord) {
+                    Unlocks::Load(a_intfc, version);
                 } else if (type == Terrain::kRecord) {
                     Terrain::Load(a_intfc, version);
                 } else if (type == kRecordPersist && version == kVersion) {
@@ -1693,6 +1698,7 @@ namespace HW::Lair
             g_opts = {};
             g_legacy.reset();
             Terrain::Revert();
+            Unlocks::Revert();
         }
     }
 
@@ -1721,6 +1727,9 @@ namespace HW::Lair
         }
         SelfTest();
         Warmth::Detect();
+        if (!Unlocks::Install()) {
+            logger::error("Unlocks: tome records missing from {}; quest unlocks still work", kPlugin);
+        }
 
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
@@ -1735,7 +1744,26 @@ namespace HW::Lair
         return true;
     }
 
-    void OnGameReady()
+    std::string_view StandingLair()
+    {
+        const auto* def = g.active ? Current() : nullptr;
+        return def ? std::string_view(def->layout->id) : std::string_view{};
+    }
+
+    RE::SpellItem* PowerFor(std::string_view a_lairId, std::string* a_name)
+    {
+        for (const auto& d : g_defs) {
+            if (a_lairId == d.layout->id) {
+                if (a_name) {
+                    *a_name = d.layout->name;
+                }
+                return d.power;
+            }
+        }
+        return nullptr;
+    }
+
+    void OnGameReady(bool a_newGame)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player) {
@@ -1753,6 +1781,7 @@ namespace HW::Lair
                 }
             }
         }
+        Unlocks::OnGameReady(a_newGame);
         g_hasWintersun = RE::TESDataHandler::GetSingleton()->LookupModByName(kWintersun) != nullptr;
         g.locked.clear();
         g.tinted = nullptr;

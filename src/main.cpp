@@ -30,7 +30,7 @@ namespace
         case SKSE::MessagingInterface::kPostLoadGame:
         case SKSE::MessagingInterface::kNewGame:
             if (g_ok) {
-                HW::Lair::OnGameReady();
+                HW::Lair::OnGameReady(a_msg->type == SKSE::MessagingInterface::kNewGame);
             }
             break;
         default:

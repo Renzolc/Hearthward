@@ -139,3 +139,8 @@ SkyrimVM::GetSingleton
 IObjectHandlePolicy::GetHandleForObject
 VirtualMachine::GetSingleton
 TESDataHandler::LookupForm
+TESConditionItem::IsTrue
+TESContainer::AddObjectToContainer
+Actor::IsInFaction
+TESObjectREFR::GetItemCount
+TESQuest::IsCompleted

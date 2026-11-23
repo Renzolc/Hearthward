@@ -21,7 +21,12 @@ namespace HW
         }
         void Load();
 
-        bool  giveTestPowers{ true };        // give all four lair powers on load (quest unlocks come in M5)
+        bool  giveTestPowers{ false };       // give all four lair powers on load (testing only; 0.4.0 powers are earned)
+        bool  relockUnearnedPowers{ true };  // once per save: take back lair powers this save holds without having earned them
+        bool  unlockDwemerWithoutDawnguard{ false };
+        float tomeDropChance{ 3.0f };        // percent per slain necromancer
+        float tomeVendorSkill{ 50.0f };      // Conjuration needed before court wizards and Phinis stock the tome
+        std::unordered_set<std::string> forceUnlock;  // lowercase lair ids from bForceUnlock<Lair>=1
         bool  testMode{ true };              // skips the re-summon cooldown while testing
         bool  blockInSettlements{ true };
         float resummonCooldownHours{ 1.0f }; // game hours after a dismiss
