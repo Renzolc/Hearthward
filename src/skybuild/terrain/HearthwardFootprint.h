@@ -1,0 +1,81 @@
+// Renzo-Hearthward addition to the SkyBuild terrain port. Derived from
+// SkyBuild's ApplyDensitySurface (src/terrain/TerrainDensity.h, (c) Sokco,
+// GPL-3.0-or-later). Written by Renzo, 2026; distributed under
+// GPL-3.0-or-later.
+//
+// SkyBuild's level brush moves the surface toward a height by a strength per
+// pulse with a fixed falloff and a 512-unit radius. A lair needs one exact,
+// repeatable edit: a fully flat disk at the floor height plus a smooth ramp
+// back to the original ground. The density writing rules (sweep only the cells
+// between the old and new surface, keep cave air when cutting, merge into one
+// named stroke, record a valid marker brush) are SkyBuild's, unchanged.
+#pragma once
+#include "terrain/TerrainDensity.h"
+
+namespace SkyBuild::Terrain {
+inline bool ApplyDensityFootprint(Volume &volume, Vec center, float flatRadius,
+                                  float ramp, float target,
+                                  std::uint64_t strokeId) {
+  const Brush marker{{center.x, center.y, target}, 512.F, true, 1.F, strokeId};
+  if (!Finite(marker.center) || !std::isfinite(flatRadius) ||
+      !std::isfinite(ramp) || flatRadius < 0 || ramp < Step ||
+      flatRadius + ramp > 3 * CellSize || !strokeId ||
+      strokeId >= (std::uint64_t(1) << 62) - 1)
+    throw std::runtime_error("Invalid lair footprint");
+  InitializeDensity(volume);
+  volume.bottom =
+      std::min(volume.bottom, std::floor((target - 2 * Step) / Step) * Step);
+  volume.top = std::max(volume.top, std::ceil((target + 2 * Step) / Step) * Step);
+  if (!volume.Valid())
+    throw std::runtime_error("Terrain level height limit reached");
+  GrowDensity(volume);
+  const auto &grid = *volume.density->current;
+  const float bound = volume.density->bound;
+  const auto &strokes = volume.density->strokes;
+  const auto *stroke =
+      !strokes.empty() && strokes.back()->marker.stroke == strokeId
+          ? strokes.back().get()
+          : nullptr;
+  std::vector<DensityChange> updates;
+  for (int y = 0; y < DensitySide; ++y)
+    for (int x = 0; x < DensitySide; ++x) {
+      const float dx = volume.origin.x + (x - 1) * Step - center.x;
+      const float dy = volume.origin.y + (y - 1) * Step - center.y;
+      const float distance = std::sqrt(dx * dx + dy * dy);
+      if (distance >= flatRadius + ramp)
+        continue;
+      const unsigned xy = unsigned(y * DensitySide + x);
+      const auto height = HighestDensityColumn(grid, xy);
+      if (!height)
+        continue;
+      const auto initial = stroke ? LevelColumnStart(grid, xy, stroke) : height;
+      if (!initial)
+        continue;
+      float weight = 1;
+      if (distance > flatRadius) {
+        const float t = std::clamp(1 - (distance - flatRadius) / ramp, 0.F, 1.F);
+        weight = t * t * (3 - 2 * t);
+      }
+      const float next = *initial + (target - *initial) * weight;
+      if (std::abs(next - *height) < 0.5F)
+        continue;
+      const bool raising = next > *height;
+      const int low =
+          std::max(grid.low, int(std::floor(std::min(*height, next) / Step)));
+      const int high =
+          std::min(grid.high, int(std::ceil(std::max(*height, next) / Step)));
+      for (int z = low; z <= high; ++z) {
+        const DensityNode node{z, xy};
+        const auto before = grid.At(node);
+        const float plane = std::clamp(z * Step - next, -bound, bound);
+        const float after =
+            !raising && before > 0 && z * Step < *height ? before : plane;
+        if (after != before)
+          updates.push_back({node, before, after});
+      }
+    }
+  std::sort(updates.begin(), updates.end(),
+            [](const auto &a, const auto &b) { return a.node < b.node; });
+  return CommitDensityChanges(volume, marker, updates);
+}
+} // namespace SkyBuild::Terrain

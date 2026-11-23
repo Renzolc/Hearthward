@@ -1,7 +1,8 @@
 Name: Hearthward - Summoned Lairs
 Author: Renzo
-Version: 0.4.0
-File: Renzo-Hearthward-0.4.0.zip (main file; Vortex/MO2 installable, Data layout)
+Version: 0.5.0
+File: Renzo-Hearthward-0.5.0.zip (main file; Vortex/MO2 installable, Data layout)
+Source file: Renzo-Hearthward-0.5.0-source.zip (optional/misc file; required by the GPL because the DLL includes SkyBuild code)
 Game: Skyrim Special Edition (SE/AE 1.7.104)
 Category suggestion: Camping (alternative: Magic - Gameplay)
 
@@ -13,9 +14,10 @@ Tags: Camping, Magic, Gameplay, Immersion, Survival, Player homes, SKSE, ESL, Da
 Requirements: SKSE64; Address Library for SKSE Plugins; Tentapalooza (dome mesh assets). Optional: Campfire, Wintersun - Faiths of Skyrim, Survival Mode Improved, Renzo-Firmament Disable Shrine Cost.
 
 Permissions:
-- Upload: do not re-upload this file to other sites without permission.
-- Modification: you may modify and release patches or derivative files. Credit Renzo and link back to this page.
+- License: the SKSE plugin and its source are GPL-3.0-or-later since 0.5.0 (it includes SkyBuild's GPL terrain code by Sokco); Hearthward's own source files are also MIT. The GPL's terms take precedence over the Nexus permission toggles for the code.
+- Upload: the code may be redistributed under the GPL (with its source). Please don't re-upload the full mod archive to other sites without permission.
+- Modification: you may modify and release patches or derivative files. Credit Renzo and SkyBuild (Sokco) and link back to this page; derived plugins that use the code must stay GPL.
 - Conversion: you may port to other games or platforms with credit.
-- Assets: you may use this mod's own assets and code with credit. Hearthward's source code is MIT licensed. Assets owned by other authors (Tentapalooza's dome mesh, Campfire, Wintersun) are not included and keep their own permissions.
-- Commercial use: no assets may be used in any mod or file that is sold or paywalled.
+- Assets: you may use this mod's own assets and code with credit. Assets owned by other authors (Tentapalooza's dome mesh, Campfire, Wintersun) are not included and keep their own permissions.
+- Commercial use: the mod's own assets may not be used in anything sold or paywalled. (The GPL code itself cannot be restricted this way.)
 - Donation Points: enabled (author's choice to confirm).

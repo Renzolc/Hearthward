@@ -45,6 +45,29 @@ Setup: load a save outdoors in the wilderness, not in a town. The Powers menu li
 - `Self-test: N/N layout pieces resolve … optional Wintersun shrines 3/3 - OK`
 - `Summon <Lair>: centre … floor origin z … dome … rim z … (edge X above lowest ground, N probes) … placed N missing 0 optional skipped 0`
 
+## 0.5.0: ground levelling (SkyBuild terrain port)
+Test outdoors on a gentle slope with grass (e.g. the plains around Whiterun), with a save made first.
+1. **Raise** any lair. Within a second or two the ground inside the dome is flat, just under the floor, and
+   ramps smoothly back to the hillside outside it. No hillside pokes through the floor; no gap under the
+   floor edge. Landscape textures match the surrounding ground (no seams or black patches).
+2. **Collision:** walk around inside and on the ramp. You walk on the visible ground (no floating, no sinking
+   knee-deep); drop an item on the ramp and it lands on the visible surface.
+3. **Grass:** no grass inside the floor/footprint; grass on the ramp sits on the new ground (not floating or
+   buried). Trees, plants, rocks and clutter in the footprint are gone as before.
+4. **Save, reload** next to the lair: the ground is still levelled (a short moment of the old ground while the
+   cell rebuilds is OK), grass still hidden. Fast-travel away and back: the same. Walk 3+ cells away and back.
+5. **Pack up:** the original hillside, its grass and clutter come back exactly; walking over it is normal.
+   Save, reload: still the original ground.
+6. **0.4.0 save with a lair standing:** load it; the lair's ground is levelled on the first load.
+7. NPC/follower pathing over the levelled ground uses the old navmesh (not rebuilt): followers may take a
+   slightly odd route on the ramp. Report anything worse (stuck followers).
+
+Log lines (Renzo-Hearthward.log): `Installed edited-terrain below-ground recovery query hook.`,
+`Summon <Lair>: ... ground level queued 1 grass cleared 1 (stroke N)`, `Terrain: levelling footprint N at
+(...) z ..., flat radius ... + ramp ..., K cell(s).`, `Dismiss <Lair>: ... ground restore queued for stroke N`,
+`Terrain: restoring footprint N: K loaded cell(s) rebuilt, ...`, and on load `Co-save: terrain ...` and
+`Standing <Lair>: ground stroke N ...`. Any `Terrain conversion:` / `Terrain collision` / `giving up` error.
+
 ## 0.4.0: earning the powers
 Use the save you play now (it holds all four test powers) and keep the log open.
 1. **Relock on load.** Load with no lair standing. Expect one notification "Hearthward: lair powers are now earned. Relocked: ..." and in the log `Unlocks: relocked <power> (needs <quest>)` for each lair whose quest you haven't finished, `Unlocks: <power> kept (already earned)` for any you have. Save, reload: no second relock (`Co-save: unlocks migrated true`).

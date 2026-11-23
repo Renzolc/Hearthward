@@ -3,6 +3,7 @@
 #include "Layouts.h"
 #include "Settings.h"
 #include "Terrain.h"
+#include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
 #include "Unlocks.h"
 #include "Warmth.h"
 
@@ -79,6 +80,11 @@ namespace HW::Lair
             clock::time_point       lastGrass{};
             clock::time_point       lastPushLog{};
             clock::time_point       lastToggle{};
+            // 0.5.0: SkyBuild terrain port. The stroke names this lair's ground edit and grass clearing.
+            std::uint64_t           terrainStroke{ 0 };
+            float                   flatRadius{ 0.0f };
+            float                   groundZ{ 0.0f };
+            float                   ramp{ 0.0f };
         };
         State g;
 
@@ -517,6 +523,29 @@ namespace HW::Lair
         }
 
         RE::NiPoint3 PiecePos(const Layouts::Lair& a_l, const Layouts::Item& a_it);
+
+        // 0.5.0: level the standing lair's footprint with the SkyBuild terrain port: a flat disk at the floor
+        // height plus a ramp, rendered, collided and LAND-height-consistent, saved in the co-save.
+        bool QueueGroundLevel()
+        {
+            if (!g.active || !g.terrainStroke || g.flatRadius <= 0.0f) {
+                return false;
+            }
+            SkyBuild::Terrain::FootprintRequest r;
+            r.world = g.worldspace;
+            r.x = g.center.x;
+            r.y = g.center.y;
+            r.flatRadius = g.flatRadius;
+            r.height = g.groundZ;
+            r.ramp = g.ramp > 0.0f ? g.ramp : Settings::Get().terrainRampUnits;
+            r.stroke = g.terrainStroke;
+            std::string err;
+            if (!SkyBuild::Terrain::QueueLevel(r, err)) {
+                logger::warn("Ground level for stroke {} not queued: {}", g.terrainStroke, err);
+                return false;
+            }
+            return true;
+        }
         RE::FormID   PlacePiece(std::uint32_t a_item);
         void         PlaceShrine();
 
@@ -647,17 +676,16 @@ namespace HW::Lair
             g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.clearRadius) : std::vector<RE::FormID>{};
             g.lastGrass = {};
             std::size_t quads = 0, grassGroups = 0;
-            if (shape) {
-                Terrain::Footprint fp;
-                fp.worldspace = g.worldspace;
-                fp.center = g.center;
-                fp.heading = heading;
-                fp.targetZ = groundZ;
-                fp.ramp = s.terrainRampUnits;
-                std::copy_n(L.outline, 72, fp.outline.begin());
-                quads = Terrain::Apply(fp);
+            if (shape || s.clearGrass) {
+                g.terrainStroke = SkyBuild::Terrain::NewStroke();
+                g.flatRadius = *std::max_element(L.outline, L.outline + 72) + 16.0f;
+                g.groundZ = groundZ;
+                g.ramp = s.terrainRampUnits;
+                if (shape) {
+                    quads = QueueGroundLevel() ? 1 : 0;
+                }
                 if (s.clearGrass) {
-                    grassGroups = Ground::RegroupGrass(fp);
+                    grassGroups = SkyBuild::Terrain::PaintGrass(g.worldspace, g.center.x, g.center.y, g.clearRadius, g.terrainStroke, false) ? 1 : 0;
                 }
             }
 
@@ -679,9 +707,9 @@ namespace HW::Lair
             }
             PlaceShrine();
             PublishGlobals();
-            logger::info("Summon {}: centre ({:.0f},{:.0f}) floor origin z {:.0f}, dome {:08X} rim z {:.0f} scale {:.3f} (edge {:.0f} above lowest ground, earthwork {:.0f}, {} probes), heading {:.0f}, barrier {:.0f} hold {:.0f} clear {:.0f}; placed {} missing {} not chosen/optional {} flora {}; terrain quads {} grass groups {}",
+            logger::info("Summon {}: centre ({:.0f},{:.0f}) floor origin z {:.0f}, dome {:08X} rim z {:.0f} scale {:.3f} (edge {:.0f} above lowest ground, earthwork {:.0f}, {} probes), heading {:.0f}, barrier {:.0f} hold {:.0f} clear {:.0f}; placed {} missing {} not chosen/optional {} flora {}; ground level queued {} grass cleared {} (stroke {})",
                 L.id, center.x, center.y, zOrigin, g.domeRef, g.center.z, L.domeScale, exposed, earth, probes, heading * 180.0f / std::numbers::pi_v<float>, g.radius, g.hold,
-                g.clearRadius, placed, missing, skipped, g.flora.size(), quads, grassGroups);
+                g.clearRadius, placed, missing, skipped, g.flora.size(), quads, grassGroups, g.terrainStroke);
             const auto& o = g_opts[a_idx];
             logger::info("Builder options for {}: stations {} decor {} extra lights {} follower beds {} centre shrine {}", L.id, o.stations, o.extras, o.lights, o.beds,
                 g.shrine >= 0 ? Layouts::kDeities[g.shrine].key : "none");
@@ -1092,10 +1120,16 @@ namespace HW::Lair
                 dome->SetDelete(true);
             }
             Ground::RestoreFlora(g.flora);
-            const auto grass = Ground::RestoreGrass();
             Ground::CullGrass(g.center, g.clearRadius, true);  // instances sunk by 0.1.x/0.2.x builds, if any
-            Terrain::Restore();
-            logger::info("Dismiss {}: removed {} pieces, restored {} flora, {} grass groups and the ground", def ? def->layout->id : "?", g.objects.size(), g.flora.size(), grass);
+            bool grass = false;
+            if (g.terrainStroke) {
+                // SkyBuild port: take this lair's stroke out of every edited cell (loaded cells are rebuilt, the
+                // rest are updated in place; cells left unedited go back to the game's own landscape).
+                SkyBuild::Terrain::QueueRestore(g.terrainStroke);
+                grass = SkyBuild::Terrain::PaintGrass(g.worldspace, g.center.x, g.center.y, g.clearRadius, g.terrainStroke, true);
+            }
+            logger::info("Dismiss {}: removed {} pieces, restored {} flora, grass {}, ground restore queued for stroke {} ({})", def ? def->layout->id : "?", g.objects.size(),
+                g.flora.size(), grass, g.terrainStroke, SkyBuild::Terrain::Summary());
             const auto broken = g.brokenUntil;
             g = State{};
             g.brokenUntil = broken;
@@ -1342,15 +1376,7 @@ namespace HW::Lair
                 g.lastSlow = now;
                 LockPieces();
                 TintDome();
-                if (dPlayer < 12000.0f) {
-                    Terrain::Tick();  // re-shape quads that streamed (back) in
-                    if (s.clearGrass) {
-                        if (const auto* fp = Terrain::Current(); fp && now - g.lastGrass >= 2s) {
-                            g.lastGrass = now;
-                            Ground::TickGrass(*fp);  // also picks the shaping back up after a load
-                        }
-                    }
-                }
+                (void)dPlayer;  // 0.5.0: SkyBuild's terrain update rebuilds edited cells as they stream in
             }
 
             if (g.barrierUp) {
@@ -1364,6 +1390,7 @@ namespace HW::Lair
             static void thunk(RE::PlayerCharacter* a_this, float a_delta)
             {
                 func(a_this, a_delta);
+                SkyBuild::Terrain::Update(a_this);
                 Tick();
             }
             static inline REL::Relocation<decltype(thunk)> func;
@@ -1492,6 +1519,7 @@ namespace HW::Lair
         constexpr std::uint32_t kRecordPersist = 'HWP1';
         constexpr std::uint32_t kRecordM0 = 'HWM0';
         constexpr std::uint32_t kRecordOptions = 'HWO1';
+        constexpr std::uint32_t kRecordGround = 'HWG1';  // 0.5.0: stroke + footprint of the standing lair's ground edit
         constexpr std::uint32_t kVersion = 1;
         constexpr std::uint32_t kLairVersion = 2;  // 0.3.0: + heading, floor origin, centre shrine, item index per piece
 
@@ -1565,7 +1593,13 @@ namespace HW::Lair
                     a_intfc->WriteRecordData(o.shrine);
                 }
             }
-            Terrain::Save(a_intfc);
+            if (a_intfc->OpenRecord(kRecordGround, kVersion)) {
+                a_intfc->WriteRecordData(g.terrainStroke);
+                a_intfc->WriteRecordData(g.flatRadius);
+                a_intfc->WriteRecordData(g.groundZ);
+                a_intfc->WriteRecordData(g.ramp);
+            }
+            SkyBuild::Terrain::SaveAll(a_intfc);
             Unlocks::Save(a_intfc);
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
                 a_intfc->WriteRecordData(gp.dismissedAtHours);
@@ -1657,7 +1691,15 @@ namespace HW::Lair
                 } else if (type == Unlocks::kRecord) {
                     Unlocks::Load(a_intfc, version);
                 } else if (type == Terrain::kRecord) {
-                    Terrain::Load(a_intfc, version);
+                    // 0.3.x/0.4.x in-memory ground shaping: nothing to restore (it never reached the save).
+                    logger::info("Co-save: skipped the old ground-shaping record (0.5.0 levels the ground again)");
+                } else if (type == kRecordGround && version == kVersion) {
+                    a_intfc->ReadRecordData(g.terrainStroke);
+                    a_intfc->ReadRecordData(g.flatRadius);
+                    a_intfc->ReadRecordData(g.groundZ);
+                    a_intfc->ReadRecordData(g.ramp);
+                } else if (SkyBuild::Terrain::LoadRecord(a_intfc, type, version, length)) {
+                    logger::info("Co-save: terrain {}", SkyBuild::Terrain::Summary());
                 } else if (type == kRecordPersist && version == kVersion) {
                     a_intfc->ReadRecordData(gp.dismissedAtHours);
                     a_intfc->ReadRecordData(gp.buffSpell);
@@ -1698,6 +1740,7 @@ namespace HW::Lair
             g_opts = {};
             g_legacy.reset();
             Terrain::Revert();
+            SkyBuild::Terrain::Reset();
             Unlocks::Revert();
         }
     }
@@ -1802,6 +1845,30 @@ namespace HW::Lair
                         dome->SetScale(def->layout->domeScale);  // 0.2.x domes: same record, now the force-field sphere
                     }
                 }
+            }
+            // 0.5.0 ground: a lair raised by 0.4.x (or saved before its level finished building) is levelled now.
+            if (const auto* def = Current(); def && g.active && (Settings::Get().shapeTerrain || Settings::Get().clearGrass)) {
+                const auto& L = *def->layout;
+                const auto& st = Settings::Get();
+                bool        queued = false, grass = false;
+                if (!g.terrainStroke) {
+                    float minFloor = L.domeZ;
+                    for (std::size_t i = 0; i < L.probeCount; ++i) {
+                        minFloor = std::min(minFloor, L.probes[i].floorZ);
+                    }
+                    g.terrainStroke = SkyBuild::Terrain::NewStroke();
+                    g.flatRadius = *std::max_element(L.outline, L.outline + 72) + 16.0f;
+                    g.groundZ = g.zOrigin + minFloor - 6.0f;
+                    g.ramp = st.terrainRampUnits;
+                    if (st.clearGrass) {
+                        grass = SkyBuild::Terrain::PaintGrass(g.worldspace, g.center.x, g.center.y, g.clearRadius, g.terrainStroke, false);
+                    }
+                }
+                if (st.shapeTerrain && !SkyBuild::Terrain::HasStroke(g.terrainStroke)) {
+                    queued = QueueGroundLevel();
+                }
+                logger::info("Standing {}: ground stroke {}, level queued {}, grass newly cleared {} ({})", L.id, g.terrainStroke, queued, grass,
+                    SkyBuild::Terrain::Summary());
             }
             PublishGlobals();
             // The chest's model swap lives in memory only: put the standing lair's chest model back after a load.

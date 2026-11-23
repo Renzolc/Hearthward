@@ -144,3 +144,54 @@ TESContainer::AddObjectToContainer
 Actor::IsInFaction
 TESObjectREFR::GetItemCount
 TESQuest::IsCompleted
+# 0.5.0: SkyBuild terrain port (src/skybuild/terrain). CommonLib calls:
+TES::GetCell
+TES::GetLandHeight
+TESObjectCELL::GetbhkWorld
+TESObjectCELL::GetCoordinates
+TESObjectCELL::IsAttached
+TESObjectCELL::IsInteriorCell
+TESObjectREFR::GetParentCell
+UI::GetSingleton
+UI::GameIsPaused
+BGSGrassManager::GetSingleton
+Renderer::GetSingleton
+NiObject::Clone
+NiAVObject::Update
+NiAVObject::SetCollisionLayer
+NiAVObject::GetCollisionLayer
+NiAVObject::SetAppCulled
+NiAVObject::GetAppCulled
+NiAVObject::SetMaterialNeedsUpdate
+BSShaderProperty::SetMaterial
+BSLightingShaderProperty::CopyMembers
+ScrapHeap::Deallocate
+ScrapHeap::Allocate
+hkReferencedObject::AddReference
+hkReferencedObject::RemoveReference
+hkpMaterial::SetResponseType
+hkpWorldObject::GetShape
+hkpCdBody::GetShape
+ID 383828 hkContainerHeapAllocator singleton
+# SkyBuild explicit Address Library IDs (AE column of RelocationID(SE, AE)):
+ID 13344 TES::GetLandHeight (load-recovery original)
+ID 37507 load-recovery call site function (+0xCEA on 1.7.104)
+ID 76217 grass height encode
+ID 76218 grass height decode
+ID 400927 landscape indices
+ID 400928 landscape indices count
+ID 57048 hk allocator reserve
+ID 60310 terrain welding policy target
+ID 70655 BSTriShape factory
+ID 76323 BSMultiStreamInstanceTriShape AddGroup
+ID 76326 grass create
+ID 76338 grass release site
+ID 76339 grass release site 2
+ID 78147 bhk factory
+ID 78372 bhk factory 2
+ID 79434 bhkCompressedMeshShape wrapper factory
+ID 79636 bhkMoppBvTreeShape wrapper factory
+ID 79643 bhkMoppBvTreeShape wrapper ctor
+ID 80696 hkpCompressedMeshShape ctor
+ID 80780 MOPP compile
+ID 80785 MOPP compile 2

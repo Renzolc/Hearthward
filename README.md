@@ -2,7 +2,17 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.4.0, earned lair powers.** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.5.0, real ground levelling (SkyBuild terrain port).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.5.0: the ground under a lair is levelled with SkyBuild's terrain code**
+- Hearthward now includes **SkyBuild**'s terrain subsystem (by Sokco, Nexus 196275, GPL-3.0-or-later; `src/skybuild/`). Hearthward's own 0.3.x ground shaping and grass detour, which never took visible effect on this setup, are no longer used.
+- **Raise:** the footprint (the floor outline's furthest point + 16 units) becomes a flat disk 6 units under the lowest floor surface, blended back to the original ground over `fTerrainRampUnits` (384). SkyBuild replaces each touched cell's landscape with its own native meshes (the cell's own landscape material and textures), builds matching havok collision (MOPP), lowers the LAND height grid to a recovery envelope so nothing falls through, and hides the original landscape and its collision. The level is queued and builds over a few frames (a few chunks per frame; collision one chunk per frame).
+- **Grass:** cleared inside the footprint + margin through SkyBuild's persistent grass mask (its own `AddGroup` hook, works with grass caches, NGIO and Community Shaders' grass), and grass on the ramp follows the new surface. **Clutter:** trees, plants, rocks and clutter are still disabled and restored by Hearthward as before.
+- **Pack-up** removes this lair's stroke from every edited cell. Loaded cells are rebuilt; cells left with no edits are given back to the game's own landscape, LAND heights and collision exactly. The grass mask is cleared again.
+- **Save/load:** the edited cells (SkyBuild's TRRN record) and the grass mask (GCLR) are in Hearthward's co-save, with the lair's stroke and footprint (HWG1). Edited cells are rebuilt whenever they stream in, after a load, fast travel or a cell change. A lair raised by 0.4.x, or saved before its level finished, is levelled on the first load.
+- **Not done: navmesh.** SkyBuild's navmesh rebuild (about 18k lines, Recast) is not ported; NPCs and followers path over the original navmesh, which is close to the levelled ground for the slopes `fMaxEarthworkUnits` allows.
+- Limits: up to 64 edited cells at once (SkyBuild's limit; a lair touches 1 to 4); one level or restore runs at a time (they queue). Uninstalling with a lair standing leaves the game's own ground (nothing is written to the plugin).
+- **License:** because SkyBuild's code is included, Renzo-Hearthward as a whole is now **GPL-3.0-or-later** (`LICENSE`, `COPYRIGHT.md`). Hearthward's own files stay available under MIT as well (`LICENSE-MIT`). The archive carries the licenses and `SOURCE.txt` in `SKSE/Plugins/Renzo-Hearthward-licenses/`.
 
 **0.4.0: earning the powers** (plan: `docs/plans/power-unlocks.md`)
 
@@ -59,18 +69,23 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 **Every lair also has:**
 - the shared, persistent **Lair Storage** chest, which takes each lair's own chest model;
 - the **True Barrier**: hostiles are held 3 m outside the dome, projectiles are stopped, and the Sanctuary Pact applies;
-- flora cleared and grass removed **only under the footprint**, all restored on pack-up;
+- the ground levelled (0.5.0, SkyBuild terrain port), flora cleared and grass removed **only under the footprint**, all restored on pack-up;
 - SMI **Kindled Haven** warmth;
 - a sleep blessing for 6 hours inside (24 game hours).
 
 **Placement:**
 - You arrive at the entrance; the lair is built in front of you.
-- The floor edge sits at the median ground height and the ground is shaped to it.
+- The floor edge sits at the median ground height and the ground is levelled to it (0.5.0: SkyBuild's native terrain, render and collision).
 - If more than `fMaxEarthworkUnits` of earth would have to move, the lair refuses to rise. With `bShapeTerrain=0`, the 0.2 rule (`fMaxUnevenUnits`) applies instead.
 
 A standing lair costs a small Magicka upkeep while you're away.
 
 No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
+
+## Credits and license
+- **SkyBuild** by Sokco (Nexus 196275, https://github.com/Sokco/SkyBuild): the terrain levelling, collision, grass clearing and load recovery are SkyBuild's code, ported in `src/skybuild/` (GPL-3.0-or-later). Thank you, Sokco.
+- MC33++ (MIT, David E. Vega M.), MinHook (BSD-2-Clause, Tsuda Kageyu), CommonLibSSE-NG. See `THIRD_PARTY_NOTICES.md` and `CREDITS.md`.
+- Renzo-Hearthward (C) 2026 Renzo, GPL-3.0-or-later (`COPYRIGHT.md`).
 
 ## Requirements
 SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Tentapalooza's assets for the dome's `Ruse\\necrosphere.nif` (without it the dome is invisible; the barrier still works). Optional: Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).

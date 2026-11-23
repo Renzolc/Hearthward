@@ -1,10 +1,25 @@
 # Third-party notices
 
-Hearthward's own source code is MIT licensed (see `LICENSE`).
+Renzo-Hearthward as a whole is GPL-3.0-or-later since 0.5.0 (see `COPYRIGHT.md` and `LICENSE`);
+Hearthward's own files are also MIT (`LICENSE-MIT`).
 
-- **CommonLibSSE-NG** (https://github.com/alandtse/CommonLibSSE-NG) is statically linked. GPL-3.0-or-later with its Modding Exception and GPL-3.0 Linking Exception; see its `COPYING.txt` and `EXCEPTIONS.md`.
+- **SkyBuild** by Sokco (https://github.com/Sokco/SkyBuild, Nexus 196275, upstream commit 802b7a1),
+  GPL-3.0-or-later. Copyright (C) 2026 sokco816. Its terrain subsystem (`src/terrain`) is included,
+  modified, in `src/skybuild/terrain` and linked into `Renzo-Hearthward.dll`: native terrain chunk
+  meshes and collision (MOPP), landscape sampling, the density field and level edits, the
+  edited-terrain load-recovery hook, grass clearing and grass re-heighting. Modified files carry a
+  notice; changes are listed in `src/skybuild/README.md`.
+- **MC33++ 5.4** by David E. Vega M. (https://github.com/dvega68/MC33_cpp_library, commit 252dabd), MIT,
+  in `third_party/mc33` (unmodified, as vendored by SkyBuild). License: `third_party/mc33/LICENSE.txt`.
+- **MinHook** by Tsuda Kageyu (https://github.com/TsudaKageyu/minhook, commit 8af6b4a), BSD-2-Clause,
+  in `third_party/minhook` (unmodified). License: `third_party/minhook/LICENSE.txt`.
+- **CommonLibSSE-NG** (https://github.com/alandtse/CommonLibSSE-NG) is statically linked. GPL-3.0-or-later
+  with its Modding Exception and GPL-3.0 Linking Exception; see its `COPYING.txt` and `EXCEPTIONS.md`.
 - **spdlog**, **fmt** (MIT), pulled in through CommonLibSSE-NG's dependencies.
 - **Survival Mode Improved** (optional runtime dependency) is called only through its registered Papyrus function by name. No SMI code is included.
 - **Wintersun - Faiths of Skyrim** (optional runtime dependency) is referenced only by plugin name and form ID for its shrine activators (centre-shrine choices). No Wintersun files are included.
+- **Campfire** (optional runtime dependency) is looked up by plugin name and form ID. No Campfire files are included.
 - **Tentapalooza** inspired the mod. Since 0.3.0 the dome STATs reference its mesh `Ruse\necrosphere.nif` by path; the mesh is not included.
-- **SkyBuild** (Nexus 196275, GPL-3.0): technique reference only for ground shaping and grass re-registration. No SkyBuild code or assets are included.
+
+The Nexus archive carries `SKSE/Plugins/Renzo-Hearthward-licenses/` with the GPL text, this file,
+the MC33++ and MinHook licenses, and `SOURCE.txt` saying where the complete corresponding source is.

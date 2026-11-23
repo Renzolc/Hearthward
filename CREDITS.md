@@ -3,11 +3,14 @@
 Inspired by Tentapalooza. Since 0.3.0 the force-field dome uses Tentapalooza's sphere, `Ruse\necrosphere.nif`
 (by Ruse), referenced by path only. It is not included; install Tentapalooza's assets to see the dome.
 
-Ground shaping and the grass re-registration (0.3.0) follow the technique of **SkyBuild** (Nexus 196275).
-SkyBuild edits terrain heights, rebuilds the rendered and collision ground, and re-registers grass groups so
-that Community Shaders recaptures them. Hearthward's implementation (`src/Terrain.cpp`, `src/Ground.cpp`) is
-written from scratch. No SkyBuild code is copied, linked or included. Since 0.3.1 grass is edited in place and
-refreshed at the same group index, also after SkyBuild's technique.
+**SkyBuild** by **Sokco** (Nexus 196275, https://github.com/Sokco/SkyBuild, GPL-3.0-or-later): since 0.5.0
+the ground levelling under a lair is SkyBuild's own terrain code, ported into `src/skybuild/` - native
+terrain chunk meshes and MOPP collision, landscape sampling, the density field, the edited-terrain
+load-recovery hook, and grass clearing and re-heighting. Hearthward drives it with a footprint API and an
+exact flat-disk-plus-ramp edit; see `src/skybuild/README.md` for every change. SkyBuild bundles **MC33++**
+by David E. Vega M. (MIT), which comes along, and Hearthward adds **MinHook** by Tsuda Kageyu (BSD-2-Clause).
+Hearthward's earlier ground shaping and grass re-registration (0.3.0 to 0.4.0, `src/Terrain.cpp`,
+`src/Ground.cpp`) followed SkyBuild's technique without its code and is no longer used.
 
 Everything else in the lairs is a vanilla, Dawnguard or Dragonborn form placed by reference, or one of
 Wintersun's shrine activators, looked up at runtime when Wintersun is installed.

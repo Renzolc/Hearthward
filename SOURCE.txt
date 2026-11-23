@@ -1,0 +1,8 @@
+Renzo-Hearthward (C) 2026 Renzo - GPL-3.0-or-later.
+
+Complete corresponding source for this release: the "Renzo-Hearthward-<version>-source.zip"
+file published next to this archive (Nexus Mods, Files tab), and the repository
+https://github.com/Renzolc/Renzo-Hearthward (tag v<version>).
+
+Includes SkyBuild's terrain code by Sokco (GPL-3.0-or-later):
+https://github.com/Sokco/SkyBuild
