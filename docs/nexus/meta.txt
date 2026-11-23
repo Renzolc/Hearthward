@@ -1,0 +1,21 @@
+Name: Hearthward - Summoned Lairs
+Author: Renzo
+Version: 0.4.0
+File: Renzo-Hearthward-0.4.0.zip (main file; Vortex/MO2 installable, Data layout)
+Game: Skyrim Special Edition (SE/AE 1.7.104)
+Category suggestion: Camping (alternative: Magic - Gameplay)
+
+Summary (under 350 characters):
+Four earned lesser powers raise furnished, warded lairs anywhere in the wild: a tinted force-field dome, a bed, storage, a shrine, stations and Campfire's interactive hearth. A Hearthfire-style builder has 49 recipes, and casting the power again packs everything up. SKSE plugin, ESL.
+
+Tags: Camping, Magic, Gameplay, Immersion, Survival, Player homes, SKSE, ESL, Dawnguard, Hearthfire, Campfire
+
+Requirements: SKSE64; Address Library for SKSE Plugins; Tentapalooza (dome mesh assets). Optional: Campfire, Wintersun - Faiths of Skyrim, Survival Mode Improved, Renzo-Firmament Disable Shrine Cost.
+
+Permissions:
+- Upload: do not re-upload this file to other sites without permission.
+- Modification: you may modify and release patches or derivative files. Credit Renzo and link back to this page.
+- Conversion: you may port to other games or platforms with credit.
+- Assets: you may use this mod's own assets and code with credit. Hearthward's source code is MIT licensed. Assets owned by other authors (Tentapalooza's dome mesh, Campfire, Wintersun) are not included and keep their own permissions.
+- Commercial use: no assets may be used in any mod or file that is sold or paywalled.
+- Donation Points: enabled (author's choice to confirm).

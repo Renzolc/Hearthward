@@ -1,6 +1,6 @@
 # Lair power unlocks: plan for approval (target 0.4.0)
 
-Status: **design only**. Nothing is built or deployed. The four unlocks are Renzo's choices. This file covers how each one is detected or granted, plus gating, old saves, masters and build effort.
+Status: **approved and implemented in 0.4.0**. The four unlocks were chosen by the author. This file covers how each one is detected or granted, plus gating, old saves, masters and build effort.
 Facts were checked against the live load order on 2026-11-23: 2,157 active plugins, every override of the quests below, and the vanilla Papyrus fragments.
 
 ## Summary
@@ -77,7 +77,7 @@ Facts were checked against the live load order on 2026-11-23: 2,157 active plugi
 - A new game starts with no lair powers. Each power is added only by its unlock.
 - Cooldown, upkeep and the sleep buffs are unchanged.
 
-## Existing saves (Renzo's current save has all four from test mode)
+## Existing saves (saves from test builds hold all four powers)
 
 - Migration runs once per save on the first load with 0.4.0. A flag is stored in the co-save.
 - **Default: relock.** Remove each lair power whose unlock isn't met.
@@ -117,7 +117,7 @@ Facts were checked against the live load order on 2026-11-23: 2,157 active plugi
 - INI, README, test plan (new game, old save relock, each quest completion via `setstage`, vendor restock at Conjuration 49 vs 50, drop-rate check): ~0.5 day.
 - **Total: about 2–3 days of work, shipped as 0.4.0** (after 0.3.3 is deployed). Then the usual IDDB check, verify_ids, scripted deploy, and push as Renzolc.
 
-## Decisions needed from Renzo
+## Decisions (approved: relock by default, Dwemer on any ending of Lost to the Ages, 3% drop, ~900 gold)
 
 1. Existing saves: **relock** (default) or keep?
 2. Dwemer: any *Lost to the Ages* ending, or only after crafting the **Aetherial Crown**?
