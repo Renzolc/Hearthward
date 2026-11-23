@@ -128,3 +128,12 @@ TESForm::GetFile
 TES::GetSingleton
 ID 76323 Grass native AddGroup detour (BSMultiStreamInstanceTriShape)
 BSShaderManager::GetTexture
+BGSGrassManager::GetSingleton
+BGSGrassManager::RemoveCellGrass
+AddCellGrassTask::CreateGrassLoadTaskForCell
+TESObjectCELL::ForEachReference
+TESObjectREFR::GetOwner
+TESObjectREFR::HasQuestObject
+TESObjectREFR::IsPersistent
+SkyrimVM::GetSingleton
+IObjectHandlePolicy::GetHandleForObject

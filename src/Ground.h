@@ -37,5 +37,6 @@ namespace HW::Ground
     bool        InstallGrassHook();  // call at plugin load, before any grass exists
     std::size_t RegroupGrass(const Terrain::Footprint& a_fp);
     std::size_t RestoreGrass();
-    void        TickGrass(const Terrain::Footprint& a_fp);  // regroup grass that streamed in while the lair stands
+    void        TickGrass(const Terrain::Footprint& a_fp);  // after a load with a lair standing: filter + reload once
+    void        ClearGrassFilter();                         // on load: no lair until the co-save says so  // regroup grass that streamed in while the lair stands
 }

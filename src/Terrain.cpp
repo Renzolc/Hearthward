@@ -1,6 +1,7 @@
 #include "Terrain.h"
 #include "Settings.h"
 
+#include <cfloat>
 #include <set>
 
 // See Terrain.h. Layouts verified against SkyrimSE.exe 1.7.104 (disassembly of the heightfield shapes'
@@ -90,6 +91,7 @@ namespace HW::Terrain
             std::array<int, kVerts>        vert{};       // vertex index for each LAND vertex (-1: none)
             std::uint32_t                  stride{ 0 }, count{ 0 }, normalOff{ 0 };
             bool                           full{ false }, normals{ false };
+            float                          zoff{ 0 };    // vertex z = absolute height + zoff
         };
 
         struct Quad
@@ -199,40 +201,62 @@ namespace HW::Terrain
             if (std::abs(w.scale - 1.0f) > 1e-3f) {
                 return std::nullopt;
             }
+            // 0.3.1 matched world positions (vertex + geometry translate) against the LAND grid and found 0 of
+            // 289 on this setup (Terrain Helper / Community Shaders landscape). 0.3.2 matches the vertex grid by
+            // its own layout instead: the 17x17 vertices sit kStep apart from the quad's corner vertex, and their
+            // z differs from the LAND heights by one constant offset, whatever space the mesh is in.
             r.vert.fill(-1);
-            const auto o = VertexXY(a_c, a_q, 0, 0);
-            int        matched = 0;
+            struct V { float x, y, z; };
+            std::vector<V> vs(r.count);
+            float          minx = FLT_MAX, miny = FLT_MAX;
             for (std::uint32_t v = 0; v < r.count; ++v) {
                 const auto* p = rd->rawVertexData + static_cast<std::size_t>(v) * r.stride;
-                float       x, y, zz;
                 if (r.full) {
-                    std::memcpy(&x, p, 4);
-                    std::memcpy(&y, p + 4, 4);
-                    std::memcpy(&zz, p + 8, 4);
+                    std::memcpy(&vs[v].x, p, 4);
+                    std::memcpy(&vs[v].y, p + 4, 4);
+                    std::memcpy(&vs[v].z, p + 8, 4);
                 } else {
                     std::uint16_t h[3];
                     std::memcpy(h, p, 6);
-                    x = Half(h[0]);
-                    y = Half(h[1]);
-                    zz = Half(h[2]);
+                    vs[v] = { Half(h[0]), Half(h[1]), Half(h[2]) };
                 }
-                const float wx = x + w.translate.x, wy = y + w.translate.y, wz = zz + w.translate.z;
-                const int   i = static_cast<int>(std::lround((wx - o.x) / kStep));
-                const int   j = static_cast<int>(std::lround((wy - o.y) / kStep));
-                if (i < 0 || j < 0 || i >= kN || j >= kN || std::abs(wx - (o.x + i * kStep)) > 2.0f || std::abs(wy - (o.y + j * kStep)) > 2.0f) {
+                minx = std::min(minx, vs[v].x);
+                miny = std::min(miny, vs[v].y);
+            }
+            const float tol = r.full ? 1.0f : 4.0f;
+            std::vector<float> dz;
+            std::array<float, kVerts> vz{};
+            for (std::uint32_t v = 0; v < r.count; ++v) {
+                const int i = static_cast<int>(std::lround((vs[v].x - minx) / kStep));
+                const int j = static_cast<int>(std::lround((vs[v].y - miny) / kStep));
+                if (i < 0 || j < 0 || i >= kN || j >= kN || std::abs(vs[v].x - (minx + i * kStep)) > tol || std::abs(vs[v].y - (miny + j * kStep)) > tol) {
                     continue;
                 }
                 const int idx = j * kN + i;
-                if (std::abs(wz - a_heights[idx]) > (r.full ? 2.0f : 6.0f)) {
-                    continue;
-                }
                 if (r.vert[idx] < 0) {
-                    ++matched;
+                    r.vert[idx] = static_cast<int>(v);
+                    vz[idx] = vs[v].z;
+                    dz.push_back(vs[v].z - a_heights[idx]);
                 }
-                r.vert[idx] = static_cast<int>(v);
+            }
+            int matched = 0;
+            if (!dz.empty()) {
+                auto sorted = dz;
+                std::nth_element(sorted.begin(), sorted.begin() + sorted.size() / 2, sorted.end());
+                r.zoff = sorted[sorted.size() / 2];
+                for (int k = 0; k < kVerts; ++k) {
+                    if (r.vert[k] >= 0 && std::abs(vz[k] - a_heights[k] - r.zoff) <= (r.full ? 2.0f : 8.0f)) {
+                        ++matched;
+                    } else {
+                        r.vert[k] = -1;
+                    }
+                }
             }
             if (matched < kVerts - 2) {
-                logger::info("Terrain: render quad not matched ({} of {} vertices, stride {}, full {})", matched, kVerts, r.stride, r.full);
+                const auto o = VertexXY(a_c, a_q, 0, 0);
+                logger::info("Terrain: render quad not matched ({} of {} vertices, stride {}, full {}, {} verts; v0 local ({:.0f},{:.0f},{:.0f}) geom at ({:.0f},{:.0f},{:.0f}) quad corner ({:.0f},{:.0f}) h0 {:.0f})",
+                    matched, kVerts, r.stride, r.full, r.count, vs.empty() ? 0.f : vs[0].x, vs.empty() ? 0.f : vs[0].y, vs.empty() ? 0.f : vs[0].z,
+                    w.translate.x, w.translate.y, w.translate.z, o.x, o.y, a_heights[0]);
                 return std::nullopt;
             }
             r.raw.assign(rd->rawVertexData, rd->rawVertexData + static_cast<std::size_t>(r.count) * r.stride);
@@ -585,13 +609,12 @@ namespace HW::Terrain
             }
             if (q.render) {
                 auto&      r = *q.render;
-                const auto base = r.geom->world.translate;
                 for (int k = 0; k < kVerts; ++k) {
                     if (r.vert[k] < 0) {
                         continue;
                     }
                     auto*       p = r.rd->rawVertexData + static_cast<std::size_t>(r.vert[k]) * r.stride;
-                    const float z = h[k] - base.z;
+                    const float z = h[k] + r.zoff;
                     if (r.full) {
                         std::memcpy(p + 8, &z, 4);
                     } else {

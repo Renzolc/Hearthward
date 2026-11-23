@@ -1,6 +1,10 @@
 #include "Ground.h"
 #include "Settings.h"
 
+#include <atomic>
+#include <cfloat>
+#include <mutex>
+
 namespace HW::Ground
 {
     namespace
@@ -160,42 +164,115 @@ namespace HW::Ground
 
     const char* GrassVerdict() { return g_verdict.c_str(); }
 
+    namespace
+    {
+        // Statics worth clearing: rocks, boulders, bushes, plants, stumps, logs and small clutter. Matched on
+        // the model path (Bethesda and most mods keep these under landscape\, plants\, clutter\, rocks\ ...).
+        bool ClearableModel(std::string_view a_model)
+        {
+            std::string m(a_model);
+            std::ranges::transform(m, m.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            for (const char* bad : { "architecture\\", "dungeons\\", "markers\\", "effects\\", "fxs\\", "water\\", "roads\\", "mountains\\", "cliff" }) {
+                if (m.find(bad) != std::string::npos) {
+                    return false;
+                }
+            }
+            for (const char* good : { "landscape\\", "rock", "boulder", "plants\\", "plant", "bush", "shrub", "fern", "stump", "log", "clutter\\", "trees\\", "tree", "debris", "skull", "bones" }) {
+                if (m.find(good) != std::string::npos) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool HasScripts(RE::TESObjectREFR* a_ref)
+        {
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            if (!policy) {
+                return false;
+            }
+            const auto           handle = policy->GetHandleForObject(a_ref->GetFormType(), a_ref);
+            RE::BSSpinLockGuard  lock(vm->attachedScriptsLock);
+            return vm->attachedScripts.find(handle) != vm->attachedScripts.end();
+        }
+
+        float HalfExtent(RE::TESObjectREFR* a_ref, RE::TESBoundObject* a_base)
+        {
+            const auto& bd = a_base->boundData;
+            const float ex = std::max({ std::abs(static_cast<float>(bd.boundMin.x)), std::abs(static_cast<float>(bd.boundMax.x)),
+                std::abs(static_cast<float>(bd.boundMin.y)), std::abs(static_cast<float>(bd.boundMax.y)) });
+            return ex * a_ref->GetScale();
+        }
+    }
+
+    // 0.3.2: 0.3.1 walked TES::ForEachReferenceInRange around the freshly placed dome and found nothing ("flora 0"
+    // on every raise, a tree through the shrine). Walk the loaded cells' own reference lists instead, and clear
+    // trees, plants, rocks/boulders, bushes and clutter statics too.
     std::vector<RE::FormID> ClearFlora(RE::TESObjectREFR* a_center, float a_radius)
     {
         std::vector<RE::FormID> out;
-        auto* tes = RE::TES::GetSingleton();
-        if (!tes || !a_center) {
+        if (!a_center) {
             return out;
         }
-        tes->ForEachReferenceInRange(a_center, a_radius, [&](RE::TESObjectREFR* ref) {
-            if (!ref || ref == a_center || ref->IsDisabled() || ref->IsDeleted()) {
-                return RE::BSContainer::ForEachResult::kContinue;
-            }
-            auto* base = ref->GetBaseObject();
-            if (!base) {
-                return RE::BSContainer::ForEachResult::kContinue;
-            }
-            const auto type = base->GetFormType();
-            if (type == RE::FormType::Tree || type == RE::FormType::Flora) {
-                if (ref->IsPersistent() || ref->GetFormID() >= 0xFF000000) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // quest-persistent or temporary: leave it alone
+        const auto  c = a_center->GetPosition();
+        const float hugeLimit = std::max(1024.0f, a_radius);
+        std::vector<RE::TESObjectCELL*> cells;
+        CollectCells(c, a_radius + hugeLimit, cells);
+        std::size_t skippedHuge = 0, skippedRule = 0;
+        for (auto* cell : cells) {
+            cell->ForEachReference([&](RE::TESObjectREFR* ref) {
+                if (!ref || ref == a_center || ref->IsDisabled() || ref->IsDeleted() || ref->GetFormID() >= 0xFF000000) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // temporary refs include every Hearthward piece
+                }
+                auto* base = ref->GetBaseObject();
+                if (!base) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const auto type = base->GetFormType();
+                const bool plant = type == RE::FormType::Tree || type == RE::FormType::Flora;
+                const bool stat = type == RE::FormType::Static || type == RE::FormType::MovableStatic;
+                if (!plant && !stat) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // actors, doors, containers, furniture, items...
+                }
+                auto*       bound = base->As<RE::TESBoundObject>();
+                const float ext = bound ? HalfExtent(ref, bound) : 0.0f;
+                const auto  p = ref->GetPosition();
+                const float d = std::hypot(p.x - c.x, p.y - c.y);
+                if (d - 0.6f * ext > a_radius) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (stat) {
+                    auto* model = base->As<RE::TESModel>();
+                    if (!model || !ClearableModel(model->GetModel())) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                }
+                if (ext > hugeLimit) {
+                    ++skippedHuge;
+                    auto* model = base->As<RE::TESModel>();
+                    logger::info("Clear: left {:08X} ({}) alone: {:.0f} units across, far bigger than the footprint", ref->GetFormID(),
+                        model ? model->GetModel() : "?", 2 * ext);
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (ref->IsPersistent() || ref->HasQuestObject() || ref->GetOwner() || ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent) ||
+                    ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray) || HasScripts(ref)) {
+                    ++skippedRule;
+                    return RE::BSContainer::ForEachResult::kContinue;  // quest, owned, scripted or enable-parented
                 }
                 out.push_back(ref->GetFormID());
-            }
-            return RE::BSContainer::ForEachResult::kContinue;
-        });
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        std::ranges::sort(out);
+        out.erase(std::unique(out.begin(), out.end()), out.end());
         for (const auto id : out) {  // disable after the walk, not during it
             if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id)) {
                 ConsoleOnRef(ref, "disable");
             }
         }
-        std::size_t still3D = 0;
-        for (const auto id : out) {
-            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id); ref && ref->Get3D()) {
-                ++still3D;
-            }
-        }
-        logger::info("Flora: disabled {} TREE/FLOR references within {:.0f} units ({} still have 3D right after)", out.size(), a_radius, still3D);
+        logger::info("Clear: disabled {} refs (trees, plants, rocks, bushes, clutter) within {:.0f} units in {} cells; left {} huge and {} quest/owned/scripted refs",
+            out.size(), a_radius, cells.size(), skippedHuge, skippedRule);
         return out;
     }
 
@@ -208,7 +285,7 @@ namespace HW::Ground
                 ++n;
             }
         }
-        logger::info("Flora: re-enabled {} of {} references", n, a_refs.size());
+        logger::info("Clear: restored {} refs ({} recorded)", n, a_refs.size());
     }
 
     CullStats CullGrass(const RE::NiPoint3& a_center, float a_radius, bool a_restore)
@@ -328,39 +405,107 @@ namespace HW::Ground
 
     namespace
     {
-        // 0.3.1: 0.3.0 removed each group and added a filtered copy, but the new copy came back at a NEW index
-        // while Community Shaders' grass path (hooked on the shape's AddGroup) keeps drawing its capture of the
-        // OLD index, so nothing changed on screen. Technique learned from SkyBuild (no code copied): edit the
-        // group's instances in place at the same index, then ask the shape to "add" that group again; our
-        // detour on the native AddGroup (ID 76323) answers that one call with the existing index without
-        // inserting anything, so whatever wraps AddGroup re-captures the edited group where it already was.
-        struct RefreshKey
-        {
-            const void*   shape{ nullptr };
-            std::uint32_t index{ 0 };
-        };
-        thread_local RefreshKey t_refresh;
+        // 0.3.2 grass. 0.3.0 re-registered groups and 0.3.1 edited them in place and asked for a same-index
+        // refresh; the log shows both ran (70 groups, 318 blades sunk, 70 refreshes) yet the grass stayed. On this
+        // setup (Grass Cache .cgid files + NGIO + Community Shaders Grass Optimizations) whatever is drawn is
+        // built from the instance data when the group is created, and later edits to the engine's copy never reach
+        // it. So Hearthward now removes the blades at creation time: the detour on the native AddGroup drops (sinks)
+        // every blade inside the lair from the instance data before the group exists, and raising or packing up a
+        // lair asks the game to unload and reload the grass of the cells it touches. Whatever wraps AddGroup or
+        // reads the group afterwards only ever sees the filtered data. Cells that stream in later go through the
+        // same filter, and pack-up reloads them unfiltered.
         using AddGroupFn = std::uint32_t (*)(RE::BSMultiStreamInstanceTriShape*, std::uint32_t, std::uint16_t*, std::uint32_t, float);
-        AddGroupFn g_addGroup = nullptr;
-        std::uint32_t g_refreshes = 0;
+        AddGroupFn                                g_addGroup = nullptr;
+        std::mutex                                g_filterLock;
+        std::shared_ptr<const Terrain::Footprint> g_filter;
+        std::atomic<std::uint32_t>                g_seen{ 0 }, g_groupsCut{ 0 }, g_bladesCut{ 0 }, g_offsetMiss{ 0 };
+        std::uint32_t                             g_seenAtRegen{ 0 };
+        int                                       g_reportIn{ -1 };
+        constexpr float                           kCutWeight = 0.5f;  // floor plus the inner half of the blend ring
+
+        std::shared_ptr<const Terrain::Footprint> Filter()
+        {
+            std::lock_guard l(g_filterLock);
+            return g_filter;
+        }
+
+        void SetFilter(const Terrain::Footprint* a_fp)
+        {
+            std::lock_guard l(g_filterLock);
+            g_filter = a_fp ? std::make_shared<const Terrain::Footprint>(*a_fp) : nullptr;
+        }
+
+        float Reach(const Terrain::Footprint& a_fp)
+        {
+            return *std::max_element(a_fp.outline.begin(), a_fp.outline.end()) + 16.0f + a_fp.ramp;
+        }
 
         std::uint32_t AddGroupThunk(RE::BSMultiStreamInstanceTriShape* a_this, std::uint32_t a_num, std::uint16_t* a_data, std::uint32_t a_stride, float a_arg4)
         {
-            if (a_this && a_this == t_refresh.shape) {
-                ++g_refreshes;
-                return t_refresh.index;
+            ++g_seen;
+            const auto fp = Filter();
+            if (!fp || !a_this || !a_data || !a_num || a_stride != 16) {
+                return g_addGroup(a_this, a_num, a_data, a_stride, a_arg4);
             }
-            return g_addGroup(a_this, a_num, a_data, a_stride, a_arg4);
+            // Blade x/y are relative to the grass shape's origin (verified below against the group's own bound).
+            const float ox = a_this->world.translate.x, oy = a_this->world.translate.y;
+            const float reach = Reach(*fp);
+            std::uint32_t cut = 0;
+            float         minx = FLT_MAX, maxx = -FLT_MAX, miny = FLT_MAX, maxy = -FLT_MAX;
+            for (std::uint32_t i = 0; i < a_num; ++i) {
+                auto*       in = a_data + static_cast<std::size_t>(i) * 16;
+                const float lx = HalfToFloat(in[0]), ly = HalfToFloat(in[1]);
+                minx = std::min(minx, lx), maxx = std::max(maxx, lx), miny = std::min(miny, ly), maxy = std::max(maxy, ly);
+                const float x = lx + ox, y = ly + oy;
+                if (std::abs(x - fp->center.x) > reach || std::abs(y - fp->center.y) > reach) {
+                    continue;
+                }
+                float w = 0;
+                Terrain::Shaped(*fp, x, y, 0.0f, &w);
+                if (w >= kCutWeight) {
+                    in[2] = FloatToHalf(HalfToFloat(in[2]) - kSink);
+                    ++cut;
+                }
+            }
+            const auto idx = g_addGroup(a_this, a_num, a_data, a_stride, a_arg4);
+            if (cut) {
+                ++g_groupsCut;
+                g_bladesCut += cut;
+                auto& rd = a_this->GetMultiStreamTrishapeRuntimeData();
+                if (idx < rd.instanceGroups.size() && rd.instanceGroups[idx]) {
+                    const auto* group = rd.instanceGroups[idx];
+                    const float mx = (minx + maxx) * 0.5f + ox, my = (miny + maxy) * 0.5f + oy;
+                    if (std::abs(group->center.x - mx) > 512.0f || std::abs(group->center.y - my) > 512.0f) {
+                        ++g_offsetMiss;  // reported on the main thread
+                    }
+                }
+            }
+            return idx;
         }
 
-        void Refresh(RE::BSMultiStreamInstanceTriShape* a_shape, std::uint32_t a_index, std::uint32_t a_count, std::uint16_t* a_data)
+        // Unload and reload the grass of the loaded cells around the lair (main thread). The reload is the game's
+        // own grass task (cache file or generation), which creates every group through the filtered AddGroup.
+        std::size_t RegenCells(const Terrain::Footprint& a_fp)
         {
-            if (!g_addGroup || !a_count) {
-                return;
+            auto* mgr = RE::BGSGrassManager::GetSingleton();
+            if (!mgr) {
+                logger::warn("Grass: no grass manager; nothing reloaded");
+                return 0;
             }
-            t_refresh = { a_shape, a_index };
-            a_shape->AddGroup(a_count, *a_data, 16, 0.0f);  // virtual: through any wrapper, then our detour
-            t_refresh = {};
+            std::vector<RE::TESObjectCELL*> cells;
+            CollectCells(a_fp.center, Reach(a_fp), cells);
+            std::size_t n = 0;
+            for (auto* cell : cells) {
+                if (!cell->extraList.GetByType<RE::ExtraCellGrassData>()) {
+                    continue;  // no grass loaded there (yet): it will come through the filter when it does
+                }
+                mgr->RemoveCellGrass(cell);
+                RE::AddCellGrassTask::CreateGrassLoadTaskForCell(cell);
+                ++n;
+            }
+            g_seenAtRegen = g_seen.load();
+            g_reportIn = 5;
+            return n;
         }
     }
 
@@ -372,7 +517,7 @@ namespace HW::Ground
         constexpr std::array<std::uint8_t, 5> kPrologue{ 0x48, 0x8B, 0xC4, 0x56, 0x57 };
         if (std::memcmp(reinterpret_cast<const void*>(addr), kPrologue.data(), kPrologue.size()) != 0) {
             const auto* b = reinterpret_cast<const std::uint8_t*>(addr);
-            logger::error("Grass hook: AddGroup prologue is {:02X} {:02X} {:02X} {:02X} {:02X}, not the 1.7.104 one; grass edits stay in the engine buffer only",
+            logger::error("Grass hook: AddGroup prologue is {:02X} {:02X} {:02X} {:02X} {:02X}, not the 1.7.104 one; grass under lairs cannot be removed",
                 b[0], b[1], b[2], b[3], b[4]);
             return false;
         }
@@ -388,173 +533,54 @@ namespace HW::Ground
         std::memcpy(gw + 11, &resume, 8);
         g_addGroup = reinterpret_cast<AddGroupFn>(gw);
         tr.write_branch<5>(addr, AddGroupThunk);
-        logger::info("Grass hook: native AddGroup detoured at +{:X} (same-index refresh for Community Shaders grass)", addr - REL::Module::get().base());
+        logger::info("Grass hook: native AddGroup detoured at +{:X} (blades inside a standing lair are dropped when grass loads)", addr - REL::Module::get().base());
         return true;
-    }
-
-    namespace
-    {
-        struct Regrouped
-        {
-            RE::FormID                                       cell{ 0 };
-            RE::CellGrassData*                               handle{ nullptr };
-            RE::NiPointer<RE::BSMultiStreamInstanceTriShape> shape;
-            std::uint32_t                                    slot{ 0 };     // position in handle->instanceGroupIndicies
-            std::uint32_t                                    index{ 0 };    // group index now in the shape
-            std::vector<std::uint16_t>                       original;      // original instances (16 halfwords each)
-            std::uint32_t                                    removed{ 0 }, moved{ 0 };
-        };
-        std::optional<Terrain::Footprint> g_grassFp;
-        std::vector<Regrouped>            g_regrouped;
-
-        bool HandleAlive(const Regrouped& a_r)
-        {
-            auto* cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(a_r.cell);
-            auto* extra = cell && cell->IsAttached() ? cell->extraList.GetByType<RE::ExtraCellGrassData>() : nullptr;
-            if (!extra) {
-                return false;
-            }
-            for (auto* h : extra->grassHandles) {
-                if (h == a_r.handle) {
-                    return h->triShape.get() == a_r.shape.get() && a_r.slot < h->instanceGroupIndicies.size() && h->instanceGroupIndicies[a_r.slot] == a_r.index;
-                }
-            }
-            return false;
-        }
-
-        bool Known(const RE::CellGrassData* a_h, std::uint32_t a_slot)
-        {
-            return std::ranges::any_of(g_regrouped, [&](const Regrouped& r) { return r.handle == a_h && r.slot == a_slot; });
-        }
-
-        std::size_t RegroupCells(const Terrain::Footprint& a_fp)
-        {
-            const float reach = *std::max_element(a_fp.outline.begin(), a_fp.outline.end()) + 16.0f + a_fp.ramp;
-            std::vector<RE::TESObjectCELL*> cells;
-            CollectCells(a_fp.center, reach, cells);
-            std::size_t groups = 0, removed = 0, moved = 0;
-            bool        sampled = false;
-            for (auto* cell : cells) {
-                auto* extra = cell->extraList.GetByType<RE::ExtraCellGrassData>();
-                if (!extra) {
-                    continue;
-                }
-                for (auto* handle : extra->grassHandles) {
-                    auto* shape = handle ? handle->triShape.get() : nullptr;
-                    if (!shape) {
-                        continue;
-                    }
-                    auto& rd = shape->GetMultiStreamTrishapeRuntimeData();
-                    if (rd.instanceSize && rd.instanceSize != 32) {
-                        continue;
-                    }
-                    const auto base = shape->world.translate;
-                    for (std::uint32_t slot = 0; slot < handle->instanceGroupIndicies.size(); ++slot) {
-                        const auto idx = handle->instanceGroupIndicies[slot];
-                        if (idx >= rd.instanceGroups.size() || Known(handle, slot)) {
-                            continue;
-                        }
-                        auto* group = rd.instanceGroups[idx];
-                        if (!group || !group->vertexBuffer || !group->vertexBuffer->m_data || !group->instanceCount) {
-                            continue;
-                        }
-                        const float dx = std::max(0.0f, std::abs(group->center.x - a_fp.center.x) - group->size.x);
-                        const float dy = std::max(0.0f, std::abs(group->center.y - a_fp.center.y) - group->size.y);
-                        if (dx * dx + dy * dy > reach * reach) {
-                            continue;
-                        }
-                        const auto  count = std::min<std::size_t>(group->instanceCount, group->vertexBuffer->byteWidth / 32);
-                        const auto* src = static_cast<const std::uint16_t*>(group->vertexBuffer->m_data);
-                        Regrouped   r;
-                        r.cell = cell->GetFormID();
-                        r.handle = handle;
-                        r.shape.reset(shape);
-                        r.slot = slot;
-                        r.original.assign(src, src + count * 16);
-                        auto* dst = static_cast<std::uint16_t*>(group->vertexBuffer->m_data);
-                        for (std::size_t i = 0; i < count; ++i) {
-                            auto*       io = dst + i * 16;
-                            const float x = HalfToFloat(io[0]) + base.x, y = HalfToFloat(io[1]) + base.y, z = HalfToFloat(io[2]) + base.z;
-                            if (!sampled && Settings::Get().verboseLog) {
-                                logger::info("Grass sample: group ({:.0f},{:.0f}) inst ({:.0f},{:.0f},{:.0f})", group->center.x, group->center.y, x, y, z);
-                                sampled = true;
-                            }
-                            float      w = 0;
-                            const auto nz = Terrain::Shaped(a_fp, x, y, z, &w);
-                            if (w >= 0.999f) {
-                                io[2] = FloatToHalf(z - kSink - base.z);  // under the floor: sink it out of sight
-                                ++r.removed;
-                            } else if (std::abs(nz - z) > 1.0f) {
-                                io[2] = FloatToHalf(nz - base.z);  // follow the blended ground
-                                ++r.moved;
-                            }
-                        }
-                        if (!r.removed && !r.moved) {
-                            continue;
-                        }
-                        CullStats us;
-                        Upload(group->vertexBuffer, us);
-                        Refresh(shape, idx, static_cast<std::uint32_t>(count), dst);
-                        r.index = idx;
-                        ++groups;
-                        removed += r.removed;
-                        moved += r.moved;
-                        g_regrouped.push_back(std::move(r));
-                    }
-                }
-            }
-            if (groups) {
-                logger::info("Grass: edited {} groups in place in {} cells: {} instances sunk under the floor, {} moved onto the shaped ground; {} same-index refreshes{}",
-                    groups, cells.size(), removed, moved, g_refreshes, g_addGroup ? "" : " (hook not installed: engine buffer only)");
-            }
-            return groups;
-        }
     }
 
     std::size_t RegroupGrass(const Terrain::Footprint& a_fp)
     {
-        RestoreGrass();
-        g_grassFp = a_fp;
-        return RegroupCells(a_fp);
+        if (!g_addGroup) {
+            logger::warn("Grass: hook not installed; grass under the lair stays");
+            return 0;
+        }
+        SetFilter(&a_fp);
+        g_groupsCut = 0;
+        g_bladesCut = 0;
+        g_offsetMiss = 0;
+        const auto n = RegenCells(a_fp);
+        logger::info("Grass: filter on for the lair; reloading grass in {} cells", n);
+        return n;
     }
 
     void TickGrass(const Terrain::Footprint& a_fp)
     {
-        if (!g_grassFp) {
-            g_grassFp = a_fp;
+        if (!Filter() && g_addGroup) {
+            // After a load with a lair standing: grass may have loaded before the footprint was known.
+            SetFilter(&a_fp);
+            const auto n = RegenCells(a_fp);
+            logger::info("Grass: lair standing after load; filter on, reloading grass in {} cells", n);
         }
-        std::erase_if(g_regrouped, [](const Regrouped& r) { return !HandleAlive(r); });  // unloaded: the game rebuilds it original
-        RegroupCells(*g_grassFp);
+        if (g_reportIn > 0 && --g_reportIn == 0) {
+            logger::info("Grass: {} groups created since the reload, {} with blades cut, {} blades removed{}", g_seen.load() - g_seenAtRegen, g_groupsCut.load(),
+                g_bladesCut.load(), g_offsetMiss.load() ? fmt::format(" ({} groups whose bound disagreed with the shape origin)", g_offsetMiss.load()) : std::string{});
+        }
     }
 
     std::size_t RestoreGrass()
     {
-        std::size_t back = 0, gone = 0;
-        for (auto it = g_regrouped.rbegin(); it != g_regrouped.rend(); ++it) {
-            auto& r = *it;
-            if (!HandleAlive(r)) {
-                ++gone;
-                continue;
-            }
-            auto& rd = r.shape->GetMultiStreamTrishapeRuntimeData();
-            auto* group = r.index < rd.instanceGroups.size() ? rd.instanceGroups[r.index] : nullptr;
-            if (!group || !group->vertexBuffer || !group->vertexBuffer->m_data) {
-                ++gone;
-                continue;
-            }
-            const auto n = std::min<std::size_t>(r.original.size(), group->vertexBuffer->byteWidth / 2);
-            auto*      dst = static_cast<std::uint16_t*>(group->vertexBuffer->m_data);
-            std::copy_n(r.original.begin(), n, dst);
-            CullStats us;
-            Upload(group->vertexBuffer, us);
-            Refresh(r.shape.get(), r.index, static_cast<std::uint32_t>(n / 16), dst);
-            ++back;
+        const auto fp = Filter();
+        if (!fp) {
+            return 0;
         }
-        if (back || gone) {
-            logger::info("Grass: restored {} groups with their original instances ({} had unloaded and come back original)", back, gone);
-        }
-        g_regrouped.clear();
-        g_grassFp.reset();
-        return back;
+        SetFilter(nullptr);
+        const auto n = RegenCells(*fp);
+        g_reportIn = -1;
+        logger::info("Grass: filter off; reloading the original grass in {} cells", n);
+        return n;
+    }
+
+    void ClearGrassFilter()
+    {
+        SetFilter(nullptr);
     }
 }

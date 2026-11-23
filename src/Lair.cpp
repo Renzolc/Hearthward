@@ -1608,8 +1608,13 @@ namespace HW::Lair
         g_hasWintersun = RE::TESDataHandler::GetSingleton()->LookupModByName(kWintersun) != nullptr;
         g.locked.clear();
         g.tinted = nullptr;
+        Ground::ClearGrassFilter();  // TickGrass turns it back on (and reloads the grass) if a lair is standing
         QueueMain([] {
             CleanupLegacy();
+            if (!g.active && !g.flora.empty()) {
+                Ground::RestoreFlora(g.flora);  // a save with no standing lair: nothing of the world stays disabled
+                g.flora.clear();
+            }
             if (const auto* def = Current(); def && g.active) {
                 if (auto* dome = DomeRef()) {
                     if (std::ranges::find(g.objectItems, kNoItem) != g.objectItems.end() || g.objects.empty()) {
