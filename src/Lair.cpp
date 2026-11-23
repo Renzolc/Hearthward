@@ -640,12 +640,12 @@ namespace HW::Lair
                     earth = std::max(earth, std::abs(h - groundZ));
                 }
                 exposed = 2.0f;
-                if (earth > s.maxEarthworkUnits) {
+                if (s.refuseUnevenGround && earth > s.maxEarthworkUnits) {
                     logger::info("Summon {}: refused, shaping the ground would move up to {:.0f} units of earth (max {:.0f}; {} probes)", L.id, earth, s.maxEarthworkUnits, probes);
                     Notify(std::format("The ground here is too steep for the {}. Find flatter ground.", L.name));
                     return;
                 }
-            } else if (exposed > s.maxUnevenUnits) {
+            } else if (s.refuseUnevenGround && exposed > s.maxUnevenUnits) {
                 logger::info("Summon {}: refused, floor edge would stand {:.0f} units above the lowest ground (max {:.0f}; {} probes)", L.id, exposed, s.maxUnevenUnits, probes);
                 Notify(std::format("The ground here is too uneven for the {}. Find flatter ground.", L.name));
                 return;

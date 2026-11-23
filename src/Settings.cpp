@@ -61,6 +61,7 @@ namespace HW
             if (key == "bgivetestpowers" || key == "bgivetestpower") giveTestPowers = b;
             else if (key == "btestmode") testMode = b;
             else if (key == "bblockinsettlements") blockInSettlements = b;
+            else if (key == "brefuseunevenground") refuseUnevenGround = b;
             else if (key == "fresummoncooldowngamehours") resummonCooldownHours = std::clamp(f, 0.0f, 48.0f);
             else if (key == "fsleepminhours") sleepMinHours = std::clamp(f, 1.0f, 24.0f);
             else if (key == "fbuffdurationgamehours") buffDurationHours = std::clamp(f, 1.0f, 240.0f);
@@ -103,6 +104,6 @@ namespace HW
             clearFlora, clearGrass, instantWarmth, coldRestoreAmount, warmthTopUpSeconds);
         logger::info("Settings: relock unearned {} tome drop {}% vendors at Conjuration {} force unlocks {} Dwemer without Dawnguard {}", relockUnearnedPowers, tomeDropChance,
             tomeVendorSkill, forceUnlock.size(), unlockDwemerWithoutDawnguard);
-        logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects);
+        logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {} refuseUnevenGround {} blockInSettlements {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects, refuseUnevenGround, blockInSettlements);
     }
 }

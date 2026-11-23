@@ -2,7 +2,10 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.5.0, real ground levelling (SkyBuild terrain port).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.5.1, lairs always place (ground levelling confirmed in game).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.5.1:**
+- **No more placement refusals.** With the ground levelled since 0.5.0 (confirmed in game), a lair always rises outdoors. The settlement check ("There's no room to raise a lair here") is off by default (`bBlockInSettlements=0`), and the steep/uneven-ground refusals ("too steep" / "too uneven", `fMaxEarthworkUnits`, `fMaxUnevenUnits`) only apply with the new `bRefuseUnevenGround=1` (default 0). Interiors are still refused, and so are the hostiles-nearby, Hearth Broken and re-summon cooldown rules.
 
 **0.5.0: the ground under a lair is levelled with SkyBuild's terrain code**
 - Hearthward now includes **SkyBuild**'s terrain subsystem (by Sokco, Nexus 196275, GPL-3.0-or-later; `src/skybuild/`). Hearthward's own 0.3.x ground shaping and grass detour, which never took visible effect on this setup, are no longer used.
@@ -76,7 +79,7 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 **Placement:**
 - You arrive at the entrance; the lair is built in front of you.
 - The floor edge sits at the median ground height and the ground is levelled to it (0.5.0: SkyBuild's native terrain, render and collision).
-- If more than `fMaxEarthworkUnits` of earth would have to move, the lair refuses to rise. With `bShapeTerrain=0`, the 0.2 rule (`fMaxUnevenUnits`) applies instead.
+- Lairs always rise outdoors (0.5.1). With `bRefuseUnevenGround=1`, a lair refuses where more than `fMaxEarthworkUnits` of earth would move (or, with `bShapeTerrain=0`, where `fMaxUnevenUnits` is exceeded); with `bBlockInSettlements=1`, inside cities, towns and homes.
 
 A standing lair costs a small Magicka upkeep while you're away.
 

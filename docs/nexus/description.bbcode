@@ -1,6 +1,6 @@
 [center][size=6][b][color=#e8c36a]Hearthward[/color][/b][/size]
 [size=4][i]Summoned lairs for the wandering mage: raise a furnished, warded camp anywhere in the wild, then pack it all away again.[/i][/size]
-[size=2]Version 0.5.0 · by Renzo[/size][/center]
+[size=2]Version 0.5.1 · by Renzo[/size][/center]
 
 [line]
 
@@ -43,8 +43,8 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 
 [b]Raising and packing up[/b]
 [list]
-[*]Cast a lair's power on open ground outside towns and homes. You arrive at the entrance and the lair is built in front of you.
-[*][b]Real ground levelling (new in 0.5.0):[/b] the ground under the floor is levelled to meet it and blended back over a ring around it, using [b]SkyBuild[/b]'s terrain code: the visible ground (with its own landscape textures), its collision and the game's height data all match, so you walk on what you see. Grass in the footprint is hidden and grass on the ramp follows the new ground. If too much earth would have to move, the lair refuses to rise instead of floating.
+[*]Cast a lair's power anywhere outdoors. You arrive at the entrance and the lair is built in front of you.
+[*][b]Real ground levelling (new in 0.5.0):[/b] the ground under the floor is levelled to meet it and blended back over a ring around it, using [b]SkyBuild[/b]'s terrain code: the visible ground (with its own landscape textures), its collision and the game's height data all match, so you walk on what you see. Grass in the footprint is hidden and grass on the ramp follows the new ground. Since 0.5.1 a lair always rises outdoors, on any ground (INI toggles bring back the old "too steep" and settlement refusals).
 [*]Every piece is locked in place: nothing can be pushed, knocked over or picked up.
 [*][b]Lair Storage[/b] is one persistent chest shared by all four lairs. It takes each lair's style and is safely stowed when you pack up.
 [*][b]Pack-up[/b] (cast the power again) removes every piece and puts back the trees, rocks, plants, grass and terrain. The levelled ground is kept in the SKSE co-save while the lair stands and rebuilt whenever its cells load. Nothing is written to the plugin or the world permanently: pack up, or uninstall, and the game's own ground comes back exactly.
@@ -64,10 +64,10 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 
 [b]INI options[/b] ([font=Courier New]SKSE/Plugins/Renzo-Hearthward.ini[/font])
 [list]
-[*][b][General][/b] bGiveTestPowers (all four powers for testing), bTestMode (no re-summon cooldown), bBlockInSettlements, fResummonCooldownGameHours, bVerboseLog
+[*][b][General][/b] bGiveTestPowers (all four powers for testing), bTestMode (no re-summon cooldown), bBlockInSettlements (default off), fResummonCooldownGameHours, bVerboseLog
 [*][b][Unlocks][/b] bRelockUnearnedPowers, fTomeDropChance, fTomeVendorSkill, bUnlockDwemerWithoutDawnguard, bForceUnlock<Lair>
 [*][b][Barrier][/b] fHoldOutsideMeters, bProjectileShield, bSanctuaryPact, fBrokenCooldownSeconds
-[*][b][Ground][/b] bClearFlora, bClearGrass, fFootprintMarginMeters, bShapeTerrain, fMaxEarthworkUnits, fTerrainRampUnits, fMaxUnevenUnits, bLockObjects
+[*][b][Ground][/b] bClearFlora, bClearGrass, fFootprintMarginMeters, bShapeTerrain, bRefuseUnevenGround (default off), fMaxEarthworkUnits, fTerrainRampUnits, fMaxUnevenUnits, bLockObjects
 [*][b][Survival][/b] bInstantWarmth, fWarmthTopUpSeconds, fColdRestoreAmount, fSleepMinHours, fBuffDurationGameHours, bUpkeep, fUpkeepPercentPerHour, fUpkeepFloorPercent
 [*]Per-lair clearing margin: [font=Courier New][Lair:Restoration][/font] and so on.
 [/list]
@@ -146,4 +146,4 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 [*][b]SKSE64[/b], [b]Address Library for SKSE Plugins[/b], [b]CommonLibSSE-NG[/b]: the plugin foundation.
 [*]Hearthfire, Dawnguard and Dragonborn, for the vanilla pieces the lairs are built from.
 [/list]
-[size=2]Since 0.5.0 Hearthward includes SkyBuild's GPL code, so the plugin as a whole is licensed GPL-3.0-or-later; Hearthward's own source files are also available under MIT. The complete source is in the optional file Renzo-Hearthward-0.5.0-source.zip. Licenses and notices are installed in SKSE/Plugins/Renzo-Hearthward-licenses. CommonLibSSE-NG is linked under its modding exception. No third-party meshes or textures are included.[/size]
+[size=2]Since 0.5.0 Hearthward includes SkyBuild's GPL code, so the plugin as a whole is licensed GPL-3.0-or-later; Hearthward's own source files are also available under MIT. The complete source is in the optional file Renzo-Hearthward-0.5.1-source.zip. Licenses and notices are installed in SKSE/Plugins/Renzo-Hearthward-licenses. CommonLibSSE-NG is linked under its modding exception. No third-party meshes or textures are included.[/size]

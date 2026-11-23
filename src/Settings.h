@@ -28,7 +28,8 @@ namespace HW
         float tomeVendorSkill{ 50.0f };      // Conjuration needed before court wizards and Phinis stock the tome
         std::unordered_set<std::string> forceUnlock;  // lowercase lair ids from bForceUnlock<Lair>=1
         bool  testMode{ true };              // skips the re-summon cooldown while testing
-        bool  blockInSettlements{ true };
+        bool  blockInSettlements{ false };   // 0.5.1: off by default ("There's no room to raise a lair here")
+        bool  refuseUnevenGround{ false };   // 0.5.1: off by default; the ground is levelled, so lairs always place
         float resummonCooldownHours{ 1.0f }; // game hours after a dismiss
         float sleepMinHours{ 6.0f };
         float buffDurationHours{ 24.0f };
