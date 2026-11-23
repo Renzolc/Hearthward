@@ -6,7 +6,16 @@ namespace HW::Ground
     // Flora: disable TREE/FLOR references inside the footprint, remember them, re-enable on dismiss.
     // Must run on the main thread.
     std::vector<RE::FormID> ClearFlora(RE::TESObjectREFR* a_center, float a_radius);
-    void                    RestoreFlora(const std::vector<RE::FormID>& a_refs);
+    // Re-enable refs; returns the ones whose cell isn't in memory right now (retry them later).
+    std::vector<RE::FormID> RestoreFlora(const std::vector<RE::FormID>& a_refs, bool a_quiet = false);
+
+    // 0.5.1: disable every placed reference whose bounds would intersect the lair: statics, movable statics,
+    // trees, flora, furniture and activators (logs, rocks, stumps, bushes, fences, clutter...) inside the disk
+    // a_radius around a_center and between a_zLow and a_zHigh. Skips actors, doors, containers, items, refs made
+    // at run time (the player's own and Hearthward's), persistent/quest/alias refs, enable-parented refs,
+    // player-owned refs, scripted furniture/activators, trigger volumes, markers and anything larger than
+    // a_maxHalf. Returns the refs it disabled (re-enable with RestoreFlora).
+    std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf);
 
     // Grass cull prototype. Walks the loaded cells' ExtraCellGrassData instance groups and moves every
     // grass instance inside the footprint 30000 units underground (CPU copy + GPU buffer upload).

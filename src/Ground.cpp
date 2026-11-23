@@ -276,16 +276,131 @@ namespace HW::Ground
         return out;
     }
 
-    void RestoreFlora(const std::vector<RE::FormID>& a_refs)
+    std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf)
     {
-        std::size_t n = 0;
+        std::vector<RE::FormID>         out;
+        std::vector<RE::TESObjectCELL*> cells;
+        CollectCells(a_center, a_radius + a_maxHalf, cells);
+        auto*       player = RE::PlayerCharacter::GetSingleton();
+        auto*       playerBase = player ? player->GetActorBase() : nullptr;
+        auto*       playerFaction = RE::TESForm::LookupByID<RE::TESFaction>(0x000DB1);
+        std::size_t skipped = 0, huge = 0, logged = 0;
+        const auto  skip = [&](RE::TESObjectREFR* a_ref, RE::TESBoundObject* a_base, const char* a_why) {
+            ++skipped;
+            if (logged++ < 40) {
+                auto* model = a_base->As<RE::TESModel>();
+                logger::info("Clear: left {:08X} {} ({}) alone: {}", a_ref->GetFormID(), RE::FormTypeToString(a_base->GetFormType()),
+                    model ? model->GetModel() : a_base->GetName(), a_why);
+            }
+        };
+        for (auto* cell : cells) {
+            cell->ForEachReference([&](RE::TESObjectREFR* ref) {
+                if (!ref || ref->IsDisabled() || ref->IsDeleted() || ref->GetFormID() >= 0xFF000000 || ref == player) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // run-time refs: the player's drops, Hearthward's pieces
+                }
+                auto* base = ref->GetBaseObject();
+                auto* bound = base ? base->As<RE::TESBoundObject>() : nullptr;
+                if (!bound) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const auto type = base->GetFormType();
+                using FT = RE::FormType;
+                if (type != FT::Static && type != FT::MovableStatic && type != FT::Tree && type != FT::Flora && type != FT::Furniture && type != FT::Activator) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // actors, doors, containers, items, lights, markers...
+                }
+                // Bounds in the ref's own frame (yaw only; tilted pieces get the full extent vertically).
+                const auto&  bd = bound->boundData;
+                const float  sc = ref->GetScale();
+                const float  minX = bd.boundMin.x * sc, maxX = bd.boundMax.x * sc, minY = bd.boundMin.y * sc, maxY = bd.boundMax.y * sc;
+                const float  minZ = bd.boundMin.z * sc, maxZ = bd.boundMax.z * sc;
+                const auto   p = ref->GetPosition();
+                const auto   a = ref->GetAngle();
+                const float  half = 0.5f * std::max({ maxX - minX, maxY - minY, maxZ - minZ });
+                const float  reach = std::max({ std::abs(minX), std::abs(maxX), std::abs(minY), std::abs(maxY), std::abs(minZ), std::abs(maxZ) });
+                if (std::hypot(p.x - a_center.x, p.y - a_center.y) > a_radius + reach + 1.0f) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const float c = std::cos(-a.z), s = std::sin(-a.z);
+                const float dx = a_center.x - p.x, dy = a_center.y - p.y;
+                const float lx = dx * c - dy * s, ly = dx * s + dy * c;  // lair centre in the ref's frame
+                const float qx = std::clamp(lx, minX, maxX) - lx, qy = std::clamp(ly, minY, maxY) - ly;
+                const bool  tilted = std::abs(a.x) > 0.2f || std::abs(a.y) > 0.2f;
+                const float slack = tilted ? 0.3f * reach : 0.0f;
+                if (qx * qx + qy * qy > (a_radius + slack) * (a_radius + slack)) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // its footprint misses the lair
+                }
+                const float zLo = tilted ? p.z - reach : p.z + minZ, zHi = tilted ? p.z + reach : p.z + maxZ;
+                if (zHi < a_zLow || zLo > a_zHigh) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // far below or above
+                }
+                auto*       model = base->As<RE::TESModel>();
+                std::string m = model && model->GetModel() ? model->GetModel() : "";
+                std::ranges::transform(m, m.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                if (m.find("markers\\") != std::string::npos || m.find("water\\") != std::string::npos) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (half > a_maxHalf || m.find("mountains\\") != std::string::npos || m.find("cliff") != std::string::npos) {
+                    ++huge;
+                    skip(ref, bound, "landscape-sized (cliff, mountain, road)");
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (ref->IsPersistent() || ref->HasQuestObject() || ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) {
+                    skip(ref, bound, "persistent or quest");
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent)) {
+                    skip(ref, bound, "enabled by another ref");
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (ref->extraList.HasType(RE::ExtraDataType::kPrimitive)) {
+                    return RE::BSContainer::ForEachResult::kContinue;  // trigger volumes
+                }
+                if (auto* owner = ref->GetOwner(); owner && (owner == playerBase || owner == playerFaction)) {
+                    skip(ref, bound, "the player's own");
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if ((type == FT::Furniture || type == FT::Activator) && HasScripts(ref)) {
+                    skip(ref, bound, "scripted furniture/activator");
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                out.push_back(ref->GetFormID());
+                if (Settings::Get().verboseLog || out.size() <= 40) {
+                    logger::info("Clear: {:08X} {} ({}) intersects the lair", ref->GetFormID(), RE::FormTypeToString(type), m.empty() ? base->GetName() : m);
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        std::ranges::sort(out);
+        out.erase(std::unique(out.begin(), out.end()), out.end());
+        for (const auto id : out) {  // disable after the walk, not during it
+            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id)) {
+                ConsoleOnRef(ref, "disable");
+            }
+        }
+        logger::info("Clear: disabled {} refs intersecting the lair (radius {:.0f}, z {:.0f}..{:.0f}) in {} cells; left {} alone ({} landscape-sized)", out.size(),
+            a_radius, a_zLow, a_zHigh, cells.size(), skipped, huge);
+        return out;
+    }
+
+    std::vector<RE::FormID> RestoreFlora(const std::vector<RE::FormID>& a_refs, bool a_quiet)
+    {
+        std::size_t             n = 0;
+        std::vector<RE::FormID> later;
         for (const auto id : a_refs) {
-            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id); ref && ref->IsDisabled()) {
+            auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id);
+            if (!ref) {
+                later.push_back(id);  // its cell isn't loaded: re-enable when it is
+                continue;
+            }
+            if (ref->IsDisabled()) {
                 ConsoleOnRef(ref, "enable");
                 ++n;
             }
         }
-        logger::info("Clear: restored {} refs ({} recorded)", n, a_refs.size());
+        if (!a_refs.empty() && (!a_quiet || n > 0)) {
+            logger::info("Clear: restored {} refs ({} recorded, {} waiting for their cell to load)", n, a_refs.size(), later.size());
+        }
+        return later;
     }
 
     CullStats CullGrass(const RE::NiPoint3& a_center, float a_radius, bool a_restore)

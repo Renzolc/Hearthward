@@ -76,6 +76,10 @@ namespace HW
             else if (key == "bsanctuarypact") sanctuaryPact = b;
             else if (key == "fbrokencooldownseconds") brokenCooldownSeconds = std::clamp(f, 0.0f, 3600.0f);
             else if (key == "bclearflora") clearFlora = b;
+            else if (key == "bclearobjects") clearObjects = b;
+            else if (key == "fobjectclearmarginunits") objectClearMarginUnits = std::clamp(f, 0.0f, 512.0f);
+            else if (key == "fmaxclearobjectunits") maxClearObjectUnits = std::clamp(f, 256.0f, 8192.0f);
+            else if (key == "bprepareuninstall") prepareUninstall = b;
             else if (key == "bcleargrass") clearGrass = b;
             else if (key == "binstantwarmth") instantWarmth = b;
             else if (key == "fwarmthtopupseconds") warmthTopUpSeconds = std::clamp(f, 1.0f, 60.0f);
@@ -104,6 +108,7 @@ namespace HW
             clearFlora, clearGrass, instantWarmth, coldRestoreAmount, warmthTopUpSeconds);
         logger::info("Settings: relock unearned {} tome drop {}% vendors at Conjuration {} force unlocks {} Dwemer without Dawnguard {}", relockUnearnedPowers, tomeDropChance,
             tomeVendorSkill, forceUnlock.size(), unlockDwemerWithoutDawnguard);
+        logger::info("Settings: clearObjects {} margin {:.0f} max size {:.0f} prepareUninstall {}", clearObjects, objectClearMarginUnits, maxClearObjectUnits, prepareUninstall);
         logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {} refuseUnevenGround {} blockInSettlements {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects, refuseUnevenGround, blockInSettlements);
     }
 }

@@ -5,6 +5,13 @@
   - `bBlockInSettlements=0` (the "There's no room to raise a lair here" prompt in cities, towns and homes);
   - new `bRefuseUnevenGround=0` (the "too steep" / "too uneven" prompts, `fMaxEarthworkUnits`, `fMaxUnevenUnits`).
   Set either to 1 to bring the old rule back. Interiors, nearby hostiles, Hearth Broken and the re-summon cooldown still apply.
+- Objects in the way are cleared (`bClearObjects=1`, `fObjectClearMarginUnits=64`, `fMaxClearObjectUnits=2048`): every placed
+  STAT, MSTT, TREE, FLOR, FURN and ACTI whose rotated bounds intersect the lair is disabled (a fallen log across the footprint
+  was left standing in 0.5.0). Skips actors, the player, doors, containers, items, run-time refs, persistent/quest/alias,
+  enable-parented and player-owned refs, scripted furniture/activators, triggers, markers and landscape-sized pieces.
+  Exactly those refs are re-enabled on pack-up; ones in unloaded cells are kept in the co-save (HWE1) and re-enabled when
+  their cell loads.
+- `bPrepareUninstall=1`: on load, packs up the standing lair and restores everything so the mod can be removed cleanly.
 
 ## 0.5.0
 - Ground under a lair levelled with SkyBuild's terrain code (Sokco, GPL-3.0-or-later): flat floor area plus ramp, matching

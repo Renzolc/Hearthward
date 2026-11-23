@@ -96,6 +96,7 @@ namespace HW::Lair
             float      buffExpiresHours{ 0.0f };
             bool       sleepInLair{ false };
             float      sleepStartHours{ 0.0f };
+            std::vector<RE::FormID> pendingEnable;  // 0.5.1: cleared refs to re-enable once their cell is in memory
             std::int32_t sleepLair{ -1 };
         };
         Persist gp;
@@ -563,6 +564,10 @@ namespace HW::Lair
                 Notify(std::format("The {} can only be raised outdoors.", L.name));
                 return;
             }
+            if (s.prepareUninstall) {
+                Notify("Hearthward is preparing to be uninstalled (bPrepareUninstall=1): no new lairs.");
+                return;
+            }
             if (s.blockInSettlements && InSettlement(player)) {
                 Notify("There's no room to raise a lair here. Find open wilderness.");
                 return;
@@ -673,7 +678,13 @@ namespace HW::Lair
             g.barrierUp = true;
             g.lastUpkeepHours = HoursNow();
             // Clear the footprint first so the new pieces aren't caught by it.
-            g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.clearRadius) : std::vector<RE::FormID>{};
+            if (s.clearObjects) {
+                // 0.5.1: every placed object whose bounds would intersect the lair (logs, rocks, stumps, bushes,
+                // fences, furniture...), not only the named flora/clutter models of 0.3.2.
+                g.flora = Ground::ClearObjects(g.center, g.clearRadius + s.objectClearMarginUnits, g.zOrigin - 512.0f, g.center.z + domeR, s.maxClearObjectUnits);
+            } else {
+                g.flora = s.clearFlora ? Ground::ClearFlora(dome.get(), g.clearRadius) : std::vector<RE::FormID>{};
+            }
             g.lastGrass = {};
             std::size_t quads = 0, grassGroups = 0;
             if (shape || s.clearGrass) {
@@ -1119,7 +1130,9 @@ namespace HW::Lair
                 dome->Disable();
                 dome->SetDelete(true);
             }
-            Ground::RestoreFlora(g.flora);
+            for (const auto id : Ground::RestoreFlora(g.flora)) {
+                gp.pendingEnable.push_back(id);
+            }
             Ground::CullGrass(g.center, g.clearRadius, true);  // instances sunk by 0.1.x/0.2.x builds, if any
             bool grass = false;
             if (g.terrainStroke) {
@@ -1317,7 +1330,9 @@ namespace HW::Lair
             if (!g_legacy) {
                 return;
             }
-            Ground::RestoreFlora(g_legacy->flora);
+            for (const auto id : Ground::RestoreFlora(g_legacy->flora)) {
+                gp.pendingEnable.push_back(id);
+            }
             Ground::CullGrass(g_legacy->center, g_legacy->clearRadius, true);
             if (auto* dome = Ref(g_legacy->domeRef)) {
                 dome->Disable();
@@ -1333,6 +1348,16 @@ namespace HW::Lair
             CheckBuffExpiry();
             Unlocks::Tick();
             CampfireUpkeep();
+            if (!gp.pendingEnable.empty()) {
+                static clock::time_point lastPending{};
+                if (const auto t = clock::now(); t - lastPending >= 2s) {
+                    lastPending = t;
+                    auto later = Ground::RestoreFlora(gp.pendingEnable, true);
+                    if (later.size() != gp.pendingEnable.size()) {
+                        gp.pendingEnable = std::move(later);
+                    }
+                }
+            }
             if (!g.active) {
                 return;
             }
@@ -1519,7 +1544,8 @@ namespace HW::Lair
         constexpr std::uint32_t kRecordPersist = 'HWP1';
         constexpr std::uint32_t kRecordM0 = 'HWM0';
         constexpr std::uint32_t kRecordOptions = 'HWO1';
-        constexpr std::uint32_t kRecordGround = 'HWG1';  // 0.5.0: stroke + footprint of the standing lair's ground edit
+        constexpr std::uint32_t kRecordGround = 'HWG1';
+        constexpr std::uint32_t kRecordPending = 'HWE1';  // 0.5.1: cleared refs waiting to be re-enabled  // 0.5.0: stroke + footprint of the standing lair's ground edit
         constexpr std::uint32_t kVersion = 1;
         constexpr std::uint32_t kLairVersion = 2;  // 0.3.0: + heading, floor origin, centre shrine, item index per piece
 
@@ -1598,6 +1624,9 @@ namespace HW::Lair
                 a_intfc->WriteRecordData(g.flatRadius);
                 a_intfc->WriteRecordData(g.groundZ);
                 a_intfc->WriteRecordData(g.ramp);
+            }
+            if (a_intfc->OpenRecord(kRecordPending, kVersion)) {
+                WriteIds(a_intfc, gp.pendingEnable);
             }
             SkyBuild::Terrain::SaveAll(a_intfc);
             Unlocks::Save(a_intfc);
@@ -1693,6 +1722,9 @@ namespace HW::Lair
                 } else if (type == Terrain::kRecord) {
                     // 0.3.x/0.4.x in-memory ground shaping: nothing to restore (it never reached the save).
                     logger::info("Co-save: skipped the old ground-shaping record (0.5.0 levels the ground again)");
+                } else if (type == kRecordPending && version == kVersion) {
+                    gp.pendingEnable = ReadIds(a_intfc);
+                    logger::info("Co-save: {} cleared refs still to re-enable", gp.pendingEnable.size());
                 } else if (type == kRecordGround && version == kVersion) {
                     a_intfc->ReadRecordData(g.terrainStroke);
                     a_intfc->ReadRecordData(g.flatRadius);
@@ -1831,8 +1863,16 @@ namespace HW::Lair
         Ground::ClearGrassFilter();  // TickGrass turns it back on (and reloads the grass) if a lair is standing
         QueueMain([] {
             CleanupLegacy();
+            if (Settings::Get().prepareUninstall && g.active) {
+                // 0.5.1: put everything back (pieces, cleared objects, grass, ground) so the save can go on without the mod.
+                logger::info("Prepare uninstall: packing up the standing lair");
+                Dismiss(true);
+                Notify("Hearthward: lair packed up and the world restored. Wait a few seconds, save, then uninstall.");
+            }
             if (!g.active && !g.flora.empty()) {
-                Ground::RestoreFlora(g.flora);  // a save with no standing lair: nothing of the world stays disabled
+                for (const auto id : Ground::RestoreFlora(g.flora)) {  // a save with no standing lair: nothing of the world stays disabled
+                    gp.pendingEnable.push_back(id);
+                }
                 g.flora.clear();
             }
             if (const auto* def = Current(); def && g.active) {

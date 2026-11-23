@@ -44,7 +44,7 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 [b]Raising and packing up[/b]
 [list]
 [*]Cast a lair's power anywhere outdoors. You arrive at the entrance and the lair is built in front of you.
-[*][b]Real ground levelling (new in 0.5.0):[/b] the ground under the floor is levelled to meet it and blended back over a ring around it, using [b]SkyBuild[/b]'s terrain code: the visible ground (with its own landscape textures), its collision and the game's height data all match, so you walk on what you see. Grass in the footprint is hidden and grass on the ramp follows the new ground. Since 0.5.1 a lair always rises outdoors, on any ground (INI toggles bring back the old "too steep" and settlement refusals).
+[*][b]Real ground levelling (new in 0.5.0):[/b] the ground under the floor is levelled to meet it and blended back over a ring around it, using [b]SkyBuild[/b]'s terrain code: the visible ground (with its own landscape textures), its collision and the game's height data all match, so you walk on what you see. Grass in the footprint is hidden and grass on the ramp follows the new ground. Since 0.5.1 every object that would intersect the lair (fallen logs, rocks, stumps, bushes, fences, furniture) is disabled too, and exactly those come back on pack-up. Since 0.5.1 a lair always rises outdoors, on any ground (INI toggles bring back the old "too steep" and settlement refusals).
 [*]Every piece is locked in place: nothing can be pushed, knocked over or picked up.
 [*][b]Lair Storage[/b] is one persistent chest shared by all four lairs. It takes each lair's style and is safely stowed when you pack up.
 [*][b]Pack-up[/b] (cast the power again) removes every piece and puts back the trees, rocks, plants, grass and terrain. The levelled ground is kept in the SKSE co-save while the lair stands and rebuilt whenever its cells load. Nothing is written to the plugin or the world permanently: pack up, or uninstall, and the game's own ground comes back exactly.
@@ -64,10 +64,10 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 
 [b]INI options[/b] ([font=Courier New]SKSE/Plugins/Renzo-Hearthward.ini[/font])
 [list]
-[*][b][General][/b] bGiveTestPowers (all four powers for testing), bTestMode (no re-summon cooldown), bBlockInSettlements (default off), fResummonCooldownGameHours, bVerboseLog
+[*][b][General][/b] bGiveTestPowers (all four powers for testing), bTestMode (no re-summon cooldown), bPrepareUninstall (clean removal), bBlockInSettlements (default off), fResummonCooldownGameHours, bVerboseLog
 [*][b][Unlocks][/b] bRelockUnearnedPowers, fTomeDropChance, fTomeVendorSkill, bUnlockDwemerWithoutDawnguard, bForceUnlock<Lair>
 [*][b][Barrier][/b] fHoldOutsideMeters, bProjectileShield, bSanctuaryPact, fBrokenCooldownSeconds
-[*][b][Ground][/b] bClearFlora, bClearGrass, fFootprintMarginMeters, bShapeTerrain, bRefuseUnevenGround (default off), fMaxEarthworkUnits, fTerrainRampUnits, fMaxUnevenUnits, bLockObjects
+[*][b][Ground][/b] bClearFlora, bClearObjects, fObjectClearMarginUnits, fMaxClearObjectUnits, bClearGrass, fFootprintMarginMeters, bShapeTerrain, bRefuseUnevenGround (default off), fMaxEarthworkUnits, fTerrainRampUnits, fMaxUnevenUnits, bLockObjects
 [*][b][Survival][/b] bInstantWarmth, fWarmthTopUpSeconds, fColdRestoreAmount, fSleepMinHours, fBuffDurationGameHours, bUpkeep, fUpkeepPercentPerHour, fUpkeepFloorPercent
 [*]Per-lair clearing margin: [font=Courier New][Lair:Restoration][/font] and so on.
 [/list]
@@ -97,7 +97,7 @@ Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spel
 [*]Load a save outdoors. Earn a power (see above) or set [font=Courier New]bGiveTestPowers=1[/font] to try all four.
 [/list]
 [b]Updating:[/b] pack up any standing lair before updating if you can. Lairs standing from an older version keep their old pieces until packed up and raised again.
-[b]Uninstalling:[/b] pack up every lair first and empty Lair Storage, then remove the mod.
+[b]Uninstalling:[/b] empty Lair Storage, set bPrepareUninstall=1 in the INI and load your save: the standing lair is packed up and everything it cleared is put back. Wait a few seconds, save, then remove the mod.
 
 [size=5][b][color=#e8c36a]Compatibility[/color][/b][/size]
 [list]

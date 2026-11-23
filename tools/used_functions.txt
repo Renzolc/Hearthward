@@ -195,3 +195,5 @@ ID 79643 bhkMoppBvTreeShape wrapper ctor
 ID 80696 hkpCompressedMeshShape ctor
 ID 80780 MOPP compile
 ID 80785 MOPP compile 2
+Actor::GetActorBase
+TESObjectREFR::GetAngle
