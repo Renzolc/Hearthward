@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+- Sanctuary rugs lie flush: the two dark round rugs by the bed now sit wholly on the raised dais (they straddled its edge and
+  floated), the entrance rug wholly on the entrance level (it overhung the step). `tools/layouts.py` now applies the
+  floor-level check to every floor-standing piece, solid or not, and requires rugs to lie on a single surface (<= 2 units),
+  placed at floor z minus their bounds' min z.
+- Entrance braziers burn: a compact fire (FXfireWithEmbers01_Cheap) above each bowl plus a warm light each (the 0.6.0 flame
+  was buried inside the bowl). The hearth's ember effect is centred in the fire ring (the old mesh spilled embers to one side).
+
 ## 0.6.0
 - Clearing covers the whole dome perimeter and pre-placed loose world items (`bClearLooseItems=1`); persistent-flagged mod
   trees/logs/stumps are cleared (0.5.1 skipped them as "persistent" - the log that stayed); logs, trunks, stumps and trees are

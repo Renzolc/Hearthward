@@ -2,7 +2,9 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.6.0, clearing reworked, Sanctuary of Mara's Mercy refurnished, dome keeps rain and snow out, shrines unlocked by blessings.** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.6.1, clearing reworked, Sanctuary of Mara's Mercy refurnished, dome keeps rain and snow out, shrines unlocked by blessings.** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.6.1:** Sanctuary polish from in-game testing. The rugs lie flush (the dark round rugs by the bed are wholly on the raised dais, the entrance rug wholly on the entrance level; the layout check now refuses any rug or floor piece across a step edge). The entrance braziers have a visible fire and a warm light each. The hearth's embers are centred in the fire ring.
 
 **0.6.0:**
 - **Clearing, take three.** Everything pre-existing inside the whole dome perimeter (the larger of the dome radius and the footprint, + `fObjectClearMarginUnits`) is hidden while the lair stands and put back exactly on pack-up: fallen logs and trunks (any size), rocks, stumps, trees, bushes, plants and - new, `bClearLooseItems=1` - pre-placed loose world items (books, misc clutter, ingredients, potions, weapons, armour, soul gems, notes, carryable lights). Persistent-flagged trees/logs/stumps from mods are now cleared too (0.5.1 skipped them as "persistent", which is why the log stayed). Still left alone: actors, the player, doors, containers, quest objects and alias refs, the player's own drops (made at run time), player-owned and enable-parented refs, scripted furniture/activators, markers, and landscape-scale pieces judged by model path (mountains, cliffs, roads, glaciers, rock walls, waterfalls...) or non-woody size over `fMaxClearObjectUnits`.

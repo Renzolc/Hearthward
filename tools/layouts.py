@@ -121,7 +121,7 @@ def restoration():
           piece('StatueMara01', *at(332, 362), in_yaw(*at(332)), scale=0.5, label='Statue of Mara')]
     hx, hy = at(273, 315)
     I += [piece('Campfire01Off', hx, hy, 0, scale=0.45, solid=True, label='Eternal hearth'),
-          piece('FXfireWithEmbers01_lite', hx, hy, 0, dz=4, scale=0.45, solid=False),
+          piece('FXfireWithEmbers01_Cheap', hx, hy, 0, dz=10, scale=0.7, solid=False),  # 0.6.1: centred in the fire ring (the _lite mesh's embers spill to one side)
           piece('CraftingCookingFireSpit', hx, hy, 0, scale=0.7, role='cook', solid=False, label='Cooking spit', use=(0, -75)),
           # 0.6.0: no kettle or pot; a candle and a bowl of the temple's on the table instead.
           piece('UpperTableSquare01', *at(248, 262), out_yaw(*at(248)), scale=0.75, label='Cooking table'),
@@ -134,20 +134,22 @@ def restoration():
     I += builder('Restoration', *at(135, 232), out_yaw(*at(135)), 'UpperTableSquare01', 0.75)
     # 0.6.0: the way in - a round rug at the foot of the steps, tall candelabras and two small braziers either side,
     # flower planters along the front walls, soft light.
-    I += [piece('RugRound01', 0, -330, 0, solid=False, label='Rug'),
+    I += [piece('RugRound01', 0, -275, 0, scale=0.8, solid=False, label='Rug'),  # 0.6.1: wholly on the entrance level (r 190..360)
           piece('ImpCandelabraCandle02', *at(6, 340), 0, scale=0.8, label='Candelabra'),
           piece('ImpCandelabraCandle02', *at(343, 342), 0, scale=0.8, label='Candelabra'),
           piece('ImpBrazier01', *at(172, 462), 0, scale=0.7, label='Brazier'),
-          piece('FXfireWithEmbers01_lite', *at(172, 462), 0, dz=16, scale=0.22, solid=False),
+          piece('FXfireWithEmbers01_Cheap', *at(172, 462), 0, dz=24, scale=0.6, solid=False),  # 0.6.1: flames above the bowl
           piece('ImpBrazier01', *at(188, 462), 0, scale=0.7, label='Brazier'),
-          piece('FXfireWithEmbers01_lite', *at(188, 462), 0, dz=16, scale=0.22, solid=False),
+          piece('FXfireWithEmbers01_Cheap', *at(188, 462), 0, dz=24, scale=0.6, solid=False),
+          light('Restoration', *at(172, 462), 70), light('Restoration', *at(188, 462), 70),
           piece('HHBigPlanter01', *at(164, 410), 0, scale=0.5, label='Flower planter'),
           piece('HHBigPlanter01', *at(196, 410), 0, scale=0.5, label='Flower planter'),
           light('Restoration', 0, -300, 120),
           light('Restoration', *at(180, 440), 90)]
     # 0.6.0: the dais: small rugs either side of the bed.
-    I += [piece('RugRound03', -150, 40, 0, scale=0.55, solid=False),
-          piece('RugRound03', 150, 40, 0, scale=0.55, solid=False)]
+    # 0.6.1: wholly on the raised dais (radius 160), centred between the bed's side and the dais edge, axis-aligned.
+    I += [piece('RugRound03', -115, -5, 0, scale=0.45, solid=False, label='Rug'),
+          piece('RugRound03', 115, -5, 0, scale=0.45, solid=False, label='Rug')]
     # 0.6.0: a low shelf with candles and a bowl by the way in, an end table with a candle by the herb planter.
     I += [piece('UpperShelf02', *at(150, 362), out_yaw(*at(150)), scale=0.7, label='Shelf'),
           piece('SovCandleStick03Static', *at(146, 362), 0, on='UpperShelf02', solid=False),
@@ -410,6 +412,9 @@ def sample(Z, poly):
 def top_of(ed, scale):
     return local_bounds(ed)[1][2] * scale
 
+def is_rug(ed):
+    return ed.startswith(('Rug', 'PeltFloor', 'Fur', 'BearSkin')) or 'rug' in ed.lower()
+
 def settle(L, Z):
     """Give every piece its z: the floor under it, or the top of the piece it stands on."""
     probs = []
@@ -430,9 +435,13 @@ def settle(L, Z):
             if np.isnan(h).any():
                 probs.append(f"{p['ed']} at ({p['x']:.0f},{p['y']:.0f}) hangs off the floor")
                 h = h[~np.isnan(h)] if (~np.isnan(h)).any() else np.array([0.0])
-            if p['solid'] and p['role'] not in ('light',) and h.max() - h.min() > 6:
+            flat = is_rug(p['ed'])
+            # 0.6.1: every floor-standing piece (not only solid ones; lights and fire FX excepted) must stand on one level;
+            # rugs must lie flush: the whole rug on one floor surface, no step edge under it.
+            if p['role'] not in ('light',) and not p['ed'].startswith('FX') and h.max() - h.min() > (2 if flat else 6):
                 probs.append(f"{p['ed']} at ({p['x']:.0f},{p['y']:.0f}) straddles floor levels {h.min():.0f}..{h.max():.0f}")
-            p['z'] = float(h.max()) + p['dz']
+            # a rug's origin goes where its bounds' bottom meets the floor (floor z minus its min z): flush, never floating
+            p['z'] = float(h.max()) - (float(local_bounds(p['ed'])[0][2]) * p['scale'] if flat else 0.0) + p['dz']
         byname[p['ed']] = p
     return probs
 
