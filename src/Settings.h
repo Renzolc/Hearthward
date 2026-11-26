@@ -39,6 +39,7 @@ namespace HW
             return s;
         }
         void Load();
+        bool Save() const;  // 0.7.0: write the current values back into the INI (in place, comments kept)
 
         bool  giveTestPowers{ false };       // give all four lair powers on load (testing only; 0.4.0 powers are earned)
         bool  relockUnearnedPowers{ true };  // once per save: take back lair powers this save holds without having earned them
@@ -77,6 +78,16 @@ namespace HW
         float maxEarthworkUnits{ 450.0f };   // with terrain shaping: refuse where more than this much ground would have to be cut or filled
         float terrainRampUnits{ 384.0f };    // width of the blended ring around the floor
         bool  lockObjects{ true };           // keyframe every placed piece so nothing can be pushed, knocked over or picked up
+
+        // 0.7.0 [Bundles]: item camp bundles (crafted at any tanning rack, dropped to set up, packed up at the camp kit)
+        bool  bundlesEnabled{ true };        // 0 = dropped bundles stay ordinary items
+        float bundleRampUnits{ 192.0f };     // width of the blended ground ring around a camp
+        int   followerBedrolls{ 2 };         // extra bedrolls for followers (0-2)
+        float campRadiusMeters{ 8.0f };      // "in camp" radius for camp effects and the after-sleep buff
+        float hunterSkinTimeMult{ 0.5f };    // Simple Hunting Overhaul skinning time multiplier while in a Hunter's Camp
+        float jerkyHours{ 8.0f };            // game hours for raw meat on the drying rack to become jerky
+        int   dryingRackCapacity{ 10 };      // pieces of meat the rack holds
+        float bundleCampBuffHours{ 24.0f };  // after-sleep camp buff duration (game hours)
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

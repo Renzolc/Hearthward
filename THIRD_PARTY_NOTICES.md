@@ -15,11 +15,16 @@ Hearthward's own files are also MIT (`LICENSE-MIT`).
   in `third_party/minhook` (unmodified). License: `third_party/minhook/LICENSE.txt`.
 - **CommonLibSSE-NG** (https://github.com/alandtse/CommonLibSSE-NG) is statically linked. GPL-3.0-or-later
   with its Modding Exception and GPL-3.0 Linking Exception; see its `COPYING.txt` and `EXCEPTIONS.md`.
+- **SKSE Menu Framework 3 API header** (`SKSEMenuFramework.h`) by Thiago099 / QTR-Modding
+  (https://github.com/QTR-Modding/SKSE-Menu-Framework-3-API, commit 1dcb701), LGPL-2.1, in
+  `third_party/skse-menu-framework` (unmodified). License: `third_party/skse-menu-framework/LICENSE`. It loads
+  SKSE Menu Framework (optional runtime dependency) at run time; no Menu Framework code is linked in.
 - **spdlog**, **fmt** (MIT), pulled in through CommonLibSSE-NG's dependencies.
 - **Survival Mode Improved** (optional runtime dependency) is called only through its registered Papyrus function by name. No SMI code is included.
 - **Wintersun - Faiths of Skyrim** (optional runtime dependency) is referenced only by plugin name and form ID for its shrine activators (centre-shrine choices). No Wintersun files are included.
 - **Campfire** (optional runtime dependency) is looked up by plugin name and form ID. No Campfire files are included.
+- **Simple Hunting Overhaul** and **Survival Mode** (optional runtime dependencies, 0.7.0 Hunter's Camp) are looked up by plugin name and form ID (skinning-time globals; the raw-meat list and hunger effect). No files from either are included.
 - **Tentapalooza** inspired the mod. Since 0.3.0 the dome STATs reference its mesh `Ruse\necrosphere.nif` by path; the mesh is not included.
 
 The Nexus archive carries `SKSE/Plugins/Renzo-Hearthward-licenses/` with the GPL text, this file,
-the MC33++ and MinHook licenses, and `SOURCE.txt` saying where the complete corresponding source is.
+the MC33++, MinHook and SKSE Menu Framework header licenses, and `SOURCE.txt` saying where the complete corresponding source is.

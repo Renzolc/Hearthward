@@ -26,6 +26,7 @@ USES
   - SkyBuild terrain code by Sokco (https://github.com/Sokco/SkyBuild), GPL-3.0-or-later
     (src/skybuild/, ported and modified).
   - MinHook (BSD-2-Clause) and MC33 (MIT), see THIRD_PARTY_NOTICES.md.
+  - The SKSE Menu Framework 3 API header (LGPL-2.1, third_party/skse-menu-framework).
 
 SOURCE CODE
   The complete corresponding source of this release is included:

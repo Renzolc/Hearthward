@@ -5,7 +5,7 @@ import re, struct, sys, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 D = Path(sys.argv[1])
-rows = re.findall(r'\{ "([^"]+)", 0x([0-9A-F]{6}), [^}]*Role::(\w+), Opt::\w+, (?:true|false), "([^"]+)" \}', (ROOT / 'src/Layouts.h').read_text())
+rows = re.findall(r'\{ "([^"]+)", 0x([0-9A-F]{6}), [^}]*Role::(\w+), Opt::\w+, (?:true|false), "([^"]+)" \}', (ROOT / 'src/Layouts.h').read_text() + (ROOT / 'src/BundleLayouts.h').read_text())  # 0.7.0: camp bundle pieces too
 need = {}
 for p, i, _, e in rows:
     if p != 'Renzo-Hearthward.esp':
@@ -23,7 +23,20 @@ EXTRA = {
                    0x09438A: (b'CONT', 'MerchantMarkarthWizardsChest'), 0x034B74: (b'FACT', 'NecromancerFaction'),
                    0x0C969F: (b'CLAS', 'CombatMageNecro'), 0x0937A2: (b'KYWD', None), 0x0937A5: (b'KYWD', None), 0x02FBB6: (b'STAT', None)},
     'Dawnguard.esm': {0x005817: (b'QUST', 'DLC1LD')},
+    # 0.7.0 camp bundles: recipe components and keyword, jerky effects, raw meats (Bundles.cpp), Campfire fire,
+    # Survival Mode hunger effect and raw-meat list, Simple Hunting Overhaul skinning globals
+    'Campfire.esm': {0x0009F2: (b'FURN', '_Camp_Campfire')},
+    'Update.esm': {0x002EE3: (b'MGEF', 'Survival_FoodRestoreHungerMedium')},
+    'ccqdrsse001-survivalmode.esl': {0x0008B0: (b'FLST', 'Survival_FoodRawMeat')},
+    'Simple Hunting Overhaul.esp': {0x000BF6: (b'GLOB', '_MaxSkinningTime'), 0x000BF7: (b'GLOB', '_MinSkinningTime'), 0x000C02: (b'GLOB', '_SkinningTimeRabbit'),
+                                    0x000BF8: (b'GLOB', '_SkinningTimeMammothDragon')},
 }
+EXTRA['Skyrim.esm'].update({0x07866A: (b'KYWD', 'CraftingTanningRack'), 0x0DB5D2: (b'MISC', 'Leather01'), 0x0800E4: (b'MISC', 'LeatherStrips'),
+    0x03AD74: (b'MISC', 'WolfPelt'), 0x06F993: (b'MISC', 'Firewood01'), 0x05ACE4: (b'MISC', 'IngotIron'), 0x0F33CB: (b'MGEF', 'FoodRestoreHealth'),
+    0x0F33CC: (b'MGEF', 'FoodRestoreStamina'), 0x08CDEA: (b'KYWD', 'VendorItemFood'), 0x0CAF94: (b'SNDR', None)})
+for i, e in {0x0EDB2E: 'FoodDogMeat', 0x0669A4: 'FoodMammothMeat', 0x0669A2: 'FoodVenison', 0x065C9F: 'FoodSalmon', 0x065C9E: 'FoodRabbit',
+             0x065C9D: 'FoodPheasant', 0x065C9C: 'FoodHorseMeat', 0x065C9B: 'FoodHorkerMeat', 0x065C9A: 'FoodGoatMeat', 0x065C99: 'FoodBeef'}.items():
+    EXTRA['Skyrim.esm'][i] = (b'ALCH', e)
 for plug, ids in EXTRA.items():
     for i in ids:
         need.setdefault(plug, {}).setdefault(i, None)

@@ -116,6 +116,14 @@ namespace HW
             else if (key == "bunlockdwemerwithoutdawnguard") unlockDwemerWithoutDawnguard = b;
             else if (key == "ftomedropchance") tomeDropChance = std::clamp(f, 0.0f, 100.0f);
             else if (key == "ftomevendorskill") tomeVendorSkill = std::clamp(f, 0.0f, 100.0f);
+            else if (key == "bbundlesenabled") bundlesEnabled = b;
+            else if (key == "fbundlerampunits") bundleRampUnits = std::clamp(f, 64.0f, 768.0f);
+            else if (key == "ifollowerbedrolls") followerBedrolls = std::clamp(static_cast<int>(f), 0, 2);
+            else if (key == "fcampradiusmeters") campRadiusMeters = std::clamp(f, 3.0f, 30.0f);
+            else if (key == "fhunterskintimemult") hunterSkinTimeMult = std::clamp(f, 0.1f, 1.0f);
+            else if (key == "fjerkyhours") jerkyHours = std::clamp(f, 0.5f, 72.0f);
+            else if (key == "idryingrackcapacity") dryingRackCapacity = std::clamp(static_cast<int>(f), 1, 50);
+            else if (key == "fbundlecampbuffhours") bundleCampBuffHours = std::clamp(f, 1.0f, 240.0f);
             else if (key.rfind("bforceunlock", 0) == 0 && key.size() > 12) {
                 if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
             }
@@ -132,6 +140,146 @@ namespace HW
             tomeVendorSkill, forceUnlock.size(), unlockDwemerWithoutDawnguard);
         logger::info("Settings: clearLooseItems {} domeBlocksWeather {} gateShrinesByBlessing {}", clearLooseItems, domeBlocksWeather, gateShrinesByBlessing);
         logger::info("Settings: clearObjects {} margin {:.0f} max size {:.0f} prepareUninstall {}", clearObjects, objectClearMarginUnits, maxClearObjectUnits, prepareUninstall);
+        logger::info("Settings: bundles {} ramp {:.0f} follower bedrolls {} camp radius {}m skin x{} jerky {}h rack {} camp buff {}h", bundlesEnabled, bundleRampUnits,
+            followerBedrolls, campRadiusMeters, hunterSkinTimeMult, jerkyHours, dryingRackCapacity, bundleCampBuffHours);
         logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {} refuseUnevenGround {} blockInSettlements {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects, refuseUnevenGround, blockInSettlements);
+    }
+
+    // 0.7.0: the Menu Framework page writes its values back here. Each key's value is replaced in place (the
+    // comment after it and the line layout are kept); keys the file doesn't have yet are added to their section.
+    // The file is rewritten through the same inode, so a hardlinked deployment stays linked.
+    bool Settings::Save() const
+    {
+        const std::filesystem::path path{ "Data/SKSE/Plugins/Renzo-Hearthward.ini" };
+        auto fb = [](bool v) { return std::string(v ? "1" : "0"); };
+        auto ff = [](float v) {
+            auto s = std::format("{:.2f}", v);
+            while (s.ends_with('0')) s.pop_back();
+            if (s.ends_with('.')) s.pop_back();
+            return s;
+        };
+        auto fi = [](int v) { return std::to_string(v); };
+        const std::vector<std::array<std::string, 3>> values = {
+            { "General", "bTestMode", fb(testMode) },
+            { "General", "bBlockInSettlements", fb(blockInSettlements) },
+            { "General", "fResummonCooldownGameHours", ff(resummonCooldownHours) },
+            { "General", "bVerboseLog", fb(verboseLog) },
+            { "Barrier", "fHoldOutsideMeters", ff(holdOutsideMeters) },
+            { "Barrier", "bProjectileShield", fb(projectileShield) },
+            { "Barrier", "bSanctuaryPact", fb(sanctuaryPact) },
+            { "Barrier", "fBrokenCooldownSeconds", ff(brokenCooldownSeconds) },
+            { "Ground", "bClearObjects", fb(clearObjects) },
+            { "Ground", "bClearLooseItems", fb(clearLooseItems) },
+            { "Ground", "bDomeBlocksWeather", fb(domeBlocksWeather) },
+            { "Ground", "bGateShrinesByBlessing", fb(gateShrinesByBlessing) },
+            { "Ground", "bClearGrass", fb(clearGrass) },
+            { "Ground", "bShapeTerrain", fb(shapeTerrain) },
+            { "Ground", "fTerrainRampUnits", ff(terrainRampUnits) },
+            { "Ground", "bLockObjects", fb(lockObjects) },
+            { "Ground", "bPrepareUninstall", fb(prepareUninstall) },
+            { "Survival", "bInstantWarmth", fb(instantWarmth) },
+            { "Survival", "fWarmthTopUpSeconds", ff(warmthTopUpSeconds) },
+            { "Survival", "fSleepMinHours", ff(sleepMinHours) },
+            { "Survival", "fBuffDurationGameHours", ff(buffDurationHours) },
+            { "Survival", "bUpkeep", fb(upkeep) },
+            { "Survival", "fUpkeepPercentPerHour", ff(upkeepPercentPerHour) },
+            { "Survival", "fUpkeepFloorPercent", ff(upkeepFloorPercent) },
+            { "Bundles", "bBundlesEnabled", fb(bundlesEnabled) },
+            { "Bundles", "fBundleRampUnits", ff(bundleRampUnits) },
+            { "Bundles", "iFollowerBedrolls", fi(followerBedrolls) },
+            { "Bundles", "fCampRadiusMeters", ff(campRadiusMeters) },
+            { "Bundles", "fHunterSkinTimeMult", ff(hunterSkinTimeMult) },
+            { "Bundles", "fJerkyHours", ff(jerkyHours) },
+            { "Bundles", "iDryingRackCapacity", fi(dryingRackCapacity) },
+            { "Bundles", "fBundleCampBuffHours", ff(bundleCampBuffHours) },
+        };
+        auto lower = [](std::string s) {
+            std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            return s;
+        };
+        std::vector<std::string> lines;
+        {
+            std::ifstream in(path);
+            for (std::string l; std::getline(in, l);) {
+                if (!l.empty() && l.back() == '\r') {
+                    l.pop_back();
+                }
+                lines.push_back(l);
+            }
+        }
+        std::vector<bool> done(values.size(), false);
+        std::string       section;
+        for (auto& l : lines) {
+            const auto t = Trim(l);
+            if (t.empty() || t[0] == ';' || t[0] == '#') {
+                continue;
+            }
+            if (t[0] == '[') {
+                section = lower(Trim(t.substr(1, t.find(']') == std::string::npos ? std::string::npos : t.find(']') - 1)));
+                continue;
+            }
+            const auto eq = l.find('=');
+            if (eq == std::string::npos) {
+                continue;
+            }
+            const auto key = lower(Trim(l.substr(0, eq)));
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                if (done[i] || lower(values[i][0]) != section || lower(values[i][1]) != key) {
+                    continue;
+                }
+                const auto semi = l.find(';', eq);
+                std::string rest = semi == std::string::npos ? std::string{} : l.substr(semi);
+                std::string head = l.substr(0, eq + 1) + values[i][2];
+                if (!rest.empty()) {
+                    const auto col = semi;  // keep the comment in its column when there is room
+                    head += head.size() < col ? std::string(col - head.size(), ' ') : std::string(" ");
+                }
+                l = head + rest;
+                done[i] = true;
+            }
+        }
+        // Missing keys: append to the end of their section (or a new section at the end of the file).
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            if (done[i]) {
+                continue;
+            }
+            const auto want = lower(values[i][0]);
+            std::size_t insertAt = std::string::npos;
+            std::string sec;
+            for (std::size_t k = 0; k < lines.size(); ++k) {
+                const auto t = Trim(lines[k]);
+                if (!t.empty() && t[0] == '[') {
+                    if (sec == want) {
+                        break;
+                    }
+                    sec = lower(Trim(t.substr(1, t.find(']') == std::string::npos ? std::string::npos : t.find(']') - 1)));
+                    if (sec == want) {
+                        insertAt = k + 1;
+                    }
+                    continue;
+                }
+                if (sec == want && !t.empty() && t[0] != ';') {
+                    insertAt = k + 1;
+                }
+            }
+            const auto entry = values[i][1] + "=" + values[i][2];
+            if (insertAt == std::string::npos) {
+                lines.push_back("");
+                lines.push_back("[" + values[i][0] + "]");
+                lines.push_back(entry);
+            } else {
+                lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(insertAt), entry);
+            }
+        }
+        std::ofstream out(path, std::ios::in | std::ios::out | std::ios::trunc);  // same file (hardlink kept)
+        if (!out) {
+            logger::error("Settings: could not write {}", path.string());
+            return false;
+        }
+        for (const auto& l : lines) {
+            out << l << "\n";
+        }
+        logger::info("Settings: saved {} values to {}", values.size(), path.string());
+        return true;
     }
 }

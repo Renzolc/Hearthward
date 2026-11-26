@@ -19,6 +19,7 @@
 
 #include "Ground.h"
 #include "Lair.h"
+#include "Menu.h"
 #include "Settings.h"
 #include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
 
@@ -46,6 +47,7 @@ namespace
         switch (a_msg->type) {
         case SKSE::MessagingInterface::kDataLoaded:
             g_ok = HW::Lair::Install();
+            HW::Menu::Register();  // 0.7.0: "Hearthward" section in SKSE Menu Framework
             if (g_ok) {
                 SKSE::AllocTrampoline(64);
                 SkyBuild::Terrain::Initialize();

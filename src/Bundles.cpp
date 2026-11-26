@@ -1,0 +1,1269 @@
+// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Copyright (C) 2026 Renzo
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Hearthward's own files are also available under the MIT license (LICENSE-MIT).
+
+#include "Bundles.h"
+#include "BundleLayouts.h"
+#include "ClearGuard.h"
+#include "Ground.h"
+#include "Lair.h"
+#include "Settings.h"
+#include "SleepEvent.h"
+#include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
+
+namespace HW::Bundles
+{
+    namespace
+    {
+        using clock = std::chrono::steady_clock;
+        using BundleLayouts::Piece;
+        using Layouts::Role;
+
+        constexpr std::string_view kPlugin = "Renzo-Hearthward.esp"sv;
+
+        // ---- Hearthward records (esp/build_esp.py, block 0xE00-0xE7F) ----
+        constexpr RE::FormID kJerky = 0xE16;
+
+        // ---- run-time lookups (no extra masters) ----
+        constexpr RE::FormID kCampfireBase = 0x0009F2;  // Campfire.esm _Camp_Campfire
+        constexpr auto       kCampfirePlugin = "Campfire.esm";
+        constexpr auto       kSHO = "Simple Hunting Overhaul.esp";
+        constexpr RE::FormID kSHOFirst = 0xBF6, kSHOLast = 0xC02;  // _MaxSkinningTime .. _SkinningTimeRabbit (0xBF7 _MinSkinningTime kept)
+        constexpr RE::FormID kSHOMin = 0xBF7;
+        constexpr auto       kSurvival = "ccqdrsse001-survivalmode.esl";
+        constexpr RE::FormID kSurvivalRawMeat = 0x8B0;     // Survival_FoodRawMeat (FLST)
+        constexpr RE::FormID kHungerMedium = 0x2EE3;       // Update.esm Survival_FoodRestoreHungerMedium
+        constexpr RE::FormID kVanillaRawMeat[] = { 0x0EDB2E, 0x0669A4, 0x0669A2, 0x065C9F, 0x065C9E, 0x065C9D, 0x065C9C, 0x065C9B, 0x065C9A, 0x065C99 };
+
+        enum Kind : std::int32_t
+        {
+            kHunter = 0,
+            kKinds
+        };
+
+        struct KindDef
+        {
+            const char*  id;
+            const char*  name;
+            RE::FormID   bundle;      // MISC
+            RE::FormID   kit;         // ACTI (pack up)
+            RE::FormID   glob;        // GLOB: 1 while standing (recipe condition)
+            RE::FormID   buff;        // SPEL: after-sleep ability
+            const char*  buffName;
+            const Piece* pieces;
+            std::size_t  count;
+            float        flatRadius;   // levelled disk
+            float        clearRadius;  // objects, flora and grass
+            float        front;        // camp centre this far in front of you
+        };
+        constexpr KindDef kDefs[kKinds] = {
+            { "Hunter", "Hunter's Camp", 0xE00, BundleLayouts::kKitHunter, 0xE40, 0xE20, "Hunter's Rest", BundleLayouts::kHunter, std::size(BundleLayouts::kHunter), 400.0f,
+                470.0f, 470.0f },
+        };
+
+        struct Camp
+        {
+            bool                       active{ false };
+            RE::FormID                 worldspace{ 0 };
+            RE::NiPoint3               center{};
+            float                      heading{ 0.0f };
+            float                      groundZ{ 0.0f };
+            std::uint64_t              stroke{ 0 };
+            std::vector<RE::FormID>    objects;
+            std::vector<std::uint32_t> items;  // piece index of each object
+            std::vector<RE::FormID>    flora;  // cleared world refs (re-enabled on pack-up)
+            // not saved
+            RE::FormID                                      campfireRef{ 0 };
+            bool                                            ageOut{ false };
+            std::unordered_map<RE::FormID, RE::NiAVObject*> locked;
+        };
+        std::array<Camp, kKinds> g_camps{};
+
+        struct Persist
+        {
+            std::vector<std::pair<RE::FormID, std::int32_t>> drying;  // meat on the Hunter's rack
+            float                                            dryingSince{ 0.0f };
+            bool                                             dryingAnnounced{ false };
+            RE::FormID                                       buffSpell{ 0 };
+            float                                            buffExpires{ 0.0f };
+            bool                                             skinApplied{ false };
+            std::vector<std::pair<RE::FormID, float>>        skinOrig;  // SHO globals as they were before the camp sped them up
+            std::vector<RE::FormID>                          pending;   // cleared refs to re-enable once their cell loads
+            // sleep (not saved)
+            std::int32_t sleepKind{ -1 };
+            float        sleepStart{ 0.0f };
+        };
+        Persist gp;
+
+        std::mutex  g_statusLock;
+        std::string g_status;
+
+        struct Forms
+        {
+            std::array<RE::TESBoundObject*, kKinds> bundle{};
+            std::array<RE::TESBoundObject*, kKinds> kit{};
+            std::array<RE::TESGlobal*, kKinds>      glob{};
+            std::array<RE::SpellItem*, kKinds>      buff{};
+            RE::TESBoundObject*                     rack{ nullptr };
+            RE::AlchemyItem*                        jerky{ nullptr };
+            std::unordered_set<RE::FormID>          rawMeat;
+            std::vector<RE::TESGlobal*>             sho;  // skinning times SHO scales (not the minimum)
+        };
+        Forms f;
+        bool  g_ok = false;
+
+        std::mutex                         g_queueLock;
+        std::vector<std::function<void()>> g_queue;
+        void QueueMain(std::function<void()> a_fn)
+        {
+            std::scoped_lock l(g_queueLock);
+            g_queue.push_back(std::move(a_fn));
+        }
+        void DrainQueue()
+        {
+            std::vector<std::function<void()>> work;
+            {
+                std::scoped_lock l(g_queueLock);
+                work.swap(g_queue);
+            }
+            for (auto& fn : work) {
+                fn();
+            }
+        }
+
+        void Notify(const std::string& a_msg)
+        {
+            RE::SendHUDMessage::ShowHUDMessage(a_msg.c_str());
+            logger::info("HUD: {}", a_msg);
+        }
+        float HoursNow()
+        {
+            auto* cal = RE::Calendar::GetSingleton();
+            return cal ? cal->GetHoursPassed() : 0.0f;
+        }
+        RE::TESObjectREFR* Ref(RE::FormID a_id) { return a_id ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_id) : nullptr; }
+        float              Dist2D(const RE::NiPoint3& a, const RE::NiPoint3& b)
+        {
+            const float dx = a.x - b.x, dy = a.y - b.y;
+            return std::sqrt(dx * dx + dy * dy);
+        }
+        RE::NiPoint3 Local(const RE::NiPoint3& a_center, float a_heading, float a_x, float a_y)
+        {
+            const float c = std::cos(a_heading), s = std::sin(a_heading);
+            return { a_center.x + a_x * c + a_y * s, a_center.y - a_x * s + a_y * c, a_center.z };
+        }
+        RE::TESBoundObject* Bound(RE::FormID a_id, std::string_view a_plugin)
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* form = dh ? dh->LookupForm(a_id, a_plugin) : nullptr;
+            return (form && form->IsBoundObject()) ? static_cast<RE::TESBoundObject*>(form) : nullptr;
+        }
+        void SetGlob(std::int32_t a_kind, float a_v)
+        {
+            if (auto* g = f.glob[a_kind]) {
+                g->value = a_v;
+            }
+        }
+
+        bool InSettlement(RE::PlayerCharacter* a_player)
+        {
+            auto* loc = a_player->GetCurrentLocation();
+            for (int depth = 0; loc && depth < 4; ++depth, loc = loc->parentLoc) {
+                for (const RE::FormID kw : { 0x13168u, 0x13166u, 0x130DCu, 0xFC1A3u }) {  // City, Town, Dwelling, PlayerHouse
+                    if (auto* k = RE::TESForm::LookupByID<RE::BGSKeyword>(kw); k && loc->HasKeyword(k)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        bool HostileNear(RE::PlayerCharacter* a_player, float a_r)
+        {
+            bool found = false;
+            if (auto* pl = RE::ProcessLists::GetSingleton()) {
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (a && a != a_player && !a->IsDead() && !a->IsPlayerTeammate() && a->IsHostileToActor(a_player) &&
+                        Dist2D(a->GetPosition(), a_player->GetPosition()) < a_r) {
+                        found = true;
+                        return RE::BSContainer::ForEachResult::kStop;
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+            return found;
+        }
+
+        // ---- Campfire's interactive fire (same path as the lair hearth) ----
+        RE::TESBoundObject* CampfireBase()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* fm = dh ? dh->LookupForm(kCampfireBase, kCampfirePlugin) : nullptr;
+            return fm && fm->GetFormType() == RE::FormType::Furniture ? static_cast<RE::TESBoundObject*>(fm) : nullptr;
+        }
+        bool         IsHearth(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "Campfire01Off"; }
+        RE::VMHandle HandleOf(RE::TESObjectREFR* a_ref)
+        {
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            return policy ? policy->GetHandleForObject(a_ref->GetFormType(), a_ref) : 0;
+        }
+        bool DisableCampfireAgeOut(RE::TESObjectREFR* a_ref)
+        {
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto handle = vm ? HandleOf(a_ref) : 0;
+            RE::BSTSmartPointer<RE::BSScript::Object> obj;
+            if (!handle || !vm->FindBoundObject(handle, "CampCampfire", obj) || !obj) {
+                return false;
+            }
+            auto* var = obj->GetVariable("::Setting_DisableAgeOut_var");
+            if (!var) {
+                return false;
+            }
+            var->SetBool(true);
+            return true;
+        }
+        bool CampfireTakeDown(RE::TESObjectREFR* a_ref)
+        {
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto handle = vm ? HandleOf(a_ref) : 0;
+            if (!handle) {
+                return false;
+            }
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            auto*                                                    args = RE::MakeFunctionArguments();
+            return vm->DispatchMethodCall(handle, "CampCampfire", "TakeDown", args, cb);
+        }
+        struct PendingDelete
+        {
+            RE::FormID        id;
+            clock::time_point at;
+        };
+        std::vector<PendingDelete> g_fireCleanup;
+
+        // ---- Simple Hunting Overhaul: faster skinning while you are in a Hunter's Camp ----
+        void SkinSpeed(bool a_on)
+        {
+            if (a_on == gp.skinApplied || f.sho.empty()) {
+                return;
+            }
+            const float mult = Settings::Get().hunterSkinTimeMult;
+            if (a_on) {
+                gp.skinOrig.clear();
+                for (auto* g : f.sho) {
+                    gp.skinOrig.emplace_back(g->GetFormID(), g->value);
+                    g->value *= mult;
+                }
+                gp.skinApplied = true;
+                Notify(std::format("Hunter's Camp: you skin and butcher {:.0f}% faster here.", (1.0f / mult - 1.0f) * 100.0f));
+            } else {
+                for (const auto& [id, v] : gp.skinOrig) {
+                    if (auto* g = RE::TESForm::LookupByID<RE::TESGlobal>(id)) {
+                        g->value = v;
+                    }
+                }
+                gp.skinOrig.clear();
+                gp.skinApplied = false;
+            }
+            logger::info("Hunter's Camp: SHO skinning times {} (x{:.2f}, {} globals)", a_on ? "sped up" : "restored", mult, f.sho.size());
+        }
+
+        // ---- pieces ----
+        bool Wanted(const Layouts::Item& a_it)
+        {
+            using O = Layouts::Opt;
+            if (a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap" && CampfireBase()) {
+                return false;  // Campfire's fire makes its own flames once lit
+            }
+            const int beds = Settings::Get().followerBedrolls;
+            if (a_it.opt == O::kBed1) {
+                return beds >= 1;
+            }
+            if (a_it.opt == O::kBed2) {
+                return beds >= 2;
+            }
+            return true;
+        }
+
+        RE::FormID PlacePiece(std::int32_t a_kind, std::uint32_t a_index, bool& a_resolved)
+        {
+            auto&       c = g_camps[a_kind];
+            const auto& it = kDefs[a_kind].pieces[a_index].it;
+            auto*       player = RE::PlayerCharacter::GetSingleton();
+            auto*       base = Bound(it.id, it.plugin);
+            const bool  fire = IsHearth(it) && CampfireBase();
+            if (fire) {
+                base = CampfireBase();
+            }
+            a_resolved = base != nullptr;
+            if (!base || !player) {
+                if (!it.optional) {
+                    logger::warn("{}: {} {:06X} ({}) not found; skipped", kDefs[a_kind].id, it.plugin, it.id, it.editorID);
+                }
+                return 0;
+            }
+            auto ref = player->PlaceObjectAtMe(base, false);
+            if (!ref) {
+                return 0;
+            }
+            auto pos = Local(c.center, c.heading, it.x, it.y);
+            pos.z = c.groundZ + it.z;
+            ref->SetPosition(pos);
+            ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, c.heading + it.yaw * std::numbers::pi_v<float> / 180.0f });
+            if (it.scale != 1.0f && !fire) {
+                ref->SetScale(it.scale);
+            }
+            const auto id = ref->GetFormID();
+            if (fire) {
+                c.campfireRef = id;
+                c.ageOut = false;
+            }
+            c.objects.push_back(id);
+            c.items.push_back(a_index);
+            return id;
+        }
+
+        void RemovePlaced(const std::vector<RE::FormID>& a_objects)
+        {
+            auto* camp = CampfireBase();
+            for (const auto id : a_objects) {
+                if (auto* ref = Ref(id)) {
+                    if (camp && ref->GetBaseObject() == camp && !ref->IsDisabled()) {
+                        if (CampfireTakeDown(ref)) {
+                            g_fireCleanup.push_back({ id, clock::now() + 5s });
+                            continue;
+                        }
+                    }
+                    ref->Disable();
+                    ref->SetDelete(true);
+                }
+            }
+        }
+
+        RE::FormID PieceRef(std::int32_t a_kind, RE::FormID a_base)
+        {
+            auto& c = g_camps[a_kind];
+            for (const auto id : c.objects) {
+                if (auto* r = Ref(id); r && r->GetBaseObject() && r->GetBaseObject()->GetFormID() == a_base) {
+                    return id;
+                }
+            }
+            return 0;
+        }
+
+        // ---- drying rack ----
+        std::int32_t DryingCount()
+        {
+            std::int32_t n = 0;
+            for (const auto& [id, cnt] : gp.drying) {
+                n += cnt;
+            }
+            return n;
+        }
+        bool DryingDone() { return !gp.drying.empty() && HoursNow() - gp.dryingSince >= Settings::Get().jerkyHours; }
+
+        // Packing up or collecting: finished jerky, or the raw meat back if it isn't done.
+        void CollectDrying(bool a_packing)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (gp.drying.empty() || !player) {
+                return;
+            }
+            const auto n = DryingCount();
+            if (DryingDone() && f.jerky) {
+                player->AddObjectToContainer(f.jerky, nullptr, n, nullptr);
+                Notify(std::format("You take {} strip{} of Hunter's Jerky from the rack.", n, n == 1 ? "" : "s"));
+            } else {
+                for (const auto& [id, cnt] : gp.drying) {
+                    if (auto* meat = RE::TESForm::LookupByID<RE::TESBoundObject>(id)) {
+                        player->AddObjectToContainer(meat, nullptr, cnt, nullptr);
+                    }
+                }
+                if (a_packing) {
+                    Notify(std::format("The meat wasn't dry yet: {} piece{} back in your pack.", n, n == 1 ? "" : "s"));
+                }
+            }
+            gp.drying.clear();
+            gp.dryingAnnounced = false;
+        }
+
+        void UseRack()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            auto& s = Settings::Get();
+            if (!gp.drying.empty()) {
+                if (DryingDone()) {
+                    CollectDrying(false);
+                } else {
+                    const float left = s.jerkyHours - (HoursNow() - gp.dryingSince);
+                    Notify(std::format("{} piece{} of meat drying: about {:.0f} more hour{}.", DryingCount(), DryingCount() == 1 ? "" : "s", std::max(left, 1.0f),
+                        left > 1.5f ? "s" : ""));
+                }
+                return;
+            }
+            auto inv = player->GetInventory([](RE::TESBoundObject& a_obj) { return f.rawMeat.contains(a_obj.GetFormID()); });
+            std::int32_t room = s.dryingRackCapacity, taken = 0;
+            for (auto& [obj, data] : inv) {
+                if (room <= 0) {
+                    break;
+                }
+                const auto have = data.first;
+                if (have <= 0) {
+                    continue;
+                }
+                const auto n = std::min(have, room);
+                player->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                gp.drying.emplace_back(obj->GetFormID(), n);
+                room -= n;
+                taken += n;
+            }
+            if (taken == 0) {
+                Notify("Hang raw meat here to dry it into jerky. You aren't carrying any.");
+                return;
+            }
+            gp.dryingSince = HoursNow();
+            gp.dryingAnnounced = false;
+            Notify(std::format("You hang {} piece{} of raw meat to dry. Jerky in about {:.0f} hours.", taken, taken == 1 ? "" : "s", s.jerkyHours));
+        }
+
+        // ---- set up / pack up ----
+        void GiveBundle(std::int32_t a_kind)
+        {
+            if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.bundle[a_kind]) {
+                player->AddObjectToContainer(f.bundle[a_kind], nullptr, 1, nullptr);
+            }
+        }
+
+        void SetUp(std::int32_t a_kind, RE::ObjectRefHandle a_dropped)
+        {
+            auto&       s = Settings::Get();
+            auto*       player = RE::PlayerCharacter::GetSingleton();
+            const auto& d = kDefs[a_kind];
+            auto&       c = g_camps[a_kind];
+            auto        dropped = a_dropped.get();
+            if (!player) {
+                return;
+            }
+            if (!dropped) {
+                // No handle in the event: find the bundle that just landed near you (a run-time ref of its base).
+                if (auto* pc = player->GetParentCell(); pc && f.bundle[a_kind]) {
+                    pc->ForEachReferenceInRange(player->GetPosition(), 700.0f, [&](RE::TESObjectREFR* a_ref) {
+                        if (a_ref && a_ref->GetBaseObject() == f.bundle[a_kind] && ClearGuard::IsRuntime(a_ref->GetFormID()) && !a_ref->IsDisabled()) {
+                            dropped.reset(a_ref);
+                            return RE::BSContainer::ForEachResult::kStop;
+                        }
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    });
+                }
+                logger::info("{}: dropped bundle ref {} (found near the player)", d.id, dropped ? std::format("{:08X}", dropped->GetFormID()) : "not found");
+            }
+            auto refuse = [&](const std::string& a_msg) {
+                if (dropped) {
+                    dropped->Disable();
+                    dropped->SetDelete(true);
+                }
+                GiveBundle(a_kind);
+                Notify(a_msg);
+            };
+            auto* cell = player->GetParentCell();
+            if (!cell || cell->IsInteriorCell() || !player->GetWorldspace()) {
+                return refuse(std::format("The {} can only be set up outdoors.", d.name));
+            }
+            if (s.prepareUninstall) {
+                return refuse("Hearthward is preparing to be uninstalled (bPrepareUninstall=1): no new camps.");
+            }
+            if (c.active) {
+                return refuse(std::format("Your {} is already standing. Pack it up at its camp kit first.", d.name));
+            }
+            if (player->IsInCombat() || HostileNear(player, 2000.0f)) {
+                return refuse("You can't make camp with enemies this close.");
+            }
+            if (player->AsActorState()->IsSwimming()) {
+                return refuse("You can't make camp in the water.");
+            }
+            if (player->IsOnMount()) {
+                return refuse("Dismount first to make camp.");
+            }
+            if (s.blockInSettlements && InSettlement(player)) {
+                return refuse("There's no room to make camp here. Find open wilderness.");
+            }
+            const float heading = player->GetAngleZ();
+            const auto  ppos = player->GetPosition();
+            auto        center = Local(ppos, heading, 0.0f, d.front);
+            const auto  ws = player->GetWorldspace()->GetFormID();
+            {
+                RE::NiPoint3 lc;
+                RE::FormID   lws = 0;
+                float        lr = 0.0f;
+                if (Lair::StandingCenter(lc, lws, lr) && lws == ws && Dist2D(lc, center) < lr + d.clearRadius + 2100.0f) {
+                    return refuse("You're too close to your standing lair to make camp here.");
+                }
+                for (std::int32_t k = 0; k < kKinds; ++k) {
+                    if (k != a_kind && g_camps[k].active && g_camps[k].worldspace == ws && Dist2D(g_camps[k].center, center) < kDefs[k].clearRadius + d.clearRadius + 300.0f) {
+                        return refuse(std::format("Too close to your {} to make camp here.", kDefs[k].name));
+                    }
+                }
+            }
+            // Ground: the median of a probe grid over the levelled disk (cut and fill balance).
+            auto*              tes = RE::TES::GetSingleton();
+            std::vector<float> ground;
+            for (float r = 0.0f; r <= d.flatRadius + 1.0f; r += d.flatRadius / 3.0f) {
+                const int n = r < 1.0f ? 1 : 12;
+                for (int i = 0; i < n; ++i) {
+                    const float a = static_cast<float>(i) * 2.0f * std::numbers::pi_v<float> / static_cast<float>(n);
+                    float       h = 0.0f;
+                    if (tes && tes->GetLandHeight(RE::NiPoint3{ center.x + r * std::cos(a), center.y + r * std::sin(a), ppos.z + 1500.0f }, h) && std::abs(h - ppos.z) < 1500.0f) {
+                        ground.push_back(h);
+                    }
+                }
+            }
+            if (ground.empty()) {
+                ground.push_back(ppos.z);
+            }
+            auto sorted = ground;
+            std::nth_element(sorted.begin(), sorted.begin() + sorted.size() / 2, sorted.end());
+            const float groundZ = sorted[sorted.size() / 2];
+            float       earth = 0.0f;
+            for (const float h : ground) {
+                earth = std::max(earth, std::abs(h - groundZ));
+            }
+            if (s.refuseUnevenGround && earth > s.maxEarthworkUnits) {
+                return refuse(std::format("The ground here is too steep for the {}. Find flatter ground.", d.name));
+            }
+            if (dropped) {
+                dropped->Disable();
+                dropped->SetDelete(true);
+            }
+            c = Camp{};
+            c.active = true;
+            c.worldspace = ws;
+            c.center = RE::NiPoint3{ center.x, center.y, groundZ };
+            c.heading = heading;
+            c.groundZ = groundZ;
+            // Clear first, so the new pieces are never caught by it (run-time refs are never cleared anyway).
+            if (s.clearObjects) {
+                c.flora = Ground::ClearObjects(c.center, d.clearRadius + s.objectClearMarginUnits, groundZ - 512.0f, groundZ + 700.0f, s.maxClearObjectUnits, s.clearLooseItems,
+                    nullptr);
+            }
+            bool leveled = false, grass = false;
+            if (s.shapeTerrain || s.clearGrass) {
+                c.stroke = SkyBuild::Terrain::NewStroke();
+                if (s.shapeTerrain) {
+                    SkyBuild::Terrain::FootprintRequest r;
+                    r.world = ws;
+                    r.x = center.x;
+                    r.y = center.y;
+                    r.flatRadius = d.flatRadius;
+                    r.height = groundZ;
+                    r.ramp = s.bundleRampUnits;
+                    r.stroke = c.stroke;
+                    std::string err;
+                    leveled = SkyBuild::Terrain::QueueLevel(r, err);
+                    if (!leveled) {
+                        logger::warn("{}: ground level not queued: {}", d.id, err);
+                    }
+                }
+                if (s.clearGrass) {
+                    grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, d.clearRadius, c.stroke, false);
+                }
+            }
+            int  placed = 0, missing = 0;
+            bool prevResolved = true;
+            for (std::uint32_t i = 0; i < d.count; ++i) {
+                const auto& p = d.pieces[i];
+                if (p.alt && prevResolved) {
+                    continue;  // the preferred piece before it is standing
+                }
+                if (!Wanted(p.it)) {
+                    prevResolved = true;
+                    continue;
+                }
+                bool resolved = false;
+                if (PlacePiece(a_kind, i, resolved)) {
+                    ++placed;
+                } else if (!p.it.optional) {
+                    ++missing;
+                }
+                prevResolved = resolved;
+            }
+            SetGlob(a_kind, 1.0f);
+            logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
+                d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
+            Notify(std::format("You set up the {}. Use the camp kit to pack it up.", d.name));
+        }
+
+        void PackUp(std::int32_t a_kind, bool a_quiet = false)
+        {
+            auto&       c = g_camps[a_kind];
+            const auto& d = kDefs[a_kind];
+            if (!c.active) {
+                return;
+            }
+            if (a_kind == kHunter) {
+                CollectDrying(true);
+                SkinSpeed(false);
+            }
+            RemovePlaced(c.objects);
+            for (const auto id : Ground::RestoreFlora(c.flora)) {
+                gp.pending.push_back(id);
+            }
+            bool grass = false;
+            if (c.stroke) {
+                SkyBuild::Terrain::QueueRestore(c.stroke);
+                grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, d.clearRadius, c.stroke, true);
+            }
+            logger::info("Pack up {}: removed {} pieces, restored {} cleared refs, grass {}, ground restore queued for stroke {}", d.id, c.objects.size(), c.flora.size(), grass,
+                c.stroke);
+            c = Camp{};
+            SetGlob(a_kind, 0.0f);
+            GiveBundle(a_kind);
+            if (!a_quiet) {
+                Notify(std::format("You pack up the {}.", d.name));
+            }
+        }
+
+        std::int32_t g_askKind = -1;
+        void         OnPackChoice(std::uint8_t a_button)
+        {
+            const auto kind = g_askKind;
+            g_askKind = -1;
+            if (a_button == 0 && kind >= 0) {
+                QueueMain([kind] { PackUp(kind); });
+            }
+        }
+        void AskPackUp(std::int32_t a_kind)
+        {
+            g_askKind = a_kind;
+            const auto msg = std::format("Pack up the {}?", kDefs[a_kind].name);
+            if (!RE::MessageBoxMenu::Create(msg.c_str(), OnPackChoice, 0, 4, 10, "Pack Up", "Cancel")) {
+                logger::warn("Pack-up message box could not be shown; packing up directly");
+                g_askKind = -1;
+                PackUp(a_kind);
+            }
+        }
+
+        // ---- per frame ----
+        void LockPieces(Camp& a_c)
+        {
+            if (!Settings::Get().lockObjects) {
+                return;
+            }
+            for (const auto id : a_c.objects) {
+                auto* ref = Ref(id);
+                auto* obj = ref ? ref->Get3D() : nullptr;
+                if (!obj) {
+                    continue;
+                }
+                auto& seen = a_c.locked[id];
+                if (seen != obj) {
+                    seen = obj;
+                    ref->SetMotionType(RE::hkpMotion::MotionType::kKeyframed, true);
+                }
+            }
+        }
+
+        void FireUpkeep(std::int32_t a_kind)
+        {
+            auto& c = g_camps[a_kind];
+            auto* camp = CampfireBase();
+            if (!camp) {
+                return;
+            }
+            if (!c.campfireRef) {
+                c.campfireRef = PieceRef(a_kind, camp->GetFormID());
+                c.ageOut = false;
+            }
+            auto* ref = Ref(c.campfireRef);
+            if (ref && !ref->IsDeleted() && !ref->IsDisabled()) {
+                if (!c.ageOut && DisableCampfireAgeOut(ref)) {
+                    c.ageOut = true;
+                    logger::info("{}: campfire {:08X} will not age out", kDefs[a_kind].id, ref->GetFormID());
+                }
+                return;
+            }
+            // Gone (Campfire removed it): put a fresh one back.
+            for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
+                if (c.objects[k] == c.campfireRef) {
+                    const auto item = c.items[k];
+                    c.objects.erase(c.objects.begin() + static_cast<std::ptrdiff_t>(k));
+                    c.items.erase(c.items.begin() + static_cast<std::ptrdiff_t>(k));
+                    c.campfireRef = 0;
+                    bool resolved = false;
+                    if (PlacePiece(a_kind, item, resolved)) {
+                        logger::info("{}: the camp fire was gone; placed a new one", kDefs[a_kind].id);
+                    }
+                    break;
+                }
+            }
+        }
+
+        std::int32_t CampAt(RE::PlayerCharacter* a_player)
+        {
+            auto* ws = a_player->GetWorldspace();
+            if (!ws) {
+                return -1;
+            }
+            const float r = Settings::Units(Settings::Get().campRadiusMeters);
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                const auto& c = g_camps[k];
+                if (c.active && c.worldspace == ws->GetFormID() && Dist2D(a_player->GetPosition(), c.center) < r) {
+                    return k;
+                }
+            }
+            return -1;
+        }
+
+        void Slow()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            const auto now = clock::now();
+            std::erase_if(g_fireCleanup, [&](const PendingDelete& p) {
+                if (now < p.at) {
+                    return false;
+                }
+                if (auto* ref = Ref(p.id); ref && !ref->IsDeleted()) {
+                    ref->Disable();
+                    ref->SetDelete(true);
+                }
+                return true;
+            });
+            if (!gp.pending.empty()) {
+                auto later = Ground::RestoreFlora(gp.pending, true);
+                if (later.size() != gp.pending.size()) {
+                    gp.pending = std::move(later);
+                }
+            }
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                auto& c = g_camps[k];
+                if (!c.active) {
+                    continue;
+                }
+                for (const auto id : c.objects) {
+                    if (auto* ref = Ref(id); ref && id != c.campfireRef && ref->IsDisabled() && !ref->IsDeleted()) {
+                        ref->Enable(false);
+                    }
+                }
+                LockPieces(c);
+                FireUpkeep(k);
+            }
+            const auto at = CampAt(player);
+            SkinSpeed(at == kHunter && g_camps[kHunter].active);
+            if (DryingDone() && !gp.dryingAnnounced) {
+                gp.dryingAnnounced = true;
+                if (at == kHunter) {
+                    Notify("The meat on the drying rack has turned to jerky.");
+                }
+            }
+            if (gp.buffSpell && HoursNow() >= gp.buffExpires) {
+                ClearSleepBuff();
+            }
+            auto status = StatusText();
+            std::scoped_lock l(g_statusLock);
+            g_status = std::move(status);
+        }
+
+        // ---- events ----
+        std::int32_t KindOfBundle(RE::FormID a_base)
+        {
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                if (f.bundle[k] && f.bundle[k]->GetFormID() == a_base) {
+                    return k;
+                }
+            }
+            return -1;
+        }
+        std::int32_t KindOfKit(RE::TESBoundObject* a_base)
+        {
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                if (a_base && f.kit[k] == a_base) {
+                    return k;
+                }
+            }
+            return -1;
+        }
+
+        struct Sinks :
+            RE::BSTEventSink<RE::TESContainerChangedEvent>,
+            RE::BSTEventSink<RE::TESActivateEvent>,
+            RE::BSTEventSink<RE::TESSleepStartEvent>,
+            RE::BSTEventSink<RE::TESSleepStopEvent>
+        {
+            static Sinks* Get()
+            {
+                static Sinks s;
+                return &s;
+            }
+            // Dropping a bundle from the inventory sets up its camp.
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_event, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
+            {
+                if (!a_event || a_event->oldContainer != 0x14 || a_event->newContainer != 0 || !Settings::Get().bundlesEnabled) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const auto kind = KindOfBundle(a_event->baseObj);
+                if (kind < 0) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const auto dropped = a_event->reference;
+                const auto count = a_event->itemCount;
+                QueueMain([kind, dropped, count] {
+                    SetUp(kind, dropped);
+                    for (std::int32_t i = 1; i < count; ++i) {
+                        GiveBundle(kind);  // dropped a stack: one camp, the rest back in the pack
+                    }
+                });
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESActivateEvent* a_event, RE::BSTEventSource<RE::TESActivateEvent>*) override
+            {
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                if (!a_event || !a_event->objectActivated || a_event->actionRef.get() != player) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                auto* base = a_event->objectActivated->GetBaseObject();
+                const auto id = a_event->objectActivated->GetFormID();
+                if (const auto kind = KindOfKit(base); kind >= 0) {
+                    if (std::ranges::find(g_camps[kind].objects, id) != g_camps[kind].objects.end()) {
+                        QueueMain([kind] { AskPackUp(kind); });
+                    }
+                } else if (base && base == f.rack && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
+                    QueueMain([] { UseRack(); });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent*, RE::BSTEventSource<RE::TESSleepStartEvent>*) override
+            {
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                gp.sleepKind = player ? CampAt(player) : -1;
+                gp.sleepStart = HoursNow();
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStopEvent*, RE::BSTEventSource<RE::TESSleepStopEvent>*) override
+            {
+                const auto  kind = gp.sleepKind;
+                const float slept = HoursNow() - gp.sleepStart;
+                gp.sleepKind = -1;
+                if (kind < 0) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const float need = Settings::Get().sleepMinHours;
+                logger::info("Sleep in the {}: {:.2f} h (need {:.1f})", kDefs[kind].id, slept, need);
+                QueueMain([kind, slept, need] {
+                    auto* player = RE::PlayerCharacter::GetSingleton();
+                    auto* spell = f.buff[kind];
+                    if (!player || !spell) {
+                        return;
+                    }
+                    if (slept + 0.05f < need) {
+                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} in the {} for {}.", slept, need, kDefs[kind].name, kDefs[kind].buffName));
+                        return;
+                    }
+                    ClearSleepBuff();
+                    Lair::ClearSleepBuff();
+                    player->AddSpell(spell);
+                    gp.buffSpell = spell->GetFormID();
+                    gp.buffExpires = HoursNow() + Settings::Get().bundleCampBuffHours;
+                    Notify(std::format("{}: you wake rested in the {}.", kDefs[kind].buffName, kDefs[kind].name));
+                });
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+
+        constexpr std::uint32_t kRecord = 'HWC1';  // camps ('HWB1' is the 0.6.0 blessings record)
+        constexpr std::uint32_t kRecordVersion = 1;
+
+        void WriteIds(SKSE::SerializationInterface* a_intfc, const std::vector<RE::FormID>& a_ids)
+        {
+            const auto n = static_cast<std::uint32_t>(a_ids.size());
+            a_intfc->WriteRecordData(n);
+            for (const auto id : a_ids) {
+                a_intfc->WriteRecordData(id);
+            }
+        }
+        std::vector<RE::FormID> ReadIds(SKSE::SerializationInterface* a_intfc, std::vector<bool>* a_ok = nullptr)
+        {
+            std::vector<RE::FormID> out;
+            std::uint32_t           n = 0;
+            a_intfc->ReadRecordData(n);
+            for (std::uint32_t i = 0; i < n && i < 100000; ++i) {
+                RE::FormID id = 0, nid = 0;
+                a_intfc->ReadRecordData(id);
+                const bool ok = a_intfc->ResolveFormID(id, nid);
+                if (a_ok) {
+                    a_ok->push_back(ok);
+                    out.push_back(ok ? nid : 0);
+                } else if (ok) {
+                    out.push_back(nid);
+                }
+            }
+            return out;
+        }
+    }
+
+    void Install()
+    {
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        if (!dh) {
+            return;
+        }
+        std::size_t ok = 0, total = 0;
+        for (std::int32_t k = 0; k < kKinds; ++k) {
+            const auto& d = kDefs[k];
+            f.bundle[k] = Bound(d.bundle, kPlugin);
+            f.kit[k] = Bound(d.kit, kPlugin);
+            f.glob[k] = dh->LookupForm<RE::TESGlobal>(d.glob, kPlugin);
+            f.buff[k] = dh->LookupForm<RE::SpellItem>(d.buff, kPlugin);
+            ok += (f.bundle[k] != nullptr) + (f.kit[k] != nullptr) + (f.glob[k] != nullptr) + (f.buff[k] != nullptr);
+            total += 4;
+            // Layout self-test: every required piece resolves (Campfire pieces are optional, with a vanilla fallback).
+            std::size_t pOk = 0, pReq = 0;
+            std::string missing;
+            for (std::size_t i = 0; i < d.count; ++i) {
+                const auto& it = d.pieces[i].it;
+                if (it.optional) {
+                    continue;
+                }
+                ++pReq;
+                if (Bound(it.id, it.plugin)) {
+                    ++pOk;
+                } else {
+                    missing += std::format(" {}:{:06X}({})", it.plugin, it.id, it.editorID);
+                }
+            }
+            logger::info("Bundle {}: bundle {} kit {} glob {} buff {}; pieces {}/{}{}", d.id, f.bundle[k] != nullptr, f.kit[k] != nullptr, f.glob[k] != nullptr,
+                f.buff[k] != nullptr, pOk, pReq, missing.empty() ? " - OK" : " - MISSING:" + missing);
+        }
+        f.rack = Bound(BundleLayouts::kDryingRack, kPlugin);
+        f.jerky = dh->LookupForm<RE::AlchemyItem>(kJerky, kPlugin);
+        for (const auto id : kVanillaRawMeat) {
+            f.rawMeat.insert(id);
+        }
+        std::size_t survMeat = 0;
+        const bool  survival = dh->LookupModByName(kSurvival) != nullptr;
+        if (auto* list = survival ? dh->LookupForm<RE::BGSListForm>(kSurvivalRawMeat, kSurvival) : nullptr) {
+            list->ForEachForm([&](RE::TESForm* a_form) {
+                if (a_form && a_form->GetFormType() == RE::FormType::AlchemyItem) {
+                    survMeat += f.rawMeat.insert(a_form->GetFormID()).second;
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        // Jerky feeds you in Survival Mode like a medium meal: Update.esm's hunger effect, magnitude copied from a vanilla food.
+        std::string jerkyHunger = "no (Survival Mode not loaded)";
+        if (auto* hunger = survival ? dh->LookupForm<RE::EffectSetting>(kHungerMedium, "Update.esm") : nullptr; hunger && f.jerky) {
+            const RE::Effect* model = nullptr;
+            for (auto* alch : dh->GetFormArray<RE::AlchemyItem>()) {
+                if (!alch || alch == f.jerky || !alch->IsFood()) {
+                    continue;
+                }
+                for (auto* e : alch->effects) {
+                    if (e && e->baseEffect == hunger) {
+                        model = e;
+                        break;
+                    }
+                }
+                if (model) {
+                    break;
+                }
+            }
+            if (std::ranges::none_of(f.jerky->effects, [&](RE::Effect* e) { return e && e->baseEffect == hunger; })) {
+                auto* e = new RE::Effect();
+                e->baseEffect = hunger;
+                e->effectItem.magnitude = model ? model->effectItem.magnitude : 0.0f;
+                e->effectItem.area = 0;
+                e->effectItem.duration = model ? model->effectItem.duration : 0;
+                e->cost = 0.0f;
+                f.jerky->effects.push_back(e);
+            }
+            jerkyHunger = std::format("yes (magnitude {:.0f}{})", model ? model->effectItem.magnitude : 0.0f, model ? "" : ", no vanilla model found");
+        }
+        if (dh->LookupModByName(kSHO)) {
+            for (RE::FormID id = kSHOFirst; id <= kSHOLast; ++id) {
+                if (id == kSHOMin) {
+                    continue;
+                }
+                if (auto* g = dh->LookupForm<RE::TESGlobal>(id, kSHO)) {
+                    f.sho.push_back(g);
+                }
+            }
+        }
+        logger::info("Bundles: records {}/{}, rack {}, jerky {}, raw meats {} ({} from Survival Mode), jerky hunger {}, SHO skinning globals {}", ok, total, f.rack != nullptr,
+            f.jerky != nullptr, f.rawMeat.size(), survMeat, jerkyHunger, f.sho.size());
+        g_ok = std::ranges::all_of(f.bundle, [](auto* b) { return b != nullptr; }) && std::ranges::all_of(f.kit, [](auto* b) { return b != nullptr; });
+        if (!g_ok) {
+            logger::error("Bundles: records missing from {}; camp bundles disabled", kPlugin);
+            return;
+        }
+        auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
+        holder->AddEventSink<RE::TESContainerChangedEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESActivateEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
+    }
+
+    void OnGameReady()
+    {
+        if (!g_ok) {
+            return;
+        }
+        QueueMain([] {
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                auto& c = g_camps[k];
+                c.locked.clear();
+                c.campfireRef = 0;
+                c.ageOut = false;
+                SetGlob(k, c.active ? 1.0f : 0.0f);
+                if (c.active && c.stroke && Settings::Get().shapeTerrain && !SkyBuild::Terrain::HasStroke(c.stroke)) {
+                    SkyBuild::Terrain::FootprintRequest r;
+                    r.world = c.worldspace;
+                    r.x = c.center.x;
+                    r.y = c.center.y;
+                    r.flatRadius = kDefs[k].flatRadius;
+                    r.height = c.groundZ;
+                    r.ramp = Settings::Get().bundleRampUnits;
+                    r.stroke = c.stroke;
+                    std::string err;
+                    SkyBuild::Terrain::QueueLevel(r, err);
+                }
+                if (c.active && Settings::Get().prepareUninstall) {
+                    logger::info("Prepare uninstall: packing up the {}", kDefs[k].id);
+                    PackUp(k, true);
+                    Notify(std::format("Hearthward: your {} was packed up; the bundle is back in your pack.", kDefs[k].name));
+                }
+            }
+            if (Settings::Get().prepareUninstall) {
+                SkinSpeed(false);
+                CollectDrying(true);
+                ClearSleepBuff();
+            }
+            logger::info("Bundles on load: {}", StatusText());
+        });
+    }
+
+    void Tick()
+    {
+        if (!g_ok) {
+            return;
+        }
+        DrainQueue();
+        static clock::time_point last{};
+        if (const auto now = clock::now(); now - last >= 1s) {
+            last = now;
+            Slow();
+        }
+    }
+
+    void Save(SKSE::SerializationInterface* a_intfc)
+    {
+        if (!a_intfc->OpenRecord(kRecord, kRecordVersion)) {
+            return;
+        }
+        const auto kinds = static_cast<std::uint32_t>(kKinds);
+        a_intfc->WriteRecordData(kinds);
+        for (const auto& c : g_camps) {
+            const std::uint8_t active = c.active;
+            a_intfc->WriteRecordData(active);
+            a_intfc->WriteRecordData(c.worldspace);
+            a_intfc->WriteRecordData(c.center);
+            a_intfc->WriteRecordData(c.heading);
+            a_intfc->WriteRecordData(c.groundZ);
+            a_intfc->WriteRecordData(c.stroke);
+            WriteIds(a_intfc, c.objects);
+            const auto n = static_cast<std::uint32_t>(c.items.size());
+            a_intfc->WriteRecordData(n);
+            for (const auto i : c.items) {
+                a_intfc->WriteRecordData(i);
+            }
+            WriteIds(a_intfc, c.flora);
+        }
+        const auto nd = static_cast<std::uint32_t>(gp.drying.size());
+        a_intfc->WriteRecordData(nd);
+        for (const auto& [id, cnt] : gp.drying) {
+            a_intfc->WriteRecordData(id);
+            a_intfc->WriteRecordData(cnt);
+        }
+        a_intfc->WriteRecordData(gp.dryingSince);
+        a_intfc->WriteRecordData(gp.buffSpell);
+        a_intfc->WriteRecordData(gp.buffExpires);
+        const std::uint8_t skin = gp.skinApplied;
+        a_intfc->WriteRecordData(skin);
+        const auto ns = static_cast<std::uint32_t>(gp.skinOrig.size());
+        a_intfc->WriteRecordData(ns);
+        for (const auto& [id, v] : gp.skinOrig) {
+            a_intfc->WriteRecordData(id);
+            a_intfc->WriteRecordData(v);
+        }
+        WriteIds(a_intfc, gp.pending);
+    }
+
+    bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
+    {
+        if (a_type != kRecord) {
+            return false;
+        }
+        if (a_version != kRecordVersion) {
+            logger::warn("Co-save: bundle record version {} not understood; skipped", a_version);
+            return true;
+        }
+        std::uint32_t kinds = 0;
+        a_intfc->ReadRecordData(kinds);
+        for (std::uint32_t k = 0; k < kinds; ++k) {
+            Camp         c;
+            std::uint8_t active = 0;
+            a_intfc->ReadRecordData(active);
+            a_intfc->ReadRecordData(c.worldspace);
+            a_intfc->ReadRecordData(c.center);
+            a_intfc->ReadRecordData(c.heading);
+            a_intfc->ReadRecordData(c.groundZ);
+            a_intfc->ReadRecordData(c.stroke);
+            std::vector<bool> ok;
+            auto              objs = ReadIds(a_intfc, &ok);
+            std::uint32_t     n = 0;
+            a_intfc->ReadRecordData(n);
+            std::vector<std::uint32_t> items;
+            for (std::uint32_t i = 0; i < n && i < 100000; ++i) {
+                std::uint32_t v = 0;
+                a_intfc->ReadRecordData(v);
+                items.push_back(v);
+            }
+            for (std::size_t i = 0; i < objs.size() && i < items.size(); ++i) {
+                if (ok[i] && objs[i]) {
+                    c.objects.push_back(objs[i]);
+                    c.items.push_back(items[i]);
+                }
+            }
+            c.flora = ReadIds(a_intfc);
+            c.active = active != 0;
+            RE::FormID ws = 0;
+            if (a_intfc->ResolveFormID(c.worldspace, ws)) {
+                c.worldspace = ws;
+            }
+            if (k < static_cast<std::uint32_t>(kKinds)) {
+                g_camps[k] = std::move(c);
+            }
+        }
+        std::uint32_t nd = 0;
+        a_intfc->ReadRecordData(nd);
+        gp.drying.clear();
+        for (std::uint32_t i = 0; i < nd && i < 1000; ++i) {
+            RE::FormID   id = 0, nid = 0;
+            std::int32_t cnt = 0;
+            a_intfc->ReadRecordData(id);
+            a_intfc->ReadRecordData(cnt);
+            if (a_intfc->ResolveFormID(id, nid)) {
+                gp.drying.emplace_back(nid, cnt);
+            }
+        }
+        a_intfc->ReadRecordData(gp.dryingSince);
+        a_intfc->ReadRecordData(gp.buffSpell);
+        a_intfc->ReadRecordData(gp.buffExpires);
+        RE::FormID bs = 0;
+        gp.buffSpell = (gp.buffSpell && a_intfc->ResolveFormID(gp.buffSpell, bs)) ? bs : 0;
+        std::uint8_t skin = 0;
+        a_intfc->ReadRecordData(skin);
+        std::uint32_t ns = 0;
+        a_intfc->ReadRecordData(ns);
+        gp.skinOrig.clear();
+        for (std::uint32_t i = 0; i < ns && i < 100; ++i) {
+            RE::FormID id = 0, nid = 0;
+            float      v = 0.0f;
+            a_intfc->ReadRecordData(id);
+            a_intfc->ReadRecordData(v);
+            if (a_intfc->ResolveFormID(id, nid)) {
+                gp.skinOrig.emplace_back(nid, v);
+            }
+        }
+        gp.pending = ReadIds(a_intfc);
+        // The save holds the sped-up SHO values: put the originals back now (the camp check re-applies them).
+        gp.skinApplied = skin != 0;
+        if (gp.skinApplied) {
+            for (const auto& [id, v] : gp.skinOrig) {
+                if (auto* g = RE::TESForm::LookupByID<RE::TESGlobal>(id)) {
+                    g->value = v;
+                }
+            }
+            gp.skinOrig.clear();
+            gp.skinApplied = false;
+        }
+        logger::info("Co-save: bundles {}", StatusText());
+        return true;
+    }
+
+    void Revert()
+    {
+        for (auto& c : g_camps) {
+            c = Camp{};
+        }
+        // Globals revert with the save; just forget our copy.
+        gp = Persist{};
+        std::scoped_lock l(g_queueLock);
+        g_queue.clear();
+    }
+
+    bool AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius)
+    {
+        for (std::int32_t k = 0; k < kKinds; ++k) {
+            const auto& c = g_camps[k];
+            if (c.active && c.worldspace == a_worldspace && Dist2D(c.center, a_pos) < a_radius + kDefs[k].clearRadius) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void ClearSleepBuff()
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (player) {
+            for (auto* b : f.buff) {
+                if (b && player->HasSpell(b)) {
+                    player->RemoveSpell(b);
+                }
+            }
+        }
+        gp.buffSpell = 0;
+        gp.buffExpires = 0.0f;
+    }
+
+    std::string StatusText()
+    {
+        std::string out;
+        for (std::int32_t k = 0; k < kKinds; ++k) {
+            const auto& c = g_camps[k];
+            out += std::format("{}{}: {}", out.empty() ? "" : "; ", kDefs[k].name, c.active ? std::format("standing ({} pieces)", c.objects.size()) : "packed");
+        }
+        if (!gp.drying.empty()) {
+            const float left = Settings::Get().jerkyHours - (HoursNow() - gp.dryingSince);
+            out += std::format("; drying rack: {} piece(s), {}", DryingCount(), left <= 0.0f ? "jerky ready" : std::format("{:.1f} h left", left));
+        }
+        if (gp.buffSpell) {
+            out += std::format("; camp buff: {:.1f} h left", std::max(gp.buffExpires - HoursNow(), 0.0f));
+        }
+        return out;
+    }
+
+    std::string CachedStatus()
+    {
+        std::scoped_lock l(g_statusLock);
+        return g_status;
+    }
+}

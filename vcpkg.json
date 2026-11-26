@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg/master/scripts/vcpkg.schema.json",
   "name": "renzo-hearthward",
-  "version-semver": "0.6.1",
+  "version-semver": "0.7.0",
   "description": "Renzo-Hearthward SKSE plugin (Skyrim SE/AE 1.7.104). Dependencies are those of CommonLibSSE-NG 16.7.0 (external/CommonLibSSE-NG in the source download).",
   "license": "GPL-3.0-or-later",
   "supports": "windows & x64",

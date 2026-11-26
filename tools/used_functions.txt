@@ -198,3 +198,24 @@ ID 80785 MOPP compile 2
 Actor::GetActorBase
 TESObjectREFR::GetAngle
 Sky::GetSingleton
+# 0.7.0 camp bundles (src/Bundles.cpp) and the Menu Framework page (src/Menu.cpp)
+ID 52269 MessageBoxMenu::Create (Pack Up / Cancel box; template in MessageBoxMenu.h)
+TESObjectREFR::GetInventory
+TESObjectREFR::GetInventoryChanges
+TESObjectREFR::IsDisabled
+Actor::IsOnMount
+Actor::IsAMount
+BGSListForm::ForEachForm
+AlchemyItem::IsFood
+TESDataHandler::GetFormArray
+TESDataHandler::LookupForm
+TESForm::IsBoundObject
+TESObjectREFR::GetFormType
+PlayerCharacter::GetSingleton
+ScriptEventSourceHolder::GetSingleton
+BGSKeywordForm::HasKeyword
+BGSLocation::HasKeyword
+TESObjectCELL::ForEachReference
+TESObjectCELL::ForEachReferenceInRange
+BSSpinLock::Lock
+BSSpinLock::Unlock

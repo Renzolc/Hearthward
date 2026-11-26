@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 (in progress)
+- Pass 1: camp bundle framework and the Hunter's Camp. Bundles are MISC items crafted at any tanning rack
+  (`CraftingTanningRack`); dropping one sets up its camp (clearing, levelling, grass, locked pieces, Campfire's fire,
+  all restored on pack-up), the camp kit's Pack Up box packs it back into the bundle. Hunter's Camp: lean-to, fur
+  bedroll, cook pot over the fire, tanning rack, meat-drying rack (raw meat to Hunter's Jerky in 8 game hours), SHO
+  skinning times halved in camp, Hunter's Rest after sleeping. Co-save record `HWC1`. ESP: 9 new records in the
+  0xE00 block (203 records, still ESL, Skyrim.esm the only master).
+- "Hearthward" section in SKSE Menu Framework (Lairs, Camp Bundles, Status) that saves to and reloads from
+  `Renzo-Hearthward.ini`; new `[Bundles]` INI section. SKSE Menu Framework 3 API header vendored (LGPL-2.1).
+- A lair can't be raised within 30 m of a standing camp and vice versa; a lair blessing and a camp buff replace each other.
+
 ## 0.6.1
 - Licensing (no binary change): GPL-3.0 notice (Copyright (C) 2026 Renzo) at the top of every own and SkyBuild-derived
   .cpp/.h; `LICENSE.txt` (unmodified GPL-3.0 text) and `README.txt` (copyright, GPL disclaimer, CommonLibSSE-NG, where the

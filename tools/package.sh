@@ -2,7 +2,7 @@
 # Vortex-ready archive: Data-relative layout (SKSE/Plugins/..., Renzo-Hearthward.esp at the root).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="${1:-0.6.1}"
+VER="${1:-0.7.0}"
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/SKSE/Plugins"
 # DLL=<path> packages a specific, already-shipped DLL (doc-only re-releases keep the binary byte-identical).
@@ -17,6 +17,7 @@ cp "$ROOT/LICENSE-MIT" "$LIC/LICENSE-MIT-Hearthward-own-code.txt"
 cp "$ROOT/COPYRIGHT.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/CREDITS.md" "$LIC/"
 cp "$ROOT/third_party/mc33/LICENSE.txt" "$LIC/LICENSE-MC33.txt"
 cp "$ROOT/third_party/minhook/LICENSE.txt" "$LIC/LICENSE-MinHook.txt"
+cp "$ROOT/third_party/skse-menu-framework/LICENSE" "$LIC/LICENSE-SKSEMenuFramework-header-LGPL-2.1.txt"
 cp "$ROOT/SOURCE.txt" "$LIC/SOURCE.txt"
 # Nexus/GPL: the license text, a README with the copyright notice, and the complete source at the zip root.
 cp "$ROOT/LICENSE.txt" "$ROOT/README.txt" "$STAGE/"
@@ -27,6 +28,19 @@ mkdir -p "$ROOT/dist"
 OUT="$ROOT/dist/Renzo-Hearthward-$VER.zip"
 rm -f "$OUT"
 python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1][:-4], 'zip', sys.argv[2])" "$OUT" "$STAGE"
+# 0.7.0: a deploy copy for the scripted test install (game files and the licenses folder only: no Source/, and no
+# LICENSE.txt/README.txt at the Data root, where they would collide with other mods' files).
+DEP="$ROOT/dist/Renzo-Hearthward-$VER-deploy.zip"
+rm -f "$DEP"
+python3 - "$OUT" "$DEP" <<'PY'
+import sys, zipfile
+src, dst = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(src) as zi, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as zo:
+    for i in zi.infolist():
+        if i.filename.startswith('Source/') or i.filename in ('LICENSE.txt', 'README.txt'):
+            continue
+        zo.writestr(i, zi.read(i.filename))
+PY
 rm -rf "$STAGE"
 python3 -c "import zipfile,sys; [print(i.file_size, i.filename) for i in zipfile.ZipFile(sys.argv[1]).infolist()]" "$OUT"
 sha256sum "$OUT"

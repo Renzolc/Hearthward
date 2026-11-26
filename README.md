@@ -2,7 +2,14 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.6.1, clearing reworked, Sanctuary of Mara's Mercy refurnished, dome keeps rain and snow out, shrines unlocked by blessings.** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.7.0 in progress (camp bundles, pass 1: Hunter's Camp and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.7.0 (pass 1): camp bundles and a settings page.**
+- **Hunter's Camp bundle.** Crafted at any tanning rack (Leather 4, Leather Strips 6, Wolf Pelt 2, Firewood 4, Iron Ingot 1; Archery 25). Drop it from your inventory and the camp sets itself up in front of you on levelled, cleared ground: a hide lean-to (Campfire's, or a vanilla stockade lean-to without Campfire) with a fur bedroll, Campfire's interactive fire with a cook pot over it, a tanning rack, a meat-drying rack, two follower bedrolls and the camp kit. Use the camp kit (a sack by the entrance) and choose Pack Up: every piece goes, the ground, grass and anything cleared come back, and the bundle returns to your pack. No barrier, no power.
+- **Drying rack:** hang up to 10 pieces of raw meat (Survival Mode's raw-meat list plus the vanilla meats); after 8 game hours they are Hunter's Jerky (10 Health, 15 Stamina; a medium meal in Survival Mode). Packing up early gives the raw meat back.
+- **Faster skinning:** with Simple Hunting Overhaul, skinning times are halved while you're in the camp (restored when you leave, pack up or load).
+- **Hunter's Rest:** sleep 6+ hours in the camp for bows +10% damage and Stamina regen +15% for 24 game hours (one Hearthward after-sleep buff at a time).
+- **"Hearthward" in SKSE Menu Framework:** Lairs, Camp Bundles and Status pages; Save to INI writes the values back into `Renzo-Hearthward.ini` (comments kept), Reload from INI reads it again. New `[Bundles]` INI section.
 
 **0.6.1:** Sanctuary polish from in-game testing. The rugs lie flush (the dark round rugs by the bed are wholly on the raised dais, the entrance rug wholly on the entrance level; the layout check now refuses any rug or floor piece across a step edge). The entrance braziers have a visible fire and a warm light each. The hearth's embers are centred in the fire ring.
 

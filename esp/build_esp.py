@@ -25,6 +25,11 @@ File-local IDs (index 01 = this plugin):
   0xC00       BOOK  HW_SpellTomePocketLair: Spell Tome: Daedric Pocket Lair (teaches the Conjuration lair power)
   0xC01       LVLI  HW_LItemTomePocketLair: the tome; the DLL adds it to court-wizard and Phinis merchant chests
   0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
+  0xE00-0xE7F       0.7.0 camp bundles (crafted at any tanning rack; the DLL sets the camps up and packs them away):
+    0xE00 MISC HW_Bundle_Hunter, 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter (pack up),
+    0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29),
+    0xE40 GLOB HW_CampUp_Hunter (1 while the camp stands; the recipe hides). Ids for the other three bundles
+    are reserved by kind (+1/+2/+3) in each range.
 Generated parts (domes, lights, decor, builders, deities) come from esp/generated.json, written by tools/layouts.py.
 """
 import json
@@ -267,6 +272,65 @@ def tome_list():
         sub('LVLG', struct.pack('<I', OWN | TOME_GLOB)), sub('LLCT', b'\x01'),
         sub('LVLO', struct.pack('<HHIHH', 1, 0, OWN | TOME, 1, 0))])
 
+
+# --------------------------------------------------------------------------------------------------
+# 0.7.0 camp bundles. Crafted at ANY tanning rack (Skyrim.esm keyword CraftingTanningRack), so the
+# vanilla racks, Campfire's rack and the Hunter's Camp's own rack all show the recipes. No new masters:
+# Campfire, SHO and Survival forms are looked up by the DLL at run time.
+KW_TANNING = 0x07866A
+AV_ARCHERY = 8
+def ctda_fn(fn, param1, op, value, or_next=False):
+    """<function>(param1) <op> value, run on the subject (the player at the workbench)."""
+    return sub('CTDA', struct.pack('<B3sfHHIIIIi', (op << 5) | (1 if or_next else 0), b'\0\0\0', float(value), fn, 0,
+                                   param1, 0, 0, 0, -1))
+
+def misc(fid, edid, name, model, bounds, value, weight):
+    return record('MISC', OWN | fid, [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', *bounds)), sub('FULL', z(name)),
+                                      sub('MODL', z(model)), sub('DATA', struct.pack('<If', value, weight))])
+
+def acti(fid, edid, name, model, bounds, verb):
+    return record('ACTI', OWN | fid, [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', *bounds)), sub('FULL', z(name)),
+                                      sub('MODL', z(model)), sub('RNAM', z(verb))])
+
+def bundle_recipe(fid, edid, created, components, conds):
+    subs = [sub('EDID', z(edid)), sub('COCT', struct.pack('<I', len(components)))]
+    subs += [sub('CNTO', struct.pack('<Ii', c, n)) for c, n in components]
+    subs += conds + [sub('CNAM', struct.pack('<I', OWN | created)), sub('BNAM', struct.pack('<I', KW_TANNING)), sub('NAM1', struct.pack('<H', 1))]
+    return record('COBJ', OWN | fid, subs)
+
+def jerky():
+    enit = struct.pack('<IIIfI', 6, 0x3, 0, 0.0, 0x000CAF94)  # value, no auto-calc + food, eat sound
+    return record('ALCH', OWN | 0xE16, [
+        sub('EDID', z('HW_Jerky')), sub('OBND', struct.pack('<6h', -7, -14, -8, 7, 14, 8)), sub('FULL', z("Hunter's Jerky")),
+        sub('KSIZ', struct.pack('<I', 1)), sub('KWDA', struct.pack('<I', 0x0008CDEA)),  # VendorItemFood
+        sub('MODL', z('Clutter\\Ingredients\\GoatMeatCooked.nif')), sub('DATA', struct.pack('<f', 0.1)), sub('ENIT', enit),
+        sub('EFID', struct.pack('<I', 0x000F33CB)), sub('EFIT', struct.pack('<fII', 10.0, 0, 0)),   # FoodRestoreHealth
+        sub('EFID', struct.pack('<I', 0x000F33CC)), sub('EFIT', struct.pack('<fII', 15.0, 0, 0))])  # FoodRestoreStamina
+
+CAMP_BUFF_EFFECTS = [  # (fid, edid, name, av index, magnitude, description)
+    (0xE28, 'HW_CampBuffHunter_Bow', "Hunter's Rest: Steady Aim", 98, 10, 'Bows do 10% more damage.'),   # MarksmanModifier
+    (0xE29, 'HW_CampBuffHunter_Stamina', "Hunter's Rest: Second Wind", 157, 15, 'Stamina regenerates 15% faster.'),  # StaminaRateMult
+]
+CAMP_BUFFS = [
+    (0xE20, 'HW_CampBuff_HuntersRest', "Hunter's Rest", "Slept in a Hunter's Camp: bows do 10% more damage, Stamina regenerates 15% faster.", [0xE28, 0xE29]),
+]
+
+def bundle_records():
+    sack = 'Clutter\\Containers\\MiscSackLarge.nif'
+    miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Bundle", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0)]
+    hunter_conds = [ctda_fn(14, AV_ARCHERY, 3, 25),                 # GetActorValue Archery >= 25
+                    ctda_fn(47, OWN | 0xE00, 4, 1),                  # GetItemCount(bundle) < 1
+                    ctda(OWN | 0xE40, 0, 0)]                         # HW_CampUp_Hunter == 0 (not standing)
+    cobjs = [bundle_recipe(0xE04, 'HW_Recipe_Bundle_Hunter', 0xE00,
+                           [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds)]
+    actis = [acti(0xE10, 'HW_CampKit_Hunter', "Hunter's Camp Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
+             acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Architecture\\WhiteRun\\WRClutter\\WRHerbDryingRack01.nif', (-36, -64, -4, 36, 63, 49), 'Hang Meat')]
+    mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
+    mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS}
+    spels = [ability(f, e, n, d, [(x, mags[x]) for x in effs]) for f, e, n, d, effs in CAMP_BUFFS]
+    globs = [glob(0xE40, 'HW_CampUp_Hunter')]
+    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs
+
 def tes4(nrec):
     return record('TES4', 0, [
         sub('HEDR', struct.pack('<fiI', 1.71, nrec, 0x980)), sub('CNAM', z('Renzo')),
@@ -288,9 +352,11 @@ def main(out):
     kws = [kywd(KYWD_BUILDER, 'HW_LairBuilderKeyword')]
     globs = [glob(f, e) for f, e in GLOBS] + [glob(TOME_GLOB, 'HW_TomePocketLairChanceNone', 100.0)]
     globs += [glob(BLESSED + i, 'HW_Blessed_' + ''.join(c for c in d['key'] if c.isalnum())) for i, d in enumerate(gen['deities'])]
+    b_misc, b_cobj, b_acti, b_alch, b_mgef, b_spel, b_glob = bundle_records()  # 0.7.0 camp bundles
+    globs += b_glob; mgefs += b_mgef; spels += b_spel; toks += b_misc; cobjs += b_cobj
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()]),
-              grup('LIGH', lights), grup('STAT', stats), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
-    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(lights) + len(stats) + len(furns) + len(cobjs) + 3 + 2
+              grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
+    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 3 + 2
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.6.1 LANGUAGES C CXX)
+project(RenzoHearthward VERSION 0.7.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,10 +24,14 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Warmth.cpp
         src/Unlocks.cpp
         src/Blessings.cpp
+        src/Bundles.cpp
+        src/Menu.cpp
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Renzo-Hearthward")
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h")
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+# 0.7.0: SKSE Menu Framework 3 API header (LGPL-2.1, QTR-Modding/SKSE-Menu-Framework-3-API); loads the framework at run time, no link library.
+target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/skse-menu-framework")
 target_compile_definitions(${PROJECT_NAME} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE "HW_VERSION_STRING=\"${PROJECT_VERSION}\"")
 
 # SkyBuild terrain port (GPL-3.0-or-later, (c) Sokco; modified by Renzo) with

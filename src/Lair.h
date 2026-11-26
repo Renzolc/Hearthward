@@ -27,4 +27,8 @@ namespace HW::Lair
 
     std::string_view StandingLair();  // id of the standing lair ("Restoration", ...), empty when none
     RE::SpellItem*   PowerFor(std::string_view a_lairId, std::string* a_name = nullptr);
+
+    // 0.7.0 (camp bundles): where the standing lair is, and taking back its blessing when a camp buff replaces it.
+    bool StandingCenter(RE::NiPoint3& a_center, RE::FormID& a_worldspace, float& a_radius);
+    void ClearSleepBuff();
 }

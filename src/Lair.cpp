@@ -19,6 +19,7 @@
 
 #include "Lair.h"
 #include "Blessings.h"
+#include "Bundles.h"
 #include "ClearGuard.h"
 #include "Ground.h"
 #include "Layouts.h"
@@ -28,15 +29,7 @@
 #include "Unlocks.h"
 #include "Warmth.h"
 
-// Declared but not defined by CommonLibSSE-NG; layout matches Papyrus OnSleepStart(start, desiredEnd).
-namespace RE
-{
-    struct TESSleepStartEvent
-    {
-        float startTime;
-        float endTime;
-    };
-}
+#include "SleepEvent.h"
 
 namespace HW::Lair
 {
@@ -658,6 +651,10 @@ namespace HW::Lair
             const float clearR = L.clearRadius + Settings::Units(size.footprintMarginMeters);
             if (player->IsInCombat() || AnyHostileWithin(player->GetPosition(), holdR)) {
                 Notify("You can't raise a lair with enemies this close.");
+                return;
+            }
+            if (Bundles::AnyCampWithin(player->GetWorldspace()->GetFormID(), player->GetPosition(), holdR + 2100.0f)) {
+                Notify("Your camp is standing too close. Pack it up or move away to raise a lair.");
                 return;
             }
 
@@ -1298,6 +1295,7 @@ namespace HW::Lair
                     player->RemoveSpell(d.buff);
                 }
             }
+            Bundles::ClearSleepBuff();  // 0.7.0: one Hearthward after-sleep buff at a time
             player->AddSpell(a_def.buff);
             gp.buffSpell = a_def.buff->GetFormID();
             gp.buffExpiresHours = HoursNow() + Settings::Get().buffDurationHours;
@@ -1468,6 +1466,7 @@ namespace HW::Lair
             Unlocks::Tick();
             Blessings::Tick();
             CampfireUpkeep();
+            Bundles::Tick();  // 0.7.0 camp bundles
             if (!gp.pendingEnable.empty()) {
                 static clock::time_point lastPending{};
                 if (const auto t = clock::now(); t - lastPending >= 2s) {
@@ -1757,6 +1756,7 @@ namespace HW::Lair
                 WriteIds(a_intfc, std::vector<RE::FormID>(gp.owned.begin(), gp.owned.end()));
             }
             SkyBuild::Terrain::SaveAll(a_intfc);
+            Bundles::Save(a_intfc);
             Unlocks::Save(a_intfc);
             Blessings::Save(a_intfc);
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
@@ -1770,6 +1770,9 @@ namespace HW::Lair
         {
             std::uint32_t type, version, length;
             while (a_intfc->GetNextRecordInfo(type, version, length)) {
+                if (Bundles::LoadRecord(a_intfc, type, version)) {
+                    continue;
+                }
                 if (type == kRecordLair && (version == 1 || version == kLairVersion)) {
                     std::uint8_t active = 0, up = 0;
                     float        cdLeft = 0;
@@ -1911,6 +1914,7 @@ namespace HW::Lair
             SkyBuild::Terrain::Reset();
             Unlocks::Revert();
             Blessings::Revert();
+            Bundles::Revert();
         }
     }
 
@@ -1943,6 +1947,7 @@ namespace HW::Lair
             logger::error("Unlocks: tome records missing from {}; quest unlocks still work", kPlugin);
         }
         Blessings::Install();
+        Bundles::Install();
 
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
@@ -1996,6 +2001,7 @@ namespace HW::Lair
         }
         Unlocks::OnGameReady(a_newGame);
         Blessings::OnGameReady();
+        Bundles::OnGameReady();
         g_hasWintersun = RE::TESDataHandler::GetSingleton()->LookupModByName(kWintersun) != nullptr;
         g.locked.clear();
         g.tinted = nullptr;
@@ -2066,6 +2072,28 @@ namespace HW::Lair
             }
         });
         g.lastGrass = {};
+    }
+
+    bool StandingCenter(RE::NiPoint3& a_center, RE::FormID& a_worldspace, float& a_radius)
+    {
+        if (!g.active) {
+            return false;
+        }
+        a_center = g.center;
+        a_worldspace = g.worldspace;
+        a_radius = std::max(g.radius, g.clearRadius);
+        return true;
+    }
+
+    void ClearSleepBuff()
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (auto* spell = gp.buffSpell ? RE::TESForm::LookupByID<RE::SpellItem>(gp.buffSpell) : nullptr; spell && player && player->HasSpell(spell)) {
+            player->RemoveSpell(spell);
+            logger::info("Lair blessing {:08X} replaced by a camp buff", gp.buffSpell);
+        }
+        gp.buffSpell = 0;
+        gp.buffExpiresHours = 0.0f;
     }
 
     void InstallSerialization()
