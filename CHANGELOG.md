@@ -47,6 +47,17 @@ Camp bundles: four craftable, deployable camps (Hunter's Camp, War Camp, Night R
   already packed up every camp, emptied the weapon rack, returned drying meat, lifted the sun shelter, restored SHO
   skinning times and removed camp buffs). Sleeping at the caravan no longer logs a missing buff. README, test plan
   and the Nexus page text refreshed for 0.7.0.
+- Click to use and favorites: the four bundles are now ALCH items (no auto-calc, not food or poison) with one
+  scriptless effect, "Set Up Camp", so you can use one from the inventory, the favorites menu or a favorites hotkey to
+  set up its camp, as well as dropping it. Every refusal hands the bundle back. A favorited bundle that leaves your
+  pack (used, dropped, packed into a camp) is favorited again when it comes back, on the same hotkey slot if no other
+  item, spell or shout has taken it (`bRestoreBundleFavorites`, on the menu page too). Co-save `HWC1` version 5.
+- Hunter's Camp redesign: the lean-to turned slightly off square with a fur bedroll on a bear pelt inside, the fire
+  off centre with the pot hung from a small spit over it and a stump to sit on, the tanning rack angled to the fire
+  with a small woodpile, a pole drying frame with a pelt hung on it as the meat-drying rack, firewood and a chopping
+  block, a horned deer skull, an archery target, and follower bedrolls either side of the fire facing it.
+- Fix: camp bedrolls used `BedrollGround`, which is only an editor marker with no visible mesh, so the beds were
+  invisible. Every camp now uses the vanilla fur bedroll (`Bedroll01`). ESP: 234 records, still ESL.
 
 ## 0.6.1
 - Licensing (no binary change): GPL-3.0 notice (Copyright (C) 2026 Renzo) at the top of every own and SkyBuild-derived

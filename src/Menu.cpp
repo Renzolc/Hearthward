@@ -118,9 +118,10 @@ namespace HW::Menu
         void __stdcall RenderBundles()
         {
             auto& s = Settings::Get();
-            ImGui::TextWrapped("Camp bundles are crafted at any tanning rack. Drop one from your inventory to set up its camp in front of you; the camp kit by the entrance packs it back up.");
+            ImGui::TextWrapped("Camp bundles are crafted at any tanning rack. Use one from your inventory (or its favorites hotkey), or drop it, to set up its camp in front of you; the camp kit by the entrance packs it back up.");
             ImGui::SeparatorText("All camps");
             Check("Camp bundles enabled", s.bundlesEnabled, "Off: a dropped bundle stays an ordinary item on the ground.");
+            Check("Refavorite bundles", s.restoreBundleFavorites, "A favorited bundle is favorited again (on the same hotkey, if it's still free) when it comes back to your pack.");
             SliderI("Follower bedrolls", s.followerBedrolls, 0, 2, "Extra bedrolls set out for followers (next time a camp is set up).");
             SliderF("In-camp radius (m)", s.campRadiusMeters, 3.0f, 30.0f, "%.0f", "Camp effects and the after-sleep buff count within this distance of the camp's centre.");
             SliderF("Camp ground ramp (units)", s.bundleRampUnits, 64.0f, 768.0f, "%.0f", "Width of the blended ground ring around a camp (70 units = 1 m).");

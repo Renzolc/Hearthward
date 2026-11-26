@@ -99,5 +99,14 @@ don't move when bumped, save/load with the camp standing keeps it intact, the bu
 - **Uninstall path:** with camps standing, `bPrepareUninstall=1` and load: every camp packed, rack/trunk contents and
   drying meat in your pack, buffs and Road-Weary gone.
 
-Log lines: "Bundle <Kind>: ... pieces n/n - OK", "Bundles: Nomad's Caravan trunk true (ref true), hitching post true ...",
+- **Click to use / favorites (all four bundles):** use a bundle from the inventory: the camp sets up, the bundle is
+  gone; use it indoors or with enemies near: refused, bundle back. Favorite a bundle and bind it to a hotkey (e.g. 3),
+  press the hotkey outdoors: camp sets up; pack up: the bundle is back, favorited, still on hotkey 3. Drop a favorited
+  bundle instead: same result after pack-up. Bind something else to 3 while the camp stands: the bundle comes back
+  favorited without a hotkey. `bRestoreBundleFavorites=0`: comes back unfavorited. Save/load while the camp stands
+  keeps the owed favorite.
+- **Hunter's Camp look:** bedrolls visible (main and followers), pot hangs from the spit over the fire, nothing floats
+  or sinks on sloped ground.
+
+Log lines: "Bundle <Kind>: ... pieces n/n - OK", "<Kind>: favorited bundle left the pack", "<Kind>: bundle back in the pack: refavorited", "Bundles: Nomad's Caravan trunk true (ref true), hitching post true ...",
 "Set up ...", "Pack up ...", "Caravan: travel to ...", "Caravan: arrived at ...".
