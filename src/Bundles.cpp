@@ -671,13 +671,13 @@ namespace HW::Bundles
                 return;
             }
             ClearDisplay(c);
-            constexpr float kSlotX[kRackShown] = { 190.0f, 230.0f, 270.0f };  // along the crate (camp-local)
+            constexpr float kSlotX[kRackShown] = { BundleLayouts::kArmsCrateX - 40.0f, BundleLayouts::kArmsCrateX, BundleLayouts::kArmsCrateX + 40.0f };  // along the crate (camp-local)
             for (std::size_t i = 0; i < want.size(); ++i) {
                 auto ref = player->PlaceObjectAtMe(want[i], false);
                 if (!ref) {
                     continue;
                 }
-                auto pos = Local(c.center, c.heading, kSlotX[i], -150.0f);
+                auto pos = Local(c.center, c.heading, kSlotX[i], BundleLayouts::kArmsCrateY);
                 pos.z = c.groundZ + 31.0f + 18.0f;  // crate top + a short drop
                 ref->SetPosition(pos);
                 ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, c.heading + std::numbers::pi_v<float> / 2.0f });

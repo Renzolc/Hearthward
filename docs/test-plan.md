@@ -105,8 +105,9 @@ don't move when bumped, save/load with the camp standing keeps it intact, the bu
   bundle instead: same result after pack-up. Bind something else to 3 while the camp stands: the bundle comes back
   favorited without a hotkey. `bRestoreBundleFavorites=0`: comes back unfavorited. Save/load while the camp stands
   keeps the owed favorite.
-- **Hunter's Camp look:** bedrolls visible (main and followers), pot hangs from the spit over the fire, nothing floats
-  or sinks on sloped ground.
+- **Camp looks (all four):** bedrolls visible (main and followers), the Hunter's and Caravan pots hang from their spits
+  over the fire, stacked crates sit on each other, the lantern sits on the Caravan table, nothing floats or sinks on
+  sloped ground. War Camp: the rack's first three weapons lie on the arms crate in front of the rack.
 
 Log lines: "Bundle <Kind>: ... pieces n/n - OK", "<Kind>: favorited bundle left the pack", "<Kind>: bundle back in the pack: refavorited", "Bundles: Nomad's Caravan trunk true (ref true), hitching post true ...",
 "Set up ...", "Pack up ...", "Caravan: travel to ...", "Caravan: arrived at ...".

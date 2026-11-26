@@ -56,6 +56,15 @@ Camp bundles: four craftable, deployable camps (Hunter's Camp, War Camp, Night R
   off centre with the pot hung from a small spit over it and a stump to sit on, the tanning rack angled to the fire
   with a small woodpile, a pole drying frame with a pelt hung on it as the meat-drying rack, firewood and a chopping
   block, a horned deer skull, an archery target, and follower bedrolls either side of the fire facing it.
+- War Camp, Night Roost and Nomad's Caravan redesigns. War Camp: the smithy as a small yard on the left (armour
+  workbench, grindstone, anvil angled to the fire, barrel, stacked crates, woodpile), the weapon rack backed against the
+  tent front with the arms crate in front of it, a bench by the fire, the dummy on the open right, barrels and a crate
+  by the tent. Night Roost: a runner rug from the mouth to the coffin, a skull and a blood bowl on the altar by the
+  chalice, the alchemy table on a fur, horn candles flanking the mouth, candles by the coffin, follower bedrolls on
+  furs. Nomad's Caravan: the cart angled at the back right with barrels and stacked crates unloaded beside it, a hay
+  mound by the hitching post, the lean-to turned toward the fire with the trunk at its foot, the lantern on a small
+  table, a bench by the fire, and the cook pot now hangs from a spit over the middle of the fire (it sat off to one
+  side). The War Camp's weapon display follows the arms crate (`kArmsCrateX/Y`).
 - Fix: camp bedrolls used `BedrollGround`, which is only an editor marker with no visible mesh, so the beds were
   invisible. Every camp now uses the vanilla fur bedroll (`Bedroll01`). ESP: 234 records, still ESL.
 
