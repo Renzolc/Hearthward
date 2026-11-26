@@ -39,6 +39,8 @@ namespace HW::BundleLayouts
     // Hearthward's own records (Renzo-Hearthward.esp, ESL block 0xE00-0xE7F; see esp/build_esp.py).
     inline constexpr RE::FormID kKitHunter = 0xE10;
     inline constexpr RE::FormID kDryingRack = 0xE14;
+    inline constexpr RE::FormID kKitWar = 0xE11;
+    inline constexpr RE::FormID kWarRack = 0xE1B;  // CONT: the War Camp weapon rack (stores gear; the first three are laid out)
 
     // Hunter's Camp (about 6 x 5 m): lean-to at the back opening toward the fire, fur bedroll inside it,
     // fire with a cook pot over it in front, tanning rack on the left, drying rack on the right, the camp
@@ -56,5 +58,29 @@ namespace HW::BundleLayouts
         { { "Renzo-Hearthward.esp", kKitHunter, 150.0f, -330.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Hunter" }, false },
         { { "Skyrim.esm", 0x0B8371, -300.0f, 260.0f, 2.0f, 180.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "BedrollGround" }, false },
         { { "Skyrim.esm", 0x0B8371, 300.0f, 260.0f, 2.0f, 180.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "BedrollGround" }, false },
+    };
+
+    // Warrior's War Camp (about 9 x 8 m): a large tent at the back (Imperial, its snow version in snowy weather, or
+    // Nord with iWarTentStyle=1; exactly one is placed) with the cot inside it (a hay bedroll on a low plank
+    // pallet), anvil, grindstone and armour workbench in a row on the left, the weapon rack and arms crate by the
+    // tent's front, the fire in the middle, the training dummy out on the open right side, follower bedrolls by the
+    // fire and the camp kit near where you stood.
+    inline constexpr Piece kWar[] = {
+        { { "Skyrim.esm", 0x0800D9, 0.0f, 200.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "ImperialTentLarge" }, false },
+        { { "Skyrim.esm", 0x0BE2A3, 0.0f, 200.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "ImperialTentLargeSnow" }, false },
+        { { "Skyrim.esm", 0x0800DE, 0.0f, 200.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "NorTentLarge" }, false },
+        { { "Skyrim.esm", 0x0F6307, 0.0f, 260.0f, 10.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "StockadeScaffoldTop0Sided01Planks" }, false },  // the cot's low frame
+        { { "Skyrim.esm", 0x0189AD, 0.0f, 260.0f, 32.0f, 0.0f, 1.000f, Role::kBed, Opt::kCore, false, "BedrollHay01F" }, false },
+        { { "Skyrim.esm", 0x01A2AD, -360.0f, -40.0f, 0.0f, 90.0f, 1.000f, Role::kStation, Opt::kCore, false, "CraftingBlacksmithAnvil" }, false },
+        { { "Skyrim.esm", 0x06E9C2, -360.0f, 110.0f, 0.0f, 90.0f, 1.000f, Role::kStation, Opt::kCore, false, "CraftingBlacksmithSharpeningWheel" }, false },
+        { { "Skyrim.esm", 0x0D932F, -360.0f, 260.0f, 0.0f, 90.0f, 1.000f, Role::kStation, Opt::kCore, false, "CraftingBlacksmithArmorWorkbench" }, false },
+        { { "Renzo-Hearthward.esp", kWarRack, 110.0f, -150.0f, 0.0f, 0.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_WarRack" }, false },
+        { { "Skyrim.esm", 0x0DAE80, 230.0f, -150.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonCrate01" }, false },  // the arms crate
+        { { "Skyrim.esm", 0x035F4C, 0.0f, -300.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
+        { { "Skyrim.esm", 0x0CD824, 0.0f, -300.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
+        { { "Skyrim.esm", 0x0DB894, 420.0f, -300.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "CombatDummy01" }, false },
+        { { "Renzo-Hearthward.esp", kKitWar, -170.0f, -470.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_War" }, false },
+        { { "Skyrim.esm", 0x0B8371, -260.0f, -330.0f, 2.0f, 60.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "BedrollGround" }, false },
+        { { "Skyrim.esm", 0x0B8371, 190.0f, -450.0f, 2.0f, 300.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "BedrollGround" }, false },
     };
 }

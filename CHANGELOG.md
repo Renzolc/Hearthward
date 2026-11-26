@@ -10,6 +10,15 @@
 - "Hearthward" section in SKSE Menu Framework (Lairs, Camp Bundles, Status) that saves to and reloads from
   `Renzo-Hearthward.ini`; new `[Bundles]` INI section. SKSE Menu Framework 3 API header vendored (LGPL-2.1).
 - A lair can't be raised within 30 m of a standing camp and vice versa; a lair blessing and a camp buff replace each other.
+- Pass 2: the War Camp. Crafted at any tanning rack (Leather 6, Linen Wrap 6, Iron Ingot 6, Steel Ingot 4, Firewood 6;
+  Smithing 30 and Steel Smithing). Large Imperial tent (its snow version in snowy weather, or a Nord tent with
+  `iWarTentStyle=1`) with a hay cot on a low plank frame, anvil, grindstone and armour workbench, a weapon rack
+  (a container; the first three weapons are laid out on the arms crate beside it, everything comes back on pack-up),
+  the fire, a training dummy (melee hits and shield bashes give a little One-Handed, Two-Handed or Block experience,
+  capped by skill level and hits per game hour), the tent keeps the cold out like a lair's shelter, and "Drilled"
+  after sleeping (+5% melee damage, +10% block). New INI keys `fHunterLeanToYaw`, `iWarTentStyle`, `fWarTentYaw`,
+  `bWarRackDisplay`, `fDummyXP`, `iDummyMaxSkill`, `iDummyHitsPerHour` (also on the Menu Framework page). Co-save
+  record `HWC1` version 2 (reads version 1). ESP: 212 records, still ESL.
 
 ## 0.6.1
 - Licensing (no binary change): GPL-3.0 notice (Copyright (C) 2026 Renzo) at the top of every own and SkyBuild-derived

@@ -1,6 +1,6 @@
 # Camp bundles: design plan (target 0.7.0)
 
-Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp).
+Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp; pass 2: War Camp).
 Renzo's answers to the open questions are folded in below (section 9 keeps the record).
 Renzo approved the four bundles on 2026-11-23 and asked for all four on 2026-11-26.
 Facts below were checked on 2026-11-26 against the live Data folder on Renzo-Desktop (read-only): Skyrim.esm,
@@ -316,8 +316,8 @@ Credit stays "Inspired by Tentapalooza". No new hotkeys, no barrier, no powers.
 ## 10. Build passes (0.7.0)
 | Pass | Contents | Status |
 |---|---|---|
-| 1 | Plan answers; bundle framework (drop to set up, camp kit + Pack Up box, clearing/levelling/grass restore, locked pieces, Campfire fire, co-save, uninstall path); "Hearthward" Menu Framework section saving to the INI; **Hunter's Camp** (recipe, lean-to, bedrolls, tanning rack, drying rack + jerky, cook pot over the fire, SHO skinning speed-up, Hunter's Rest) | in progress |
-| 2 | Warrior's War Camp | |
+| 1 | Plan answers; bundle framework (drop to set up, camp kit + Pack Up box, clearing/levelling/grass restore, locked pieces, Campfire fire, co-save, uninstall path); "Hearthward" Menu Framework section saving to the INI; **Hunter's Camp** (recipe, lean-to, bedrolls, tanning rack, drying rack + jerky, cook pot over the fire, SHO skinning speed-up, Hunter's Rest) | done, deployed 2026-11-26 |
+| 2 | Warrior's War Camp | built and deployed 2026-11-26 |
 | 3 | Vampire's Night Roost | |
 | 4 | Nomad's Caravan | |
 | 5 | Polish, docs, Nexus page refresh (no upload) | |
@@ -329,3 +329,15 @@ Pass 1 build notes (decisions made while building, within the plan):
 - Meat for the drying rack: Survival Mode's `Survival_FoodRawMeat` list when it is loaded, plus the ten vanilla raw meats.
 - Jerky restores hunger in Survival Mode through Update.esm's `Survival_FoodRestoreHungerMedium` effect, added to the jerky at load
   (with the magnitude vanilla medium meals use), so the plugin keeps Skyrim.esm as its only master.
+
+Pass 2 build notes (War Camp):
+- The weapon rack is a plain Hearthward container with the vanilla single rack's model (`HW_WarRack` 0xE1B), not the
+  linked player-house rack pair: the vanilla pair needs its scripts' linked refs and display triggers. The first three
+  weapons in it are laid out on an arms crate (`CommonCrate01`) as display copies with activation blocked; everything
+  in the rack goes back to the player on pack-up (extra data such as tempering and enchantments kept).
+- Exactly one tent is placed: Imperial, its snow version when the weather is snowy at set-up, or Nord (`iWarTentStyle=1`).
+- `fWarTentYaw` and `fHunterLeanToYaw` turn the tent / lean-to at the next set-up, in case the door faces the wrong way.
+- Training dummy: `TESHitEvent` on the camp's `CombatDummy01` from the player; weapon type picks One-Handed or
+  Two-Handed, a bash picks Block; fists, bows, staffs and spells give nothing.
+- The tent is shelter: inside it (2.3 m of its centre) the lair warmth rules apply (`bInstantWarmth`, top-up interval).
+- Co-save `HWC1` version 2 adds the display refs per camp; version 1 saves still load.

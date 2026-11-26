@@ -2,13 +2,18 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.7.0 in progress (camp bundles, pass 1: Hunter's Camp and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.7.0 in progress (camp bundles: Hunter's Camp, War Camp and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
-**0.7.0 (pass 1): camp bundles and a settings page.**
+**0.7.0 (passes 1-2): camp bundles and a settings page.**
 - **Hunter's Camp bundle.** Crafted at any tanning rack (Leather 4, Leather Strips 6, Wolf Pelt 2, Firewood 4, Iron Ingot 1; Archery 25). Drop it from your inventory and the camp sets itself up in front of you on levelled, cleared ground: a hide lean-to (Campfire's, or a vanilla stockade lean-to without Campfire) with a fur bedroll, Campfire's interactive fire with a cook pot over it, a tanning rack, a meat-drying rack, two follower bedrolls and the camp kit. Use the camp kit (a sack by the entrance) and choose Pack Up: every piece goes, the ground, grass and anything cleared come back, and the bundle returns to your pack. No barrier, no power.
 - **Drying rack:** hang up to 10 pieces of raw meat (Survival Mode's raw-meat list plus the vanilla meats); after 8 game hours they are Hunter's Jerky (10 Health, 15 Stamina; a medium meal in Survival Mode). Packing up early gives the raw meat back.
 - **Faster skinning:** with Simple Hunting Overhaul, skinning times are halved while you're in the camp (restored when you leave, pack up or load).
 - **Hunter's Rest:** sleep 6+ hours in the camp for bows +10% damage and Stamina regen +15% for 24 game hours (one Hearthward after-sleep buff at a time).
+- **War Camp bundle.** Crafted at any tanning rack (Leather 6, Linen Wrap 6, Iron Ingot 6, Steel Ingot 4, Firewood 6; Smithing 30 and the Steel Smithing perk). A large Imperial command tent (the snow version in snowy weather, or a Nord tent with `iWarTentStyle=1`) with a hay cot on a low plank frame, an anvil, grindstone and armour workbench, a weapon rack, the fire, a training dummy, two follower bedrolls and the camp kit.
+  - **Weapon rack:** store anything in it; the first three weapons are laid out on the arms crate beside it (display copies you can't pick up). Packing up gives everything in the rack back, tempering and enchantments included.
+  - **Training dummy:** melee hits give a little One-Handed or Two-Handed experience and shield bashes a little Block (`fDummyXP`, nothing above skill `iDummyMaxSkill` 50, at most `iDummyHitsPerHour` 40 rewarded hits per game hour).
+  - **Tent:** inside it the cold is kept out like in a lair (same warmth backend and top-up). **Drilled:** sleep 6+ hours in the camp for +5% one- and two-handed damage and +10% block for 24 game hours.
+  - If a tent or the Hunter's lean-to faces the wrong way, `fWarTentYaw` / `fHunterLeanToYaw` (or the Menu Framework page) turn it for the next set-up.
 - **"Hearthward" in SKSE Menu Framework:** Lairs, Camp Bundles and Status pages; Save to INI writes the values back into `Renzo-Hearthward.ini` (comments kept), Reload from INI reads it again. New `[Bundles]` INI section.
 
 **0.6.1:** Sanctuary polish from in-game testing. The rugs lie flush (the dark round rugs by the bed are wholly on the raised dais, the entrance rug wholly on the entrance level; the layout check now refuses any rug or floor piece across a step edge). The entrance braziers have a visible fire and a warm light each. The hearth's embers are centred in the fire ring.

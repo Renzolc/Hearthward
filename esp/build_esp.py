@@ -28,7 +28,9 @@ File-local IDs (index 01 = this plugin):
   0xE00-0xE7F       0.7.0 camp bundles (crafted at any tanning rack; the DLL sets the camps up and packs them away):
     0xE00 MISC HW_Bundle_Hunter, 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter (pack up),
     0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29),
-    0xE40 GLOB HW_CampUp_Hunter (1 while the camp stands; the recipe hides). Ids for the other three bundles
+    0xE40 GLOB HW_CampUp_Hunter (1 while the camp stands; the recipe hides).
+    War Camp (pass 2): 0xE01 MISC HW_Bundle_War, 0xE05 COBJ, 0xE11 ACTI HW_CampKit_War, 0xE1B CONT HW_WarRack,
+    0xE21 SPEL HW_CampBuff_Drilled (+ MGEF 0xE2A-0xE2C), 0xE41 GLOB HW_CampUp_War. Ids for the other three bundles
     are reserved by kind (+1/+2/+3) in each range.
 Generated parts (domes, lights, decor, builders, deities) come from esp/generated.json, written by tools/layouts.py.
 """
@@ -310,26 +312,48 @@ def jerky():
 CAMP_BUFF_EFFECTS = [  # (fid, edid, name, av index, magnitude, description)
     (0xE28, 'HW_CampBuffHunter_Bow', "Hunter's Rest: Steady Aim", 98, 10, 'Bows do 10% more damage.'),   # MarksmanModifier
     (0xE29, 'HW_CampBuffHunter_Stamina', "Hunter's Rest: Second Wind", 157, 15, 'Stamina regenerates 15% faster.'),  # StaminaRateMult
+    (0xE2A, 'HW_CampBuffWar_OneHanded', 'Drilled: One-Handed', 96, 5, 'One-handed weapons do 5% more damage.'),   # OneHandedModifier
+    (0xE2B, 'HW_CampBuffWar_TwoHanded', 'Drilled: Two-Handed', 97, 5, 'Two-handed weapons do 5% more damage.'),   # TwoHandedModifier
+    (0xE2C, 'HW_CampBuffWar_Block', 'Drilled: Block', 99, 10, 'Blocking is 10% more effective.'),                 # BlockModifier
 ]
 CAMP_BUFFS = [
     (0xE20, 'HW_CampBuff_HuntersRest', "Hunter's Rest", "Slept in a Hunter's Camp: bows do 10% more damage, Stamina regenerates 15% faster.", [0xE28, 0xE29]),
+    (0xE21, 'HW_CampBuff_Drilled', 'Drilled', 'Slept in a War Camp: melee weapons do 5% more damage, blocking is 10% more effective.', [0xE2A, 0xE2B, 0xE2C]),
 ]
+AV_SMITHING = 10
+PERK_STEEL_SMITHING = 0x000CB40D
+
+def war_rack():
+    # The War Camp weapon rack: a plain container with the vanilla single rack's model (no script). The DLL lays
+    # the first three weapons out on the arms crate and gives everything back on pack-up.
+    return record('CONT', OWN | 0xE1B, [
+        sub('EDID', z('HW_WarRack')), sub('OBND', struct.pack('<6h', -16, 0, 1, 15, 9, 127)),
+        sub('FULL', z('Weapon Rack')), sub('MODL', z('Clutter\\WeaponRack\\WRSingle01.nif')),
+        sub('DATA', struct.pack('<Bf', 0, 0.0))])
 
 def bundle_records():
     sack = 'Clutter\\Containers\\MiscSackLarge.nif'
-    miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Bundle", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0)]
+    miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Bundle", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0),
+             misc(0xE01, 'HW_Bundle_War', 'War Camp Bundle', sack, (-19, -26, -28, 18, 29, 41), 350, 12.0)]
+    war_conds = [ctda_fn(14, AV_SMITHING, 3, 30),                    # GetActorValue Smithing >= 30
+                 ctda_fn(448, PERK_STEEL_SMITHING, 0, 1),             # HasPerk Steel Smithing == 1
+                 ctda_fn(47, OWN | 0xE01, 4, 1),                      # GetItemCount(bundle) < 1
+                 ctda(OWN | 0xE41, 0, 0)]                             # HW_CampUp_War == 0
     hunter_conds = [ctda_fn(14, AV_ARCHERY, 3, 25),                 # GetActorValue Archery >= 25
                     ctda_fn(47, OWN | 0xE00, 4, 1),                  # GetItemCount(bundle) < 1
                     ctda(OWN | 0xE40, 0, 0)]                         # HW_CampUp_Hunter == 0 (not standing)
     cobjs = [bundle_recipe(0xE04, 'HW_Recipe_Bundle_Hunter', 0xE00,
-                           [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds)]
+                           [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds),
+             bundle_recipe(0xE05, 'HW_Recipe_Bundle_War', 0xE01,
+                           [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)], war_conds)]
     actis = [acti(0xE10, 'HW_CampKit_Hunter', "Hunter's Camp Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
+             acti(0xE11, 'HW_CampKit_War', 'War Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Architecture\\WhiteRun\\WRClutter\\WRHerbDryingRack01.nif', (-36, -64, -4, 36, 63, 49), 'Hang Meat')]
     mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
     mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS}
     spels = [ability(f, e, n, d, [(x, mags[x]) for x in effs]) for f, e, n, d, effs in CAMP_BUFFS]
-    globs = [glob(0xE40, 'HW_CampUp_Hunter')]
-    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs
+    globs = [glob(0xE40, 'HW_CampUp_Hunter'), glob(0xE41, 'HW_CampUp_War')]
+    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, [war_rack()]
 
 def tes4(nrec):
     return record('TES4', 0, [
@@ -352,11 +376,11 @@ def main(out):
     kws = [kywd(KYWD_BUILDER, 'HW_LairBuilderKeyword')]
     globs = [glob(f, e) for f, e in GLOBS] + [glob(TOME_GLOB, 'HW_TomePocketLairChanceNone', 100.0)]
     globs += [glob(BLESSED + i, 'HW_Blessed_' + ''.join(c for c in d['key'] if c.isalnum())) for i, d in enumerate(gen['deities'])]
-    b_misc, b_cobj, b_acti, b_alch, b_mgef, b_spel, b_glob = bundle_records()  # 0.7.0 camp bundles
+    b_misc, b_cobj, b_acti, b_alch, b_mgef, b_spel, b_glob, b_cont = bundle_records()  # 0.7.0 camp bundles
     globs += b_glob; mgefs += b_mgef; spels += b_spel; toks += b_misc; cobjs += b_cobj
-    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()]),
+    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
-    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 3 + 2
+    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 3 + 2
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')

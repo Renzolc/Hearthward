@@ -24,6 +24,7 @@
 #include "Lair.h"
 #include "Settings.h"
 #include "SleepEvent.h"
+#include "Warmth.h"
 #include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
 
 namespace HW::Bundles
@@ -49,10 +50,15 @@ namespace HW::Bundles
         constexpr RE::FormID kSurvivalRawMeat = 0x8B0;     // Survival_FoodRawMeat (FLST)
         constexpr RE::FormID kHungerMedium = 0x2EE3;       // Update.esm Survival_FoodRestoreHungerMedium
         constexpr RE::FormID kVanillaRawMeat[] = { 0x0EDB2E, 0x0669A4, 0x0669A2, 0x065C9F, 0x065C9E, 0x065C9D, 0x065C9C, 0x065C9B, 0x065C9A, 0x065C99 };
+        constexpr RE::FormID kCombatDummy = 0x0DB894;  // Skyrim.esm CombatDummy01 (War Camp training dummy)
+        constexpr std::size_t kRackShown = 3;          // weapons laid out on the War Camp's arms crate
+        constexpr float      kTentCenterY = 200.0f;   // War Camp tent centre, camp-local
+        constexpr float      kTentShelter = 230.0f;   // "inside the tent" radius for the shelter warmth
 
         enum Kind : std::int32_t
         {
             kHunter = 0,
+            kWar = 1,
             kKinds
         };
 
@@ -74,6 +80,7 @@ namespace HW::Bundles
         constexpr KindDef kDefs[kKinds] = {
             { "Hunter", "Hunter's Camp", 0xE00, BundleLayouts::kKitHunter, 0xE40, 0xE20, "Hunter's Rest", BundleLayouts::kHunter, std::size(BundleLayouts::kHunter), 400.0f,
                 470.0f, 470.0f },
+            { "War", "War Camp", 0xE01, BundleLayouts::kKitWar, 0xE41, 0xE21, "Drilled", BundleLayouts::kWar, std::size(BundleLayouts::kWar), 540.0f, 620.0f, 620.0f },
         };
 
         struct Camp
@@ -87,6 +94,7 @@ namespace HW::Bundles
             std::vector<RE::FormID>    objects;
             std::vector<std::uint32_t> items;  // piece index of each object
             std::vector<RE::FormID>    flora;  // cleared world refs (re-enabled on pack-up)
+            std::vector<RE::FormID>    display;  // War Camp: weapons laid out on the arms crate (run-time refs, activation blocked)
             // not saved
             RE::FormID                                      campfireRef{ 0 };
             bool                                            ageOut{ false };
@@ -107,6 +115,14 @@ namespace HW::Bundles
             // sleep (not saved)
             std::int32_t sleepKind{ -1 };
             float        sleepStart{ 0.0f };
+            // War Camp (not saved)
+            std::int32_t      dummyHour{ -1 };
+            std::int32_t      dummyHits{ 0 };
+            bool              dummyCapTold{ false };
+            RE::ActorValue    dummyLastSkill{ RE::ActorValue::kNone };
+            clock::time_point dummyLastHit{};
+            bool              inTent{ false };
+            clock::time_point lastTentWarm{};
         };
         Persist gp;
 
@@ -120,6 +136,8 @@ namespace HW::Bundles
             std::array<RE::TESGlobal*, kKinds>      glob{};
             std::array<RE::SpellItem*, kKinds>      buff{};
             RE::TESBoundObject*                     rack{ nullptr };
+            RE::TESBoundObject*                     warRack{ nullptr };
+            RE::TESBoundObject*                     dummy{ nullptr };
             RE::AlchemyItem*                        jerky{ nullptr };
             std::unordered_set<RE::FormID>          rawMeat;
             std::vector<RE::TESGlobal*>             sho;  // skinning times SHO scales (not the minimum)
@@ -283,9 +301,44 @@ namespace HW::Bundles
         }
 
         // ---- pieces ----
+        // War Camp tent: exactly one of the three tent entries is placed (chosen at set-up).
+        std::string_view g_warTent = "ImperialTentLarge"sv;
+        bool             IsWarTent(const Layouts::Item& a_it)
+        {
+            if (!a_it.editorID) {
+                return false;
+            }
+            const std::string_view e = a_it.editorID;
+            return e == "ImperialTentLarge" || e == "ImperialTentLargeSnow" || e == "NorTentLarge";
+        }
+        bool IsHunterTent(const Layouts::Item& a_it)
+        {
+            if (!a_it.editorID) {
+                return false;
+            }
+            const std::string_view e = a_it.editorID;
+            return e == "_Camp_Tent_SmallHideStatic" || e == "StockadeLeanTo01";
+        }
+        bool SnowyWeather()
+        {
+            auto* sky = RE::Sky::GetSingleton();
+            auto* w = sky ? sky->currentWeather : nullptr;
+            return w && w->data.flags.any(RE::TESWeather::WeatherDataFlag::kSnow);
+        }
+        std::string_view PickWarTent()
+        {
+            if (Settings::Get().warTentStyle == 1) {
+                return "NorTentLarge"sv;
+            }
+            return SnowyWeather() ? "ImperialTentLargeSnow"sv : "ImperialTentLarge"sv;
+        }
+
         bool Wanted(const Layouts::Item& a_it)
         {
             using O = Layouts::Opt;
+            if (IsWarTent(a_it)) {
+                return g_warTent == a_it.editorID;
+            }
             if (a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap" && CampfireBase()) {
                 return false;  // Campfire's fire makes its own flames once lit
             }
@@ -323,7 +376,13 @@ namespace HW::Bundles
             auto pos = Local(c.center, c.heading, it.x, it.y);
             pos.z = c.groundZ + it.z;
             ref->SetPosition(pos);
-            ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, c.heading + it.yaw * std::numbers::pi_v<float> / 180.0f });
+            float yaw = it.yaw;
+            if (IsWarTent(it)) {
+                yaw += Settings::Get().warTentYaw;
+            } else if (IsHunterTent(it)) {
+                yaw += Settings::Get().hunterLeanToYaw;
+            }
+            ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f });
             if (it.scale != 1.0f && !fire) {
                 ref->SetScale(it.scale);
             }
@@ -441,6 +500,198 @@ namespace HW::Bundles
             gp.dryingSince = HoursNow();
             gp.dryingAnnounced = false;
             Notify(std::format("You hang {} piece{} of raw meat to dry. Jerky in about {:.0f} hours.", taken, taken == 1 ? "" : "s", s.jerkyHours));
+        }
+
+        // ---- War Camp: weapon rack, arms crate display, training dummy, tent shelter ----
+        RE::TESObjectREFR* WarRackRef()
+        {
+            return f.warRack ? Ref(PieceRef(kWar, f.warRack->GetFormID())) : nullptr;
+        }
+
+        void ClearDisplay(Camp& a_c)
+        {
+            for (const auto id : a_c.display) {
+                if (auto* r = Ref(id); r && !r->IsDeleted()) {
+                    r->Disable();
+                    r->SetDelete(true);
+                }
+            }
+            a_c.display.clear();
+        }
+
+        // The first kRackShown weapons in the rack (by inventory order), as base forms.
+        std::vector<RE::TESBoundObject*> RackWeapons(RE::TESObjectREFR* a_rack)
+        {
+            std::vector<RE::TESBoundObject*> out;
+            auto inv = a_rack->GetInventory([](RE::TESBoundObject& a_obj) { return a_obj.GetFormType() == RE::FormType::Weapon; });
+            for (auto& [obj, data] : inv) {
+                for (std::int32_t i = 0; i < data.first && out.size() < kRackShown; ++i) {
+                    out.push_back(obj);
+                }
+                if (out.size() >= kRackShown) {
+                    break;
+                }
+            }
+            std::ranges::sort(out, {}, [](RE::TESBoundObject* a_o) { return a_o->GetFormID(); });
+            return out;
+        }
+
+        // Lay the rack's first weapons on the arms crate (dropped just above it so they settle naturally).
+        // They are display copies with activation blocked: the real items stay in the rack.
+        void RefreshDisplay()
+        {
+            auto& c = g_camps[kWar];
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* rack = WarRackRef();
+            if (!c.active || !player || !rack || !rack->Is3DLoaded()) {
+                return;
+            }
+            std::vector<RE::TESBoundObject*> want;
+            if (Settings::Get().warRackDisplay) {
+                want = RackWeapons(rack);
+            }
+            std::vector<RE::TESBoundObject*> have;
+            for (const auto id : c.display) {
+                if (auto* r = Ref(id); r && !r->IsDeleted()) {
+                    have.push_back(r->GetBaseObject());
+                }
+            }
+            std::ranges::sort(have, {}, [](RE::TESBoundObject* a_o) { return a_o ? a_o->GetFormID() : 0; });
+            if (have == want && have.size() == c.display.size()) {
+                return;
+            }
+            ClearDisplay(c);
+            constexpr float kSlotX[kRackShown] = { 190.0f, 230.0f, 270.0f };  // along the crate (camp-local)
+            for (std::size_t i = 0; i < want.size(); ++i) {
+                auto ref = player->PlaceObjectAtMe(want[i], false);
+                if (!ref) {
+                    continue;
+                }
+                auto pos = Local(c.center, c.heading, kSlotX[i], -150.0f);
+                pos.z = c.groundZ + 31.0f + 18.0f;  // crate top + a short drop
+                ref->SetPosition(pos);
+                ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, c.heading + std::numbers::pi_v<float> / 2.0f });
+                ref->SetActivationBlocked(true);
+                c.display.push_back(ref->GetFormID());
+            }
+            logger::info("War Camp: arms crate shows {} weapon(s) from the rack", c.display.size());
+        }
+
+        // Pack-up: everything in the rack goes back to you, tempering and enchantments included.
+        void EmptyRack()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* rack = WarRackRef();
+            if (!player || !rack) {
+                return;
+            }
+            std::int32_t moved = 0;
+            auto         inv = rack->GetInventory();
+            for (auto& [obj, data] : inv) {
+                auto& [count, entry] = data;
+                std::int32_t left = count;
+                if (left <= 0) {
+                    continue;
+                }
+                if (entry && entry->extraLists) {
+                    std::vector<RE::ExtraDataList*> lists(entry->extraLists->begin(), entry->extraLists->end());
+                    for (auto* xl : lists) {
+                        const auto n = xl ? std::min(xl->GetCount(), left) : 0;
+                        if (n <= 0) {
+                            continue;
+                        }
+                        rack->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kStoreInContainer, xl, player);
+                        left -= n;
+                        moved += n;
+                    }
+                }
+                if (left > 0) {
+                    rack->RemoveItem(obj, left, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, player);
+                    moved += left;
+                }
+            }
+            if (moved > 0) {
+                Notify(std::format("You take {} item{} back from the weapon rack.", moved, moved == 1 ? "" : "s"));
+            }
+            logger::info("War Camp: {} item(s) from the weapon rack back to the player", moved);
+        }
+
+        void DummyHit(RE::FormID a_source, bool a_bash)
+        {
+            auto&      s = Settings::Get();
+            auto*      player = RE::PlayerCharacter::GetSingleton();
+            const auto now = clock::now();
+            if (!player || s.dummyXP <= 0.0f || now - gp.dummyLastHit < 250ms) {
+                return;
+            }
+            gp.dummyLastHit = now;
+            RE::ActorValue av = RE::ActorValue::kNone;
+            if (a_bash) {
+                av = RE::ActorValue::kBlock;
+            } else if (auto* w = RE::TESForm::LookupByID<RE::TESObjectWEAP>(a_source)) {
+                if (w->IsOneHandedSword() || w->IsOneHandedDagger() || w->IsOneHandedAxe() || w->IsOneHandedMace()) {
+                    av = RE::ActorValue::kOneHanded;
+                } else if (w->IsTwoHandedSword() || w->IsTwoHandedAxe()) {
+                    av = RE::ActorValue::kTwoHanded;
+                }
+            }
+            if (av == RE::ActorValue::kNone) {
+                return;  // fists, bows, staffs and spells teach nothing here
+            }
+            const auto hour = static_cast<std::int32_t>(HoursNow());
+            if (hour != gp.dummyHour) {
+                gp.dummyHour = hour;
+                gp.dummyHits = 0;
+                gp.dummyCapTold = false;
+            }
+            const char* skill = av == RE::ActorValue::kBlock ? "Block" : av == RE::ActorValue::kOneHanded ? "One-Handed" : "Two-Handed";
+            const float level = player->AsActorValueOwner()->GetBaseActorValue(av);
+            if (level >= static_cast<float>(s.dummyMaxSkill)) {
+                if (!gp.dummyCapTold || gp.dummyLastSkill != av) {
+                    gp.dummyCapTold = true;
+                    gp.dummyLastSkill = av;
+                    Notify(std::format("The training dummy can't teach you more {} (skill {} or higher).", skill, s.dummyMaxSkill));
+                }
+                return;
+            }
+            if (gp.dummyHits >= s.dummyHitsPerHour) {
+                if (!gp.dummyCapTold) {
+                    gp.dummyCapTold = true;
+                    Notify("You've drilled enough for this hour. Rest your arms and come back later.");
+                }
+                return;
+            }
+            player->AddSkillExperience(av, s.dummyXP);
+            ++gp.dummyHits;
+            if (gp.dummyLastSkill != av) {
+                gp.dummyLastSkill = av;
+                Notify(std::format("Training dummy: practising {}.", skill));
+            }
+            if (s.verboseLog) {
+                logger::info("Dummy hit: {} +{:.1f} xp (skill {:.0f}, {} of {} this hour)", skill, s.dummyXP, level, gp.dummyHits, s.dummyHitsPerHour);
+            }
+        }
+
+        // The tent keeps the cold out like a lair's shelter (same warmth backend and top-up rules).
+        void TentShelter(RE::PlayerCharacter* a_player, bool a_inCamp)
+        {
+            auto&       s = Settings::Get();
+            const auto& c = g_camps[kWar];
+            bool        inside = false;
+            if (a_inCamp && c.active && s.instantWarmth) {
+                const auto tent = Local(c.center, c.heading, 0.0f, kTentCenterY);
+                inside = Dist2D(a_player->GetPosition(), tent) < kTentShelter;
+            }
+            const auto now = clock::now();
+            if (inside && !gp.inTent) {
+                Warmth::Restore(true);
+                gp.lastTentWarm = now;
+                Notify("War Camp: the tent keeps the cold out.");
+            } else if (inside && now - gp.lastTentWarm >= std::chrono::milliseconds(static_cast<std::int64_t>(s.warmthTopUpSeconds * 1000.0f))) {
+                Warmth::Restore(false);
+                gp.lastTentWarm = now;
+            }
+            gp.inTent = inside;
         }
 
         // ---- set up / pack up ----
@@ -584,6 +835,10 @@ namespace HW::Bundles
                     grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, d.clearRadius, c.stroke, false);
                 }
             }
+            if (a_kind == kWar) {
+                g_warTent = PickWarTent();
+                logger::info("War Camp: tent {}", g_warTent);
+            }
             int  placed = 0, missing = 0;
             bool prevResolved = true;
             for (std::uint32_t i = 0; i < d.count; ++i) {
@@ -619,6 +874,11 @@ namespace HW::Bundles
             if (a_kind == kHunter) {
                 CollectDrying(true);
                 SkinSpeed(false);
+            }
+            if (a_kind == kWar) {
+                EmptyRack();
+                ClearDisplay(c);
+                gp.inTent = false;
             }
             RemovePlaced(c.objects);
             for (const auto id : Ground::RestoreFlora(c.flora)) {
@@ -768,6 +1028,12 @@ namespace HW::Bundles
             }
             const auto at = CampAt(player);
             SkinSpeed(at == kHunter && g_camps[kHunter].active);
+            if (g_camps[kWar].active) {
+                if (at == kWar) {
+                    RefreshDisplay();
+                }
+                TentShelter(player, at == kWar);
+            }
             if (DryingDone() && !gp.dryingAnnounced) {
                 gp.dryingAnnounced = true;
                 if (at == kHunter) {
@@ -806,7 +1072,8 @@ namespace HW::Bundles
             RE::BSTEventSink<RE::TESContainerChangedEvent>,
             RE::BSTEventSink<RE::TESActivateEvent>,
             RE::BSTEventSink<RE::TESSleepStartEvent>,
-            RE::BSTEventSink<RE::TESSleepStopEvent>
+            RE::BSTEventSink<RE::TESSleepStopEvent>,
+            RE::BSTEventSink<RE::TESHitEvent>
         {
             static Sinks* Get()
             {
@@ -850,6 +1117,24 @@ namespace HW::Bundles
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
+            // War Camp training dummy: your melee hits and shield bashes on it teach a little skill.
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_event, RE::BSTEventSource<RE::TESHitEvent>*) override
+            {
+                if (!a_event || !a_event->target || !a_event->cause || !f.dummy || !g_camps[kWar].active) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (a_event->cause.get() != RE::PlayerCharacter::GetSingleton() || a_event->target->GetBaseObject() != f.dummy) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const auto id = a_event->target->GetFormID();
+                if (std::ranges::find(g_camps[kWar].objects, id) == g_camps[kWar].objects.end()) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const auto src = a_event->source;
+                const bool bash = a_event->flags.any(RE::TESHitEvent::Flag::kBashAttack);
+                QueueMain([src, bash] { DummyHit(src, bash); });
+                return RE::BSEventNotifyControl::kContinue;
+            }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent*, RE::BSTEventSource<RE::TESSleepStartEvent>*) override
             {
                 auto* player = RE::PlayerCharacter::GetSingleton();
@@ -889,7 +1174,7 @@ namespace HW::Bundles
         };
 
         constexpr std::uint32_t kRecord = 'HWC1';  // camps ('HWB1' is the 0.6.0 blessings record)
-        constexpr std::uint32_t kRecordVersion = 1;
+        constexpr std::uint32_t kRecordVersion = 2;  // 2 (pass 2): + War Camp display refs per camp
 
         void WriteIds(SKSE::SerializationInterface* a_intfc, const std::vector<RE::FormID>& a_ids)
         {
@@ -953,6 +1238,11 @@ namespace HW::Bundles
                 f.buff[k] != nullptr, pOk, pReq, missing.empty() ? " - OK" : " - MISSING:" + missing);
         }
         f.rack = Bound(BundleLayouts::kDryingRack, kPlugin);
+        f.warRack = Bound(BundleLayouts::kWarRack, kPlugin);
+        if (auto* d = RE::TESForm::LookupByID(kCombatDummy); d && d->IsBoundObject()) {
+            f.dummy = static_cast<RE::TESBoundObject*>(d);
+        }
+        logger::info("Bundles: War Camp weapon rack {}, training dummy {}", f.warRack != nullptr, f.dummy != nullptr);
         f.jerky = dh->LookupForm<RE::AlchemyItem>(kJerky, kPlugin);
         for (const auto id : kVanillaRawMeat) {
             f.rawMeat.insert(id);
@@ -1018,6 +1308,7 @@ namespace HW::Bundles
         holder->AddEventSink<RE::TESActivateEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
     }
 
     void OnGameReady()
@@ -1094,6 +1385,7 @@ namespace HW::Bundles
                 a_intfc->WriteRecordData(i);
             }
             WriteIds(a_intfc, c.flora);
+            WriteIds(a_intfc, c.display);
         }
         const auto nd = static_cast<std::uint32_t>(gp.drying.size());
         a_intfc->WriteRecordData(nd);
@@ -1120,7 +1412,7 @@ namespace HW::Bundles
         if (a_type != kRecord) {
             return false;
         }
-        if (a_version != kRecordVersion) {
+        if (a_version < 1 || a_version > kRecordVersion) {
             logger::warn("Co-save: bundle record version {} not understood; skipped", a_version);
             return true;
         }
@@ -1152,6 +1444,9 @@ namespace HW::Bundles
                 }
             }
             c.flora = ReadIds(a_intfc);
+            if (a_version >= 2) {
+                c.display = ReadIds(a_intfc);
+            }
             c.active = active != 0;
             RE::FormID ws = 0;
             if (a_intfc->ResolveFormID(c.worldspace, ws)) {

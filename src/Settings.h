@@ -88,6 +88,13 @@ namespace HW
         float jerkyHours{ 8.0f };            // game hours for raw meat on the drying rack to become jerky
         int   dryingRackCapacity{ 10 };      // pieces of meat the rack holds
         float bundleCampBuffHours{ 24.0f };  // after-sleep camp buff duration (game hours)
+        float hunterLeanToYaw{ 0.0f };       // extra turn (degrees) for the Hunter's lean-to if it faces the wrong way
+        int   warTentStyle{ 0 };             // War Camp tent: 0 = Imperial (snow version in snowy weather), 1 = Nord
+        float warTentYaw{ 0.0f };            // extra turn (degrees) for the War Camp tent if its door faces the wrong way
+        bool  warRackDisplay{ true };        // lay the first weapons in the War Camp rack out on the arms crate
+        float dummyXP{ 1.5f };               // skill experience per rewarded training-dummy hit
+        int   dummyMaxSkill{ 50 };           // the dummy teaches nothing above this skill level
+        int   dummyHitsPerHour{ 40 };        // rewarded dummy hits per game hour
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

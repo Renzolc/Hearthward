@@ -129,6 +129,14 @@ namespace HW::Menu
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");
             SliderI("Drying rack capacity", s.dryingRackCapacity, 1, 50, "Pieces of raw meat the rack takes at once.");
+            SliderF("Lean-to turn (degrees)", s.hunterLeanToYaw, -180.0f, 180.0f, "%.0f", "Turns the lean-to if its open side faces away from the fire (180 = the other way). Next set-up.");
+            ImGui::SeparatorText("War Camp");
+            SliderI("Tent style", s.warTentStyle, 0, 1, "0 = Imperial command tent (its snow version in snowy weather), 1 = Nord tent. Next set-up.");
+            SliderF("Tent turn (degrees)", s.warTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent if its door faces away from the fire (180 = the other way). Next set-up.");
+            Check("Show weapons from the rack", s.warRackDisplay, "The first three weapons you put in the weapon rack are laid out on the arms crate beside it.");
+            SliderF("Training dummy XP per hit", s.dummyXP, 0.0f, 20.0f, "%.1f", "Skill experience for each rewarded hit (a real combat hit gives about 6 to 8).");
+            SliderI("Dummy skill cap", s.dummyMaxSkill, 15, 100, "The dummy teaches nothing above this skill level.");
+            SliderI("Dummy hits per game hour", s.dummyHitsPerHour, 0, 500, "Rewarded hits per game hour; hits past this give nothing until the next hour.");
             SaveButtons();
         }
 

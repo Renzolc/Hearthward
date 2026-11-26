@@ -33,7 +33,9 @@ EXTRA = {
 }
 EXTRA['Skyrim.esm'].update({0x07866A: (b'KYWD', 'CraftingTanningRack'), 0x0DB5D2: (b'MISC', 'Leather01'), 0x0800E4: (b'MISC', 'LeatherStrips'),
     0x03AD74: (b'MISC', 'WolfPelt'), 0x06F993: (b'MISC', 'Firewood01'), 0x05ACE4: (b'MISC', 'IngotIron'), 0x0F33CB: (b'MGEF', 'FoodRestoreHealth'),
-    0x0F33CC: (b'MGEF', 'FoodRestoreStamina'), 0x08CDEA: (b'KYWD', 'VendorItemFood'), 0x0CAF94: (b'SNDR', None)})
+    0x0F33CC: (b'MGEF', 'FoodRestoreStamina'), 0x08CDEA: (b'KYWD', 'VendorItemFood'), 0x0CAF94: (b'SNDR', None),
+    0x034CD6: (b'MISC', 'RuinsLinenPile01'), 0x05ACE5: (b'MISC', 'IngotSteel'), 0x0CB40D: (b'PERK', 'SteelSmithing'),
+    0x0DB894: (b'ACTI', 'CombatDummy01')})
 for i, e in {0x0EDB2E: 'FoodDogMeat', 0x0669A4: 'FoodMammothMeat', 0x0669A2: 'FoodVenison', 0x065C9F: 'FoodSalmon', 0x065C9E: 'FoodRabbit',
              0x065C9D: 'FoodPheasant', 0x065C9C: 'FoodHorseMeat', 0x065C9B: 'FoodHorkerMeat', 0x065C9A: 'FoodGoatMeat', 0x065C99: 'FoodBeef'}.items():
     EXTRA['Skyrim.esm'][i] = (b'ALCH', e)

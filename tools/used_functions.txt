@@ -219,3 +219,16 @@ TESObjectCELL::ForEachReference
 TESObjectCELL::ForEachReferenceInRange
 BSSpinLock::Lock
 BSSpinLock::Unlock
+# 0.7.0 pass 2 (War Camp)
+TESObjectREFR::SetActivationBlocked
+ExtraDataList::SetExtraFlags
+ExtraDataList::GetCount
+PlayerCharacter::AddSkillExperience
+TESObjectWEAP::IsOneHandedSword
+TESObjectWEAP::IsOneHandedDagger
+TESObjectWEAP::IsOneHandedAxe
+TESObjectWEAP::IsOneHandedMace
+TESObjectWEAP::IsTwoHandedSword
+TESObjectWEAP::IsTwoHandedAxe
+ActorValueOwner::GetBaseActorValue
+Actor::AsActorValueOwner

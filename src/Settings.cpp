@@ -124,6 +124,13 @@ namespace HW
             else if (key == "fjerkyhours") jerkyHours = std::clamp(f, 0.5f, 72.0f);
             else if (key == "idryingrackcapacity") dryingRackCapacity = std::clamp(static_cast<int>(f), 1, 50);
             else if (key == "fbundlecampbuffhours") bundleCampBuffHours = std::clamp(f, 1.0f, 240.0f);
+            else if (key == "fhunterleantoyaw") hunterLeanToYaw = std::clamp(f, -180.0f, 180.0f);
+            else if (key == "iwartentstyle") warTentStyle = std::clamp(static_cast<int>(f), 0, 1);
+            else if (key == "fwartentyaw") warTentYaw = std::clamp(f, -180.0f, 180.0f);
+            else if (key == "bwarrackdisplay") warRackDisplay = b;
+            else if (key == "fdummyxp") dummyXP = std::clamp(f, 0.0f, 20.0f);
+            else if (key == "idummymaxskill") dummyMaxSkill = std::clamp(static_cast<int>(f), 15, 100);
+            else if (key == "idummyhitsperhour") dummyHitsPerHour = std::clamp(static_cast<int>(f), 0, 500);
             else if (key.rfind("bforceunlock", 0) == 0 && key.size() > 12) {
                 if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
             }
@@ -142,6 +149,8 @@ namespace HW
         logger::info("Settings: clearObjects {} margin {:.0f} max size {:.0f} prepareUninstall {}", clearObjects, objectClearMarginUnits, maxClearObjectUnits, prepareUninstall);
         logger::info("Settings: bundles {} ramp {:.0f} follower bedrolls {} camp radius {}m skin x{} jerky {}h rack {} camp buff {}h", bundlesEnabled, bundleRampUnits,
             followerBedrolls, campRadiusMeters, hunterSkinTimeMult, jerkyHours, dryingRackCapacity, bundleCampBuffHours);
+        logger::info("Settings: lean-to turn {} war tent style {} turn {} rack display {} dummy xp {} max skill {} hits/hour {}", hunterLeanToYaw, warTentStyle, warTentYaw,
+            warRackDisplay, dummyXP, dummyMaxSkill, dummyHitsPerHour);
         logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {} refuseUnevenGround {} blockInSettlements {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects, refuseUnevenGround, blockInSettlements);
     }
 
@@ -192,6 +201,13 @@ namespace HW
             { "Bundles", "fJerkyHours", ff(jerkyHours) },
             { "Bundles", "iDryingRackCapacity", fi(dryingRackCapacity) },
             { "Bundles", "fBundleCampBuffHours", ff(bundleCampBuffHours) },
+            { "Bundles", "fHunterLeanToYaw", ff(hunterLeanToYaw) },
+            { "Bundles", "iWarTentStyle", fi(warTentStyle) },
+            { "Bundles", "fWarTentYaw", ff(warTentYaw) },
+            { "Bundles", "bWarRackDisplay", fb(warRackDisplay) },
+            { "Bundles", "fDummyXP", ff(dummyXP) },
+            { "Bundles", "iDummyMaxSkill", fi(dummyMaxSkill) },
+            { "Bundles", "iDummyHitsPerHour", fi(dummyHitsPerHour) },
         };
         auto lower = [](std::string s) {
             std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
