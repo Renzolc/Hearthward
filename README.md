@@ -105,7 +105,7 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Tentapalooza's assets for the dome's `Ruse\\necrosphere.nif` (without it the dome is invisible; the barrier still works). Optional: Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).
 
 ## Build
-1. `./build.sh` (Linux: clang-cl + lld-link + xwin sysroot + prebuilt vcpkg deps).
+1. `./build.sh` (Linux: clang-cl + lld-link + xwin sysroot + the vcpkg packages in `vcpkg.json`). In the source download, `external/CommonLibSSE-NG` is the exact CommonLibSSE-NG source used and is picked up automatically.
 2. `python3 tools/iddb_check.py build/Renzo-Hearthward.dll <versionlib-1-7-104-0.bin> <CommonLibSSE-NG>` (strict 1.7.104 Address Library check).
 3. Layouts live in `tools/layouts.py`. It checks overlaps, floor levels and reachability, and writes:
    - `src/Layouts.h`;
@@ -114,6 +114,6 @@ SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are 
    - with `--plans`, the plans in `docs/plans/`.
 4. `python3 esp/build_esp.py esp/Renzo-Hearthward.esp`.
 5. `python3 tools/verify_ids.py <Data>` checks every layout form against the real masters.
-6. `tools/package.sh` makes the Vortex archive in `dist/`.
+6. `tools/package.sh` makes the Vortex archive in `dist/`, with `LICENSE.txt`, `README.txt` and the complete source (`Source/`, from `tools/source_tree.sh`) at its root.
 
 See `docs/test-plan.md` for the in-game checklist.

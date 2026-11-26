@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.6.1
+- Licensing (no binary change): GPL-3.0 notice (Copyright (C) 2026 Renzo) at the top of every own and SkyBuild-derived
+  .cpp/.h; `LICENSE.txt` (unmodified GPL-3.0 text) and `README.txt` (copyright, GPL disclaimer, CommonLibSSE-NG, where the
+  source is); `vcpkg.json` manifest; the main download now carries LICENSE.txt, README.txt and the complete source in
+  `Source/` (including the CommonLibSSE-NG source used).
 - Sanctuary rugs lie flush: the two dark round rugs by the bed now sit wholly on the raised dais (they straddled its edge and
   floated), the entrance rug wholly on the entrance level (it overhung the step). `tools/layouts.py` now applies the
   floor-level check to every floor-standing piece, solid or not, and requires rugs to lie on a single surface (<= 2 units),

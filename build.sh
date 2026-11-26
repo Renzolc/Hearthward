@@ -4,6 +4,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TC="${AW_TOOLCHAIN:-/workspace/autowheel-tc}"
+# CommonLibSSE-NG: $COMMONLIB_PATH, else the copy bundled in the source download (external/), else the toolchain's.
+if [ -z "${COMMONLIB_PATH:-}" ] && [ -f "$ROOT/external/CommonLibSSE-NG/CMakeLists.txt" ]; then COMMONLIB_PATH="$ROOT/external/CommonLibSSE-NG"; fi
 CL="${COMMONLIB_PATH:-$TC/external/CommonLibSSE-NG}"
 XWIN_SYSROOT="${XWIN_SYSROOT:-$TC/sysroot}"
 DEPS="${VCPKG_INSTALLED_DIR:-$TC/build/vcpkg_installed}/x64-windows-clangcl"
