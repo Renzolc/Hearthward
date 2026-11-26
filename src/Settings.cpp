@@ -117,7 +117,6 @@ namespace HW
             else if (key == "ftomedropchance") tomeDropChance = std::clamp(f, 0.0f, 100.0f);
             else if (key == "ftomevendorskill") tomeVendorSkill = std::clamp(f, 0.0f, 100.0f);
             else if (key == "bbundlesenabled") bundlesEnabled = b;
-            else if (key == "brestorebundlefavorites") restoreBundleFavorites = b;
             else if (key == "fbundlerampunits") bundleRampUnits = std::clamp(f, 64.0f, 768.0f);
             else if (key == "ifollowerbedrolls") followerBedrolls = std::clamp(static_cast<int>(f), 0, 2);
             else if (key == "fcampradiusmeters") campRadiusMeters = std::clamp(f, 3.0f, 30.0f);
@@ -204,7 +203,6 @@ namespace HW
             { "Survival", "fUpkeepPercentPerHour", ff(upkeepPercentPerHour) },
             { "Survival", "fUpkeepFloorPercent", ff(upkeepFloorPercent) },
             { "Bundles", "bBundlesEnabled", fb(bundlesEnabled) },
-            { "Bundles", "bRestoreBundleFavorites", fb(restoreBundleFavorites) },
             { "Bundles", "fBundleRampUnits", ff(bundleRampUnits) },
             { "Bundles", "iFollowerBedrolls", fi(followerBedrolls) },
             { "Bundles", "fCampRadiusMeters", ff(campRadiusMeters) },

@@ -99,15 +99,14 @@ don't move when bumped, save/load with the camp standing keeps it intact, the bu
 - **Uninstall path:** with camps standing, `bPrepareUninstall=1` and load: every camp packed, rack/trunk contents and
   drying meat in your pack, buffs and Road-Weary gone.
 
-- **Click to use / favorites (all four bundles):** use a bundle from the inventory: the camp sets up, the bundle is
-  gone; use it indoors or with enemies near: refused, bundle back. Favorite a bundle and bind it to a hotkey (e.g. 3),
-  press the hotkey outdoors: camp sets up; pack up: the bundle is back, favorited, still on hotkey 3. Drop a favorited
-  bundle instead: same result after pack-up. Bind something else to 3 while the camp stands: the bundle comes back
-  favorited without a hotkey. `bRestoreBundleFavorites=0`: comes back unfavorited. Save/load while the camp stands
-  keeps the owed favorite.
+- **Bundles are MISC, no dupes (all four):** a bundle shows under Misc and has no Use action; drop it outdoors: the
+  camp sets up, the bundle is gone, nothing extra in the pack; pack up: exactly one bundle back. Drop indoors or with
+  enemies near: refused, bundle back. Drop a stack of 3: one camp, 2 back in the pack. Console
+  `player.removeitem <bundle> 1`: no camp, no bundle handed back. Load a save from the ALCH test build holding
+  duplicates: one notification, one bundle per type left (none while its camp stands), no favorites on them.
 - **Camp looks (all four):** bedrolls visible (main and followers), the Hunter's and Caravan pots hang from their spits
   over the fire, stacked crates sit on each other, the lantern sits on the Caravan table, nothing floats or sinks on
   sloped ground. War Camp: the rack's first three weapons lie on the arms crate in front of the rack.
 
-Log lines: "Bundle <Kind>: ... pieces n/n - OK", "<Kind>: favorited bundle left the pack", "<Kind>: bundle back in the pack: refavorited", "Bundles: Nomad's Caravan trunk true (ref true), hitching post true ...",
+Log lines: "Bundle <Kind>: ... pieces n/n - OK", "Migration (ALCH bundles -> MISC): ...", "Bundles: Nomad's Caravan trunk true (ref true), hitching post true ...",
 "Set up ...", "Pack up ...", "Caravan: travel to ...", "Caravan: arrived at ...".

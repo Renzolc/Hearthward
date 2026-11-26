@@ -26,18 +26,18 @@ File-local IDs (index 01 = this plugin):
   0xC01       LVLI  HW_LItemTomePocketLair: the tome; the DLL adds it to court-wizard and Phinis merchant chests
   0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
   0xE00-0xE7F       0.7.0 camp bundles (crafted at any tanning rack; the DLL sets the camps up and packs them away):
-    0xE00 ALCH HW_Bundle_Hunter, 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter (pack up),
+    0xE00 MISC HW_Bundle_Hunter, 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter (pack up),
     0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29),
     0xE40 GLOB HW_CampUp_Hunter (1 while the camp stands; the recipe hides).
-    War Camp (pass 2): 0xE01 ALCH HW_Bundle_War, 0xE05 COBJ, 0xE11 ACTI HW_CampKit_War, 0xE1B CONT HW_WarRack,
+    War Camp (pass 2): 0xE01 MISC HW_Bundle_War, 0xE05 COBJ, 0xE11 ACTI HW_CampKit_War, 0xE1B CONT HW_WarRack,
     0xE21 SPEL HW_CampBuff_Drilled (+ MGEF 0xE2A-0xE2C), 0xE41 GLOB HW_CampUp_War.
-    Night Roost (pass 3): 0xE02 ALCH, 0xE06 COBJ (vampires, Alchemy 30), 0xE12 ACTI kit, 0xE15 ACTI HW_BloodChalice,
+    Night Roost (pass 3): 0xE02 MISC, 0xE06 COBJ (vampires, Alchemy 30), 0xE12 ACTI kit, 0xE15 ACTI HW_BloodChalice,
     0xE22 SPEL HW_CampBuff_NightsRepose (+ MGEF 0xE2D-0xE2E), 0xE42 GLOB HW_CampUp_Roost, 0xE51 LIGH HW_RoostLight.
-    Nomad's Caravan (pass 4): 0xE03 ALCH, 0xE07 COBJ (Speech 25 + a horse), 0xE13 ACTI kit, 0xE1C ACTI HW_HitchPost,
+    Nomad's Caravan (pass 4): 0xE03 MISC, 0xE07 COBJ (Speech 25 + a horse), 0xE13 ACTI kit, 0xE1C ACTI HW_HitchPost,
     0xE18 CONT HW_CaravanTrunk + 0xE19 persistent REFR in HW_HoldingCell, 0xE23 SPEL HW_RoadWeary (+ MGEF 0xE2F-0xE30),
     0xE43 GLOB HW_CampUp_Caravan, 0xE44 GLOB HW_CaravanHorse (DLL-kept recipe condition), 0xE52 LIGH HW_CaravanLight. Ids for the other three bundles
-    are reserved by kind (+1/+2/+3) in each range. 0xE31 MGEF HW_SetUpCampEffect: the bundles' one effect (0.7.0: bundles
-    are ALCH so they can be used from the inventory or a favorites hotkey, and favorited).
+    are reserved by kind (+1/+2/+3) in each range. (0xE31 was the short-lived "Set Up Camp"
+    MGEF of the ALCH bundles; bundles are MISC again and 0xE31 is unused.)
 Generated parts (domes, lights, decor, builders, deities) come from esp/generated.json, written by tools/layouts.py.
 """
 import json
@@ -357,26 +357,8 @@ def caravan_trunk():
         sub('DATA', struct.pack('<Bf', 0, 0.0))])
 
 AV_SPEECH = 17
-SET_UP_MGEF = 0xE31
-def set_up_mgef():
-    # Script archetype with no script: the effect itself does nothing; it's here so the bundle is a usable, favoritable
-    # item and the inventory shows what using it does. The DLL sees the use (TESEquipEvent) and sets the camp up.
-    flags = 0x200 | 0x400 | 0x800 | 0x04000000  # no duration, no magnitude, no area, painless
-    return record('MGEF', OWN | SET_UP_MGEF, [sub('EDID', z('HW_SetUpCampEffect')), sub('FULL', z('Set Up Camp')),
-                                             sub('DATA', mgef_data(flags, 1, -1, 0, 0)),
-                                             sub('DNAM', z('Use (or drop) to set the camp up where you stand. Packing it up puts the bundle back in your pack, favorited as it was.'))])
-
-def bundle_item(fid, edid, name, model, bounds, value, weight):
-    # 0.7.0: bundles are ALCH (no auto-calc, not food, not poison) so they can be used from the inventory and favorited.
-    enit = struct.pack('<IIIfI', value, 0x1, 0, 0.0, 0x0003E62C)  # ITMGenericClothingDownSD: a pack thumping down
-    return record('ALCH', OWN | fid, [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', *bounds)), sub('FULL', z(name)),
-                                      sub('MODL', z(model)), sub('YNAM', struct.pack('<I', 0x0003E633)), sub('ZNAM', struct.pack('<I', 0x0003E62C)),
-                                      sub('DATA', struct.pack('<f', weight)), sub('ENIT', enit),
-                                      sub('EFID', struct.pack('<I', OWN | SET_UP_MGEF)), sub('EFIT', struct.pack('<fII', 0.0, 0, 0))])
-
 def bundle_records():
     sack = 'Clutter\\Containers\\MiscSackLarge.nif'
-    misc = bundle_item
     miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Bundle", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0),
              misc(0xE01, 'HW_Bundle_War', 'War Camp Bundle', sack, (-19, -26, -28, 18, 29, 41), 350, 12.0)]
     war_conds = [ctda_fn(14, AV_SMITHING, 3, 30),                    # GetActorValue Smithing >= 30
@@ -420,8 +402,7 @@ def bundle_records():
     globs = [glob(0xE40, 'HW_CampUp_Hunter'), glob(0xE41, 'HW_CampUp_War'), glob(0xE42, 'HW_CampUp_Roost'),
              glob(0xE43, 'HW_CampUp_Caravan'), glob(0xE44, 'HW_CaravanHorse')]
     lights = [ligh(0xE51, 'HW_RoostLight', (150, 24, 20), radius=320), ligh(0xE52, 'HW_CaravanLight', (255, 190, 120), radius=380)]
-    mgefs.append(set_up_mgef())
-    return [], cobjs, actis, [jerky()] + miscs, mgefs, spels, globs, [war_rack(), caravan_trunk()], lights
+    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, [war_rack(), caravan_trunk()], lights
 
 def tes4(nrec):
     return record('TES4', 0, [

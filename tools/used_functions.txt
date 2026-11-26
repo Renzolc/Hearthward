@@ -259,5 +259,4 @@ ID 104247 BSScript::Object::GetHandle
 ID 104252 BSScript::Object::IncRef
 ID 104253 BSScript::Object::DecRef
 ID 104323 BSScript::ObjectTypeInfo::ReleaseData
-InventoryChanges::SetFavorite
-MagicFavorites::GetSingleton
+InventoryChanges::RemoveFavorite

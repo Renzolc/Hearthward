@@ -166,12 +166,13 @@ namespace HW::Bundles
             // Nomad's Caravan (saved): per-horse rest and the Road-Weary timer
             std::vector<std::pair<RE::FormID, float>> horseReady;  // horse ref -> game hour it may travel again
             float                                     roadWearyExpires{ 0.0f };
-            // 0.7.0 favorites: per bundle, 0 = not favorited, 1 = favorited and in your pack, 2 = it left your pack favorited
-            // (dropped, used, packed into a camp) and is owed its favorite back; favSlot = its hotkey slot 0-7 or -1.
-            std::array<std::uint8_t, kKinds>          fav{};
-            std::array<std::int8_t, kKinds>           favSlot{ -1, -1, -1, -1 };
         };
         Persist gp;
+        // Bundle removals we make ourselves (the pass 8 save migration): the container sink skips that many.
+        std::array<std::atomic<std::int32_t>, kKinds> g_suppress{};
+        bool                                          g_dropIgnored{ false };  // the last SetUp saw no dropped ref
+        // Saves written by 0.7.0 pass 6/7 (co-save version 5, ALCH bundles) get a one-time bundle cleanup on load.
+        bool g_migrateAlchBundles{ false };
 
         std::mutex  g_statusLock;
         std::string g_status;
@@ -911,8 +912,7 @@ namespace HW::Bundles
             }
         }
 
-        // a_used: the bundle was used from the inventory (or a favorites hotkey) rather than dropped: there's no ref to find.
-        void SetUp(std::int32_t a_kind, RE::ObjectRefHandle a_dropped, bool a_used = false)
+        void SetUp(std::int32_t a_kind, RE::ObjectRefHandle a_dropped)
         {
             auto&       s = Settings::Get();
             auto*       player = RE::PlayerCharacter::GetSingleton();
@@ -922,7 +922,7 @@ namespace HW::Bundles
             if (!player) {
                 return;
             }
-            if (!dropped && !a_used) {
+            if (!dropped) {
                 // No handle in the event: find the bundle that just landed near you (a run-time ref of its base).
                 if (auto* pc = player->GetParentCell(); pc && f.bundle[a_kind]) {
                     pc->ForEachReferenceInRange(player->GetPosition(), 700.0f, [&](RE::TESObjectREFR* a_ref) {
@@ -934,6 +934,14 @@ namespace HW::Bundles
                     });
                 }
                 logger::info("{}: dropped bundle ref {} (found near the player)", d.id, dropped ? std::format("{:08X}", dropped->GetFormID()) : "not found");
+                if (!dropped) {
+                    // It left your pack without landing in the world (eaten as an ALCH in 0.7.0 pass 6/7, a script or
+                    // console RemoveItem, ...): not a drop. Don't set up and don't hand a bundle back - doing either
+                    // here is what duplicated bundles in pass 6/7.
+                    logger::info("{}: bundle left the pack but wasn't dropped; ignored", d.id);
+                    g_dropIgnored = true;
+                    return;
+                }
             }
             auto refuse = [&](const std::string& a_msg) {
                 if (dropped) {
@@ -1559,14 +1567,12 @@ namespace HW::Bundles
             return -1;
         }
 
-        void FavoritesTick(RE::PlayerCharacter* a_player);
         void Slow()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (!player) {
                 return;
             }
-            FavoritesTick(player);
             const auto now = clock::now();
             std::erase_if(g_fireCleanup, [&](const PendingDelete& p) {
                 if (now < p.at) {
@@ -1632,99 +1638,6 @@ namespace HW::Bundles
             g_status = std::move(status);
         }
 
-        // ---- favorites (0.7.0) ----
-        // Bundles are ALCH, so they can be favorited and bound to a hotkey. Using or dropping one takes it out of your
-        // pack and with it the favorite; when it comes back (packed up, refused, picked up) we put the favorite and,
-        // if nothing else took it meanwhile, the hotkey slot back. Sampled once a second.
-        RE::InventoryEntryData* PackEntry(RE::InventoryChanges* a_chg, RE::TESBoundObject* a_obj)
-        {
-            if (!a_chg || !a_chg->entryList || !a_obj) {
-                return nullptr;
-            }
-            for (auto* e : *a_chg->entryList) {
-                if (e && e->object == a_obj) {
-                    return e;
-                }
-            }
-            return nullptr;
-        }
-        RE::ExtraHotkey* HotkeyExtra(RE::InventoryEntryData* a_entry)
-        {
-            if (a_entry && a_entry->extraLists) {
-                for (auto* x : *a_entry->extraLists) {
-                    if (auto* hk = x ? x->GetByType<RE::ExtraHotkey>() : nullptr) {
-                        return hk;
-                    }
-                }
-            }
-            return nullptr;
-        }
-        std::int8_t SlotOf(const RE::ExtraHotkey* a_hk)
-        {
-            const auto u = a_hk ? a_hk->hotkey.underlying() : std::uint8_t{ 0xFF };
-            return u < 8 ? static_cast<std::int8_t>(u) : std::int8_t{ -1 };
-        }
-        bool SlotTaken(RE::InventoryChanges* a_chg, std::int8_t a_slot, RE::TESBoundObject* a_self)
-        {
-            if (a_chg && a_chg->entryList) {
-                for (auto* e : *a_chg->entryList) {
-                    if (!e || e->object == a_self || !e->extraLists) {
-                        continue;
-                    }
-                    for (auto* x : *e->extraLists) {
-                        if (auto* hk = x ? x->GetByType<RE::ExtraHotkey>() : nullptr; hk && SlotOf(hk) == a_slot) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            if (auto* mf = RE::MagicFavorites::GetSingleton(); mf && static_cast<std::size_t>(a_slot) < mf->hotkeys.size() && mf->hotkeys[a_slot]) {
-                return true;  // a spell or shout holds the slot
-            }
-            return false;
-        }
-        void FavoritesTick(RE::PlayerCharacter* a_player)
-        {
-            if (!Settings::Get().restoreBundleFavorites) {
-                return;
-            }
-            auto*      chg = a_player->GetInventoryChanges();
-            auto*      ui = RE::UI::GetSingleton();
-            const bool paused = ui && ui->GameIsPaused();  // an inventory or favorites menu is open: look, don't touch
-            for (std::int32_t k = 0; k < kKinds; ++k) {
-                auto* obj = f.bundle[k];
-                auto* e = PackEntry(chg, obj);
-                if (!e || e->countDelta <= 0) {
-                    if (gp.fav[k] == 1) {
-                        gp.fav[k] = 2;  // gone while favorited: owed
-                        logger::info("{}: favorited bundle left the pack (slot {}); will refavorite", kDefs[k].id, gp.favSlot[k]);
-                    }
-                    continue;
-                }
-                auto* hk = HotkeyExtra(e);
-                if (gp.fav[k] == 2 && !hk && !paused) {
-                    RE::ExtraDataList* xl = (e->extraLists && !e->extraLists->empty()) ? e->extraLists->front() : nullptr;
-                    chg->SetFavorite(e, xl);
-                    hk = HotkeyExtra(e);
-                    std::string how = hk ? "refavorited" : "could not refavorite";
-                    if (hk && gp.favSlot[k] >= 0) {
-                        if (!SlotTaken(chg, gp.favSlot[k], obj)) {
-                            hk->hotkey = static_cast<RE::ExtraHotkey::Hotkey>(gp.favSlot[k]);
-                            how += std::format(", hotkey {}", gp.favSlot[k] + 1);
-                        } else {
-                            how += std::format(", hotkey {} is taken now", gp.favSlot[k] + 1);
-                        }
-                    }
-                    logger::info("{}: bundle back in the pack: {}", kDefs[k].id, how);
-                }
-                if (gp.fav[k] == 2 && paused && !hk) {
-                    continue;  // still owed; try again when the menu closes
-                }
-                gp.fav[k] = hk ? 1 : 0;
-                gp.favSlot[k] = hk ? SlotOf(hk) : std::int8_t{ -1 };
-            }
-        }
-
         // ---- events ----
         std::int32_t KindOfBundle(RE::FormID a_base)
         {
@@ -1747,7 +1660,6 @@ namespace HW::Bundles
 
         struct Sinks :
             RE::BSTEventSink<RE::TESContainerChangedEvent>,
-            RE::BSTEventSink<RE::TESEquipEvent>,
             RE::BSTEventSink<RE::TESActivateEvent>,
             RE::BSTEventSink<RE::TESSleepStartEvent>,
             RE::BSTEventSink<RE::TESSleepStopEvent>,
@@ -1768,35 +1680,19 @@ namespace HW::Bundles
                 if (kind < 0) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
+                if (g_suppress[kind].load() > 0) {
+                    g_suppress[kind] -= std::min(g_suppress[kind].load(), a_event->itemCount);  // our own save migration
+                    return RE::BSEventNotifyControl::kContinue;
+                }
                 const auto dropped = a_event->reference;
                 const auto count = a_event->itemCount;
                 QueueMain([kind, dropped, count] {
+                    g_dropIgnored = false;
                     SetUp(kind, dropped);
-                    for (std::int32_t i = 1; i < count; ++i) {
+                    for (std::int32_t i = 1; i < count && !g_dropIgnored; ++i) {
                         GiveBundle(kind);  // dropped a stack: one camp, the rest back in the pack
                     }
                 });
-                return RE::BSEventNotifyControl::kContinue;
-            }
-            // Using a bundle (inventory, favorites menu or hotkey) sets its camp up too. The use already took it out of
-            // your pack; every refusal hands it back.
-            RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* a_event, RE::BSTEventSource<RE::TESEquipEvent>*) override
-            {
-                if (!a_event || !a_event->equipped || !a_event->actor || a_event->actor.get() != RE::PlayerCharacter::GetSingleton()) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                const auto kind = KindOfBundle(a_event->baseObject);
-                if (kind < 0) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                if (!Settings::Get().bundlesEnabled) {
-                    QueueMain([kind] {
-                        GiveBundle(kind);
-                        Notify("Camp bundles are turned off in Hearthward's settings.");
-                    });
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                QueueMain([kind] { SetUp(kind, RE::ObjectRefHandle{}, true); });
                 return RE::BSEventNotifyControl::kContinue;
             }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESActivateEvent* a_event, RE::BSTEventSource<RE::TESActivateEvent>*) override
@@ -1880,7 +1776,7 @@ namespace HW::Bundles
         };
 
         constexpr std::uint32_t kRecord = 'HWC1';  // camps ('HWB1' is the 0.6.0 blessings record)
-        constexpr std::uint32_t kRecordVersion = 5;  // 5 (0.7.0 click-to-use): + bundle favorite/hotkey state; 2 (pass 2): + War Camp display refs per camp; 3 (pass 3): + Night Roost shelter state; 4 (pass 4): + caravan horse rest, Road-Weary
+        constexpr std::uint32_t kRecordVersion = 6;  // 6 (pass 8): bundles MISC again, favorite state dropped; 5 (pass 6/7, ALCH bundles): + favorite/hotkey bytes (read and discarded); 2 (pass 2): + War Camp display refs per camp; 3 (pass 3): + Night Roost shelter state; 4 (pass 4): + caravan horse rest, Road-Weary
 
         void WriteIds(SKSE::SerializationInterface* a_intfc, const std::vector<RE::FormID>& a_ids)
         {
@@ -2046,11 +1942,69 @@ namespace HW::Bundles
         }
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESContainerChangedEvent>(Sinks::Get());
-        holder->AddEventSink<RE::TESEquipEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESActivateEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
+    }
+
+    namespace
+    {
+        // 0.7.0 pass 6/7 made the bundles ALCH. Using one fired TESEquipEvent (set the camp up) and also
+        // TESContainerChangedEvent player -> nowhere, which the drop sink took for a drop with no handle: the second
+        // SetUp found the camp already standing, refused and handed a bundle back, so every use left a standing camp
+        // AND a bundle in the pack. The bundles are MISC again (same FormIDs, so saves keep them 1:1); this cleans
+        // what those builds left behind, once, for saves made with them: hotkey/favorite extra data on the bundle
+        // entries is removed, a bundle in your pack while its camp stands is the duplicate and goes, and more than one
+        // of a kind is cut back to one (the recipe never allows a second).
+        void MigrateAlchBundles()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* chg = player ? player->GetInventoryChanges() : nullptr;
+            if (!chg || !chg->entryList) {
+                return;
+            }
+            std::int32_t removedTotal = 0;
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                auto* obj = f.bundle[k];
+                RE::InventoryEntryData* entry = nullptr;
+                for (auto* e : *chg->entryList) {
+                    if (e && obj && e->object == obj) {
+                        entry = e;
+                        break;
+                    }
+                }
+                if (!entry) {
+                    continue;
+                }
+                std::int32_t fav = 0;
+                if (entry->extraLists) {
+                    std::vector<RE::ExtraDataList*> lists;
+                    for (auto* x : *entry->extraLists) {
+                        if (x && x->GetByType<RE::ExtraHotkey>()) {
+                            lists.push_back(x);
+                        }
+                    }
+                    for (auto* x : lists) {
+                        chg->RemoveFavorite(entry, x);
+                        ++fav;
+                    }
+                }
+                const std::int32_t have = entry->countDelta;
+                const std::int32_t keep = g_camps[k].active ? 0 : std::min(have, 1);
+                const std::int32_t extra = have - keep;
+                if (extra > 0) {
+                    g_suppress[k] += extra;
+                    player->RemoveItem(obj, extra, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                    removedTotal += extra;
+                }
+                logger::info("Migration (ALCH bundles -> MISC): {}: had {}, camp {}, kept {}, removed {}; favorites cleared {}", kDefs[k].id, have,
+                    g_camps[k].active ? "standing" : "packed", keep, std::max(extra, 0), fav);
+            }
+            if (removedTotal > 0) {
+                Notify(std::format("Hearthward: removed {} duplicate camp bundle{} left by the 0.7.0 test build.", removedTotal, removedTotal == 1 ? "" : "s"));
+            }
+        }
     }
 
     void OnGameReady()
@@ -2059,6 +2013,10 @@ namespace HW::Bundles
             return;
         }
         QueueMain([] {
+            if (g_migrateAlchBundles) {
+                g_migrateAlchBundles = false;
+                MigrateAlchBundles();
+            }
             for (std::int32_t k = 0; k < kKinds; ++k) {
                 auto& c = g_camps[k];
                 c.locked.clear();
@@ -2164,10 +2122,6 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(t);
         }
         a_intfc->WriteRecordData(gp.roadWearyExpires);
-        for (std::int32_t k = 0; k < kKinds; ++k) {
-            a_intfc->WriteRecordData(gp.fav[k]);
-            a_intfc->WriteRecordData(gp.favSlot[k]);
-        }
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -2276,14 +2230,15 @@ namespace HW::Bundles
             }
             a_intfc->ReadRecordData(gp.roadWearyExpires);
         }
-        if (a_version >= 5) {
+        if (a_version == 5) {
+            // pass 6/7 (ALCH bundles): per-kind favorite state, no longer used; clean up after those builds on load
             for (std::int32_t k = 0; k < kKinds; ++k) {
-                a_intfc->ReadRecordData(gp.fav[k]);
-                a_intfc->ReadRecordData(gp.favSlot[k]);
-                if (gp.favSlot[k] < -1 || gp.favSlot[k] > 7) {
-                    gp.favSlot[k] = -1;
-                }
+                std::uint8_t fav = 0;
+                std::int8_t  slot = -1;
+                a_intfc->ReadRecordData(fav);
+                a_intfc->ReadRecordData(slot);
             }
+            g_migrateAlchBundles = true;
         }
         // The save holds the sped-up SHO values: put the originals back now (the camp check re-applies them).
         gp.skinApplied = skin != 0;
@@ -2307,6 +2262,7 @@ namespace HW::Bundles
         }
         // Globals revert with the save; just forget our copy.
         gp = Persist{};
+        g_migrateAlchBundles = false;
         g_travel = Travel{};
         g_options.clear();
         std::scoped_lock l(g_queueLock);

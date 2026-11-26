@@ -47,11 +47,15 @@ Camp bundles: four craftable, deployable camps (Hunter's Camp, War Camp, Night R
   already packed up every camp, emptied the weapon rack, returned drying meat, lifted the sun shelter, restored SHO
   skinning times and removed camp buffs). Sleeping at the caravan no longer logs a missing buff. README, test plan
   and the Nexus page text refreshed for 0.7.0.
-- Click to use and favorites: the four bundles are now ALCH items (no auto-calc, not food or poison) with one
-  scriptless effect, "Set Up Camp", so you can use one from the inventory, the favorites menu or a favorites hotkey to
-  set up its camp, as well as dropping it. Every refusal hands the bundle back. A favorited bundle that leaves your
-  pack (used, dropped, packed into a camp) is favorited again when it comes back, on the same hotkey slot if no other
-  item, spell or shout has taken it (`bRestoreBundleFavorites`, on the menu page too). Co-save `HWC1` version 5.
+- Bundles stay MISC items (drop to set up). A test build briefly made them ALCH items usable from the inventory or a
+  favorites hotkey; that path duplicated bundles and is gone, along with `bRestoreBundleFavorites` and its menu option.
+  Cause: using one fired an equip event (set up) and its consumption fired a container-change event with no dropped
+  reference, which the drop handler also treated as a drop, so a second set-up ran, found the camp standing, refused
+  and handed a bundle back (camp standing + bundle in pack, another on pack-up). Set-up now needs an actual dropped
+  bundle in the world; any other removal (console/script RemoveItem, consumption) is ignored and never hands one back.
+  Saves from that test build (co-save v5) are cleaned once on load: the same FormIDs load as MISC items, bundle
+  favorites/hotkeys are cleared, and duplicates are removed (one bundle per camp type, none for a camp that is
+  standing). Co-save `HWC1` version 6.
 - Hunter's Camp redesign: the lean-to turned slightly off square with a fur bedroll on a bear pelt inside, the fire
   off centre with the pot hung from a small spit over it and a stump to sit on, the tanning rack angled to the fire
   with a small woodpile, a pole drying frame with a pelt hung on it as the meat-drying rack, firewood and a chopping

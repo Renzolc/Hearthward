@@ -81,7 +81,6 @@ namespace HW
 
         // 0.7.0 [Bundles]: item camp bundles (crafted at any tanning rack, dropped to set up, packed up at the camp kit)
         bool  bundlesEnabled{ true };        // 0 = dropped bundles stay ordinary items
-        bool  restoreBundleFavorites{ true };  // a favorited bundle comes back favorited (and on its hotkey) after a camp
         float bundleRampUnits{ 192.0f };     // width of the blended ground ring around a camp
         int   followerBedrolls{ 2 };         // extra bedrolls for followers (0-2)
         float campRadiusMeters{ 8.0f };      // "in camp" radius for camp effects and the after-sleep buff
