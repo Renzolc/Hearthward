@@ -1,6 +1,6 @@
 # Camp bundles: design plan (target 0.7.0)
 
-Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp; pass 2: War Camp; pass 3: Night Roost; pass 4: Nomad's Caravan).
+Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp; pass 2: War Camp; pass 3: Night Roost; pass 4: Nomad's Caravan; pass 5: polish, docs and Nexus text).
 Renzo's answers to the open questions are folded in below (section 9 keeps the record).
 Renzo approved the four bundles on 2026-11-23 and asked for all four on 2026-11-26.
 Facts below were checked on 2026-11-26 against the live Data folder on Renzo-Desktop (read-only): Skyrim.esm,
@@ -320,7 +320,7 @@ Credit stays "Inspired by Tentapalooza". No new hotkeys, no barrier, no powers.
 | 2 | Warrior's War Camp | built and deployed 2026-11-26 |
 | 3 | Vampire's Night Roost | built and deployed 2026-11-26 |
 | 4 | Nomad's Caravan | built and deployed 2026-11-26 |
-| 5 | Polish, docs, Nexus page refresh (no upload) | |
+| 5 | Polish, docs, Nexus page refresh (no upload) | done 2026-11-26 (Nexus text in docs/nexus only; nothing uploaded) |
 
 Pass 1 build notes (decisions made while building, within the plan):
 - One camp of each kind at a time; a bundle can't be set up within 30 m of a standing lair (and the ground edits never overlap).

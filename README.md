@@ -2,7 +2,7 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.7.0 in progress (camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.7.0 (camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
 **0.7.0 (passes 1-3): camp bundles and a settings page.**
 - **Hunter's Camp bundle.** Crafted at any tanning rack (Leather 4, Leather Strips 6, Wolf Pelt 2, Firewood 4, Iron Ingot 1; Archery 25). Drop it from your inventory and the camp sets itself up in front of you on levelled, cleared ground: a hide lean-to (Campfire's, or a vanilla stockade lean-to without Campfire) with a fur bedroll, Campfire's interactive fire with a cook pot over it, a tanning rack, a meat-drying rack, two follower bedrolls and the camp kit. Use the camp kit (a sack by the entrance) and choose Pack Up: every piece goes, the ground, grass and anything cleared come back, and the bundle returns to your pack. No barrier, no power.
@@ -22,6 +22,7 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
   - **Travel:** with your horse at the hitching post (within 40 m), use the post, pick a carriage stop or your map marker and confirm. It costs horse feed (1 wheat, carrot or apple per 6 cells, at least 1), packs the camp up and fast travels you there; the usual travel time passes.
   - **On arrival:** Survival Mode exhaustion for the hours on the road, or Road-Weary (Stamina regen -10%, carry weight -10 for 4 hours) without Survival. Each horse rests 24 game hours between trips.
   - Not in combat or near enemies, mounted, over-encumbered or in beast form. `bSummonHorseToPost=1` calls a nearby horse to the post; `bAnyFoodAsFeed=1` takes any raw vegetable or fruit.
+- **Uninstalling with camps standing:** `bPrepareUninstall=1` and a load packs up every camp (cleared objects, grass and ground put back), gives back the weapon rack's and the caravan trunk's contents and any meat on the drying rack, lifts the Night Roost sun shelter, and removes camp buffs and Road-Weary. Wait a few seconds, save, then remove the mod.
 - **"Hearthward" in SKSE Menu Framework:** Lairs, Camp Bundles and Status pages; Save to INI writes the values back into `Renzo-Hearthward.ini` (comments kept), Reload from INI reads it again. New `[Bundles]` INI section.
 
 **0.6.1:** Sanctuary polish from in-game testing. The rugs lie flush (the dark round rugs by the bed are wholly on the raised dais, the entrance rug wholly on the entrance level; the layout check now refuses any rug or floor piece across a step edge). The entrance braziers have a visible fire and a warm light each. The hearth's embers are centred in the fire ring.

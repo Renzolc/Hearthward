@@ -76,3 +76,28 @@ Use the save you play now (it holds all four test powers) and keep the log open.
 4. **Tome vendor.** With base Conjuration under 50 the log shows vendors not stocking it. `player.setav conjuration 50`, wait for the vendor restock (48 game hours), then check Phinis Gestor or a court wizard: Spell Tome: Daedric Pocket Lair, about 900 gold. Read it: the Daedric Pocket Lair power is learned; vendors stop stocking it.
 5. **Necromancer drop.** For a quick test set `fTomeDropChance=100`, kill a necromancer (e.g. at a necromancer camp or Fellglow Keep): the corpse has the tome; the log shows `carries the Pocket Lair tome`. Set it back to 3.
 6. **Settings.** `Settings: relock unearned 1 tome drop 3% vendors at Conjuration 50 ...` and `Unlocks: tome 1 list 1 gate 1 ... tome list added to 7 vendor chests` appear at startup.
+
+## 0.7.0: camp bundles
+Craft each bundle at any tanning rack, drop it outdoors (not mounted, no enemies near), check the layout, then use the
+camp kit (the sack) and Pack Up. Every camp: ground levelled, grass and clutter hidden and back after pack-up, pieces
+don't move when bumped, save/load with the camp standing keeps it intact, the bundle comes back on pack-up.
+- **Hunter's Camp** (Archery 25): lean-to faces the fire (else `fHunterLeanToYaw`); hang raw meat on the drying rack,
+  wait 8 h, collect Hunter's Jerky; pack up early gives the meat back; SHO skinning is faster in camp; sleep 6 h for
+  Hunter's Rest.
+- **War Camp** (Smithing 30 + Steel Smithing): one tent (snowy version in snow, Nord with `iWarTentStyle=1`); cot inside;
+  put weapons in the rack, the first three show on the crate; hit the dummy with a 1H/2H weapon or bash it, skill XP
+  until 50 and 40 hits an hour; inside the tent the cold stops; pack-up returns all rack items; Drilled after sleeping.
+- **Night Roost** (vampire, Alchemy 30): recipe hidden when not a vampire; tent mouth faces the kit (else
+  `fRoostTentYaw`); daytime inside the tent: no sun damage or weakness, back on stepping out; chalice with a Vial of
+  Blood feeds, without one says it's dry; Night's Repose after sleeping in the coffin.
+- **Nomad's Caravan** (Speech 25 + own horse): recipe hidden without a horse; cart, lean-to, fire, lantern glow, trunk,
+  hitching post; put items in the trunk, pack up, set up elsewhere: items still there. Use the post with the horse
+  within 40 m: destination list (two pages + your map marker), feed cost shown, Travel packs up and fast travels,
+  feed removed, arrival message, Survival exhaustion or Road-Weary (gone after 4 h), using the post again on the
+  same horse within 24 h is refused. Refusals: mounted, enemies near, over-encumbered, werewolf/Vampire Lord, no feed,
+  horse far away (`bSummonHorseToPost=1` calls it over).
+- **Uninstall path:** with camps standing, `bPrepareUninstall=1` and load: every camp packed, rack/trunk contents and
+  drying meat in your pack, buffs and Road-Weary gone.
+
+Log lines: "Bundle <Kind>: ... pieces n/n - OK", "Bundles: Nomad's Caravan trunk true (ref true), hitching post true ...",
+"Set up ...", "Pack up ...", "Caravan: travel to ...", "Caravan: arrived at ...".

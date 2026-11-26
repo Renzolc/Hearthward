@@ -1,17 +1,17 @@
 Name: Hearthward - Summoned Lairs
 Author: Renzo
-Version: 0.6.1
-File: Renzo-Hearthward-0.6.1.zip (main file; Vortex/MO2 installable, Data layout)
-Source file: Renzo-Hearthward-0.6.1-source.zip (optional/misc file; required by the GPL because the DLL includes SkyBuild code)
+Version: 0.7.0
+File: Renzo-Hearthward-0.7.0.zip (main file; Vortex/MO2 installable, Data layout)
+Source file: Renzo-Hearthward-0.7.0-source.zip (optional/misc file; required by the GPL because the DLL includes SkyBuild code)
 Game: Skyrim Special Edition (SE/AE 1.7.104)
 Category suggestion: Camping (alternative: Magic - Gameplay)
 
 Summary (under 350 characters):
-Four earned lesser powers raise furnished, warded lairs anywhere in the wild: a tinted force-field dome, a bed, storage, a shrine, stations and Campfire's interactive hearth. A Hearthfire-style builder has 49 recipes, and casting the power again packs everything up. SKSE plugin, ESL.
+Four earned lesser powers raise furnished, warded lairs anywhere in the wild: a tinted force-field dome, a bed, storage, a shrine, stations and Campfire's interactive hearth. Plus four craftable camp bundles (hunter, war, vampire roost, travelling caravan) you drop to make camp. SKSE plugin, ESL.
 
 Tags: Camping, Magic, Gameplay, Immersion, Survival, Player homes, SKSE, ESL, Dawnguard, Hearthfire, Campfire
 
-Requirements: SKSE64; Address Library for SKSE Plugins; Tentapalooza (dome mesh assets). Optional: Campfire, Wintersun - Faiths of Skyrim, Survival Mode Improved, Renzo-Firmament Disable Shrine Cost.
+Requirements: SKSE64; Address Library for SKSE Plugins; Tentapalooza (dome mesh assets). Optional: Campfire, Wintersun - Faiths of Skyrim, Survival Mode Improved, Renzo-Firmament Disable Shrine Cost, SKSE Menu Framework, Survival Mode, Simple Hunting Overhaul, Better Vampires.
 
 Permissions (GPL-3.0, open):
 - License: GPL-3.0-or-later (uses CommonLibSSE-NG, GPL-3.0; includes SkyBuild's GPL-3.0 terrain code by Sokco). Copyright (C) 2026 Renzo.

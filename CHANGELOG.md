@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.7.0 (in progress)
+## 0.7.0
+Camp bundles: four craftable, deployable camps (Hunter's Camp, War Camp, Night Roost, Nomad's Caravan) and a
+"Hearthward" page in SKSE Menu Framework. Built in five passes:
 - Pass 1: camp bundle framework and the Hunter's Camp. Bundles are MISC items crafted at any tanning rack
   (`CraftingTanningRack`); dropping one sets up its camp (clearing, levelling, grass, locked pieces, Campfire's fire,
   all restored on pack-up), the camp kit's Pack Up box packs it back into the bundle. Hunter's Camp: lean-to, fur
@@ -41,6 +43,10 @@
   doesn't start within 45 s (fast travel blocked), the feed comes back. New INI keys `fCaravanTentYaw`,
   `fCellsPerFeed`, `bAnyFoodAsFeed`, `bSummonHorseToPost`, `fTravelFatigue`, `fHorseCooldownHours`, `fRoadWearyHours`
   (also in the menu). Co-save `HWC1` version 4. ESP: 233 records, still ESL.
+- Pass 5 (polish): `bPrepareUninstall=1` now also empties the caravan trunk into your pack and removes Road-Weary (it
+  already packed up every camp, emptied the weapon rack, returned drying meat, lifted the sun shelter, restored SHO
+  skinning times and removed camp buffs). Sleeping at the caravan no longer logs a missing buff. README, test plan
+  and the Nexus page text refreshed for 0.7.0.
 
 ## 0.6.1
 - Licensing (no binary change): GPL-3.0 notice (Copyright (C) 2026 Renzo) at the top of every own and SkyBuild-derived

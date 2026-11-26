@@ -1720,6 +1720,9 @@ namespace HW::Bundles
             {
                 auto* player = RE::PlayerCharacter::GetSingleton();
                 gp.sleepKind = player ? CampAt(player) : -1;
+                if (gp.sleepKind >= 0 && !f.buff[gp.sleepKind]) {
+                    gp.sleepKind = -1;  // the caravan has no after-sleep buff
+                }
                 gp.sleepStart = HoursNow();
                 return RE::BSEventNotifyControl::kContinue;
             }
