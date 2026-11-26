@@ -41,6 +41,15 @@ EXTRA['Skyrim.esm'].update({0x034CDD: (b'INGR', 'BoneMeal'), 0x03AD76: (b'INGR',
 EXTRA.setdefault('Dawnguard.esm', {}).update({0x018EF3: (b'ALCH', 'DLC1BloodPotion'), 0x00A26E: (b'GLOB', 'DLC1EclipseActive')})
 EXTRA.setdefault('Better Vampires.esp', {}).update({i: (b'SPEL', f'VampireBurnInSun{n:02d}') for n, i in enumerate(
     [0x012059, 0x01205A, 0x01205C, 0x01205E, 0x012060, 0x01712C, 0x01712D, 0x01712F, 0x017131, 0x017133], 1)})
+# 0.7.0 pass 4: Nomad's Caravan
+EXTRA['Skyrim.esm'].update({0x04B0BA: (b'INGR', 'Wheat'), 0x064B40: (b'ALCH', 'FoodCarrot'), 0x064B2E: (b'ALCH', 'FoodApple'), 0x064B2F: (b'ALCH', 'FoodApple02'),
+    0x068D78: (b'FACT', 'PlayerHorseFaction'), 0x0CDD84: (b'RACE', 'WerewolfBeastRace'), 0x0A0E56: (b'KYWD', 'VendorItemFoodRaw'),
+    0x0B0A00: (b'REFR', 'RiftenCarriageMarker')})
+for i in (0x108D8D, 0x0B09FF, 0x0B0EF6, 0x0B09FE, 0x017760, 0x0177B0, 0x01773A, 0x0177EF):  # carriage stops (DialogueCarriageSystem)
+    EXTRA['Skyrim.esm'][i] = (b'REFR', None)
+EXTRA['Dawnguard.esm'][0x00283A] = (b'RACE', 'DLC1VampireBeastRace')
+EXTRA.setdefault('ccQDRSSE001-SurvivalMode.esl', {}).update({0x816: (b'GLOB', 'Survival_ExhaustionNeedValue'), 0x84A: (b'GLOB', 'Survival_ExhaustionNeedMaxValue'),
+    0x826: (b'GLOB', 'Survival_ModeEnabled')})
 for i, e in {0x0EDB2E: 'FoodDogMeat', 0x0669A4: 'FoodMammothMeat', 0x0669A2: 'FoodVenison', 0x065C9F: 'FoodSalmon', 0x065C9E: 'FoodRabbit',
              0x065C9D: 'FoodPheasant', 0x065C9C: 'FoodHorseMeat', 0x065C9B: 'FoodHorkerMeat', 0x065C9A: 'FoodGoatMeat', 0x065C99: 'FoodBeef'}.items():
     EXTRA['Skyrim.esm'][i] = (b'ALCH', e)

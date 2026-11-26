@@ -28,6 +28,19 @@
   feeding script (vanilla or Better Vampires). "Night's Repose" after sleeping: Magicka regen +25% at night, Illusion
   +10%. `fRoostTentYaw` (now also for the other tents) turns the tent with everything inside it; `bRoostSunShelter`.
   Co-save `HWC1` version 3. ESP: 221 records, still ESL.
+- Pass 4: the Nomad's Caravan (Speech 25 and a living horse of your own; Leather 6, Linen Wrap 8, Iron Ingot 4,
+  Firewood 10, Wheat 5). A vendor cart, a hide lean-to with a bedroll, a small fire with a cook pot, a lantern, a trunk
+  that keeps its contents from camp to camp (one persistent chest, stored in Hearthward's holding cell while packed),
+  and a hitching post. Use the post with your horse within 40 m to travel: pick a carriage stop (the nine hold
+  capitals, 5 per page) or your own map marker (not on water), see the feed cost (1 wheat, carrot or apple per
+  `fCellsPerFeed` cells, at least 1) and confirm; the camp packs up and you fast travel with the game's own
+  `Game.FastTravel`, so the usual travel time passes. On arrival: Survival Mode exhaustion (`fTravelFatigue` per hour) or,
+  without Survival, Road-Weary (Stamina regen -10%, carry weight -10, `fRoadWearyHours`), and the horse rests
+  `fHorseCooldownHours`. Refused in combat or near enemies, while mounted, over-encumbered, in beast form, without
+  feed, or when the horse is dead, not yours or not at the post (`bSummonHorseToPost` calls it over). If the trip
+  doesn't start within 45 s (fast travel blocked), the feed comes back. New INI keys `fCaravanTentYaw`,
+  `fCellsPerFeed`, `bAnyFoodAsFeed`, `bSummonHorseToPost`, `fTravelFatigue`, `fHorseCooldownHours`, `fRoadWearyHours`
+  (also in the menu). Co-save `HWC1` version 4. ESP: 233 records, still ESL.
 
 ## 0.6.1
 - Licensing (no binary change): GPL-3.0 notice (Copyright (C) 2026 Renzo) at the top of every own and SkyBuild-derived

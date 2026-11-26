@@ -1,6 +1,6 @@
 # Camp bundles: design plan (target 0.7.0)
 
-Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp; pass 2: War Camp; pass 3: Night Roost).
+Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp; pass 2: War Camp; pass 3: Night Roost; pass 4: Nomad's Caravan).
 Renzo's answers to the open questions are folded in below (section 9 keeps the record).
 Renzo approved the four bundles on 2026-11-23 and asked for all four on 2026-11-26.
 Facts below were checked on 2026-11-26 against the live Data folder on Renzo-Desktop (read-only): Skyrim.esm,
@@ -319,7 +319,7 @@ Credit stays "Inspired by Tentapalooza". No new hotkeys, no barrier, no powers.
 | 1 | Plan answers; bundle framework (drop to set up, camp kit + Pack Up box, clearing/levelling/grass restore, locked pieces, Campfire fire, co-save, uninstall path); "Hearthward" Menu Framework section saving to the INI; **Hunter's Camp** (recipe, lean-to, bedrolls, tanning rack, drying rack + jerky, cook pot over the fire, SHO skinning speed-up, Hunter's Rest) | done, deployed 2026-11-26 |
 | 2 | Warrior's War Camp | built and deployed 2026-11-26 |
 | 3 | Vampire's Night Roost | built and deployed 2026-11-26 |
-| 4 | Nomad's Caravan | |
+| 4 | Nomad's Caravan | built and deployed 2026-11-26 |
 | 5 | Polish, docs, Nexus page refresh (no upload) | |
 
 Pass 1 build notes (decisions made while building, within the plan):
@@ -355,3 +355,19 @@ Pass 3 build notes (Night Roost):
   leather. The two hangings are `SOVTapestry01` at 0.24 scale (about 2.8 m long) on the mouth's sides.
 - The tent turn settings (`fHunterLeanToYaw`, `fWarTentYaw`, `fRoostTentYaw`) now rotate everything inside the tent's
   footprint around the tent centre, not just the tent.
+
+Pass 4 build notes (Nomad's Caravan):
+- Destinations are the carriage system's own markers (the nine `DialogueCarriageSystem` destination refs) plus your
+  map marker when it is in the same worldspace and above the worldspace's water height. Two pages of 5.
+- Travel is the game's `Game.FastTravel(dest)`, so vanilla travel time (and the horse coming along) apply; the planned
+  minimum-hours top-up is left out. There is no separate "fast travel is blocked" check: if the trip hasn't started
+  45 seconds after confirming, the feed is given back and you are told. The camp has already packed up by then; the
+  bundle is in your pack.
+- Mounted at the post: the DLL asks you to get down instead of dismounting you.
+- "Your own horse": the last horse you rode, alive and in `PlayerHorseFaction` (bought horses; stolen ones are not).
+  The recipe condition is a DLL-kept global (`HW_CaravanHorse`), updated every second.
+- The trunk is one persistent chest (`HW_CaravanTrunkRef`), moved into the camp and back to the holding cell like the
+  Lair Storage chest. With `bPrepareUninstall=1` its contents go to you before it is stored.
+- Survival fatigue adds to `Survival_ExhaustionNeedValue` (capped at its max) only when `Survival_ModeEnabled` is 1.
+- The covered canopy was left out: `HandCartCanopy` belongs to the hand cart and doesn't fit the vendor cart. The
+  vendor cart has no snow version of its own (the snow form uses the same model), so one cart is used.

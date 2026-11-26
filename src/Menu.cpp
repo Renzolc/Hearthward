@@ -140,6 +140,14 @@ namespace HW::Menu
             ImGui::SeparatorText("Night Roost");
             Check("Sun shelter", s.roostSunShelter, "Inside the Night Roost tent the sun can't hurt a vampire (vanilla and Better Vampires sun effects are held off; everything comes back when you step out).");
             SliderF("Roost tent turn (degrees)", s.roostTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent and everything inside it if the mouth faces away from the camp kit (180 = the other way). Next set-up.");
+            ImGui::SeparatorText("Nomad's Caravan");
+            SliderF("Cells per feed", s.cellsPerFeed, 1.0f, 30.0f, "%.0f", "One horse feed (wheat, carrot or apple) per this many cells travelled, at least one per trip.");
+            Check("Any vegetable or fruit is feed", s.anyFoodAsFeed, "Any raw vegetable or fruit counts as horse feed, not just wheat, carrots and apples.");
+            Check("Call the horse to the post", s.summonHorseToPost, "If your horse is nearby but not at the hitching post, it comes over when you use the post.");
+            SliderF("Horse rest (game hours)", s.horseCooldownHours, 0.0f, 72.0f, "%.0f", "How long a horse rests between trips.");
+            SliderF("Road fatigue (Survival)", s.travelFatigue, 0.0f, 3.0f, "%.2f", "Survival Mode exhaustion added per hour on the road.");
+            SliderF("Road-Weary hours", s.roadWearyHours, 0.0f, 24.0f, "%.0f", "Without Survival Mode: Road-Weary (Stamina regen -10%, carry weight -10) lasts this long after a trip. 0 = off.");
+            SliderF("Lean-to turn (degrees)", s.caravanTentYaw, -180.0f, 180.0f, "%.0f", "Turns the caravan lean-to and the bedroll in it. Next set-up.");
             SaveButtons();
         }
 

@@ -32,7 +32,10 @@ File-local IDs (index 01 = this plugin):
     War Camp (pass 2): 0xE01 MISC HW_Bundle_War, 0xE05 COBJ, 0xE11 ACTI HW_CampKit_War, 0xE1B CONT HW_WarRack,
     0xE21 SPEL HW_CampBuff_Drilled (+ MGEF 0xE2A-0xE2C), 0xE41 GLOB HW_CampUp_War.
     Night Roost (pass 3): 0xE02 MISC, 0xE06 COBJ (vampires, Alchemy 30), 0xE12 ACTI kit, 0xE15 ACTI HW_BloodChalice,
-    0xE22 SPEL HW_CampBuff_NightsRepose (+ MGEF 0xE2D-0xE2E), 0xE42 GLOB HW_CampUp_Roost, 0xE51 LIGH HW_RoostLight. Ids for the other three bundles
+    0xE22 SPEL HW_CampBuff_NightsRepose (+ MGEF 0xE2D-0xE2E), 0xE42 GLOB HW_CampUp_Roost, 0xE51 LIGH HW_RoostLight.
+    Nomad's Caravan (pass 4): 0xE03 MISC, 0xE07 COBJ (Speech 25 + a horse), 0xE13 ACTI kit, 0xE1C ACTI HW_HitchPost,
+    0xE18 CONT HW_CaravanTrunk + 0xE19 persistent REFR in HW_HoldingCell, 0xE23 SPEL HW_RoadWeary (+ MGEF 0xE2F-0xE30),
+    0xE43 GLOB HW_CampUp_Caravan, 0xE44 GLOB HW_CaravanHorse (DLL-kept recipe condition), 0xE52 LIGH HW_CaravanLight. Ids for the other three bundles
     are reserved by kind (+1/+2/+3) in each range.
 Generated parts (domes, lights, decor, builders, deities) come from esp/generated.json, written by tools/layouts.py.
 """
@@ -78,8 +81,8 @@ def summon_mgef(fid, edid, name, desc):
     return record('MGEF', OWN | fid, [sub('EDID', z(edid)), sub('FULL', z(name)),
                                       sub('DATA', mgef_data(flags, 1, -1, 1, 0)), sub('DNAM', z(desc))])
 
-def buff_mgef(fid, edid, name, av, desc):
-    flags = 0x2 | 0x200 | 0x800  # recover, no duration, no area
+def buff_mgef(fid, edid, name, av, desc, detrimental=False):
+    flags = 0x2 | 0x200 | 0x800 | (0x4 if detrimental else 0)  # recover, no duration, no area (+ detrimental)
     return record('MGEF', OWN | fid, [sub('EDID', z(edid)), sub('FULL', z(name)),
                                       sub('DATA', mgef_data(flags, 0, av, 0, 0)), sub('DNAM', z(desc))])
 
@@ -164,7 +167,8 @@ def cell_group():
     cell = record('CELL', cid, [sub('EDID', z('HW_HoldingCell')), sub('DATA', struct.pack('<H', 0x1)),
                                 sub('XCLL', bytes(92)), sub('FULL', z('Hearthward Holding'))])
     persistent = grup(cid, [refr(0x805, 'HW_LairStorageRef', OWN | 0x807, (0.0, 0.0, 0.0)),
-                            refr(0x806, 'HW_HoldingMarker', 0x0000003B, (0.0, 0.0, 0.0))], gtype=8)
+                            refr(0x806, 'HW_HoldingMarker', 0x0000003B, (0.0, 0.0, 0.0)),
+                            refr(0xE19, 'HW_CaravanTrunkRef', OWN | 0xE18, (0.0, 300.0, 0.0))], gtype=8)  # 0.7.0 caravan trunk
     children = grup(cid, [persistent], gtype=6)
     obj = 0x804
     sb = grup((obj // 10) % 10, [cell, children], gtype=3)
@@ -321,6 +325,10 @@ CAMP_BUFF_EFFECTS = [  # (fid, edid, name, av index, magnitude, description)
     (0xE2D, 'HW_CampBuffRoost_Magicka', "Night's Repose: Night Tide", 156, 25, 'Magicka regenerates 25% faster at night.'),  # MagickaRateMult
     (0xE2E, 'HW_CampBuffRoost_Illusion', "Night's Repose: Veil", 111, 10, 'Illusion spells are 10% stronger.'),            # IllusionModifier
 ]
+ROAD_WEARY_EFFECTS = [  # detrimental: the DLL adds HW_RoadWeary after a caravan trip when Survival Mode is off
+    (0xE2F, 'HW_RoadWeary_Stamina', 'Road-Weary: Stamina', 157, 10, 'Stamina regenerates 10% slower.'),  # StaminaRateMult
+    (0xE30, 'HW_RoadWeary_Carry', 'Road-Weary: Load', 32, 10, 'Carry weight is reduced by 10.'),          # CarryWeight
+]
 CAMP_BUFFS = [
     (0xE20, 'HW_CampBuff_HuntersRest', "Hunter's Rest", "Slept in a Hunter's Camp: bows do 10% more damage, Stamina regenerates 15% faster.", [0xE28, 0xE29]),
     (0xE21, 'HW_CampBuff_Drilled', 'Drilled', 'Slept in a War Camp: melee weapons do 5% more damage, blocking is 10% more effective.', [0xE2A, 0xE2B, 0xE2C]),
@@ -341,6 +349,13 @@ def war_rack():
         sub('FULL', z('Weapon Rack')), sub('MODL', z('Clutter\\WeaponRack\\WRSingle01.nif')),
         sub('DATA', struct.pack('<Bf', 0, 0.0))])
 
+def caravan_trunk():
+    return record('CONT', OWN | 0xE18, [
+        sub('EDID', z('HW_CaravanTrunk')), sub('OBND', struct.pack('<6h', -68, -24, 0, 68, 24, 32)),
+        sub('FULL', z('Caravan Trunk')), sub('MODL', z('Furniture\\Noble\\NobleChest01.nif')),
+        sub('DATA', struct.pack('<Bf', 0, 0.0))])
+
+AV_SPEECH = 17
 def bundle_records():
     sack = 'Clutter\\Containers\\MiscSackLarge.nif'
     miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Bundle", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0),
@@ -354,6 +369,11 @@ def bundle_records():
                    ctda_fn(14, AV_ALCHEMY, 3, 30),                  # GetActorValue Alchemy >= 30
                    ctda_fn(47, OWN | 0xE02, 4, 1),                  # GetItemCount(bundle) < 1
                    ctda(OWN | 0xE42, 0, 0)]                         # HW_CampUp_Roost == 0
+    miscs.append(misc(0xE03, 'HW_Bundle_Caravan', "Nomad's Caravan Bundle", sack, (-19, -26, -28, 18, 29, 41), 400, 15.0))
+    caravan_conds = [ctda_fn(14, AV_SPEECH, 3, 25),                # GetActorValue Speech >= 25
+                     ctda(OWN | 0xE44, 0, 1),                       # HW_CaravanHorse == 1 (the DLL keeps it: you own a living horse)
+                     ctda_fn(47, OWN | 0xE03, 4, 1),                # GetItemCount(bundle) < 1
+                     ctda(OWN | 0xE43, 0, 0)]                       # HW_CampUp_Caravan == 0
     hunter_conds = [ctda_fn(14, AV_ARCHERY, 3, 25),                 # GetActorValue Archery >= 25
                     ctda_fn(47, OWN | 0xE00, 4, 1),                  # GetItemCount(bundle) < 1
                     ctda(OWN | 0xE40, 0, 0)]                         # HW_CampUp_Hunter == 0 (not standing)
@@ -362,18 +382,26 @@ def bundle_records():
              bundle_recipe(0xE05, 'HW_Recipe_Bundle_War', 0xE01,
                            [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)], war_conds),
              bundle_recipe(0xE06, 'HW_Recipe_Bundle_Roost', 0xE02,
-                           [(0x000DB5D2, 4), (0x00034CD6, 6), (0x0005ACE4, 2), (0x00034CDD, 4), (0x0003AD76, 2), (0x0006F993, 4)], roost_conds)]
+                           [(0x000DB5D2, 4), (0x00034CD6, 6), (0x0005ACE4, 2), (0x00034CDD, 4), (0x0003AD76, 2), (0x0006F993, 4)], roost_conds),
+             bundle_recipe(0xE07, 'HW_Recipe_Bundle_Caravan', 0xE03,
+                           [(0x000DB5D2, 6), (0x00034CD6, 8), (0x0005ACE4, 4), (0x0006F993, 10), (0x0004B0BA, 5)], caravan_conds)]
     actis = [acti(0xE10, 'HW_CampKit_Hunter', "Hunter's Camp Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE11, 'HW_CampKit_War', 'War Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE12, 'HW_CampKit_Roost', 'Night Roost Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
+             acti(0xE13, 'HW_CampKit_Caravan', "Nomad's Caravan Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
+             acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', (-18, -16, -16, 16, 16, 98), 'Travel'),
              acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Architecture\\WhiteRun\\WRClutter\\WRHerbDryingRack01.nif', (-36, -64, -4, 36, 63, 49), 'Hang Meat')]
     mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
-    mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS}
+    mgefs += [buff_mgef(f, e, n, av, d, detrimental=True) for f, e, n, av, _, d in ROAD_WEARY_EFFECTS]
+    mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS + ROAD_WEARY_EFFECTS}
     spels = [ability(f, e, n, d, [(x, mags[x]) for x in effs], CAMP_BUFF_CONDS) for f, e, n, d, effs in CAMP_BUFFS]
-    globs = [glob(0xE40, 'HW_CampUp_Hunter'), glob(0xE41, 'HW_CampUp_War'), glob(0xE42, 'HW_CampUp_Roost')]
-    lights = [ligh(0xE51, 'HW_RoostLight', (150, 24, 20), radius=320)]
-    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, [war_rack()], lights
+    spels.append(ability(0xE23, 'HW_RoadWeary', 'Road-Weary', 'Fresh off the road: Stamina regenerates 10% slower, carry weight -10. Passes after a few hours.',
+                         [(0xE2F, 10), (0xE30, 10)]))
+    globs = [glob(0xE40, 'HW_CampUp_Hunter'), glob(0xE41, 'HW_CampUp_War'), glob(0xE42, 'HW_CampUp_Roost'),
+             glob(0xE43, 'HW_CampUp_Caravan'), glob(0xE44, 'HW_CaravanHorse')]
+    lights = [ligh(0xE51, 'HW_RoostLight', (150, 24, 20), radius=320), ligh(0xE52, 'HW_CaravanLight', (255, 190, 120), radius=380)]
+    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, [war_rack(), caravan_trunk()], lights
 
 def tes4(nrec):
     return record('TES4', 0, [
@@ -401,7 +429,7 @@ def main(out):
     globs += b_glob; mgefs += b_mgef; spels += b_spel; toks += b_misc; cobjs += b_cobj
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
-    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 3 + 2
+    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')

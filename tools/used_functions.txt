@@ -239,3 +239,23 @@ TESObjectREFR::GetInventoryCounts
 Actor::GetRace
 TESObjectREFR::HasKeyword
 BGSKeywordForm::HasKeyword
+# 0.7.0 pass 4 (Nomad's Caravan)
+TESObjectREFR::MoveTo
+TESObjectREFR::GetWorldspace
+TESObjectREFR::CreateRefHandle
+TESWorldSpace::GetDefaultWaterHeight
+Actor::IsOnMount
+Actor::IsInCombat
+Actor::SetPosition
+TESObjectREFR::RemoveItem
+TESObjectREFR::AddObjectToContainer
+Actor::AddSpell
+Actor::RemoveSpell
+Actor::HasSpell
+MessageBoxMenu::Create
+# Papyrus argument packing of an ObjectReference (Game.FastTravel(dest) for the caravan)
+ID 104184 ObjectBindPolicy::BindObject (via PackHandle)
+ID 104247 BSScript::Object::GetHandle
+ID 104252 BSScript::Object::IncRef
+ID 104253 BSScript::Object::DecRef
+ID 104323 BSScript::ObjectTypeInfo::ReleaseData

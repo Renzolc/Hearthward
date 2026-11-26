@@ -93,6 +93,13 @@ namespace HW
         float warTentYaw{ 0.0f };            // extra turn (degrees) for the War Camp tent if its door faces the wrong way
         float roostTentYaw{ 0.0f };          // extra turn (degrees) for the Night Roost tent (and everything inside it)
         bool  roostSunShelter{ true };       // inside the Night Roost tent the sun can't hurt a vampire
+        float caravanTentYaw{ 0.0f };        // extra turn (degrees) for the Nomad's Caravan lean-to (and the bedroll in it)
+        float cellsPerFeed{ 6.0f };          // caravan: one horse feed per this many exterior cells travelled
+        bool  anyFoodAsFeed{ false };        // caravan: any raw vegetable/fruit counts as feed (not just wheat, carrots, apples)
+        bool  summonHorseToPost{ false };    // caravan: your horse comes to the hitching post if it's loaded but out of reach
+        float travelFatigue{ 0.5f };         // caravan: Survival exhaustion per hour on the road (Road-Weary instead without Survival)
+        float horseCooldownHours{ 24.0f };   // caravan: rest a horse this many game hours between trips
+        float roadWearyHours{ 4.0f };        // caravan: how long Road-Weary lasts (Survival Mode off)
         bool  warRackDisplay{ true };        // lay the first weapons in the War Camp rack out on the arms crate
         float dummyXP{ 1.5f };               // skill experience per rewarded training-dummy hit
         int   dummyMaxSkill{ 50 };           // the dummy teaches nothing above this skill level

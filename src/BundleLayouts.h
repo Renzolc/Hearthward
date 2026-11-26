@@ -40,10 +40,14 @@ namespace HW::BundleLayouts
     inline constexpr RE::FormID kKitHunter = 0xE10;
     inline constexpr RE::FormID kDryingRack = 0xE14;
     inline constexpr RE::FormID kKitWar = 0xE11;
-    inline constexpr RE::FormID kWarRack = 0xE1B;
+    inline constexpr RE::FormID kWarRack = 0xE1B;  // CONT: the War Camp weapon rack (stores gear; the first three are laid out)
     inline constexpr RE::FormID kKitRoost = 0xE12;
     inline constexpr RE::FormID kChalice = 0xE15;   // ACTI: the Night Roost blood chalice
-    inline constexpr RE::FormID kRoostLight = 0xE51; // LIGH: dim red  // CONT: the War Camp weapon rack (stores gear; the first three are laid out)
+    inline constexpr RE::FormID kRoostLight = 0xE51; // LIGH: dim red
+    inline constexpr RE::FormID kKitCaravan = 0xE13;
+    inline constexpr RE::FormID kCaravanTrunk = 0xE18;  // CONT base; the one persistent trunk REFR (0xE19) is moved in and out
+    inline constexpr RE::FormID kHitchPost = 0xE1C;     // ACTI: the caravan hitching post (Travel)
+    inline constexpr RE::FormID kCaravanLight = 0xE52;  // LIGH: warm lantern glow
 
     // Hunter's Camp (about 6 x 5 m): lean-to at the back opening toward the fire, fur bedroll inside it,
     // fire with a cook pot over it in front, tanning rack on the left, drying rack on the right, the camp
@@ -105,5 +109,26 @@ namespace HW::BundleLayouts
         { { "Renzo-Hearthward.esp", kKitRoost, 150.0f, -330.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Roost" }, false },
         { { "Skyrim.esm", 0x0B8371, -330.0f, 150.0f, 2.0f, 0.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "BedrollGround" }, false },
         { { "Skyrim.esm", 0x0B8371, 330.0f, 150.0f, 2.0f, 0.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "BedrollGround" }, false },
+    };
+
+    // Nomad's Caravan (about 10 x 7 m): a vendor cart along the back right, a hide lean-to off its left with the
+    // bedroll inside, the trunk (one persistent chest that keeps its contents between camps) between them, a small
+    // fire with a cook pot in front, a lantern by the cart, the hitching post 4 m out to the right (use it to travel),
+    // the camp kit near where you stood and follower bedrolls by the fire.
+    inline constexpr Piece kCaravan[] = {
+        { { "Campfire.esm", 0x000A91, -250.0f, 200.0f, 0.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, true, "_Camp_Tent_SmallHideStatic" }, false },
+        { { "Skyrim.esm", 0x054623, -250.0f, 200.0f, 90.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "StockadeLeanTo01" }, true },
+        { { "Skyrim.esm", 0x0B8371, -250.0f, 230.0f, 2.0f, 180.0f, 1.000f, Role::kBed, Opt::kCore, false, "BedrollGround" }, false },
+        { { "Skyrim.esm", 0x0C18E2, 260.0f, 240.0f, 40.0f, 90.0f, 1.000f, Role::kDecor, Opt::kCore, false, "VendorCartStatic01" }, false },
+        { { "Renzo-Hearthward.esp", kCaravanTrunk, 40.0f, 320.0f, 0.0f, 0.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_CaravanTrunk" }, false },
+        { { "Skyrim.esm", 0x09151C, 150.0f, 110.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Lantern" }, false },
+        { { "Renzo-Hearthward.esp", kCaravanLight, 150.0f, 110.0f, 60.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_CaravanLight" }, false },
+        { { "Skyrim.esm", 0x035F4C, 0.0f, -120.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
+        { { "Skyrim.esm", 0x0CD824, 0.0f, -120.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
+        { { "Skyrim.esm", 0x1010B3, 0.0f, -147.0f, 0.0f, 0.0f, 1.000f, Role::kCook, Opt::kCore, false, "CraftingCookingPotSm" }, false },
+        { { "Renzo-Hearthward.esp", kHitchPost, 500.0f, -60.0f, 0.0f, 0.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HitchPost" }, false },
+        { { "Renzo-Hearthward.esp", kKitCaravan, 300.0f, -360.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Caravan" }, false },
+        { { "Skyrim.esm", 0x0B8371, -300.0f, -250.0f, 2.0f, 60.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "BedrollGround" }, false },
+        { { "Skyrim.esm", 0x0B8371, -80.0f, -390.0f, 2.0f, 0.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "BedrollGround" }, false },
     };
 }

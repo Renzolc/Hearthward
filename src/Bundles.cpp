@@ -60,12 +60,34 @@ namespace HW::Bundles
         constexpr RE::FormID kEclipseGlobal = 0x00A26E;   // Dawnguard DLC1EclipseActive: every vanilla/BV sun-weakness effect needs it at 0
         constexpr auto       kBV = "Better Vampires.esp";
         constexpr RE::FormID kBVBurn[] = { 0x012059, 0x01205A, 0x01205C, 0x01205E, 0x012060, 0x01712C, 0x01712D, 0x01712F, 0x017131, 0x017133 };  // VampireBurnInSun01-10
+        // Nomad's Caravan
+        constexpr RE::FormID kTrunkRef = 0xE19;            // persistent HW_CaravanTrunkRef (lives in HW_HoldingCell between camps)
+        constexpr RE::FormID kHoldMarker = 0x806;          // HW_HoldingMarker (shared with the Lair Storage chest)
+        constexpr RE::FormID kRoadWeary = 0xE23;
+        constexpr RE::FormID kCaravanHorseGlob = 0xE44;    // 1 while you own a living horse (the bundle recipe's condition)
+        constexpr RE::FormID kPlayerHorseFaction = 0x068D78;
+        constexpr RE::FormID kWerewolfRace = 0x0CDD84;     // WerewolfBeastRace
+        constexpr RE::FormID kVampireLordRace = 0x00283A;  // Dawnguard DLC1VampireBeastRace
+        constexpr RE::FormID kFeed[] = { 0x04B0BA, 0x064B40, 0x064B2E, 0x064B2F };  // Wheat, Carrot, Red Apple, Green Apple (used in this order)
+        constexpr RE::FormID kFoodRawKw = 0x0A0E56;        // VendorItemFoodRaw (bAnyFoodAsFeed: raw vegetables and fruit, not meat)
+        constexpr RE::FormID kSurvExhaustion = 0x816, kSurvExhaustionMax = 0x84A, kSurvEnabled = 0x826;  // Survival Mode globals
+        constexpr float      kPostReach = 2800.0f;         // your horse must be within 40 m of the hitching post
+        constexpr float      kCallReach = 8000.0f;         // bSummonHorseToPost: a loaded horse this close walks over
+        constexpr float      kCell = 4096.0f;
+        struct Stop
+        {
+            const char* name;
+            RE::FormID  ref;  // the carriage system's own destination markers (DialogueCarriageSystem properties)
+        };
+        constexpr Stop kStops[] = { { "Whiterun", 0x108D8D }, { "Solitude", 0x0B09FF }, { "Windhelm", 0x0B0EF6 }, { "Riften", 0x0B0A00 }, { "Markarth", 0x0B09FE },
+            { "Falkreath", 0x017760 }, { "Morthal", 0x0177B0 }, { "Dawnstar", 0x01773A }, { "Winterhold", 0x0177EF } };
 
         enum Kind : std::int32_t
         {
             kHunter = 0,
             kWar = 1,
             kRoost = 2,
+            kCaravan = 3,
             kKinds
         };
 
@@ -83,15 +105,18 @@ namespace HW::Bundles
             float        flatRadius;   // levelled disk
             float        clearRadius;  // objects, flora and grass
             float        front;        // camp centre this far in front of you
+            float        tentX;        // tent centre (camp-local x)
             float        tentY;        // tent centre (camp-local y); the tent turn setting rotates what's inside around it
             float        tentHX, tentHY;  // tent half extents (camp-local)
         };
         constexpr KindDef kDefs[kKinds] = {
             { "Hunter", "Hunter's Camp", 0xE00, BundleLayouts::kKitHunter, 0xE40, 0xE20, "Hunter's Rest", BundleLayouts::kHunter, std::size(BundleLayouts::kHunter), 400.0f,
-                470.0f, 470.0f, 200.0f, 200.0f, 260.0f },
-            { "War", "War Camp", 0xE01, BundleLayouts::kKitWar, 0xE41, 0xE21, "Drilled", BundleLayouts::kWar, std::size(BundleLayouts::kWar), 540.0f, 620.0f, 620.0f, 200.0f, 215.0f, 300.0f },
+                470.0f, 470.0f, 0.0f, 200.0f, 200.0f, 260.0f },
+            { "War", "War Camp", 0xE01, BundleLayouts::kKitWar, 0xE41, 0xE21, "Drilled", BundleLayouts::kWar, std::size(BundleLayouts::kWar), 540.0f, 620.0f, 620.0f, 0.0f, 200.0f, 215.0f, 300.0f },
             { "Roost", "Night Roost", 0xE02, BundleLayouts::kKitRoost, 0xE42, 0xE22, "Night's Repose", BundleLayouts::kRoost, std::size(BundleLayouts::kRoost), 500.0f, 580.0f, 580.0f,
-                150.0f, 215.0f, 300.0f },
+                0.0f, 150.0f, 215.0f, 300.0f },
+            { "Caravan", "Nomad's Caravan", 0xE03, BundleLayouts::kKitCaravan, 0xE43, 0, "", BundleLayouts::kCaravan, std::size(BundleLayouts::kCaravan), 560.0f, 640.0f,
+                640.0f, -250.0f, 200.0f, 200.0f, 260.0f },
         };
 
         struct Camp
@@ -138,6 +163,9 @@ namespace HW::Bundles
             bool                    shelterOn{ false };
             float                   eclipseOrig{ 0.0f };
             std::vector<RE::FormID> burnRemoved;
+            // Nomad's Caravan (saved): per-horse rest and the Road-Weary timer
+            std::vector<std::pair<RE::FormID, float>> horseReady;  // horse ref -> game hour it may travel again
+            float                                     roadWearyExpires{ 0.0f };
         };
         Persist gp;
 
@@ -161,6 +189,18 @@ namespace HW::Bundles
             RE::AlchemyItem*                        jerky{ nullptr };
             std::unordered_set<RE::FormID>          rawMeat;
             std::vector<RE::TESGlobal*>             sho;  // skinning times SHO scales (not the minimum)
+            RE::TESBoundObject*                     trunk{ nullptr };
+            RE::TESBoundObject*                     hitch{ nullptr };
+            RE::SpellItem*                          roadWeary{ nullptr };
+            RE::TESGlobal*                          horseGlob{ nullptr };
+            RE::TESFaction*                         horseFaction{ nullptr };
+            RE::TESRace*                            werewolf{ nullptr };
+            RE::TESRace*                            vampireLord{ nullptr };
+            std::vector<RE::TESBoundObject*>        feed;
+            RE::BGSKeyword*                         foodRaw{ nullptr };
+            RE::TESGlobal*                          survExh{ nullptr };
+            RE::TESGlobal*                          survExhMax{ nullptr };
+            RE::TESGlobal*                          survOn{ nullptr };
         };
         Forms f;
         bool  g_ok = false;
@@ -355,6 +395,8 @@ namespace HW::Bundles
                 return s.warTentYaw;
             case kRoost:
                 return s.roostTentYaw;
+            case kCaravan:
+                return s.caravanTentYaw;
             default:
                 return 0.0f;
             }
@@ -369,7 +411,7 @@ namespace HW::Bundles
             }
             const float dx = a_p.x - c.center.x, dy = a_p.y - c.center.y;
             const float ch = std::cos(c.heading), sh = std::sin(c.heading);
-            const float lx = dx * ch - dy * sh, ly = dx * sh + dy * ch - d.tentY;
+            const float lx = dx * ch - dy * sh - d.tentX, ly = dx * sh + dy * ch - d.tentY;
             const float a = TentTurn(a_kind) * std::numbers::pi_v<float> / 180.0f;
             const float tx = lx * std::cos(a) - ly * std::sin(a), ty = lx * std::sin(a) + ly * std::cos(a);
             return std::abs(tx) < d.tentHX - a_margin && std::abs(ty) < d.tentHY - a_margin;
@@ -411,25 +453,42 @@ namespace HW::Bundles
                 }
                 return 0;
             }
-            auto ref = player->PlaceObjectAtMe(base, false);
-            if (!ref) {
-                return 0;
-            }
             // The tent turn setting rotates the tent and everything inside its footprint around the tent centre.
             const auto& d = kDefs[a_kind];
             float       x = it.x, y = it.y, yaw = it.yaw;
             const float turn = TentTurn(a_kind);
-            if (turn != 0.0f && std::abs(it.x) <= d.tentHX && std::abs(it.y - d.tentY) <= d.tentHY) {
+            if (turn != 0.0f && std::abs(it.x - d.tentX) <= d.tentHX && std::abs(it.y - d.tentY) <= d.tentHY) {
                 const float a = turn * std::numbers::pi_v<float> / 180.0f;
-                const float rx = it.x, ry = it.y - d.tentY;
-                x = rx * std::cos(a) + ry * std::sin(a);
+                const float rx = it.x - d.tentX, ry = it.y - d.tentY;
+                x = d.tentX + rx * std::cos(a) + ry * std::sin(a);
                 y = d.tentY - rx * std::sin(a) + ry * std::cos(a);
                 yaw += turn;
             }
             auto pos = Local(c.center, c.heading, x, y);
             pos.z = c.groundZ + it.z;
+            const RE::NiPoint3 angle{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f };
+            if (f.trunk && base == f.trunk) {
+                // The caravan trunk is one persistent chest that keeps its contents: moved in, never placed or deleted.
+                auto* dh = RE::TESDataHandler::GetSingleton();
+                auto* trunk = Ref(dh->LookupFormID(kTrunkRef, kPlugin));
+                if (!trunk) {
+                    logger::warn("Caravan: trunk ref not found");
+                    return 0;
+                }
+                trunk->MoveTo(player);
+                trunk->SetPosition(pos);
+                trunk->SetAngle(angle);
+                trunk->Disable();
+                trunk->Enable(false);
+                logger::info("Caravan: trunk moved in at ({:.0f},{:.0f},{:.0f})", pos.x, pos.y, pos.z);
+                return trunk->GetFormID();
+            }
+            auto ref = player->PlaceObjectAtMe(base, false);
+            if (!ref) {
+                return 0;
+            }
             ref->SetPosition(pos);
-            ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f });
+            ref->SetAngle(angle);
             if (it.scale != 1.0f && !fire) {
                 ref->SetScale(it.scale);
             }
@@ -625,14 +684,12 @@ namespace HW::Bundles
         }
 
         // Pack-up: everything in the rack goes back to you, tempering and enchantments included.
-        void EmptyRack()
+        std::int32_t MoveAllItems(RE::TESObjectREFR* rack, RE::TESObjectREFR* player)
         {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            auto* rack = WarRackRef();
-            if (!player || !rack) {
-                return;
-            }
             std::int32_t moved = 0;
+            if (!rack || !player) {
+                return 0;
+            }
             auto         inv = rack->GetInventory();
             for (auto& [obj, data] : inv) {
                 auto& [count, entry] = data;
@@ -657,6 +714,16 @@ namespace HW::Bundles
                     moved += left;
                 }
             }
+            return moved;
+        }
+        void EmptyRack()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* rack = WarRackRef();
+            if (!player || !rack) {
+                return;
+            }
+            const auto moved = MoveAllItems(rack, player);
             if (moved > 0) {
                 Notify(std::format("You take {} item{} back from the weapon rack.", moved, moved == 1 ? "" : "s"));
             }
@@ -831,6 +898,8 @@ namespace HW::Bundles
         }
 
         // ---- set up / pack up ----
+        void PackUp(std::int32_t a_kind, bool a_quiet = false);
+        void StowTrunk(bool a_empty);
         void GiveBundle(std::int32_t a_kind)
         {
             if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.bundle[a_kind]) {
@@ -1000,7 +1069,7 @@ namespace HW::Bundles
             Notify(std::format("You set up the {}. Use the camp kit to pack it up.", d.name));
         }
 
-        void PackUp(std::int32_t a_kind, bool a_quiet = false)
+        void PackUp(std::int32_t a_kind, bool a_quiet)
         {
             auto&       c = g_camps[a_kind];
             const auto& d = kDefs[a_kind];
@@ -1018,6 +1087,9 @@ namespace HW::Bundles
             }
             if (a_kind == kRoost) {
                 SunShelter(false);
+            }
+            if (a_kind == kCaravan) {
+                StowTrunk(Settings::Get().prepareUninstall);
             }
             RemovePlaced(c.objects);
             for (const auto id : Ground::RestoreFlora(c.flora)) {
@@ -1055,6 +1127,359 @@ namespace HW::Bundles
                 logger::warn("Pack-up message box could not be shown; packing up directly");
                 g_askKind = -1;
                 PackUp(a_kind);
+            }
+        }
+
+        // ---- Nomad's Caravan: travel from the hitching post ----
+        RE::TESObjectREFR* TrunkRef()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? Ref(dh->LookupFormID(kTrunkRef, kPlugin)) : nullptr;
+        }
+        void StowTrunk(bool a_empty)
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* trunk = TrunkRef();
+            auto* marker = dh ? Ref(dh->LookupFormID(kHoldMarker, kPlugin)) : nullptr;
+            if (!trunk) {
+                return;
+            }
+            if (a_empty) {  // preparing to uninstall: nothing stays behind in the holding cell
+                if (const auto n = MoveAllItems(trunk, RE::PlayerCharacter::GetSingleton()); n > 0) {
+                    Notify(std::format("You take {} item{} out of the caravan trunk.", n, n == 1 ? "" : "s"));
+                }
+            }
+            if (marker) {
+                trunk->MoveTo(marker);
+            }
+        }
+
+        bool SurvivalOn() { return f.survOn && f.survExh && f.survOn->value >= 1.0f; }
+
+        RE::Actor* OwnedHorse(RE::PlayerCharacter* a_player)
+        {
+            auto horse = a_player->GetInfoRuntimeData().lastRiddenMount.get();
+            if (!horse || horse->IsDead() || (f.horseFaction && !horse->IsInFaction(f.horseFaction))) {
+                return nullptr;
+            }
+            return horse.get();
+        }
+
+        bool IsFeed(RE::TESBoundObject* a_obj)
+        {
+            if (!a_obj) {
+                return false;
+            }
+            if (std::ranges::find(f.feed, a_obj) != f.feed.end()) {
+                return true;
+            }
+            if (!Settings::Get().anyFoodAsFeed || !f.foodRaw || (a_obj->GetFormType() != RE::FormType::AlchemyItem && a_obj->GetFormType() != RE::FormType::Ingredient)) {
+                return false;
+            }
+            auto* kwf = a_obj->As<RE::BGSKeywordForm>();
+            return kwf && kwf->HasKeyword(f.foodRaw) && !f.rawMeat.contains(a_obj->GetFormID());
+        }
+        std::int32_t FeedCount(RE::PlayerCharacter* a_player)
+        {
+            std::int32_t n = 0;
+            for (const auto& [obj, cnt] : a_player->GetInventoryCounts([](RE::TESBoundObject& a_o) { return IsFeed(&a_o); })) {
+                n += cnt;
+            }
+            return n;
+        }
+        std::int32_t FeedNeeded(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_dest)
+        {
+            const float cells = Dist2D(a_player->GetPosition(), a_dest->GetPosition()) / kCell;
+            return std::max(1, static_cast<std::int32_t>(std::ceil(cells / Settings::Get().cellsPerFeed)));
+        }
+
+        struct Travel
+        {
+            bool                                                  pending{ false };
+            std::string                                           dest;
+            RE::NiPoint3                                          from{};
+            RE::FormID                                            fromWs{ 0 };
+            float                                                 startHours{ 0.0f };
+            clock::time_point                                     at{};
+            RE::FormID                                            horse{ 0 };
+            std::vector<std::pair<RE::TESBoundObject*, std::int32_t>> fed;
+        };
+        Travel g_travel;  // not saved: a trip is over within seconds
+
+        struct Option
+        {
+            std::string         name;
+            RE::ObjectRefHandle ref;
+        };
+        std::vector<Option> g_options;
+        std::size_t         g_page = 0;
+        std::int32_t        g_choice = -1;
+        constexpr std::size_t kPerPage = 5;
+
+        // Everything but the destination: who may travel right now, and with which horse.
+        RE::Actor* CanTravel(RE::PlayerCharacter* a_player, std::string& a_why)
+        {
+            if (!g_camps[kCaravan].active) {
+                a_why = "The caravan isn't set up.";
+                return nullptr;
+            }
+            if (a_player->IsInCombat() || HostileNear(a_player, 2100.0f)) {
+                a_why = "Not with enemies this close.";
+                return nullptr;
+            }
+            auto* race = a_player->GetRace();
+            if (race && (race == f.werewolf || race == f.vampireLord)) {
+                a_why = "Not in this form. The horse won't have you.";
+                return nullptr;
+            }
+            if (a_player->IsOnMount()) {
+                a_why = "Get down and tie your horse to the post first.";
+                return nullptr;
+            }
+            auto* avo = a_player->AsActorValueOwner();
+            if (avo && avo->GetActorValue(RE::ActorValue::kInventoryWeight) > avo->GetActorValue(RE::ActorValue::kCarryWeight)) {
+                a_why = "You're carrying too much to travel.";
+                return nullptr;
+            }
+            auto* horse = OwnedHorse(a_player);
+            if (!horse) {
+                a_why = "You need a living horse of your own to travel with the caravan.";
+                return nullptr;
+            }
+            auto* post = Ref(PieceRef(kCaravan, f.hitch ? f.hitch->GetFormID() : 0));
+            if (!post) {
+                a_why = "The hitching post is missing.";
+                return nullptr;
+            }
+            const bool sameWs = horse->GetWorldspace() == a_player->GetWorldspace() && horse->Is3DLoaded();
+            const float d = sameWs ? Dist2D(horse->GetPosition(), post->GetPosition()) : 1e9f;
+            if (d > kPostReach) {
+                if (Settings::Get().summonHorseToPost && d < kCallReach) {
+                    horse->MoveTo(post);
+                    auto p = post->GetPosition();
+                    p.x += 120.0f;
+                    horse->SetPosition(p, true);
+                    Notify("Your horse trots over to the hitching post.");
+                } else {
+                    a_why = "Bring your horse to the hitching post (within 40 m) first.";
+                    return nullptr;
+                }
+            }
+            for (const auto& [id, ready] : gp.horseReady) {
+                if (id == horse->GetFormID() && HoursNow() < ready) {
+                    a_why = std::format("Your horse needs {:.0f} more hour{} of rest before another trip.", std::ceil(ready - HoursNow()), ready - HoursNow() > 1.0f ? "s" : "");
+                    return nullptr;
+                }
+            }
+            return horse;
+        }
+
+        void ShowPage();
+        void ConfirmTrip(std::size_t a_index);
+        void OnPickChoice(std::uint8_t a_button)
+        {
+            const auto first = g_page * kPerPage;
+            const auto shown = std::min(kPerPage, g_options.size() - first);
+            const bool more = first + shown < g_options.size();
+            const bool back = g_page > 0;
+            if (a_button < shown) {
+                const auto idx = first + a_button;
+                QueueMain([idx] { ConfirmTrip(idx); });
+                return;
+            }
+            std::size_t b = shown;
+            if (more && a_button == b) {
+                ++g_page;
+                QueueMain([] { ShowPage(); });
+                return;
+            }
+            b += more;
+            if (back && a_button == b) {
+                --g_page;
+                QueueMain([] { ShowPage(); });
+            }
+        }
+        void ShowPage()
+        {
+            std::array<const char*, kPerPage + 3> btn{};
+            std::size_t                         n = 0;
+            const auto                          first = g_page * kPerPage;
+            for (std::size_t i = first; i < g_options.size() && i < first + kPerPage; ++i) {
+                btn[n++] = g_options[i].name.c_str();
+            }
+            if (first + n < g_options.size()) {
+                btn[n++] = "More...";
+            }
+            if (g_page > 0) {
+                btn[n++] = "Back";
+            }
+            btn[n++] = "Cancel";
+            // The game reads buttons up to the first nullptr, so unused slots end the list.
+            if (!RE::MessageBoxMenu::Create("Where to?", OnPickChoice, 0, 4, 10, btn[0], btn[1], btn[2], btn[3], btn[4], btn[5], btn[6], btn[7])) {
+                logger::warn("Caravan: destination menu could not be shown");
+            }
+        }
+
+        void Depart(std::size_t a_index);
+        void OnConfirmChoice(std::uint8_t a_button)
+        {
+            const auto idx = g_choice;
+            g_choice = -1;
+            if (a_button == 0 && idx >= 0) {
+                QueueMain([idx] { Depart(static_cast<std::size_t>(idx)); });
+            }
+        }
+        void ConfirmTrip(std::size_t a_index)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto  dest = a_index < g_options.size() ? g_options[a_index].ref.get() : nullptr;
+            if (!player || !dest) {
+                return;
+            }
+            const auto need = FeedNeeded(player, dest.get());
+            const auto have = FeedCount(player);
+            const float cells = Dist2D(player->GetPosition(), dest->GetPosition()) / kCell;
+            if (have < need) {
+                Notify(std::format("{} is about {:.0f} cells away: your horse needs {} feed (wheat, carrots or apples) and you have {}.", g_options[a_index].name, cells, need, have));
+                return;
+            }
+            g_choice = static_cast<std::int32_t>(a_index);
+            const auto msg = std::format("Travel to {}?\nAbout {:.0f} cells: {} feed for your horse (you carry {}).\nThe camp packs up and comes with you.", g_options[a_index].name, cells,
+                need, have);
+            if (!RE::MessageBoxMenu::Create(msg.c_str(), OnConfirmChoice, 0, 4, 10, "Travel", "Cancel")) {
+                g_choice = -1;
+            }
+        }
+
+        void UsePost()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || g_travel.pending) {
+                return;
+            }
+            std::string why;
+            if (!CanTravel(player, why)) {
+                Notify(why);
+                return;
+            }
+            g_options.clear();
+            g_page = 0;
+            auto* ws = player->GetWorldspace();
+            for (const auto& st : kStops) {
+                auto* r = Ref(st.ref);
+                if (r && r->GetWorldspace() == ws && Dist2D(r->GetPosition(), player->GetPosition()) > 2.0f * kCell) {
+                    g_options.push_back({ st.name, r->CreateRefHandle() });
+                }
+            }
+            if (auto marker = player->GetInfoRuntimeData().playerMapMarker.get(); marker && marker->GetWorldspace() == ws) {
+                const float water = ws ? ws->GetDefaultWaterHeight() : -1e9f;
+                if (marker->GetPositionZ() > water + 16.0f && Dist2D(marker->GetPosition(), player->GetPosition()) > 2.0f * kCell) {
+                    g_options.push_back({ "Your map marker", marker->CreateRefHandle() });
+                } else if (marker->GetPositionZ() <= water + 16.0f) {
+                    Notify("Your map marker is out on the water: the caravan can't go there.");
+                }
+            }
+            if (g_options.empty()) {
+                Notify("There's nowhere to travel to from here.");
+                return;
+            }
+            ShowPage();
+        }
+
+        void Depart(std::size_t a_index)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto  dest = a_index < g_options.size() ? g_options[a_index].ref.get() : nullptr;
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            if (!player || !dest || !vm || g_travel.pending) {
+                return;
+            }
+            std::string why;
+            auto*       horse = CanTravel(player, why);
+            if (!horse) {
+                Notify(why);
+                return;
+            }
+            const auto need = FeedNeeded(player, dest.get());
+            if (FeedCount(player) < need) {
+                Notify("You don't have enough feed for your horse.");
+                return;
+            }
+            Travel t;
+            std::int32_t left = need;
+            auto inv = player->GetInventoryCounts([](RE::TESBoundObject& a_o) { return IsFeed(&a_o); });
+            std::vector<RE::TESBoundObject*> order(f.feed.begin(), f.feed.end());  // wheat first, then carrots, apples, anything else
+            for (const auto& [obj, cnt] : inv) {
+                if (std::ranges::find(order, obj) == order.end()) {
+                    order.push_back(obj);
+                }
+            }
+            for (auto* obj : order) {
+                const auto it = inv.find(obj);
+                if (left <= 0 || it == inv.end() || it->second <= 0) {
+                    continue;
+                }
+                const auto n = std::min(left, it->second);
+                player->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                t.fed.emplace_back(obj, n);
+                left -= n;
+            }
+            t.pending = true;
+            t.dest = g_options[a_index].name;
+            t.from = player->GetPosition();
+            t.fromWs = player->GetWorldspace() ? player->GetWorldspace()->GetFormID() : 0;
+            t.startHours = HoursNow();
+            t.at = clock::now();
+            t.horse = horse->GetFormID();
+            g_travel = std::move(t);
+            PackUp(kCaravan, true);
+            Notify(std::format("You hitch up and set out for {}.", g_travel.dest));
+            logger::info("Caravan: travel to {} ({:08X}), {} feed, horse {:08X}", g_travel.dest, dest->GetFormID(), need, g_travel.horse);
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            auto* args = RE::MakeFunctionArguments(static_cast<RE::TESObjectREFR*>(dest.get()));
+            if (!vm->DispatchStaticCall("Game"sv, "FastTravel"sv, args, cb)) {
+                logger::warn("Caravan: Game.FastTravel could not be called");
+            }
+        }
+
+        // Called every second: the trip ends when you're somewhere else (or never started).
+        void TravelUpkeep(RE::PlayerCharacter* a_player)
+        {
+            if (!g_travel.pending) {
+                return;
+            }
+            auto*      ws = a_player->GetWorldspace();
+            const bool moved = (ws ? ws->GetFormID() : 0) != g_travel.fromWs || Dist2D(a_player->GetPosition(), g_travel.from) > 2.0f * kCell;
+            if (moved) {
+                auto&       s = Settings::Get();
+                const float hours = std::max(HoursNow() - g_travel.startHours, 0.0f);
+                std::erase_if(gp.horseReady, [&](const auto& p) { return p.first == g_travel.horse || HoursNow() >= p.second; });
+                gp.horseReady.emplace_back(g_travel.horse, HoursNow() + s.horseCooldownHours);
+                std::string tired;
+                if (SurvivalOn() && s.travelFatigue > 0.0f) {
+                    const float maxv = f.survExhMax ? f.survExhMax->value : 1000.0f;
+                    f.survExh->value = std::min(f.survExh->value + s.travelFatigue * hours, maxv);
+                    tired = " The road has tired you.";
+                } else if (!SurvivalOn() && s.roadWearyHours > 0.0f && f.roadWeary) {
+                    if (!a_player->HasSpell(f.roadWeary)) {
+                        a_player->AddSpell(f.roadWeary);
+                    }
+                    gp.roadWearyExpires = HoursNow() + s.roadWearyHours;
+                    tired = " You're Road-Weary for a few hours.";
+                }
+                Notify(std::format("You reach {} after {:.0f} hours on the road.{}", g_travel.dest, hours, tired));
+                logger::info("Caravan: arrived at {} after {:.1f} h (survival {})", g_travel.dest, hours, SurvivalOn());
+                g_travel = Travel{};
+                return;
+            }
+            if (clock::now() - g_travel.at > 45s) {
+                // Fast travel didn't happen (a quest or the area blocks it): give the feed back.
+                for (const auto& [obj, n] : g_travel.fed) {
+                    a_player->AddObjectToContainer(obj, nullptr, n, nullptr);
+                }
+                Notify("The caravan couldn't set out from here. Your feed is back in your pack; drop the bundle to make camp again.");
+                logger::info("Caravan: no travel after 45 s; feed returned");
+                g_travel = Travel{};
             }
         }
 
@@ -1184,6 +1609,17 @@ namespace HW::Bundles
             if (gp.buffSpell && HoursNow() >= gp.buffExpires) {
                 ClearSleepBuff();
             }
+            TravelUpkeep(player);
+            if (f.horseGlob) {
+                f.horseGlob->value = OwnedHorse(player) ? 1.0f : 0.0f;  // the caravan recipe's condition
+            }
+            if (gp.roadWearyExpires > 0.0f && HoursNow() >= gp.roadWearyExpires) {
+                gp.roadWearyExpires = 0.0f;
+                if (f.roadWeary && player->HasSpell(f.roadWeary)) {
+                    player->RemoveSpell(f.roadWeary);
+                    Notify("You've shaken off the road.");
+                }
+            }
             auto status = StatusText();
             std::scoped_lock l(g_statusLock);
             g_status = std::move(status);
@@ -1257,6 +1693,8 @@ namespace HW::Bundles
                     QueueMain([] { UseRack(); });
                 } else if (base && base == f.chalice && std::ranges::find(g_camps[kRoost].objects, id) != g_camps[kRoost].objects.end()) {
                     QueueMain([] { UseChalice(); });
+                } else if (base && base == f.hitch && std::ranges::find(g_camps[kCaravan].objects, id) != g_camps[kCaravan].objects.end()) {
+                    QueueMain([] { UsePost(); });
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -1317,7 +1755,7 @@ namespace HW::Bundles
         };
 
         constexpr std::uint32_t kRecord = 'HWC1';  // camps ('HWB1' is the 0.6.0 blessings record)
-        constexpr std::uint32_t kRecordVersion = 3;  // 2 (pass 2): + War Camp display refs per camp; 3 (pass 3): + Night Roost shelter state
+        constexpr std::uint32_t kRecordVersion = 4;  // 2 (pass 2): + War Camp display refs per camp; 3 (pass 3): + Night Roost shelter state; 4 (pass 4): + caravan horse rest, Road-Weary
 
         void WriteIds(SKSE::SerializationInterface* a_intfc, const std::vector<RE::FormID>& a_ids)
         {
@@ -1399,6 +1837,28 @@ namespace HW::Bundles
         }
         logger::info("Bundles: Night Roost chalice {}, vial of blood {}, eclipse global {}, Better Vampires burn abilities {}", f.chalice != nullptr,
             f.bloodPotion != nullptr, f.eclipse != nullptr, f.bvBurn.size());
+        f.trunk = Bound(BundleLayouts::kCaravanTrunk, kPlugin);
+        f.hitch = Bound(BundleLayouts::kHitchPost, kPlugin);
+        f.roadWeary = dh->LookupForm<RE::SpellItem>(kRoadWeary, kPlugin);
+        f.horseGlob = dh->LookupForm<RE::TESGlobal>(kCaravanHorseGlob, kPlugin);
+        f.horseFaction = RE::TESForm::LookupByID<RE::TESFaction>(kPlayerHorseFaction);
+        f.werewolf = RE::TESForm::LookupByID<RE::TESRace>(kWerewolfRace);
+        f.vampireLord = dh->LookupForm<RE::TESRace>(kVampireLordRace, kDawnguard);
+        for (const auto id : kFeed) {
+            if (auto* fm = RE::TESForm::LookupByID(id); fm && fm->IsBoundObject()) {
+                f.feed.push_back(static_cast<RE::TESBoundObject*>(fm));
+            }
+        }
+        f.foodRaw = RE::TESForm::LookupByID<RE::BGSKeyword>(kFoodRawKw);
+        if (dh->LookupModByName(kSurvival)) {
+            f.survExh = dh->LookupForm<RE::TESGlobal>(kSurvExhaustion, kSurvival);
+            f.survExhMax = dh->LookupForm<RE::TESGlobal>(kSurvExhaustionMax, kSurvival);
+            f.survOn = dh->LookupForm<RE::TESGlobal>(kSurvEnabled, kSurvival);
+        }
+        auto* trunkRef = Ref(dh->LookupFormID(kTrunkRef, kPlugin));
+        logger::info("Bundles: Nomad's Caravan trunk {} (ref {}), hitching post {}, Road-Weary {}, horse global {}, horse faction {}, feed {}, Survival exhaustion {}",
+            f.trunk != nullptr, trunkRef != nullptr, f.hitch != nullptr, f.roadWeary != nullptr, f.horseGlob != nullptr, f.horseFaction != nullptr, f.feed.size(),
+            f.survExh != nullptr && f.survOn != nullptr);
         f.jerky = dh->LookupForm<RE::AlchemyItem>(kJerky, kPlugin);
         for (const auto id : kVanillaRawMeat) {
             f.rawMeat.insert(id);
@@ -1498,6 +1958,11 @@ namespace HW::Bundles
                 }
             }
             if (Settings::Get().prepareUninstall) {
+                StowTrunk(true);
+                if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && f.roadWeary && pl->HasSpell(f.roadWeary)) {
+                    pl->RemoveSpell(f.roadWeary);
+                }
+                gp.roadWearyExpires = 0.0f;
                 SunShelter(false);
                 SkinSpeed(false);
                 CollectDrying(true);
@@ -1566,6 +2031,13 @@ namespace HW::Bundles
         a_intfc->WriteRecordData(shelter);
         a_intfc->WriteRecordData(gp.eclipseOrig);
         WriteIds(a_intfc, gp.burnRemoved);
+        const auto nh = static_cast<std::uint32_t>(gp.horseReady.size());
+        a_intfc->WriteRecordData(nh);
+        for (const auto& [id, t] : gp.horseReady) {
+            a_intfc->WriteRecordData(id);
+            a_intfc->WriteRecordData(t);
+        }
+        a_intfc->WriteRecordData(gp.roadWearyExpires);
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -1660,6 +2132,20 @@ namespace HW::Bundles
                 SunShelter(false);
             }
         }
+        if (a_version >= 4) {
+            std::uint32_t nh = 0;
+            a_intfc->ReadRecordData(nh);
+            for (std::uint32_t i = 0; i < nh && i < 1000; ++i) {
+                RE::FormID id = 0, nid = 0;
+                float      t = 0.0f;
+                a_intfc->ReadRecordData(id);
+                a_intfc->ReadRecordData(t);
+                if (a_intfc->ResolveFormID(id, nid)) {
+                    gp.horseReady.emplace_back(nid, t);
+                }
+            }
+            a_intfc->ReadRecordData(gp.roadWearyExpires);
+        }
         // The save holds the sped-up SHO values: put the originals back now (the camp check re-applies them).
         gp.skinApplied = skin != 0;
         if (gp.skinApplied) {
@@ -1682,6 +2168,8 @@ namespace HW::Bundles
         }
         // Globals revert with the save; just forget our copy.
         gp = Persist{};
+        g_travel = Travel{};
+        g_options.clear();
         std::scoped_lock l(g_queueLock);
         g_queue.clear();
     }
@@ -1724,6 +2212,9 @@ namespace HW::Bundles
         }
         if (gp.buffSpell) {
             out += std::format("; camp buff: {:.1f} h left", std::max(gp.buffExpires - HoursNow(), 0.0f));
+        }
+        if (gp.roadWearyExpires > 0.0f) {
+            out += std::format("; Road-Weary: {:.1f} h left", std::max(gp.roadWearyExpires - HoursNow(), 0.0f));
         }
         return out;
     }

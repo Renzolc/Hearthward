@@ -130,6 +130,13 @@ namespace HW
             else if (key == "bwarrackdisplay") warRackDisplay = b;
             else if (key == "froosttentyaw") roostTentYaw = std::clamp(f, -180.0f, 180.0f);
             else if (key == "broostsunshelter") roostSunShelter = b;
+            else if (key == "fcaravantentyaw") caravanTentYaw = std::clamp(f, -180.0f, 180.0f);
+            else if (key == "fcellsperfeed") cellsPerFeed = std::clamp(f, 1.0f, 100.0f);
+            else if (key == "banyfoodasfeed") anyFoodAsFeed = b;
+            else if (key == "bsummonhorsetopost") summonHorseToPost = b;
+            else if (key == "ftravelfatigue") travelFatigue = std::clamp(f, 0.0f, 10.0f);
+            else if (key == "fhorsecooldownhours") horseCooldownHours = std::clamp(f, 0.0f, 168.0f);
+            else if (key == "froadwearyhours") roadWearyHours = std::clamp(f, 0.0f, 48.0f);
             else if (key == "fdummyxp") dummyXP = std::clamp(f, 0.0f, 20.0f);
             else if (key == "idummymaxskill") dummyMaxSkill = std::clamp(static_cast<int>(f), 15, 100);
             else if (key == "idummyhitsperhour") dummyHitsPerHour = std::clamp(static_cast<int>(f), 0, 500);
@@ -209,6 +216,13 @@ namespace HW
             { "Bundles", "bWarRackDisplay", fb(warRackDisplay) },
             { "Bundles", "fRoostTentYaw", ff(roostTentYaw) },
             { "Bundles", "bRoostSunShelter", fb(roostSunShelter) },
+            { "Bundles", "fCaravanTentYaw", ff(caravanTentYaw) },
+            { "Bundles", "fCellsPerFeed", ff(cellsPerFeed) },
+            { "Bundles", "bAnyFoodAsFeed", fb(anyFoodAsFeed) },
+            { "Bundles", "bSummonHorseToPost", fb(summonHorseToPost) },
+            { "Bundles", "fTravelFatigue", ff(travelFatigue) },
+            { "Bundles", "fHorseCooldownHours", ff(horseCooldownHours) },
+            { "Bundles", "fRoadWearyHours", ff(roadWearyHours) },
             { "Bundles", "fDummyXP", ff(dummyXP) },
             { "Bundles", "iDummyMaxSkill", fi(dummyMaxSkill) },
             { "Bundles", "iDummyHitsPerHour", fi(dummyHitsPerHour) },

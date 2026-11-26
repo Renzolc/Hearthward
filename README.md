@@ -2,7 +2,7 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.7.0 in progress (camp bundles: Hunter's Camp, War Camp, Night Roost and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.7.0 in progress (camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
 **0.7.0 (passes 1-3): camp bundles and a settings page.**
 - **Hunter's Camp bundle.** Crafted at any tanning rack (Leather 4, Leather Strips 6, Wolf Pelt 2, Firewood 4, Iron Ingot 1; Archery 25). Drop it from your inventory and the camp sets itself up in front of you on levelled, cleared ground: a hide lean-to (Campfire's, or a vanilla stockade lean-to without Campfire) with a fur bedroll, Campfire's interactive fire with a cook pot over it, a tanning rack, a meat-drying rack, two follower bedrolls and the camp kit. Use the camp kit (a sack by the entrance) and choose Pack Up: every piece goes, the ground, grass and anything cleared come back, and the bundle returns to your pack. No barrier, no power.
@@ -18,6 +18,10 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
   - **Sun shelter:** inside the tent the sun can't hurt you (vanilla, Dawnguard and Better Vampires sun weakness and Better Vampires' burning); it all comes back the moment you step out (`bRoostSunShelter`).
   - **Blood chalice:** with a Vial of Blood, activate it to drink the vial; it feeds you the same way the vial does (vanilla or Better Vampires).
   - **Night's Repose:** sleep 6+ hours in the coffin for Magicka regen +25% at night (8 pm to 6 am) and Illusion +10% for 24 game hours. `fRoostTentYaw` turns the tent and everything in it.
+- **Nomad's Caravan bundle.** Crafted at any tanning rack (Leather 6, Linen Wrap 8, Iron Ingot 4, Firewood 10, Wheat 5; Speech 25; the recipe only shows while you own a living horse). A vendor cart, a hide lean-to with a bedroll, a small fire with a cook pot, a lantern, a hitching post and a trunk that keeps its contents from camp to camp.
+  - **Travel:** with your horse at the hitching post (within 40 m), use the post, pick a carriage stop or your map marker and confirm. It costs horse feed (1 wheat, carrot or apple per 6 cells, at least 1), packs the camp up and fast travels you there; the usual travel time passes.
+  - **On arrival:** Survival Mode exhaustion for the hours on the road, or Road-Weary (Stamina regen -10%, carry weight -10 for 4 hours) without Survival. Each horse rests 24 game hours between trips.
+  - Not in combat or near enemies, mounted, over-encumbered or in beast form. `bSummonHorseToPost=1` calls a nearby horse to the post; `bAnyFoodAsFeed=1` takes any raw vegetable or fruit.
 - **"Hearthward" in SKSE Menu Framework:** Lairs, Camp Bundles and Status pages; Save to INI writes the values back into `Renzo-Hearthward.ini` (comments kept), Reload from INI reads it again. New `[Bundles]` INI section.
 
 **0.6.1:** Sanctuary polish from in-game testing. The rugs lie flush (the dark round rugs by the bed are wholly on the raised dais, the entrance rug wholly on the entrance level; the layout check now refuses any rug or floor piece across a step edge). The entrance braziers have a visible fire and a warm light each. The hearth's embers are centred in the fire ring.
