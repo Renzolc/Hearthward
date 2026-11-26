@@ -40,7 +40,10 @@ namespace HW::BundleLayouts
     inline constexpr RE::FormID kKitHunter = 0xE10;
     inline constexpr RE::FormID kDryingRack = 0xE14;
     inline constexpr RE::FormID kKitWar = 0xE11;
-    inline constexpr RE::FormID kWarRack = 0xE1B;  // CONT: the War Camp weapon rack (stores gear; the first three are laid out)
+    inline constexpr RE::FormID kWarRack = 0xE1B;
+    inline constexpr RE::FormID kKitRoost = 0xE12;
+    inline constexpr RE::FormID kChalice = 0xE15;   // ACTI: the Night Roost blood chalice
+    inline constexpr RE::FormID kRoostLight = 0xE51; // LIGH: dim red  // CONT: the War Camp weapon rack (stores gear; the first three are laid out)
 
     // Hunter's Camp (about 6 x 5 m): lean-to at the back opening toward the fire, fur bedroll inside it,
     // fire with a cook pot over it in front, tanning rack on the left, drying rack on the right, the camp
@@ -82,5 +85,25 @@ namespace HW::BundleLayouts
         { { "Renzo-Hearthward.esp", kKitWar, -170.0f, -470.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_War" }, false },
         { { "Skyrim.esm", 0x0B8371, -260.0f, -330.0f, 2.0f, 60.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "BedrollGround" }, false },
         { { "Skyrim.esm", 0x0B8371, 190.0f, -450.0f, 2.0f, 300.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "BedrollGround" }, false },
+    };
+
+    // Vampire's Night Roost (about 6 x 8 m): Campfire's closed large leather tent (vanilla Imperial tent without
+    // Campfire) with two dark hangings at its mouth, the coffin at the back, the blood chalice on a small altar on the
+    // left, the alchemy table on the right, one dim red light and no fire. Follower bedrolls outside the tent's sides,
+    // the camp kit outside the mouth.
+    inline constexpr Piece kRoost[] = {
+        { { "Campfire.esm", 0x000ADE, 0.0f, 150.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, true, "_Camp_Tent_LargeLeatherStatic" }, false },
+        { { "Skyrim.esm", 0x0800D9, 0.0f, 150.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "ImperialTentLarge" }, true },
+        { { "Skyrim.esm", 0x0E9D70, -150.0f, -135.0f, 270.0f, 90.0f, 0.240f, Role::kDecor, Opt::kCore, false, "SOVTapestry01" }, false },
+        { { "Skyrim.esm", 0x0E9D70, 150.0f, -135.0f, 270.0f, 90.0f, 0.240f, Role::kDecor, Opt::kCore, false, "SOVTapestry01" }, false },
+        { { "Dawnguard.esm", 0x00CCF0, 0.0f, 340.0f, 0.0f, 0.0f, 1.000f, Role::kBed, Opt::kCore, true, "DLC1VampireCoffinHoriz01" }, false },
+        { { "Skyrim.esm", 0x0EAB24, 0.0f, 340.0f, 0.0f, 0.0f, 1.000f, Role::kBed, Opt::kCore, false, "VampireCoffin01" }, true },
+        { { "Skyrim.esm", 0x0289DA, -120.0f, 170.0f, 30.0f, 90.0f, 0.600f, Role::kDecor, Opt::kCore, false, "RuinsAltar" }, false },
+        { { "Renzo-Hearthward.esp", kChalice, -120.0f, 170.0f, 55.0f, 0.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BloodChalice" }, false },
+        { { "Skyrim.esm", 0x0BAD0C, 130.0f, 170.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "CraftingAlchemyWorkbench" }, false },
+        { { "Renzo-Hearthward.esp", kRoostLight, 0.0f, 200.0f, 200.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_RoostLight" }, false },
+        { { "Renzo-Hearthward.esp", kKitRoost, 150.0f, -330.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Roost" }, false },
+        { { "Skyrim.esm", 0x0B8371, -330.0f, 150.0f, 2.0f, 0.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "BedrollGround" }, false },
+        { { "Skyrim.esm", 0x0B8371, 330.0f, 150.0f, 2.0f, 0.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "BedrollGround" }, false },
     };
 }

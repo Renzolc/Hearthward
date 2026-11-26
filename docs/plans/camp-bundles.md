@@ -1,6 +1,6 @@
 # Camp bundles: design plan (target 0.7.0)
 
-Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp; pass 2: War Camp).
+Status: **approved by Renzo on 2026-11-26; building 0.7.0 in passes** (pass 1: framework, Menu Framework page, Hunter's Camp; pass 2: War Camp; pass 3: Night Roost).
 Renzo's answers to the open questions are folded in below (section 9 keeps the record).
 Renzo approved the four bundles on 2026-11-23 and asked for all four on 2026-11-26.
 Facts below were checked on 2026-11-26 against the live Data folder on Renzo-Desktop (read-only): Skyrim.esm,
@@ -318,7 +318,7 @@ Credit stays "Inspired by Tentapalooza". No new hotkeys, no barrier, no powers.
 |---|---|---|
 | 1 | Plan answers; bundle framework (drop to set up, camp kit + Pack Up box, clearing/levelling/grass restore, locked pieces, Campfire fire, co-save, uninstall path); "Hearthward" Menu Framework section saving to the INI; **Hunter's Camp** (recipe, lean-to, bedrolls, tanning rack, drying rack + jerky, cook pot over the fire, SHO skinning speed-up, Hunter's Rest) | done, deployed 2026-11-26 |
 | 2 | Warrior's War Camp | built and deployed 2026-11-26 |
-| 3 | Vampire's Night Roost | |
+| 3 | Vampire's Night Roost | built and deployed 2026-11-26 |
 | 4 | Nomad's Caravan | |
 | 5 | Polish, docs, Nexus page refresh (no upload) | |
 
@@ -341,3 +341,17 @@ Pass 2 build notes (War Camp):
   Two-Handed, a bash picks Block; fists, bows, staffs and spells give nothing.
 - The tent is shelter: inside it (2.3 m of its centre) the lair warmth rules apply (`bInstantWarmth`, top-up interval).
 - Co-save `HWC1` version 2 adds the display refs per camp; version 1 saves still load.
+
+Pass 3 build notes (Night Roost):
+- Sun protection: every vanilla, Dawnguard and Better Vampires sun-weakness effect on this load order is conditioned on
+  Dawnguard's `DLC1EclipseActive == 0` (checked in Better Vampires.esp: 211 conditions), so the shelter holds that global
+  at 1 while you're inside the tent box and puts the saved value back when you leave, pack up or load. Better Vampires'
+  `VampireBurnInSun01-10` abilities don't check it; they are removed while sheltered (re-checked every second) and
+  given back afterwards. `VampireSunDamage2` itself (BV's option) is never changed. Followers are not covered separately.
+- Feeding: the chalice drinks one `DLC1BloodPotion` through `ActorEquipManager` instead of calling `VampireFeed()`
+  directly: the vial's own `DLC1BloodPotionEffectScript` (and Better Vampires' bottled-blood path) then runs exactly as
+  when you drink it, which is the least invasive way to feed through both.
+- No TXST dark texture swap: retexturing needs the tent mesh's shape names, and Campfire's leather tent is already dark
+  leather. The two hangings are `SOVTapestry01` at 0.24 scale (about 2.8 m long) on the mouth's sides.
+- The tent turn settings (`fHunterLeanToYaw`, `fWarTentYaw`, `fRoostTentYaw`) now rotate everything inside the tent's
+  footprint around the tent centre, not just the tent.

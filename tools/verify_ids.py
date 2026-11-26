@@ -36,6 +36,11 @@ EXTRA['Skyrim.esm'].update({0x07866A: (b'KYWD', 'CraftingTanningRack'), 0x0DB5D2
     0x0F33CC: (b'MGEF', 'FoodRestoreStamina'), 0x08CDEA: (b'KYWD', 'VendorItemFood'), 0x0CAF94: (b'SNDR', None),
     0x034CD6: (b'MISC', 'RuinsLinenPile01'), 0x05ACE5: (b'MISC', 'IngotSteel'), 0x0CB40D: (b'PERK', 'SteelSmithing'),
     0x0DB894: (b'ACTI', 'CombatDummy01')})
+# 0.7.0 pass 3 (Night Roost)
+EXTRA['Skyrim.esm'].update({0x034CDD: (b'INGR', 'BoneMeal'), 0x03AD76: (b'INGR', 'vampireDust'), 0x0A82BB: (b'KYWD', 'Vampire')})
+EXTRA.setdefault('Dawnguard.esm', {}).update({0x018EF3: (b'ALCH', 'DLC1BloodPotion'), 0x00A26E: (b'GLOB', 'DLC1EclipseActive')})
+EXTRA.setdefault('Better Vampires.esp', {}).update({i: (b'SPEL', f'VampireBurnInSun{n:02d}') for n, i in enumerate(
+    [0x012059, 0x01205A, 0x01205C, 0x01205E, 0x012060, 0x01712C, 0x01712D, 0x01712F, 0x017131, 0x017133], 1)})
 for i, e in {0x0EDB2E: 'FoodDogMeat', 0x0669A4: 'FoodMammothMeat', 0x0669A2: 'FoodVenison', 0x065C9F: 'FoodSalmon', 0x065C9E: 'FoodRabbit',
              0x065C9D: 'FoodPheasant', 0x065C9C: 'FoodHorseMeat', 0x065C9B: 'FoodHorkerMeat', 0x065C9A: 'FoodGoatMeat', 0x065C99: 'FoodBeef'}.items():
     EXTRA['Skyrim.esm'][i] = (b'ALCH', e)

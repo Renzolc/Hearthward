@@ -19,6 +19,15 @@
   after sleeping (+5% melee damage, +10% block). New INI keys `fHunterLeanToYaw`, `iWarTentStyle`, `fWarTentYaw`,
   `bWarRackDisplay`, `fDummyXP`, `iDummyMaxSkill`, `iDummyHitsPerHour` (also on the Menu Framework page). Co-save
   record `HWC1` version 2 (reads version 1). ESP: 212 records, still ESL.
+- Pass 3: the Night Roost (vampires only; Alchemy 30; Leather 4, Linen Wrap 6, Iron Ingot 2, Bone Meal 4, Vampire
+  Dust 2, Firewood 4). Campfire's closed large leather tent (vanilla Imperial tent without Campfire) with dark hangings
+  at the mouth, a Dawnguard coffin to sleep in, a blood chalice on a small altar, an alchemy table, a dim red light and
+  no fire. Inside the tent the sun can't hurt a vampire: Dawnguard's `DLC1EclipseActive` (which every vanilla and
+  Better Vampires sun-weakness effect checks) is held at 1 and Better Vampires' burn-in-sun abilities are taken off,
+  all given back the moment you step out, pack up or load. The chalice drinks a Vial of Blood through the vial's own
+  feeding script (vanilla or Better Vampires). "Night's Repose" after sleeping: Magicka regen +25% at night, Illusion
+  +10%. `fRoostTentYaw` (now also for the other tents) turns the tent with everything inside it; `bRoostSunShelter`.
+  Co-save `HWC1` version 3. ESP: 221 records, still ESL.
 
 ## 0.6.1
 - Licensing (no binary change): GPL-3.0 notice (Copyright (C) 2026 Renzo) at the top of every own and SkyBuild-derived

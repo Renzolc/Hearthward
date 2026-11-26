@@ -137,6 +137,9 @@ namespace HW::Menu
             SliderF("Training dummy XP per hit", s.dummyXP, 0.0f, 20.0f, "%.1f", "Skill experience for each rewarded hit (a real combat hit gives about 6 to 8).");
             SliderI("Dummy skill cap", s.dummyMaxSkill, 15, 100, "The dummy teaches nothing above this skill level.");
             SliderI("Dummy hits per game hour", s.dummyHitsPerHour, 0, 500, "Rewarded hits per game hour; hits past this give nothing until the next hour.");
+            ImGui::SeparatorText("Night Roost");
+            Check("Sun shelter", s.roostSunShelter, "Inside the Night Roost tent the sun can't hurt a vampire (vanilla and Better Vampires sun effects are held off; everything comes back when you step out).");
+            SliderF("Roost tent turn (degrees)", s.roostTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent and everything inside it if the mouth faces away from the camp kit (180 = the other way). Next set-up.");
             SaveButtons();
         }
 

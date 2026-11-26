@@ -91,6 +91,8 @@ namespace HW
         float hunterLeanToYaw{ 0.0f };       // extra turn (degrees) for the Hunter's lean-to if it faces the wrong way
         int   warTentStyle{ 0 };             // War Camp tent: 0 = Imperial (snow version in snowy weather), 1 = Nord
         float warTentYaw{ 0.0f };            // extra turn (degrees) for the War Camp tent if its door faces the wrong way
+        float roostTentYaw{ 0.0f };          // extra turn (degrees) for the Night Roost tent (and everything inside it)
+        bool  roostSunShelter{ true };       // inside the Night Roost tent the sun can't hurt a vampire
         bool  warRackDisplay{ true };        // lay the first weapons in the War Camp rack out on the arms crate
         float dummyXP{ 1.5f };               // skill experience per rewarded training-dummy hit
         int   dummyMaxSkill{ 50 };           // the dummy teaches nothing above this skill level

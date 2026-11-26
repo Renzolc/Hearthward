@@ -30,7 +30,9 @@ File-local IDs (index 01 = this plugin):
     0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29),
     0xE40 GLOB HW_CampUp_Hunter (1 while the camp stands; the recipe hides).
     War Camp (pass 2): 0xE01 MISC HW_Bundle_War, 0xE05 COBJ, 0xE11 ACTI HW_CampKit_War, 0xE1B CONT HW_WarRack,
-    0xE21 SPEL HW_CampBuff_Drilled (+ MGEF 0xE2A-0xE2C), 0xE41 GLOB HW_CampUp_War. Ids for the other three bundles
+    0xE21 SPEL HW_CampBuff_Drilled (+ MGEF 0xE2A-0xE2C), 0xE41 GLOB HW_CampUp_War.
+    Night Roost (pass 3): 0xE02 MISC, 0xE06 COBJ (vampires, Alchemy 30), 0xE12 ACTI kit, 0xE15 ACTI HW_BloodChalice,
+    0xE22 SPEL HW_CampBuff_NightsRepose (+ MGEF 0xE2D-0xE2E), 0xE42 GLOB HW_CampUp_Roost, 0xE51 LIGH HW_RoostLight. Ids for the other three bundles
     are reserved by kind (+1/+2/+3) in each range.
 Generated parts (domes, lights, decor, builders, deities) come from esp/generated.json, written by tools/layouts.py.
 """
@@ -88,12 +90,13 @@ def power(fid, edid, name, desc, eff):
         sub('ETYP', struct.pack('<I', 0x00025BEE)), sub('DESC', z(desc)), sub('SPIT', spit),
         sub('EFID', struct.pack('<I', OWN | eff)), sub('EFIT', struct.pack('<fII', 0.0, 0, 0))])
 
-def ability(fid, edid, name, desc, effects):
+def ability(fid, edid, name, desc, effects, conds=None):
     spit = struct.pack('<IIIfIIffI', 0, 0x1, 4, 0.0, 0, 0, 0.0, 0.0, 0)  # ability, constant, self
     subs = [sub('EDID', z(edid)), sub('OBND', b'\0' * 12), sub('FULL', z(name)),
             sub('ETYP', struct.pack('<I', 0x00013F44)), sub('DESC', z(desc)), sub('SPIT', spit)]
     for eff, mag in effects:
         subs += [sub('EFID', struct.pack('<I', OWN | eff)), sub('EFIT', struct.pack('<fII', float(mag), 0, 0))]
+        subs += (conds or {}).get(eff, [])  # per-effect conditions (CTDA after its EFIT)
     return record('SPEL', OWN | fid, subs)
 
 # ActorValue indices (CommonLibSSE-NG RE::ActorValue)
@@ -315,11 +318,18 @@ CAMP_BUFF_EFFECTS = [  # (fid, edid, name, av index, magnitude, description)
     (0xE2A, 'HW_CampBuffWar_OneHanded', 'Drilled: One-Handed', 96, 5, 'One-handed weapons do 5% more damage.'),   # OneHandedModifier
     (0xE2B, 'HW_CampBuffWar_TwoHanded', 'Drilled: Two-Handed', 97, 5, 'Two-handed weapons do 5% more damage.'),   # TwoHandedModifier
     (0xE2C, 'HW_CampBuffWar_Block', 'Drilled: Block', 99, 10, 'Blocking is 10% more effective.'),                 # BlockModifier
+    (0xE2D, 'HW_CampBuffRoost_Magicka', "Night's Repose: Night Tide", 156, 25, 'Magicka regenerates 25% faster at night.'),  # MagickaRateMult
+    (0xE2E, 'HW_CampBuffRoost_Illusion', "Night's Repose: Veil", 111, 10, 'Illusion spells are 10% stronger.'),            # IllusionModifier
 ]
 CAMP_BUFFS = [
     (0xE20, 'HW_CampBuff_HuntersRest', "Hunter's Rest", "Slept in a Hunter's Camp: bows do 10% more damage, Stamina regenerates 15% faster.", [0xE28, 0xE29]),
     (0xE21, 'HW_CampBuff_Drilled', 'Drilled', 'Slept in a War Camp: melee weapons do 5% more damage, blocking is 10% more effective.', [0xE2A, 0xE2B, 0xE2C]),
+    (0xE22, 'HW_CampBuff_NightsRepose', "Night's Repose", "Slept in a Night Roost: Magicka regenerates 25% faster at night (8 pm to 6 am), Illusion +10%.", [0xE2D, 0xE2E]),
 ]
+GAMEHOUR = 0x00000038
+CAMP_BUFF_CONDS = {0xE2D: [ctda(GAMEHOUR, 3, 20, or_next=True), ctda(GAMEHOUR, 4, 6)]}  # night: GameHour >= 20 OR < 6
+AV_ALCHEMY = 16
+KW_VAMPIRE = 0x000A82BB
 AV_SMITHING = 10
 PERK_STEEL_SMITHING = 0x000CB40D
 
@@ -339,21 +349,31 @@ def bundle_records():
                  ctda_fn(448, PERK_STEEL_SMITHING, 0, 1),             # HasPerk Steel Smithing == 1
                  ctda_fn(47, OWN | 0xE01, 4, 1),                      # GetItemCount(bundle) < 1
                  ctda(OWN | 0xE41, 0, 0)]                             # HW_CampUp_War == 0
+    miscs.append(misc(0xE02, 'HW_Bundle_Roost', 'Night Roost Bundle', sack, (-19, -26, -28, 18, 29, 41), 300, 10.0))
+    roost_conds = [ctda_fn(560, KW_VAMPIRE, 0, 1),                  # HasKeyword Vampire == 1 (vampires only)
+                   ctda_fn(14, AV_ALCHEMY, 3, 30),                  # GetActorValue Alchemy >= 30
+                   ctda_fn(47, OWN | 0xE02, 4, 1),                  # GetItemCount(bundle) < 1
+                   ctda(OWN | 0xE42, 0, 0)]                         # HW_CampUp_Roost == 0
     hunter_conds = [ctda_fn(14, AV_ARCHERY, 3, 25),                 # GetActorValue Archery >= 25
                     ctda_fn(47, OWN | 0xE00, 4, 1),                  # GetItemCount(bundle) < 1
                     ctda(OWN | 0xE40, 0, 0)]                         # HW_CampUp_Hunter == 0 (not standing)
     cobjs = [bundle_recipe(0xE04, 'HW_Recipe_Bundle_Hunter', 0xE00,
                            [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds),
              bundle_recipe(0xE05, 'HW_Recipe_Bundle_War', 0xE01,
-                           [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)], war_conds)]
+                           [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)], war_conds),
+             bundle_recipe(0xE06, 'HW_Recipe_Bundle_Roost', 0xE02,
+                           [(0x000DB5D2, 4), (0x00034CD6, 6), (0x0005ACE4, 2), (0x00034CDD, 4), (0x0003AD76, 2), (0x0006F993, 4)], roost_conds)]
     actis = [acti(0xE10, 'HW_CampKit_Hunter', "Hunter's Camp Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE11, 'HW_CampKit_War', 'War Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
+             acti(0xE12, 'HW_CampKit_Roost', 'Night Roost Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
+             acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Architecture\\WhiteRun\\WRClutter\\WRHerbDryingRack01.nif', (-36, -64, -4, 36, 63, 49), 'Hang Meat')]
     mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
     mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS}
-    spels = [ability(f, e, n, d, [(x, mags[x]) for x in effs]) for f, e, n, d, effs in CAMP_BUFFS]
-    globs = [glob(0xE40, 'HW_CampUp_Hunter'), glob(0xE41, 'HW_CampUp_War')]
-    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, [war_rack()]
+    spels = [ability(f, e, n, d, [(x, mags[x]) for x in effs], CAMP_BUFF_CONDS) for f, e, n, d, effs in CAMP_BUFFS]
+    globs = [glob(0xE40, 'HW_CampUp_Hunter'), glob(0xE41, 'HW_CampUp_War'), glob(0xE42, 'HW_CampUp_Roost')]
+    lights = [ligh(0xE51, 'HW_RoostLight', (150, 24, 20), radius=320)]
+    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, [war_rack()], lights
 
 def tes4(nrec):
     return record('TES4', 0, [
@@ -376,7 +396,8 @@ def main(out):
     kws = [kywd(KYWD_BUILDER, 'HW_LairBuilderKeyword')]
     globs = [glob(f, e) for f, e in GLOBS] + [glob(TOME_GLOB, 'HW_TomePocketLairChanceNone', 100.0)]
     globs += [glob(BLESSED + i, 'HW_Blessed_' + ''.join(c for c in d['key'] if c.isalnum())) for i, d in enumerate(gen['deities'])]
-    b_misc, b_cobj, b_acti, b_alch, b_mgef, b_spel, b_glob, b_cont = bundle_records()  # 0.7.0 camp bundles
+    b_misc, b_cobj, b_acti, b_alch, b_mgef, b_spel, b_glob, b_cont, b_ligh = bundle_records()
+    lights += b_ligh  # 0.7.0 camp bundles
     globs += b_glob; mgefs += b_mgef; spels += b_spel; toks += b_misc; cobjs += b_cobj
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]

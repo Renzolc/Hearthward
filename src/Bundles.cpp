@@ -52,13 +52,20 @@ namespace HW::Bundles
         constexpr RE::FormID kVanillaRawMeat[] = { 0x0EDB2E, 0x0669A4, 0x0669A2, 0x065C9F, 0x065C9E, 0x065C9D, 0x065C9C, 0x065C9B, 0x065C9A, 0x065C99 };
         constexpr RE::FormID kCombatDummy = 0x0DB894;  // Skyrim.esm CombatDummy01 (War Camp training dummy)
         constexpr std::size_t kRackShown = 3;          // weapons laid out on the War Camp's arms crate
-        constexpr float      kTentCenterY = 200.0f;   // War Camp tent centre, camp-local
-        constexpr float      kTentShelter = 230.0f;   // "inside the tent" radius for the shelter warmth
+        constexpr float      kTentShelter = 230.0f;   // War Camp: "inside the tent" radius for the shelter warmth
+        // Night Roost
+        constexpr RE::FormID kVampireKw = 0x0A82BB;       // Skyrim.esm Vampire (race keyword)
+        constexpr auto       kDawnguard = "Dawnguard.esm";
+        constexpr RE::FormID kBloodPotion = 0x018EF3;     // Dawnguard DLC1BloodPotion (Vial of Blood)
+        constexpr RE::FormID kEclipseGlobal = 0x00A26E;   // Dawnguard DLC1EclipseActive: every vanilla/BV sun-weakness effect needs it at 0
+        constexpr auto       kBV = "Better Vampires.esp";
+        constexpr RE::FormID kBVBurn[] = { 0x012059, 0x01205A, 0x01205C, 0x01205E, 0x012060, 0x01712C, 0x01712D, 0x01712F, 0x017131, 0x017133 };  // VampireBurnInSun01-10
 
         enum Kind : std::int32_t
         {
             kHunter = 0,
             kWar = 1,
+            kRoost = 2,
             kKinds
         };
 
@@ -76,11 +83,15 @@ namespace HW::Bundles
             float        flatRadius;   // levelled disk
             float        clearRadius;  // objects, flora and grass
             float        front;        // camp centre this far in front of you
+            float        tentY;        // tent centre (camp-local y); the tent turn setting rotates what's inside around it
+            float        tentHX, tentHY;  // tent half extents (camp-local)
         };
         constexpr KindDef kDefs[kKinds] = {
             { "Hunter", "Hunter's Camp", 0xE00, BundleLayouts::kKitHunter, 0xE40, 0xE20, "Hunter's Rest", BundleLayouts::kHunter, std::size(BundleLayouts::kHunter), 400.0f,
-                470.0f, 470.0f },
-            { "War", "War Camp", 0xE01, BundleLayouts::kKitWar, 0xE41, 0xE21, "Drilled", BundleLayouts::kWar, std::size(BundleLayouts::kWar), 540.0f, 620.0f, 620.0f },
+                470.0f, 470.0f, 200.0f, 200.0f, 260.0f },
+            { "War", "War Camp", 0xE01, BundleLayouts::kKitWar, 0xE41, 0xE21, "Drilled", BundleLayouts::kWar, std::size(BundleLayouts::kWar), 540.0f, 620.0f, 620.0f, 200.0f, 215.0f, 300.0f },
+            { "Roost", "Night Roost", 0xE02, BundleLayouts::kKitRoost, 0xE42, 0xE22, "Night's Repose", BundleLayouts::kRoost, std::size(BundleLayouts::kRoost), 500.0f, 580.0f, 580.0f,
+                150.0f, 215.0f, 300.0f },
         };
 
         struct Camp
@@ -123,6 +134,10 @@ namespace HW::Bundles
             clock::time_point dummyLastHit{};
             bool              inTent{ false };
             clock::time_point lastTentWarm{};
+            // Night Roost sun shelter (saved: the save holds the switched-off state, so load puts it back)
+            bool                    shelterOn{ false };
+            float                   eclipseOrig{ 0.0f };
+            std::vector<RE::FormID> burnRemoved;
         };
         Persist gp;
 
@@ -138,6 +153,11 @@ namespace HW::Bundles
             RE::TESBoundObject*                     rack{ nullptr };
             RE::TESBoundObject*                     warRack{ nullptr };
             RE::TESBoundObject*                     dummy{ nullptr };
+            RE::TESBoundObject*                     chalice{ nullptr };
+            RE::AlchemyItem*                        bloodPotion{ nullptr };
+            RE::BGSKeyword*                         vampireKw{ nullptr };
+            RE::TESGlobal*                          eclipse{ nullptr };
+            std::vector<RE::SpellItem*>             bvBurn;
             RE::AlchemyItem*                        jerky{ nullptr };
             std::unordered_set<RE::FormID>          rawMeat;
             std::vector<RE::TESGlobal*>             sho;  // skinning times SHO scales (not the minimum)
@@ -311,14 +331,6 @@ namespace HW::Bundles
             const std::string_view e = a_it.editorID;
             return e == "ImperialTentLarge" || e == "ImperialTentLargeSnow" || e == "NorTentLarge";
         }
-        bool IsHunterTent(const Layouts::Item& a_it)
-        {
-            if (!a_it.editorID) {
-                return false;
-            }
-            const std::string_view e = a_it.editorID;
-            return e == "_Camp_Tent_SmallHideStatic" || e == "StockadeLeanTo01";
-        }
         bool SnowyWeather()
         {
             auto* sky = RE::Sky::GetSingleton();
@@ -331,6 +343,36 @@ namespace HW::Bundles
                 return "NorTentLarge"sv;
             }
             return SnowyWeather() ? "ImperialTentLargeSnow"sv : "ImperialTentLarge"sv;
+        }
+
+        float TentTurn(std::int32_t a_kind)
+        {
+            const auto& s = Settings::Get();
+            switch (a_kind) {
+            case kHunter:
+                return s.hunterLeanToYaw;
+            case kWar:
+                return s.warTentYaw;
+            case kRoost:
+                return s.roostTentYaw;
+            default:
+                return 0.0f;
+            }
+        }
+        // Is a world point inside the camp's tent (the oriented box from the tent bounds, turn included)?
+        bool InTent(std::int32_t a_kind, const RE::NiPoint3& a_p, float a_margin)
+        {
+            const auto& c = g_camps[a_kind];
+            const auto& d = kDefs[a_kind];
+            if (!c.active || std::abs(a_p.z - c.groundZ) > 400.0f) {
+                return false;
+            }
+            const float dx = a_p.x - c.center.x, dy = a_p.y - c.center.y;
+            const float ch = std::cos(c.heading), sh = std::sin(c.heading);
+            const float lx = dx * ch - dy * sh, ly = dx * sh + dy * ch - d.tentY;
+            const float a = TentTurn(a_kind) * std::numbers::pi_v<float> / 180.0f;
+            const float tx = lx * std::cos(a) - ly * std::sin(a), ty = lx * std::sin(a) + ly * std::cos(a);
+            return std::abs(tx) < d.tentHX - a_margin && std::abs(ty) < d.tentHY - a_margin;
         }
 
         bool Wanted(const Layouts::Item& a_it)
@@ -373,15 +415,20 @@ namespace HW::Bundles
             if (!ref) {
                 return 0;
             }
-            auto pos = Local(c.center, c.heading, it.x, it.y);
+            // The tent turn setting rotates the tent and everything inside its footprint around the tent centre.
+            const auto& d = kDefs[a_kind];
+            float       x = it.x, y = it.y, yaw = it.yaw;
+            const float turn = TentTurn(a_kind);
+            if (turn != 0.0f && std::abs(it.x) <= d.tentHX && std::abs(it.y - d.tentY) <= d.tentHY) {
+                const float a = turn * std::numbers::pi_v<float> / 180.0f;
+                const float rx = it.x, ry = it.y - d.tentY;
+                x = rx * std::cos(a) + ry * std::sin(a);
+                y = d.tentY - rx * std::sin(a) + ry * std::cos(a);
+                yaw += turn;
+            }
+            auto pos = Local(c.center, c.heading, x, y);
             pos.z = c.groundZ + it.z;
             ref->SetPosition(pos);
-            float yaw = it.yaw;
-            if (IsWarTent(it)) {
-                yaw += Settings::Get().warTentYaw;
-            } else if (IsHunterTent(it)) {
-                yaw += Settings::Get().hunterLeanToYaw;
-            }
             ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f });
             if (it.scale != 1.0f && !fire) {
                 ref->SetScale(it.scale);
@@ -679,8 +726,7 @@ namespace HW::Bundles
             const auto& c = g_camps[kWar];
             bool        inside = false;
             if (a_inCamp && c.active && s.instantWarmth) {
-                const auto tent = Local(c.center, c.heading, 0.0f, kTentCenterY);
-                inside = Dist2D(a_player->GetPosition(), tent) < kTentShelter;
+                inside = InTent(kWar, a_player->GetPosition(), 0.0f) && Dist2D(a_player->GetPosition(), Local(c.center, c.heading, 0.0f, kDefs[kWar].tentY)) < kTentShelter + 100.0f;
             }
             const auto now = clock::now();
             if (inside && !gp.inTent) {
@@ -692,6 +738,96 @@ namespace HW::Bundles
                 gp.lastTentWarm = now;
             }
             gp.inTent = inside;
+        }
+
+        // ---- Night Roost: sun shelter and blood chalice ----
+        bool IsVampire(RE::PlayerCharacter* a_player)
+        {
+            if (!a_player || !f.vampireKw) {
+                return false;
+            }
+            auto* race = a_player->GetRace();
+            return (race && race->HasKeyword(f.vampireKw)) || a_player->HasKeyword(f.vampireKw);
+        }
+
+        // Every vanilla, Dawnguard and Better Vampires sun-weakness effect is conditioned on DLC1EclipseActive == 0, so
+        // holding it at 1 while you're in the tent switches them all off; Better Vampires' burn-in-sun abilities don't
+        // check it and are taken off and given back. The original value and the removed spells are in the co-save.
+        void SunShelter(bool a_on)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            if (a_on) {
+                if (!gp.shelterOn) {
+                    gp.shelterOn = true;
+                    gp.eclipseOrig = f.eclipse ? f.eclipse->value : 0.0f;
+                    if (f.eclipse) {
+                        f.eclipse->value = 1.0f;
+                    }
+                    logger::info("Night Roost: sun shelter on (eclipse global {} -> 1)", gp.eclipseOrig);
+                    if (IsVampire(player)) {
+                        Notify("Night Roost: the shelter keeps the sun off you.");
+                    }
+                }
+                for (auto* sp : f.bvBurn) {  // every second: Better Vampires may add a burn ability back
+                    if (sp && player->HasSpell(sp)) {
+                        player->RemoveSpell(sp);
+                        if (std::ranges::find(gp.burnRemoved, sp->GetFormID()) == gp.burnRemoved.end()) {
+                            gp.burnRemoved.push_back(sp->GetFormID());
+                        }
+                        logger::info("Night Roost: held off {:08X} while sheltered", sp->GetFormID());
+                    }
+                }
+                return;
+            }
+            if (!gp.shelterOn) {
+                return;
+            }
+            gp.shelterOn = false;
+            if (f.eclipse) {
+                f.eclipse->value = gp.eclipseOrig;
+            }
+            for (const auto id : gp.burnRemoved) {
+                if (auto* sp = RE::TESForm::LookupByID<RE::SpellItem>(id); sp && !player->HasSpell(sp)) {
+                    player->AddSpell(sp);
+                }
+            }
+            logger::info("Night Roost: sun shelter off (eclipse global back to {}, {} burn abilities back)", gp.eclipseOrig, gp.burnRemoved.size());
+            gp.burnRemoved.clear();
+        }
+
+        void UseChalice()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            if (!IsVampire(player)) {
+                Notify("The chalice is dark and dry. You feel no thirst for what it holds.");
+                return;
+            }
+            std::int32_t have = 0;
+            if (f.bloodPotion) {
+                auto inv = player->GetInventoryCounts([](RE::TESBoundObject& a_o) { return &a_o == f.bloodPotion; });
+                for (const auto& [obj, n] : inv) {
+                    have += n;
+                }
+            }
+            if (have <= 0) {
+                Notify("The chalice is dry. Bring a Vial of Blood to fill it.");
+                return;
+            }
+            // Drinking the vial runs its own feeding script (vanilla or Better Vampires), so hunger, satiation and
+            // rank progress update exactly as they would from the vial.
+            auto* em = RE::ActorEquipManager::GetSingleton();
+            if (!em) {
+                return;
+            }
+            em->EquipObject(player, f.bloodPotion);
+            Notify("You pour a Vial of Blood into the chalice and drink.");
+            logger::info("Night Roost: chalice used ({} vial(s) before)", have);
         }
 
         // ---- set up / pack up ----
@@ -880,6 +1016,9 @@ namespace HW::Bundles
                 ClearDisplay(c);
                 gp.inTent = false;
             }
+            if (a_kind == kRoost) {
+                SunShelter(false);
+            }
             RemovePlaced(c.objects);
             for (const auto id : Ground::RestoreFlora(c.flora)) {
                 gp.pending.push_back(id);
@@ -1034,6 +1173,8 @@ namespace HW::Bundles
                 }
                 TentShelter(player, at == kWar);
             }
+            const bool shelter = Settings::Get().roostSunShelter && at == kRoost && InTent(kRoost, player->GetPosition(), 15.0f);
+            SunShelter(shelter);
             if (DryingDone() && !gp.dryingAnnounced) {
                 gp.dryingAnnounced = true;
                 if (at == kHunter) {
@@ -1114,6 +1255,8 @@ namespace HW::Bundles
                     }
                 } else if (base && base == f.rack && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
                     QueueMain([] { UseRack(); });
+                } else if (base && base == f.chalice && std::ranges::find(g_camps[kRoost].objects, id) != g_camps[kRoost].objects.end()) {
+                    QueueMain([] { UseChalice(); });
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -1174,7 +1317,7 @@ namespace HW::Bundles
         };
 
         constexpr std::uint32_t kRecord = 'HWC1';  // camps ('HWB1' is the 0.6.0 blessings record)
-        constexpr std::uint32_t kRecordVersion = 2;  // 2 (pass 2): + War Camp display refs per camp
+        constexpr std::uint32_t kRecordVersion = 3;  // 2 (pass 2): + War Camp display refs per camp; 3 (pass 3): + Night Roost shelter state
 
         void WriteIds(SKSE::SerializationInterface* a_intfc, const std::vector<RE::FormID>& a_ids)
         {
@@ -1243,6 +1386,19 @@ namespace HW::Bundles
             f.dummy = static_cast<RE::TESBoundObject*>(d);
         }
         logger::info("Bundles: War Camp weapon rack {}, training dummy {}", f.warRack != nullptr, f.dummy != nullptr);
+        f.chalice = Bound(BundleLayouts::kChalice, kPlugin);
+        f.vampireKw = RE::TESForm::LookupByID<RE::BGSKeyword>(kVampireKw);
+        f.bloodPotion = dh->LookupForm<RE::AlchemyItem>(kBloodPotion, kDawnguard);
+        f.eclipse = dh->LookupForm<RE::TESGlobal>(kEclipseGlobal, kDawnguard);
+        if (dh->LookupModByName(kBV)) {
+            for (const auto id : kBVBurn) {
+                if (auto* sp = dh->LookupForm<RE::SpellItem>(id, kBV)) {
+                    f.bvBurn.push_back(sp);
+                }
+            }
+        }
+        logger::info("Bundles: Night Roost chalice {}, vial of blood {}, eclipse global {}, Better Vampires burn abilities {}", f.chalice != nullptr,
+            f.bloodPotion != nullptr, f.eclipse != nullptr, f.bvBurn.size());
         f.jerky = dh->LookupForm<RE::AlchemyItem>(kJerky, kPlugin);
         for (const auto id : kVanillaRawMeat) {
             f.rawMeat.insert(id);
@@ -1342,6 +1498,7 @@ namespace HW::Bundles
                 }
             }
             if (Settings::Get().prepareUninstall) {
+                SunShelter(false);
                 SkinSpeed(false);
                 CollectDrying(true);
                 ClearSleepBuff();
@@ -1405,6 +1562,10 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(v);
         }
         WriteIds(a_intfc, gp.pending);
+        const std::uint8_t shelter = gp.shelterOn;
+        a_intfc->WriteRecordData(shelter);
+        a_intfc->WriteRecordData(gp.eclipseOrig);
+        WriteIds(a_intfc, gp.burnRemoved);
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -1488,6 +1649,17 @@ namespace HW::Bundles
             }
         }
         gp.pending = ReadIds(a_intfc);
+        if (a_version >= 3) {
+            std::uint8_t shelter = 0;
+            a_intfc->ReadRecordData(shelter);
+            a_intfc->ReadRecordData(gp.eclipseOrig);
+            gp.burnRemoved = ReadIds(a_intfc);
+            // The save holds the sheltered state: put the sun back now (the tent check turns it off again inside).
+            gp.shelterOn = shelter != 0;
+            if (gp.shelterOn) {
+                SunShelter(false);
+            }
+        }
         // The save holds the sped-up SHO values: put the originals back now (the camp check re-applies them).
         gp.skinApplied = skin != 0;
         if (gp.skinApplied) {

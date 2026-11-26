@@ -128,6 +128,8 @@ namespace HW
             else if (key == "iwartentstyle") warTentStyle = std::clamp(static_cast<int>(f), 0, 1);
             else if (key == "fwartentyaw") warTentYaw = std::clamp(f, -180.0f, 180.0f);
             else if (key == "bwarrackdisplay") warRackDisplay = b;
+            else if (key == "froosttentyaw") roostTentYaw = std::clamp(f, -180.0f, 180.0f);
+            else if (key == "broostsunshelter") roostSunShelter = b;
             else if (key == "fdummyxp") dummyXP = std::clamp(f, 0.0f, 20.0f);
             else if (key == "idummymaxskill") dummyMaxSkill = std::clamp(static_cast<int>(f), 15, 100);
             else if (key == "idummyhitsperhour") dummyHitsPerHour = std::clamp(static_cast<int>(f), 0, 500);
@@ -205,6 +207,8 @@ namespace HW
             { "Bundles", "iWarTentStyle", fi(warTentStyle) },
             { "Bundles", "fWarTentYaw", ff(warTentYaw) },
             { "Bundles", "bWarRackDisplay", fb(warRackDisplay) },
+            { "Bundles", "fRoostTentYaw", ff(roostTentYaw) },
+            { "Bundles", "bRoostSunShelter", fb(roostSunShelter) },
             { "Bundles", "fDummyXP", ff(dummyXP) },
             { "Bundles", "iDummyMaxSkill", fi(dummyMaxSkill) },
             { "Bundles", "iDummyHitsPerHour", fi(dummyHitsPerHour) },
