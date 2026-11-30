@@ -2,7 +2,7 @@
 # Vortex-ready archive: Data-relative layout (SKSE/Plugins/..., Renzo-Hearthward.esp at the root).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="${1:-0.7.0}"
+VER="${1:-0.7.1}"
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/SKSE/Plugins"
 # DLL=<path> packages a specific, already-shipped DLL (doc-only re-releases keep the binary byte-identical).

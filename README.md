@@ -2,7 +2,9 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.7.0 (camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.7.1 (Camping XP for sleeping in a lair or camp; camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.7.1: Campfire Camping experience.** Sleeping in a standing lair or any camp bundle calls Campfire's own `AdvanceCampingSkill()`, the same award as a Campfire tent (same progress, level-up and perk-point handling, including Survival Skills' shared perk pool). Once per game day, sharing Campfire's `_Camp_LastSleptDay` gate with tents; any day other than the last slept one counts, so it keeps working after a month rolls over. Any length of sleep counts, as with tents. `bCampingXP` in `[Survival]` and on the SKSE Menu Framework page; does nothing without Campfire.
 
 **0.7.0 (passes 1-3): camp bundles and a settings page.**
 - **Hunter's Camp bundle.** Crafted at any tanning rack (Leather 4, Leather Strips 6, Wolf Pelt 2, Firewood 4, Iron Ingot 1; Archery 25). Drop it from your inventory and the camp sets itself up in front of you on levelled, cleared ground: a hide lean-to (Campfire's, or a vanilla stockade lean-to without Campfire) with a fur bedroll on a bear pelt, Campfire's interactive fire with a cook pot hung over it and a stump seat, a tanning rack, a meat-drying frame with a pelt on it, firewood and a chopping block, an archery target, two follower bedrolls and the camp kit. Use the camp kit (a sack by the entrance) and choose Pack Up: every piece goes, the ground, grass and anything cleared come back, and the bundle returns to your pack. No barrier, no power.
