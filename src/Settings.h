@@ -70,6 +70,7 @@ namespace HW
         bool  prepareUninstall{ false };         // 0.5.1: pack up a standing lair on load and refuse new ones (then save and uninstall)
         bool  clearGrass{ true };
         bool  instantWarmth{ true };
+        bool  campingXP{ true };             // 0.7.1: Campfire Camping XP for sleeping in a lair or camp (once per game day)
         float warmthTopUpSeconds{ 5.0f };
         float coldRestoreAmount{ 10000.0f };
         bool  verboseLog{ true };

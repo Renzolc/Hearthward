@@ -103,6 +103,7 @@ namespace HW::Menu
             ImGui::SeparatorText("Rest and warmth");
             Check("Kindled Haven warmth", s.instantWarmth, "Warm on entry to a dome, then keep topping up while inside (Survival Mode Improved).");
             SliderF("Warmth top-up (seconds)", s.warmthTopUpSeconds, 1.0f, 60.0f, "%.0f", "How often warmth is topped up inside a dome.");
+            Check("Campfire Camping XP for shelter sleep", s.campingXP, "Sleeping in a lair or camp advances Campfire's Camping skill like sleeping in a tent (once per game day, shared with tents).");
             SliderF("Sleep for a blessing (hours)", s.sleepMinHours, 1.0f, 24.0f, "%.0f", "Sleep at least this long in a lair or camp for its buff.");
             SliderF("Lair blessing duration (game hours)", s.buffDurationHours, 1.0f, 240.0f, "%.0f", "One Hearthward buff at a time.");
             Check("Upkeep while away", s.upkeep, "While you're away from a standing lair: a Magicka upkeep, never below the floor.");

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+- Campfire Camping experience for sleeping in a Hearthward shelter: sleeping in a standing lair or any camp bundle
+  calls Campfire's own `CampfireTentSystem` `AdvanceCampingSkill()`, the same award as sleeping in a Campfire tent
+  (same progress, level-up and perk-point handling, including Survival Skills' shared perk pool). Once per game day,
+  sharing Campfire's `_Camp_LastSleptDay` gate with tents; any day other than the last slept one counts, so it keeps
+  working after a month rolls over. Any length of sleep counts, as with tents. `bCampingXP` in `[Survival]` and in the
+  SKSE Menu Framework page; does nothing without Campfire.
+
 ## 0.7.0
 Camp bundles: four craftable, deployable camps (Hunter's Camp, War Camp, Night Roost, Nomad's Caravan) and a
 "Hearthward" page in SKSE Menu Framework. Built in five passes:

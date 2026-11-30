@@ -19,6 +19,7 @@
 
 #include "Lair.h"
 #include "Blessings.h"
+#include "CampingXP.h"
 #include "Bundles.h"
 #include "ClearGuard.h"
 #include "Ground.h"
@@ -1584,6 +1585,7 @@ namespace HW::Lair
                 gp.sleepInLair = g.active && player && dist >= 0.0f && dist < g.radius;
                 gp.sleepStartHours = now;
                 gp.sleepLair = gp.sleepInLair ? g.lair : -1;
+                CampingXP::OnSleepStart();
                 logger::info("Sleep start at {:.2f} h (event {:.2f}->{:.2f} days): lair {} active {}, {:.0f} units from centre (barrier {:.0f}), {:.0f} from the lair bed -> {}",
                     now, a_event ? a_event->startTime : 0.0f, a_event ? a_event->endTime : 0.0f, g.lair, g.active, dist, g.radius, bedDist,
                     gp.sleepInLair ? "counts for the blessing" : "outside any lair, no blessing");
@@ -1605,6 +1607,7 @@ namespace HW::Lair
                 if (lair < 0 || lair >= static_cast<std::int32_t>(g_defs.size())) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
+                CampingXP::OnShelterSleepStop(g_defs[lair].layout->name);  // 0.7.1: Campfire Camping XP, any length of sleep
                 if (slept + 0.05f >= need) {
                     QueueMain([lair] { ApplyBuff(g_defs[lair]); });
                 } else {

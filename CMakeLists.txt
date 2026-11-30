@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.7.0 LANGUAGES C CXX)
+project(RenzoHearthward VERSION 0.7.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,6 +25,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Unlocks.cpp
         src/Blessings.cpp
         src/Bundles.cpp
+        src/CampingXP.cpp
         src/Menu.cpp
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Renzo-Hearthward")

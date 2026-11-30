@@ -104,6 +104,7 @@ namespace HW
             else if (key == "bprepareuninstall") prepareUninstall = b;
             else if (key == "bcleargrass") clearGrass = b;
             else if (key == "binstantwarmth") instantWarmth = b;
+            else if (key == "bcampingxp") campingXP = b;
             else if (key == "fwarmthtopupseconds") warmthTopUpSeconds = std::clamp(f, 1.0f, 60.0f);
             else if (key == "fcoldrestoreamount") coldRestoreAmount = std::max(f, 0.0f);
             else if (key == "bverboselog") verboseLog = b;
@@ -196,6 +197,7 @@ namespace HW
             { "Ground", "bLockObjects", fb(lockObjects) },
             { "Ground", "bPrepareUninstall", fb(prepareUninstall) },
             { "Survival", "bInstantWarmth", fb(instantWarmth) },
+            { "Survival", "bCampingXP", fb(campingXP) },
             { "Survival", "fWarmthTopUpSeconds", ff(warmthTopUpSeconds) },
             { "Survival", "fSleepMinHours", ff(sleepMinHours) },
             { "Survival", "fBuffDurationGameHours", ff(buffDurationHours) },

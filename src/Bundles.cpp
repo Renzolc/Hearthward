@@ -19,6 +19,7 @@
 
 #include "Bundles.h"
 #include "BundleLayouts.h"
+#include "CampingXP.h"
 #include "ClearGuard.h"
 #include "Ground.h"
 #include "Lair.h"
@@ -331,6 +332,7 @@ namespace HW::Bundles
             auto*                                                    args = RE::MakeFunctionArguments();
             return vm->DispatchMethodCall(handle, "CampCampfire", "TakeDown", args, cb);
         }
+        std::int32_t g_sleepXpCamp{ -1 };  // camp the player went to sleep in (any kind), for Campfire Camping XP
         struct PendingDelete
         {
             RE::FormID        id;
@@ -1738,6 +1740,8 @@ namespace HW::Bundles
             {
                 auto* player = RE::PlayerCharacter::GetSingleton();
                 gp.sleepKind = player ? CampAt(player) : -1;
+                g_sleepXpCamp = gp.sleepKind;  // 0.7.1: every camp counts for Campfire Camping XP, the caravan too
+                CampingXP::OnSleepStart();
                 if (gp.sleepKind >= 0 && !f.buff[gp.sleepKind]) {
                     gp.sleepKind = -1;  // the caravan has no after-sleep buff
                 }
@@ -1749,6 +1753,9 @@ namespace HW::Bundles
                 const auto  kind = gp.sleepKind;
                 const float slept = HoursNow() - gp.sleepStart;
                 gp.sleepKind = -1;
+                if (const auto xp = std::exchange(g_sleepXpCamp, -1); xp >= 0) {
+                    CampingXP::OnShelterSleepStop(kDefs[xp].name);
+                }
                 if (kind < 0) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
