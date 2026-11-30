@@ -120,7 +120,7 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 ## Credits and license
 - **SkyBuild** by Sokco (Nexus 196275, https://github.com/Sokco/SkyBuild): the terrain levelling, collision, grass clearing and load recovery are SkyBuild's code, ported in `src/skybuild/` (GPL-3.0-or-later). Thank you, Sokco.
 - MC33++ (MIT, David E. Vega M.), MinHook (BSD-2-Clause, Tsuda Kageyu), CommonLibSSE-NG. See `THIRD_PARTY_NOTICES.md` and `CREDITS.md`.
-- Renzo-Hearthward (C) 2026 Renzo, GPL-3.0-or-later (`COPYRIGHT.md`).
+- Renzo-Hearthward (C) 2026 Renzo, GPL-3.0-or-later (`COPYRIGHT.md`). Source: https://github.com/Renzolc/Renzo-Hearthward
 
 ## Requirements
 SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Tentapalooza's assets for the dome's `Ruse\\necrosphere.nif` (without it the dome is invisible; the barrier still works). Optional: Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).

@@ -30,8 +30,9 @@ USES
 
 SOURCE CODE
   The complete corresponding source of this release is included:
-  - in the Source/ folder of the main download, and
-  - in the optional file Renzo-Hearthward-<version>-source.zip on the mod page's Files tab.
+  - in the Source/ folder of the main download,
+  - in the optional file Renzo-Hearthward-<version>-source.zip on the mod page's Files tab, and
+  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward
   It contains the CMake project (CMakeLists.txt, vcpkg.json manifest, build.sh), src/,
   tests/, third_party/, the plugin and layout build scripts (esp/build_esp.py,
   tools/layouts.py, tools/package.sh, tools/iddb_check.py, tools/verify_ids.py) and the

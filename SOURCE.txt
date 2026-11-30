@@ -1,9 +1,10 @@
 Renzo-Hearthward (C) 2026 Renzo - GPL-3.0-or-later.
 
 Complete corresponding source for this release:
-- the Source/ folder at the root of the main download (Renzo-Hearthward-<version>.zip), and
-- the optional file "Renzo-Hearthward-<version>-source.zip" (Nexus Mods, Files tab).
-Both include the CommonLibSSE-NG source the plugin was built against (external/CommonLibSSE-NG).
+- the Source/ folder at the root of the main download (Renzo-Hearthward-<version>.zip),
+- the optional file "Renzo-Hearthward-<version>-source.zip" (Nexus Mods, Files tab), and
+- the source repository: https://github.com/Renzolc/Renzo-Hearthward
+The zip copies include the CommonLibSSE-NG source the plugin was built against (external/CommonLibSSE-NG).
 
 Includes SkyBuild's terrain code by Sokco (GPL-3.0-or-later):
 https://github.com/Sokco/SkyBuild
