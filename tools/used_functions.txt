@@ -260,3 +260,13 @@ ID 104252 BSScript::Object::IncRef
 ID 104253 BSScript::Object::DecRef
 ID 104323 BSScript::ObjectTypeInfo::ReleaseData
 InventoryChanges::RemoveFavorite
+# 0.7.2: Debug page (Menu.cpp) and Tentapalooza conjured shelters (CampingXP.cpp)
+TES::GetSingleton
+TES::ForEachReferenceInRange
+TESObjectREFR::IsMarkedForDeletion
+TESObjectREFR::GetInventoryChanges
+TESObjectREFR::RemoveItem
+TESObjectREFR::AddObjectToContainer
+Actor::AddSpell
+Actor::RemoveSpell
+Actor::HasSpell

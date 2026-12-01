@@ -34,5 +34,10 @@ namespace HW::Bundles
     bool        AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius);
     void        ClearSleepBuff();  // one Hearthward after-sleep buff at a time: a lair blessing replaces a camp buff
     std::string StatusText();      // main thread
-    std::string CachedStatus();    // any thread (the Menu Framework status page); refreshed once a second
+    std::string CachedStatus();
+
+    // 0.7.2 debug menu (main thread). a_kind: 0 Hunter, 1 War, 2 Roost, 3 Caravan.
+    void         DebugGive(std::int32_t a_kind);   // one bundle into the pack (none if you already carry one)
+    void         DebugTake(std::int32_t a_kind);   // take every bundle of that kind out of the pack without setting a camp up
+    std::int32_t DebugCount(std::int32_t a_kind);  // bundles of that kind in the pack    // any thread (the Menu Framework status page); refreshed once a second
 }

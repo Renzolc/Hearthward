@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.2
+- Debug page in the "Hearthward" SKSE Menu Framework section (F1 opens the framework). Off until "Enable debug tools"
+  is ticked (each session, never saved). Add/Remove per entry plus Add all/Remove all per group and Add/Remove
+  everything: the four lair powers, Tentapalooza's Conjure Lair and Memory of Spring, the four camp bundles, Hunter's
+  Jerky, the Pocket Lair tome and Tentapalooza's two tomes, and the seven Hearthward buffs plus Road-Weary. Shows what
+  you already have. Centre shrines: "every shrine recipe" switch (the blessing gate) and one-click shrine swaps in the
+  standing lair through the builder's own tokens. Powers given there are kept by the once-per-save relock; removing a
+  bundle there never sets a camp up.
+- Camping XP now also covers Tentapalooza's old Conjure Lair and Memory of Spring. Campfire's tent system skips every
+  conjured shelter (`Setting_IsConjured`), so sleeping in them never counted; Hearthward now awards the same
+  `AdvanceCampingSkill()` when you sleep within 900 units of their shelter activator (same once-per-day gate).
+
 ## 0.7.1
 - Campfire Camping experience for sleeping in a Hearthward shelter: sleeping in a standing lair or any camp bundle
   calls Campfire's own `CampfireTentSystem` `AdvanceCampingSkill()`, the same award as sleeping in a Campfire tent

@@ -18,6 +18,7 @@
 // Hearthward's own files are also available under the MIT license (LICENSE-MIT).
 #include "CampingXP.h"
 #include "Settings.h"
+#include "SleepEvent.h"
 
 namespace HW::CampingXP
 {
@@ -31,6 +32,82 @@ namespace HW::CampingXP
         constexpr auto       kScript = "_Camp_TentSystem"sv;
 
         std::atomic<std::int32_t> g_dayAtStart{ -1 };
+
+        // 0.7.2: Tentapalooza's conjured shelters (CampConjuredShelter activators placed by the spells).
+        struct Conjured
+        {
+            RE::FormID  id;
+            const char* name;
+        };
+        constexpr auto     kTentapalooza = "Tentapalooza.esp"sv;
+        constexpr Conjured kConjured[] = {
+            { 0x0EF603, "Conjure Lair" },      // RuseActNecroShelter (spell RuseSpellConjureNecro)
+            { 0x112C02, "Memory of Spring" },  // RuseActSpringShelter (spell RuseSpellConjureSpring)
+        };
+        constexpr float kConjuredRadius = 900.0f;  // the shelter activator sits at the centre of its bubble
+        std::string     g_conjuredAtStart;          // set on sleep start (main thread), read on sleep stop
+
+        std::string ConjuredShelterAround(RE::PlayerCharacter* a_player)
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* tes = RE::TES::GetSingleton();
+            if (!dh || !tes || !a_player || !a_player->GetParentCell()) {
+                return {};
+            }
+            RE::FormID ids[std::size(kConjured)]{};
+            bool       any = false;
+            for (std::size_t i = 0; i < std::size(kConjured); ++i) {
+                ids[i] = dh->LookupFormID(kConjured[i].id, kTentapalooza);
+                any = any || ids[i] != 0;
+            }
+            if (!any) {
+                return {};
+            }
+            std::string found;
+            tes->ForEachReferenceInRange(a_player, kConjuredRadius, [&](RE::TESObjectREFR* a_ref) {
+                const auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
+                if (base && !a_ref->IsDisabled() && !a_ref->IsMarkedForDeletion()) {
+                    for (std::size_t i = 0; i < std::size(kConjured); ++i) {
+                        if (ids[i] && base->GetFormID() == ids[i]) {
+                            found = kConjured[i].name;
+                            return RE::BSContainer::ForEachResult::kStop;
+                        }
+                    }
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+            return found;
+        }
+
+        struct Sinks :
+            RE::BSTEventSink<RE::TESSleepStartEvent>,
+            RE::BSTEventSink<RE::TESSleepStopEvent>
+        {
+            static Sinks* Get()
+            {
+                static Sinks s;
+                return &s;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent*, RE::BSTEventSource<RE::TESSleepStartEvent>*) override
+            {
+                g_conjuredAtStart.clear();
+                if (Settings::Get().campingXP) {
+                    g_conjuredAtStart = ConjuredShelterAround(RE::PlayerCharacter::GetSingleton());
+                    if (!g_conjuredAtStart.empty()) {
+                        OnSleepStart();
+                        logger::info("Camping XP: sleep started inside Tentapalooza's {}", g_conjuredAtStart);
+                    }
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStopEvent*, RE::BSTEventSource<RE::TESSleepStopEvent>*) override
+            {
+                if (auto where = std::exchange(g_conjuredAtStart, std::string{}); !where.empty()) {
+                    OnShelterSleepStop(where);
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
 
         template <class T>
         T* Find(RE::FormID a_id, std::string_view a_plugin, std::string_view a_editorID)
@@ -55,6 +132,16 @@ namespace HW::CampingXP
             auto* args = RE::MakeFunctionArguments();
             return vm->DispatchMethodCall(handle, kScript, "AdvanceCampingSkill"sv, args, cb);
         }
+    }
+
+    void Install()
+    {
+        if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
+            holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
+            holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
+        }
+        const bool tp = RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kTentapalooza);
+        logger::info("Camping XP: Tentapalooza conjured shelters (Conjure Lair, Memory of Spring) {}", tp ? "covered" : "not loaded");
     }
 
     void OnSleepStart()

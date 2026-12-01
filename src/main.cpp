@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Hearthward's own files are also available under the MIT license (LICENSE-MIT).
 
+#include "CampingXP.h"
 #include "Ground.h"
 #include "Lair.h"
 #include "Menu.h"
@@ -49,6 +50,7 @@ namespace
             g_ok = HW::Lair::Install();
             HW::Menu::Register();  // 0.7.0: "Hearthward" section in SKSE Menu Framework
             if (g_ok) {
+                HW::CampingXP::Install();  // 0.7.2: Tentapalooza conjured shelters
                 SKSE::AllocTrampoline(64);
                 SkyBuild::Terrain::Initialize();
             }

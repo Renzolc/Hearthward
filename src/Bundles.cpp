@@ -2326,4 +2326,41 @@ namespace HW::Bundles
         std::scoped_lock l(g_statusLock);
         return g_status;
     }
+
+    // 0.7.2 debug menu
+    std::int32_t DebugCount(std::int32_t a_kind)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* chg = player ? player->GetInventoryChanges() : nullptr;
+        if (a_kind < 0 || a_kind >= kKinds || !chg || !chg->entryList || !f.bundle[a_kind]) {
+            return 0;
+        }
+        for (auto* e : *chg->entryList) {
+            if (e && e->object == f.bundle[a_kind]) {
+                return std::max(e->countDelta, 0);
+            }
+        }
+        return 0;
+    }
+
+    void DebugGive(std::int32_t a_kind)
+    {
+        if (a_kind < 0 || a_kind >= kKinds || !f.bundle[a_kind] || DebugCount(a_kind) > 0) {
+            return;
+        }
+        GiveBundle(a_kind);
+        logger::info("Debug menu: gave a {} bundle{}", kDefs[a_kind].id, g_camps[a_kind].active ? " (its camp is standing: pack it up before dropping this one)" : "");
+    }
+
+    void DebugTake(std::int32_t a_kind)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        const auto have = DebugCount(a_kind);
+        if (!player || have <= 0) {
+            return;
+        }
+        g_suppress[a_kind] += have;  // not a drop: don't set a camp up
+        player->RemoveItem(f.bundle[a_kind], have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        logger::info("Debug menu: took {} {} bundle(s) out of the pack", have, kDefs[a_kind].id);
+    }
 }

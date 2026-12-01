@@ -22,8 +22,13 @@
 // Same award as sleeping in a Campfire tent: Campfire's own CampfireTentSystem.AdvanceCampingSkill(), once per
 // game day, sharing Campfire's _Camp_LastSleptDay gate, so a tent and a shelter on the same day count once.
 
+// 0.7.2: also Tentapalooza's old Conjure Lair and Memory of Spring. Campfire's own tent system skips every
+// conjured shelter (CampTent.Setting_IsConjured), so those never gave Camping XP; Hearthward now awards it when
+// you sleep inside one of their conjured shelters (found by its shelter activator next to you).
+
 namespace HW::CampingXP
 {
+    void Install();                             // kDataLoaded: own sleep sinks for the Tentapalooza conjured shelters
     void OnSleepStart();                        // TESSleepStartEvent: remember the game day the sleep began
     void OnShelterSleepStop(std::string_view);  // TESSleepStopEvent, only when the player slept in a shelter
 }

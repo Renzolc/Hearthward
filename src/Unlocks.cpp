@@ -377,4 +377,12 @@ namespace HW::Unlocks
         g_pendingRelock = 0;
         g_ready = false;
     }
+
+    void KeepCurrentPowers()
+    {
+        if (!g_migrated) {
+            g_migrated = true;
+            logger::info("Unlocks: debug menu gave a power; this save keeps the powers it has (no relock)");
+        }
+    }
 }

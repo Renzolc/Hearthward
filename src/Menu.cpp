@@ -20,7 +20,9 @@
 #include "Menu.h"
 #include "Bundles.h"
 #include "Lair.h"
+#include "Layouts.h"
 #include "Settings.h"
+#include "Unlocks.h"
 #include "SKSEMenuFramework.h"  // SKSE Menu Framework 3 API header (LGPL-2.1; third_party/skse-menu-framework)
 
 namespace HW::Menu
@@ -152,6 +154,340 @@ namespace HW::Menu
             SaveButtons();
         }
 
+        // ---- 0.7.2: Debug page (testing only). Off until "Enable debug tools" is ticked; never saved to the INI. ----
+        namespace Dbg
+        {
+            enum class Kind { kSpell, kItem, kBundle };
+            struct Entry
+            {
+                const char* label;
+                const char* plugin;
+                RE::FormID  id;
+                Kind        kind;
+                int         count;   // items: how many "Add" gives
+                int         bundle;  // camp bundle kind (Kind::kBundle)
+                const char* note;
+            };
+            constexpr const char* kHW = "Renzo-Hearthward.esp";
+            constexpr const char* kTP = "Tentapalooza.esp";
+
+            constexpr Entry kPowers[] = {
+                { "Sanctuary of Mara's Mercy", kHW, 0x820, Kind::kSpell, 1, -1, "Restoration lair (lesser power)." },
+                { "Bastion of Stone", kHW, 0x821, Kind::kSpell, 1, -1, "Alteration lair (lesser power)." },
+                { "Daedric Pocket Lair", kHW, 0x822, Kind::kSpell, 1, -1, "Conjuration lair (lesser power)." },
+                { "Dwemer Field Station", kHW, 0x823, Kind::kSpell, 1, -1, "Dwemer lair (lesser power)." },
+                { "Conjure Lair (Tentapalooza)", kTP, 0x0EF5FB, Kind::kSpell, 1, -1, "Tentapalooza's old conjured lair spell." },
+                { "Memory of Spring (Tentapalooza)", kTP, 0x121F0C, Kind::kSpell, 1, -1, "Tentapalooza's old conjured spring shelter spell." },
+            };
+            constexpr Entry kBundleItems[] = {
+                { "Hunter's Camp Bundle", kHW, 0xE00, Kind::kBundle, 1, 0, "Drop it to set the camp up." },
+                { "War Camp Bundle", kHW, 0xE01, Kind::kBundle, 1, 1, "Drop it to set the camp up." },
+                { "Night Roost Bundle", kHW, 0xE02, Kind::kBundle, 1, 2, "Drop it to set the camp up." },
+                { "Nomad's Caravan Bundle", kHW, 0xE03, Kind::kBundle, 1, 3, "Drop it to set the camp up." },
+            };
+            constexpr Entry kItems[] = {
+                { "Hunter's Jerky (x5)", kHW, 0xE16, Kind::kItem, 5, -1, "Hunter's Camp drying-rack food." },
+                { "Spell Tome: Daedric Pocket Lair", kHW, 0xC00, Kind::kItem, 1, -1, "The tome that teaches the Pocket Lair." },
+                { "Spell Tome: Conjure Lair (Tentapalooza)", kTP, 0x0EF605, Kind::kItem, 1, -1, "Tentapalooza's tome." },
+                { "Spell Tome: Memory of Spring (Tentapalooza)", kTP, 0x121F10, Kind::kItem, 1, -1, "Tentapalooza's tome." },
+            };
+            constexpr Entry kBuffs[] = {
+                { "Mara's Mercy", kHW, 0x830, Kind::kSpell, 1, -1, "Sanctuary blessing." },
+                { "Stoneward Repose", kHW, 0x831, Kind::kSpell, 1, -1, "Bastion blessing." },
+                { "Oblivion's Pact", kHW, 0x832, Kind::kSpell, 1, -1, "Pocket Lair blessing." },
+                { "Tonal Attunement", kHW, 0x833, Kind::kSpell, 1, -1, "Field Station blessing." },
+                { "Hunter's Rest", kHW, 0xE20, Kind::kSpell, 1, -1, "Hunter's Camp buff." },
+                { "Drilled", kHW, 0xE21, Kind::kSpell, 1, -1, "War Camp buff." },
+                { "Night's Repose", kHW, 0xE22, Kind::kSpell, 1, -1, "Night Roost buff." },
+                { "Road-Weary", kHW, 0xE23, Kind::kSpell, 1, -1, "Caravan travel debuff." },
+            };
+            constexpr std::size_t kShrineToken = 0xA08;  // HW_Tok_Shrine_<deity>, in Layouts::kDeities order
+
+            bool                  g_enabled{ false };  // per session, never saved
+            std::atomic<bool>     g_refreshQueued{ false };
+            std::atomic<long long> g_lastRefresh{ 0 };
+            std::mutex            g_lock;
+            std::unordered_map<std::uint64_t, int> g_have;  // key plugin-hash ^ id -> spell known (1/0) or item count
+            std::string           g_last;                  // last action, shown at the top
+
+            std::uint64_t Key(const Entry& a_e) { return (static_cast<std::uint64_t>(std::hash<std::string_view>{}(a_e.plugin)) << 24) ^ a_e.id; }
+
+            RE::TESForm* Form(const Entry& a_e)
+            {
+                auto* dh = RE::TESDataHandler::GetSingleton();
+                return dh ? dh->LookupForm(a_e.id, a_e.plugin) : nullptr;
+            }
+
+            int ItemCount(RE::PlayerCharacter* a_player, RE::TESForm* a_form)
+            {
+                auto* chg = a_player->GetInventoryChanges();
+                if (!chg || !chg->entryList || !a_form) {
+                    return 0;
+                }
+                for (auto* e : *chg->entryList) {
+                    if (e && e->object == a_form) {
+                        return std::max(e->countDelta, 0);
+                    }
+                }
+                return 0;
+            }
+
+            // Main thread.
+            int Have(RE::PlayerCharacter* a_player, const Entry& a_e)
+            {
+                auto* form = Form(a_e);
+                if (!form) {
+                    return -1;  // plugin or form missing
+                }
+                switch (a_e.kind) {
+                case Kind::kSpell:
+                    return a_player->HasSpell(form->As<RE::SpellItem>()) ? 1 : 0;
+                case Kind::kBundle:
+                    return Bundles::DebugCount(a_e.bundle);
+                default:
+                    return ItemCount(a_player, form);
+                }
+            }
+
+            template <std::size_t N>
+            void RefreshList(RE::PlayerCharacter* a_player, const Entry (&a_list)[N], std::unordered_map<std::uint64_t, int>& a_out)
+            {
+                for (const auto& e : a_list) {
+                    a_out[Key(e)] = Have(a_player, e);
+                }
+            }
+
+            void Run(std::function<void()> a_fn)
+            {
+                if (auto* tasks = SKSE::GetTaskInterface()) {
+                    tasks->AddTask([fn = std::move(a_fn)] {
+                        fn();
+                        g_lastRefresh = 0;  // show the change straight away
+                    });
+                }
+            }
+
+            void RequestRefresh()
+            {
+                const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                if (now - g_lastRefresh.load() < 500 || g_refreshQueued.exchange(true)) {
+                    return;
+                }
+                if (auto* tasks = SKSE::GetTaskInterface()) {
+                    tasks->AddTask([] {
+                        std::unordered_map<std::uint64_t, int> have;
+                        if (auto* player = RE::PlayerCharacter::GetSingleton(); player && player->Is3DLoaded()) {
+                            RefreshList(player, kPowers, have);
+                            RefreshList(player, kBundleItems, have);
+                            RefreshList(player, kItems, have);
+                            RefreshList(player, kBuffs, have);
+                        }
+                        {
+                            std::scoped_lock l(g_lock);
+                            g_have.swap(have);
+                        }
+                        g_lastRefresh = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                        g_refreshQueued = false;
+                    });
+                } else {
+                    g_refreshQueued = false;
+                }
+            }
+
+            int Cached(const Entry& a_e)
+            {
+                std::scoped_lock l(g_lock);
+                const auto it = g_have.find(Key(a_e));
+                return it == g_have.end() ? -2 : it->second;  // -2: not read yet
+            }
+
+            void SetLast(std::string a_msg)
+            {
+                logger::info("Debug menu: {}", a_msg);
+                std::scoped_lock l(g_lock);
+                g_last = std::move(a_msg);
+            }
+
+            // Main thread. Returns true when something changed.
+            bool Add(const Entry& a_e)
+            {
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                auto* form = Form(a_e);
+                if (!player || !form) {
+                    return false;
+                }
+                switch (a_e.kind) {
+                case Kind::kSpell:
+                    if (auto* spell = form->As<RE::SpellItem>(); spell && !player->HasSpell(spell)) {
+                        player->AddSpell(spell);
+                        Unlocks::KeepCurrentPowers();
+                        return true;
+                    }
+                    return false;
+                case Kind::kBundle:
+                    if (Bundles::DebugCount(a_e.bundle) > 0) {
+                        return false;
+                    }
+                    Bundles::DebugGive(a_e.bundle);
+                    return true;
+                default:
+                    if (auto* obj = form->As<RE::TESBoundObject>()) {
+                        player->AddObjectToContainer(obj, nullptr, a_e.count, nullptr);
+                        return true;
+                    }
+                    return false;
+                }
+            }
+            bool Remove(const Entry& a_e)
+            {
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                auto* form = Form(a_e);
+                if (!player || !form) {
+                    return false;
+                }
+                switch (a_e.kind) {
+                case Kind::kSpell:
+                    if (auto* spell = form->As<RE::SpellItem>(); spell && player->HasSpell(spell)) {
+                        player->RemoveSpell(spell);
+                        return true;
+                    }
+                    return false;
+                case Kind::kBundle:
+                    if (Bundles::DebugCount(a_e.bundle) <= 0) {
+                        return false;
+                    }
+                    Bundles::DebugTake(a_e.bundle);
+                    return true;
+                default:
+                    if (auto* obj = form->As<RE::TESBoundObject>(); obj) {
+                        if (const auto n = ItemCount(player, form); n > 0) {
+                            player->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+            }
+
+            template <std::size_t N>
+            void Group(const char* a_id, const char* a_title, const Entry (&a_list)[N], const char* a_help)
+            {
+                ImGui::SeparatorText(a_title);
+                ImGui::PushID(a_id);
+                if (ImGui::Button("Add all")) {
+                    Run([&a_list, a_title] {
+                        int n = 0;
+                        for (const auto& e : a_list) n += Add(e) ? 1 : 0;
+                        SetLast(std::format("{}: added {}", a_title, n));
+                    });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Remove all")) {
+                    Run([&a_list, a_title] {
+                        int n = 0;
+                        for (const auto& e : a_list) n += Remove(e) ? 1 : 0;
+                        SetLast(std::format("{}: removed {}", a_title, n));
+                    });
+                }
+                Help(a_help);
+                for (std::size_t i = 0; i < N; ++i) {
+                    const auto& e = a_list[i];
+                    ImGui::PushID(static_cast<int>(i));
+                    if (ImGui::SmallButton("Add")) {
+                        Run([&e] { SetLast(std::format("{} {}", e.label, Add(e) ? "added" : "not added (already there or missing)")); });
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Remove")) {
+                        Run([&e] { SetLast(std::format("{} {}", e.label, Remove(e) ? "removed" : "not removed (not there)")); });
+                    }
+                    ImGui::SameLine();
+                    const int have = Cached(e);
+                    std::string state;
+                    if (have == -1) {
+                        state = " (not loaded)";
+                    } else if (have >= 0) {
+                        state = e.kind == Kind::kSpell ? (have ? "  [known]" : "") : (have ? std::format("  [x{}]", have) : "");
+                    }
+                    ImGui::Text("%s%s", e.label, state.c_str());
+                    Help(e.note);
+                    ImGui::PopID();
+                }
+                ImGui::PopID();
+            }
+        }
+
+        void __stdcall RenderDebug()
+        {
+            ImGui::TextWrapped("Testing tools: add or remove Hearthward's powers, camp bundles, items and buffs on the player. Off by default and never saved.");
+            ImGui::Checkbox("Enable debug tools", &Dbg::g_enabled);
+            if (!Dbg::g_enabled) {
+                return;
+            }
+            Dbg::RequestRefresh();
+            {
+                std::scoped_lock l(Dbg::g_lock);
+                if (!Dbg::g_last.empty()) {
+                    ImGui::TextDisabled("Last: %s", Dbg::g_last.c_str());
+                }
+            }
+            if (ImGui::Button("Add everything")) {
+                Dbg::Run([] {
+                    int n = 0;
+                    for (const auto& e : Dbg::kPowers) n += Dbg::Add(e) ? 1 : 0;
+                    for (const auto& e : Dbg::kBundleItems) n += Dbg::Add(e) ? 1 : 0;
+                    for (const auto& e : Dbg::kItems) n += Dbg::Add(e) ? 1 : 0;
+                    Dbg::SetLast(std::format("added {} (powers, bundles and items; buffs are separate)", n));
+                });
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Remove everything")) {
+                Dbg::Run([] {
+                    int n = 0;
+                    for (const auto& e : Dbg::kPowers) n += Dbg::Remove(e) ? 1 : 0;
+                    for (const auto& e : Dbg::kBundleItems) n += Dbg::Remove(e) ? 1 : 0;
+                    for (const auto& e : Dbg::kItems) n += Dbg::Remove(e) ? 1 : 0;
+                    for (const auto& e : Dbg::kBuffs) n += Dbg::Remove(e) ? 1 : 0;
+                    Dbg::SetLast(std::format("removed {} (powers, bundles, items and buffs)", n));
+                });
+            }
+            Help("Add everything: every power, camp bundle and item below. Remove everything also takes off the buffs.");
+            Dbg::Group("pw", "Powers and spells", Dbg::kPowers,
+                "Powers given here stay on this save (the once-per-save relock of unearned powers is skipped). A power you have already earned comes back on its own after Remove.");
+            Dbg::Group("bd", "Camp bundles", Dbg::kBundleItems, "One of each at most. Remove takes it out of your pack without setting the camp up. A standing camp is not packed up.");
+            Dbg::Group("it", "Items", Dbg::kItems, "Tomes and food.");
+            Dbg::Group("bf", "Buffs", Dbg::kBuffs, "Added here they don't time out; use Remove. Sleeping in a shelter still swaps the buff as usual.");
+            ImGui::SeparatorText("Centre shrines");
+            auto& s = Settings::Get();
+            bool all = !s.gateShrinesByBlessing;
+            if (ImGui::Checkbox("Every shrine recipe at the lair builder", &all)) {
+                s.gateShrinesByBlessing = !all;
+            }
+            Help("Same as unticking 'Shrines need the blessing first' on the Lairs page (Save to INI keeps it).");
+            if (ImGui::TreeNode("Place a centre shrine in the standing lair")) {
+                ImGui::TextDisabled("Uses the lair builder's own shrine choice; needs a standing lair.");
+                for (std::size_t i = 0; i < std::size(Layouts::kDeities); ++i) {
+                    ImGui::PushID(static_cast<int>(1000 + i));
+                    if (ImGui::SmallButton(Layouts::kDeities[i].name)) {
+                        Dbg::Run([i] {
+                            auto* player = RE::PlayerCharacter::GetSingleton();
+                            auto* dh = RE::TESDataHandler::GetSingleton();
+                            auto* tok = dh ? dh->LookupForm<RE::TESObjectMISC>(static_cast<RE::FormID>(Dbg::kShrineToken + i), Dbg::kHW) : nullptr;
+                            if (Lair::StandingLair().empty()) {
+                                Dbg::SetLast("no standing lair: raise one first");
+                                return;
+                            }
+                            if (player && tok) {
+                                player->AddObjectToContainer(tok, nullptr, 1, nullptr);  // the builder sink takes the token and swaps the shrine
+                                Dbg::SetLast(std::format("centre shrine: {}", Layouts::kDeities[i].name));
+                            }
+                        });
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::TreePop();
+            }
+        }
+
         void __stdcall RenderStatus()
         {
             const auto lair = Lair::StandingLair();
@@ -172,6 +508,7 @@ namespace HW::Menu
         SKSEMenuFramework::AddSectionItem("Lairs", RenderLairs);
         SKSEMenuFramework::AddSectionItem("Camp Bundles", RenderBundles);
         SKSEMenuFramework::AddSectionItem("Status", RenderStatus);
-        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Status)");
+        SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);  // 0.7.2
+        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Status, Debug)");
     }
 }

@@ -36,4 +36,5 @@ namespace HW::Unlocks
     void Save(SKSE::SerializationInterface* a_intfc);
     void Load(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version);
     void Revert();
+    void KeepCurrentPowers();  // 0.7.2 debug menu: powers given there are not taken back by the once-per-save relock (main thread)
 }

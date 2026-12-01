@@ -2,7 +2,9 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.7.1 (Camping XP for sleeping in a lair or camp; camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.7.2 (Debug page in the Menu Framework section; Camping XP also for Tentapalooza's Conjure Lair and Memory of Spring; 0.7.1 Camping XP for sleeping in a lair or camp; camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.7.2: Debug page and conjured-shelter Camping XP.** The "Hearthward" section in SKSE Menu Framework (F1) has a Debug page, off until you tick *Enable debug tools* (never saved): add or remove each lair power, Tentapalooza's Conjure Lair and Memory of Spring, every camp bundle, Hunter's Jerky and the tomes, and each Hearthward buff, with Add all / Remove all, plus centre-shrine swaps for a standing lair. Sleeping inside Tentapalooza's Conjure Lair or Memory of Spring now gives Campfire Camping XP too (Campfire itself skips conjured shelters).
 
 **0.7.1: Campfire Camping experience.** Sleeping in a standing lair or any camp bundle calls Campfire's own `AdvanceCampingSkill()`, the same award as a Campfire tent (same progress, level-up and perk-point handling, including Survival Skills' shared perk pool). Once per game day, sharing Campfire's `_Camp_LastSleptDay` gate with tents; any day other than the last slept one counts, so it keeps working after a month rolls over. Any length of sleep counts, as with tents. `bCampingXP` in `[Survival]` and on the SKSE Menu Framework page; does nothing without Campfire.
 
