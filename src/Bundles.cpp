@@ -18,6 +18,7 @@
 // Hearthward's own files are also available under the MIT license (LICENSE-MIT).
 
 #include "Bundles.h"
+#include <cstdlib>
 #include "BundleLayouts.h"
 #include "CampingXP.h"
 #include "ClearGuard.h"
@@ -112,7 +113,7 @@ namespace HW::Bundles
         };
         constexpr KindDef kDefs[kKinds] = {
             { "Hunter", "Hunter's Camp", 0xE00, BundleLayouts::kKitHunter, 0xE40, 0xE20, "Hunter's Rest", BundleLayouts::kHunter, std::size(BundleLayouts::kHunter), 400.0f,
-                470.0f, 470.0f, 0.0f, 200.0f, 200.0f, 260.0f },
+                470.0f, 220.0f, 0.0f, 200.0f, 200.0f, 260.0f },
             { "War", "War Camp", 0xE01, BundleLayouts::kKitWar, 0xE41, 0xE21, "Drilled", BundleLayouts::kWar, std::size(BundleLayouts::kWar), 540.0f, 620.0f, 620.0f, 0.0f, 200.0f, 215.0f, 300.0f },
             { "Roost", "Night Roost", 0xE02, BundleLayouts::kKitRoost, 0xE42, 0xE22, "Night's Repose", BundleLayouts::kRoost, std::size(BundleLayouts::kRoost), 500.0f, 580.0f, 580.0f,
                 0.0f, 150.0f, 215.0f, 300.0f },
@@ -169,6 +170,87 @@ namespace HW::Bundles
             float                                     roadWearyExpires{ 0.0f };
         };
         Persist gp;
+        // 0.8.0 Hunter camp upgrades, Hunt Points and the Set up Camp power. Saved as 'HWK1'.
+        struct HunterState
+        {
+            std::uint32_t mask{ 0 };
+            std::int32_t  points{ 0 };
+            std::int32_t  wolfPelts{ 0 };
+            std::int32_t  wolfStage{ 0 };  // 0 none, 1 pup waiting, 2 den, 3 following growth, 4 grown
+            RE::FormID    wolfRef{ 0 };
+            std::uint8_t  wolfFollow{ 0 };  // 1 = follows the player
+            float         packedAt{ 0.0f };
+            bool          learned{ false };
+            bool          extraSuppress{ false };
+        };
+        HunterState g_hunter;
+        bool        g_fromPower{ false };
+
+        constexpr RE::FormID kGold = 0x00000F;
+        constexpr RE::FormID kHideKw = 0x0914EA;
+        constexpr RE::FormID kEncWolf = 0x023ABE;
+        constexpr RE::FormID kArcheryTarget = 0x066AF6;
+        constexpr RE::FormID kLeather = 0x0DB5D2, kStrips = 0x0800E4, kFirewood = 0x06F993, kIron = 0x05ACE4, kSteel = 0x05ACE5;
+        constexpr RE::FormID kWolfPelt = 0x03AD74, kIceWolfPelt = 0x03AD75, kFoxPelt = 0x0D4B35, kSnowFoxPelt = 0x0D4BE7;
+        constexpr RE::FormID kBearPelt = 0x03AD52, kCaveBearPelt = 0x03AD53, kSnowBearPelt = 0x03AD54;
+        constexpr RE::FormID kSabrePelt = 0x03AD6D, kSnowySabrePelt = 0x03AD6E;
+
+        struct PeltDef { RE::FormID id; std::int32_t points; };
+        constexpr PeltDef kPelts[] = {
+            { kWolfPelt, 1 }, { kIceWolfPelt, 2 }, { kFoxPelt, 1 }, { kSnowFoxPelt, 1 },
+            { kBearPelt, 3 }, { kCaveBearPelt, 3 }, { kSnowBearPelt, 4 },
+            { kSabrePelt, 4 }, { kSnowySabrePelt, 5 },
+        };
+
+        struct Cost { RE::FormID id; std::int32_t n; };
+        struct UpgradeDef
+        {
+            std::int8_t  bit;
+            std::int8_t  rank;
+            const char*  name;
+            const char*  brief;
+            const Cost*  costs;
+            std::int32_t nCosts;
+        };
+        constexpr Cost kCBoard[] = { { kFirewood, 6 }, { kStrips, 6 }, { kIron, 1 }, { kWolfPelt, 2 } };
+        constexpr Cost kCChest[] = { { kFirewood, 8 }, { kIron, 2 }, { kLeather, 2 } };
+        constexpr Cost kCArrows[] = { { kFirewood, 4 }, { kStrips, 2 } };
+        constexpr Cost kCLights[] = { { kIron, 1 }, { kFirewood, 2 } };
+        constexpr Cost kCDen[] = { { kFirewood, 2 }, { kLeather, 2 }, { kWolfPelt, 1 } };
+        constexpr Cost kCFletch[] = { { kFirewood, 10 }, { kIron, 4 }, { kStrips, 6 }, { kSteel, 1 } };
+        constexpr Cost kCSmoke[] = { { kFirewood, 8 }, { kLeather, 3 }, { kIron, 2 } };
+        constexpr Cost kCTan2[] = { { kStrips, 8 }, { kFirewood, 6 } };
+        constexpr Cost kCLodge[] = { { kLeather, 10 }, { kStrips, 12 }, { kFirewood, 10 }, { kIron, 4 }, { kBearPelt, 3 } };
+        constexpr Cost kCRange[] = { { kFirewood, 8 }, { kStrips, 6 }, { kLeather, 2 } };
+        constexpr Cost kCSpit[] = { { kIron, 2 }, { kFirewood, 4 } };
+        constexpr Cost kCLook[] = { { kFirewood, 16 }, { kStrips, 12 }, { kIron, 6 }, { kSteel, 2 } };
+        constexpr Cost kCRack[] = { { kIron, 4 }, { kSteel, 2 }, { kLeather, 4 }, { kFirewood, 4 } };
+        constexpr Cost kCPlaque[] = { { kSabrePelt, 1 }, { kSnowySabrePelt, 1 }, { kStrips, 4 } };
+        constexpr Cost kCKennel[] = { { kFirewood, 6 }, { kLeather, 2 } };
+        constexpr Cost kCWall[] = { { kFirewood, 12 }, { kLeather, 10 }, { kIron, 4 } };
+        constexpr Cost kCCot[] = { { kLeather, 8 }, { kFirewood, 6 }, { kGold, 200 } };
+        constexpr Cost kCCrown[] = { { kFirewood, 4 }, { kStrips, 6 } };
+        constexpr UpgradeDef kUpgrades[] = {
+            { 0, 0, "Trophy Board", "the board that starts the pelt progression", kCBoard, 4 },
+            { 1, 1, "Hunter's Chest", "persistent camp storage", kCChest, 3 },
+            { 2, 1, "Arrow barrel", "a barrel and crate by the entrance", kCArrows, 2 },
+            { 3, 1, "Lanterns", "two hanging lanterns", kCLights, 2 },
+            { 4, 1, "Wolf den", "a hay bed for a wolf companion", kCDen, 3 },
+            { 5, 2, "Fletching bench", "a work table for arrows", kCFletch, 4 },
+            { 6, 2, "Smoking rack", "a second rack for smoked jerky (later)", kCSmoke, 3 },
+            { 7, 2, "Second tanning rack", "another tanning frame in the left yard", kCTan2, 2 },
+            { 8, 3, "Lodge tent", "replaces the lean-to with a larger hide lodge", kCLodge, 5 },
+            { 9, 3, "Archery range", "three targets; hits teach a little Archery", kCRange, 3 },
+            { 10, 3, "Roasting spit", "a stone ring around the fire", kCSpit, 2 },
+            { 11, 4, "Lookout platform", "a raised perch in the back-right corner", kCLook, 4 },
+            { 12, 4, "Bow rack", "stores bows, returned when you pack up", kCRack, 4 },
+            { 13, 4, "Sabre-cat plaque", "mount the sabre-cat pair", kCPlaque, 3 },
+            { 14, 4, "Kennel", "hay under the lookout", kCKennel, 2 },
+            { 15, 5, "Great trophy wall", "mounted heads on the lodge facade", kCWall, 3 },
+            { 16, 5, "Apprentice cot", "a bed for the apprentice (quest later)", kCCot, 3 },
+            { 17, 5, "Antler ridge", "antlers and a banner on the lodge", kCCrown, 2 },
+        };
+
         // Bundle removals we make ourselves (the pass 8 save migration): the container sink skips that many.
         std::array<std::atomic<std::int32_t>, kKinds> g_suppress{};
         bool                                          g_dropIgnored{ false };  // the last SetUp saw no dropped ref
@@ -207,6 +289,20 @@ namespace HW::Bundles
             RE::TESGlobal*                          survExh{ nullptr };
             RE::TESGlobal*                          survExhMax{ nullptr };
             RE::TESGlobal*                          survOn{ nullptr };
+            // 0.8.0 Hunter upgrades / Set up Camp
+            RE::SpellItem*                          setupPower{ nullptr };
+            RE::EffectSetting*                      setupEffect{ nullptr };
+            RE::TESGlobal*                          learnedCamp{ nullptr };
+            RE::TESBoundObject*                     trophyBoard{ nullptr };
+            RE::TESBoundObject*                     hunterChest{ nullptr };
+            RE::TESBoundObject*                     fletch{ nullptr };
+            RE::TESBoundObject*                     hunterBowRack{ nullptr };
+            RE::TESGlobal*                          hunterRankGlob{ nullptr };
+            std::array<RE::SpellItem*, 6>           hunterBuff{};
+            RE::TESBoundObject*                     gold{ nullptr };
+            RE::BGSKeyword*                         animalHideKw{ nullptr };
+            RE::TESNPC*                             encWolf{ nullptr };
+            RE::TESBoundObject*                     archeryTarget{ nullptr };
         };
         Forms f;
         bool  g_ok = false;
@@ -340,13 +436,15 @@ namespace HW::Bundles
         };
         std::vector<PendingDelete> g_fireCleanup;
 
+        std::int32_t HunterRank();  // defined with the 0.8.0 upgrade helpers
         // ---- Simple Hunting Overhaul: faster skinning while you are in a Hunter's Camp ----
         void SkinSpeed(bool a_on)
         {
             if (a_on == gp.skinApplied || f.sho.empty()) {
                 return;
             }
-            const float mult = Settings::Get().hunterSkinTimeMult;
+            const auto  r = std::clamp(HunterRank(), 0, 5);
+            const float mult = Settings::Get().hunterSkinTime[r];
             if (a_on) {
                 gp.skinOrig.clear();
                 for (auto* g : f.sho) {
@@ -354,7 +452,7 @@ namespace HW::Bundles
                     g->value *= mult;
                 }
                 gp.skinApplied = true;
-                Notify(std::format("Hunter's Camp: you skin and butcher {:.0f}% faster here.", (1.0f / mult - 1.0f) * 100.0f));
+                Notify(std::format("Skinner's Rest: you skin and butcher {:.0f}% faster.", (1.0f / mult - 1.0f) * 100.0f));
             } else {
                 for (const auto& [id, v] : gp.skinOrig) {
                     if (auto* g = RE::TESForm::LookupByID<RE::TESGlobal>(id)) {
@@ -424,8 +522,38 @@ namespace HW::Bundles
             return std::abs(tx) < d.tentHX - a_margin && std::abs(ty) < d.tentHY - a_margin;
         }
 
-        bool Wanted(const Layouts::Item& a_it)
+        std::int32_t HunterRankFromPoints(std::int32_t a_pts)
         {
+            const auto& s = Settings::Get();
+            std::int32_t r = 0;
+            for (std::int32_t i = 5; i >= 1; --i) {
+                if (a_pts >= s.hunterRankPoints[i]) {
+                    r = i;
+                    break;
+                }
+            }
+            return r;
+        }
+        std::int32_t HunterRank() { return HunterRankFromPoints(g_hunter.points); }
+        bool         HunterBit(std::int8_t a_bit) { return a_bit >= 0 && (g_hunter.mask & (1u << a_bit)) != 0; }
+        void         PublishHunter()
+        {
+            if (f.hunterRankGlob) {
+                f.hunterRankGlob->value = static_cast<float>(HunterRank());
+            }
+            if (f.learnedCamp) {
+                f.learnedCamp->value = g_hunter.learned ? 1.0f : 0.0f;
+            }
+        }
+        RE::SpellItem* HunterBuffSpell()
+        {
+            const auto r = HunterRank();
+            return (r >= 0 && r <= 5) ? f.hunterBuff[static_cast<std::size_t>(r)] : nullptr;
+        }
+
+        bool Wanted(std::int32_t a_kind, const Piece& a_p)
+        {
+            const auto& a_it = a_p.it;
             using O = Layouts::Opt;
             if (IsWarTent(a_it)) {
                 return g_warTent == a_it.editorID;
@@ -439,6 +567,14 @@ namespace HW::Bundles
             }
             if (a_it.opt == O::kBed2) {
                 return beds >= 2;
+            }
+            if (a_kind == kHunter) {
+                if (a_p.hideIf >= 0 && HunterBit(a_p.hideIf)) {
+                    return false;
+                }
+                if (a_p.up >= 0 && !HunterBit(a_p.up)) {
+                    return false;
+                }
             }
             return true;
         }
@@ -907,6 +1043,10 @@ namespace HW::Bundles
         // ---- set up / pack up ----
         void PackUp(std::int32_t a_kind, bool a_quiet = false);
         void StowTrunk(bool a_empty);
+        void RebuildHunter();
+        void SetUpFromPower(std::int32_t a_kind);
+        void EmptyHunterContainers();
+        void TeachSetUpCamp(const char* a_why);
         void GiveBundle(std::int32_t a_kind)
         {
             if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.bundle[a_kind]) {
@@ -924,7 +1064,10 @@ namespace HW::Bundles
             if (!player) {
                 return;
             }
-            if (!dropped) {
+            if (g_fromPower) {
+                dropped.reset();
+            }
+            if (!dropped && !g_fromPower) {
                 // No handle in the event: find the bundle that just landed near you (a run-time ref of its base).
                 if (auto* pc = player->GetParentCell(); pc && f.bundle[a_kind]) {
                     pc->ForEachReferenceInRange(player->GetPosition(), 700.0f, [&](RE::TESObjectREFR* a_ref) {
@@ -950,7 +1093,9 @@ namespace HW::Bundles
                     dropped->Disable();
                     dropped->SetDelete(true);
                 }
-                GiveBundle(a_kind);
+                if (!g_fromPower && (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned)) {
+                    GiveBundle(a_kind);
+                }
                 Notify(a_msg);
             };
             auto* cell = player->GetParentCell();
@@ -962,6 +1107,12 @@ namespace HW::Bundles
             }
             if (c.active) {
                 return refuse(std::format("Your {} is already standing. Pack it up at its camp kit first.", d.name));
+            }
+            if (g_fromPower && !Settings::Get().testMode && g_hunter.packedAt > 0.0f) {
+                const float left = Settings::Get().campCooldownHours - (HoursNow() - g_hunter.packedAt);
+                if (left > 0.05f) {
+                    return refuse(std::format("The camp is still stowed. Try again in {:.0f} minutes (game time).", left * 60.0f));
+                }
             }
             if (player->IsInCombat() || HostileNear(player, 2000.0f)) {
                 return refuse("You can't make camp with enemies this close.");
@@ -1066,7 +1217,7 @@ namespace HW::Bundles
                 if (p.alt && prevResolved) {
                     continue;  // the preferred piece before it is standing
                 }
-                if (!Wanted(p.it)) {
+                if (!Wanted(a_kind, p)) {
                     prevResolved = true;
                     continue;
                 }
@@ -1079,9 +1230,18 @@ namespace HW::Bundles
                 prevResolved = resolved;
             }
             SetGlob(a_kind, 1.0f);
+            if (a_kind == kHunter && g_hunter.wolfRef && !g_hunter.wolfFollow) {
+                if (auto* w = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef)) {
+                    auto den = Local(c.center, c.heading, -120.0f, 200.0f);
+                    den.z = c.groundZ + 2.0f;
+                    w->MoveTo(player);
+                    w->SetPosition(den, true);
+                    w->Enable(false);
+                }
+            }
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
                 d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
-            Notify(std::format("You set up the {}. Use the camp kit to pack it up.", d.name));
+            Notify(std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
         }
 
         void PackUp(std::int32_t a_kind, bool a_quiet)
@@ -1094,6 +1254,14 @@ namespace HW::Bundles
             if (a_kind == kHunter) {
                 CollectDrying(true);
                 SkinSpeed(false);
+                EmptyHunterContainers();
+                // Hold a stay-at-camp wolf; a following wolf keeps walking with you.
+                if (g_hunter.wolfRef && !g_hunter.wolfFollow) {
+                    if (auto* w = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef)) {
+                        w->Disable();
+                    }
+                }
+                g_hunter.packedAt = HoursNow();
             }
             if (a_kind == kWar) {
                 EmptyRack();
@@ -1119,7 +1287,9 @@ namespace HW::Bundles
                 c.stroke);
             c = Camp{};
             SetGlob(a_kind, 0.0f);
-            GiveBundle(a_kind);
+            if (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned) {
+                GiveBundle(a_kind);
+            }
             if (!a_quiet) {
                 Notify(std::format("You pack up the {}.", d.name));
             }
@@ -1143,6 +1313,431 @@ namespace HW::Bundles
                 g_askKind = -1;
                 PackUp(a_kind);
             }
+        }
+
+        // ---- 0.8.0 Hunter upgrades, Trophy Board, Set up Camp ----
+        std::int32_t CountItem(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_obj)
+        {
+            if (!a_player || !a_obj) {
+                return 0;
+            }
+            std::int32_t n = 0;
+            for (const auto& [obj, cnt] : a_player->GetInventoryCounts([&](RE::TESBoundObject& o) { return &o == a_obj; })) {
+                n += cnt;
+            }
+            return n;
+        }
+        RE::TESBoundObject* BoundID(RE::FormID a_id)
+        {
+            auto* form = RE::TESForm::LookupByID(a_id);
+            return (form && form->IsBoundObject()) ? static_cast<RE::TESBoundObject*>(form) : nullptr;
+        }
+        bool HasCosts(RE::PlayerCharacter* a_player, const UpgradeDef& a_u, std::string& a_missing)
+        {
+            a_missing.clear();
+            for (std::int32_t i = 0; i < a_u.nCosts; ++i) {
+                auto* obj = BoundID(a_u.costs[i].id);
+                const auto have = CountItem(a_player, obj);
+                if (have < a_u.costs[i].n) {
+                    const char* nm = obj ? obj->GetName() : "item";
+                    if (!a_missing.empty()) {
+                        a_missing += ", ";
+                    }
+                    a_missing += std::format("{} {} (have {})", a_u.costs[i].n, nm, have);
+                }
+            }
+            return a_missing.empty();
+        }
+        void PayCosts(RE::PlayerCharacter* a_player, const UpgradeDef& a_u)
+        {
+            for (std::int32_t i = 0; i < a_u.nCosts; ++i) {
+                if (auto* obj = BoundID(a_u.costs[i].id)) {
+                    a_player->RemoveItem(obj, a_u.costs[i].n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                }
+            }
+        }
+        void EmptyHunterContainers()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            auto empty = [&](RE::TESBoundObject* a_base, const char* a_name) {
+                if (!a_base) {
+                    return;
+                }
+                if (auto* ref = Ref(PieceRef(kHunter, a_base->GetFormID()))) {
+                    const auto n = MoveAllItems(ref, player);
+                    if (n > 0) {
+                        Notify(std::format("You take {} item{} back from the {}.", n, n == 1 ? "" : "s", a_name));
+                    }
+                }
+            };
+            empty(f.hunterChest, "chest");
+            empty(f.hunterBowRack, "bow rack");
+        }
+        void RebuildHunter()
+        {
+            auto& c = g_camps[kHunter];
+            if (!c.active) {
+                return;
+            }
+            EmptyHunterContainers();
+            RemovePlaced(c.objects);
+            c.objects.clear();
+            c.items.clear();
+            c.locked.clear();
+            c.campfireRef = 0;
+            c.ageOut = false;
+            bool prevResolved = true;
+            const auto& d = kDefs[kHunter];
+            for (std::uint32_t i = 0; i < d.count; ++i) {
+                const auto& p = d.pieces[i];
+                if (p.alt && prevResolved) {
+                    continue;
+                }
+                if (!Wanted(kHunter, p)) {
+                    prevResolved = true;
+                    continue;
+                }
+                bool resolved = false;
+                PlacePiece(kHunter, i, resolved);
+                prevResolved = resolved;
+            }
+            logger::info("Hunter camp rebuilt with mask {:08X} rank {} ({} pieces)", g_hunter.mask, HunterRank(), c.objects.size());
+        }
+        void SetUpFromPower(std::int32_t a_kind)
+        {
+            g_fromPower = true;
+            SetUp(a_kind, {});
+            g_fromPower = false;
+        }
+        void TeachSetUpCamp(const char* a_why)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !f.setupPower) {
+                return;
+            }
+            const bool had = g_hunter.learned || player->HasSpell(f.setupPower);
+            g_hunter.learned = true;
+            if (!player->HasSpell(f.setupPower)) {
+                player->AddSpell(f.setupPower);
+            }
+            PublishHunter();
+            if (!had) {
+                Notify("You've learned how to Set up Camp.");
+                logger::info("Set up Camp learned ({})", a_why);
+            }
+        }
+        void ApplyHunterBuffNow()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* spell = HunterBuffSpell();
+            if (!player || !spell) {
+                return;
+            }
+            ClearSleepBuff();
+            Lair::ClearSleepBuff();
+            player->AddSpell(spell);
+            gp.buffSpell = spell->GetFormID();
+            gp.buffExpires = HoursNow() + 24.0f;
+            Notify(std::format("{}: 24 game hours.", spell->GetName()));
+        }
+
+        std::vector<std::int32_t> g_upPage;
+        std::size_t               g_upOff = 0;
+        void ShowUpgradePage();
+        void OnUpgradeChoice(std::uint8_t a_button)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            const auto first = g_upOff;
+            const auto shown = std::min<std::size_t>(5, g_upPage.size() - first);
+            if (a_button < shown && player) {
+                const auto& u = kUpgrades[g_upPage[first + a_button]];
+                std::string missing;
+                if (HunterBit(u.bit)) {
+                    Notify(std::format("{} is already built.", u.name));
+                } else if (HunterRank() < u.rank) {
+                    Notify(std::format("{} needs camp rank {} (you are rank {}).", u.name, u.rank, HunterRank()));
+                } else if (!HasCosts(player, u, missing)) {
+                    Notify(std::format("Need: {}.", missing));
+                } else {
+                    PayCosts(player, u);
+                    g_hunter.mask |= (1u << u.bit);
+                    PublishHunter();
+                    if (g_camps[kHunter].active) {
+                        RebuildHunter();
+                    }
+                    Notify(std::format("You build the {}.", u.name));
+                    logger::info("Hunter upgrade {}: mask {:08X}", u.name, g_hunter.mask);
+                }
+                return;
+            }
+            std::size_t b = shown;
+            if (g_upPage.size() > first + shown && a_button == b) {
+                g_upOff = first + 5;
+                QueueMain([] { ShowUpgradePage(); });
+            }
+        }
+        void ShowUpgradePage()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            std::vector<std::string> labels;
+            const auto first = g_upOff;
+            const auto shown = std::min<std::size_t>(5, g_upPage.size() - first);
+            for (std::size_t i = 0; i < shown; ++i) {
+                const auto& u = kUpgrades[g_upPage[first + i]];
+                std::string missing;
+                const bool ok = HasCosts(player, u, missing);
+                labels.push_back(std::format("{}{}", u.name, ok ? "" : " (need materials)"));
+            }
+            const bool more = first + shown < g_upPage.size();
+            const auto title = std::format("Build an upgrade (rank {}, {} Hunt Points):", HunterRank(), g_hunter.points);
+            // MessageBoxMenu::Create takes up to a handful of buttons; we pass Pack/next via the last slot.
+            auto* b0 = shown > 0 ? labels[0].c_str() : "Cancel";
+            auto* b1 = shown > 1 ? labels[1].c_str() : (more ? "More" : "Cancel");
+            auto* b2 = shown > 2 ? labels[2].c_str() : nullptr;
+            auto* b3 = shown > 3 ? labels[3].c_str() : nullptr;
+            auto* b4 = shown > 4 ? labels[4].c_str() : nullptr;
+            if (!RE::MessageBoxMenu::Create(title.c_str(), OnUpgradeChoice, 0, 4, 10, b0, shown == 1 && !more ? "Cancel" : b1, b2, b3, b4, more && shown >= 2 ? "More" : (shown >= 5 ? "Cancel" : nullptr))) {
+                Notify("Couldn't open the upgrade menu.");
+            }
+        }
+        void OpenUpgradeMenu()
+        {
+            g_upPage.clear();
+            g_upOff = 0;
+            const auto rank = HunterRank();
+            for (std::size_t i = 0; i < std::size(kUpgrades); ++i) {
+                if (!HunterBit(kUpgrades[i].bit) && kUpgrades[i].rank <= rank) {
+                    g_upPage.push_back(static_cast<std::int32_t>(i));
+                }
+            }
+            if (g_upPage.empty()) {
+                Notify(HunterRank() <= 0 && !HunterBit(0)
+                    ? "Build the Trophy Board first, then offer pelts to raise your rank."
+                    : "Nothing left to build at this rank. Offer more pelts at the Trophy Board.");
+                return;
+            }
+            ShowUpgradePage();
+        }
+        std::int32_t g_kitKind = -1;
+        void OnKitChoice(std::uint8_t a_button)
+        {
+            const auto kind = g_kitKind;
+            g_kitKind = -1;
+            if (kind < 0) {
+                return;
+            }
+            if (a_button == 0) {
+                QueueMain([kind] { PackUp(kind); });
+            } else if (a_button == 1 && kind == kHunter) {
+                QueueMain([] { OpenUpgradeMenu(); });
+            }
+        }
+        void UseKit(std::int32_t a_kind)
+        {
+            if (a_kind == kHunter) {
+                g_kitKind = a_kind;
+                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Pack Up", "Upgrade Camp", "Cancel")) {
+                    AskPackUp(a_kind);
+                }
+                return;
+            }
+            AskPackUp(a_kind);
+        }
+        void OnSetupCastChoice(std::uint8_t a_button)
+        {
+            if (a_button == 0) {
+                QueueMain([] { PackUp(kHunter); });
+            }
+        }
+        void HandleSetUpCamp()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !g_ok) {
+                return;
+            }
+            if (Settings::Get().prepareUninstall) {
+                Notify("Hearthward is preparing to be uninstalled (bPrepareUninstall=1): no new camps.");
+                return;
+            }
+            if (!g_hunter.learned) {
+                Notify("You haven't learned how to Set up Camp yet. Craft the Hunter's Camp Field Manual at a tanning rack.");
+                return;
+            }
+            auto& c = g_camps[kHunter];
+            if (c.active) {
+                auto* ws = player->GetWorldspace();
+                const bool here = ws && c.worldspace == ws->GetFormID() && Dist2D(player->GetPosition(), c.center) < kDefs[kHunter].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
+                if (here) {
+                    if (!RE::MessageBoxMenu::Create("Your Hunter's Camp is standing here. Pack it up?", OnSetupCastChoice, 0, 4, 10, "Pack Up", "Cancel")) {
+                        PackUp(kHunter);
+                    }
+                    return;
+                }
+                Notify("Your Hunter's Camp stands elsewhere. Pack it up in person.");
+                return;
+            }
+            SetUpFromPower(kHunter);
+        }
+        void OfferPelts()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            std::int32_t added = 0, count = 0, wolves = 0;
+            for (const auto& pelt : kPelts) {
+                auto* obj = BoundID(pelt.id);
+                const auto have = CountItem(player, obj);
+                if (have <= 0 || !obj) {
+                    continue;
+                }
+                player->RemoveItem(obj, have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                added += have * pelt.points;
+                count += have;
+                if (pelt.id == kWolfPelt || pelt.id == kIceWolfPelt) {
+                    wolves += have;
+                }
+            }
+            if (count == 0) {
+                Notify(std::format("The board is empty. Offer pelts here. Hunt Points: {}, rank {}.", g_hunter.points, HunterRank()));
+                return;
+            }
+            const auto before = HunterRank();
+            g_hunter.points += added;
+            g_hunter.wolfPelts += wolves;
+            PublishHunter();
+            const auto after = HunterRank();
+            if (after > before) {
+                Notify(std::format("You offer {} pelt{} (+{}). Rank {} — {}.", count, count == 1 ? "" : "s", added, after, after == 1 ? "Tracker" : after == 2 ? "Hunter" : after == 3 ? "Stalker" : after == 4 ? "Warden of the Wild" : "Master of the Hunt"));
+            } else {
+                Notify(std::format("You offer {} pelt{} (+{} Hunt Points). Total {}, rank {}.", count, count == 1 ? "" : "s", added, g_hunter.points, after));
+            }
+        }
+        void MaybeExtraHide(RE::FormID a_base, std::int32_t a_count)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* obj = BoundID(a_base);
+            if (!player || !obj || a_count <= 0 || g_hunter.extraSuppress) {
+                return;
+            }
+            const bool hunterBuffOn = gp.buffSpell != 0 && HoursNow() < gp.buffExpires &&
+                std::ranges::any_of(f.hunterBuff, [&](RE::SpellItem* sp) { return sp && sp->GetFormID() == gp.buffSpell; });
+            if (!hunterBuffOn) {
+                return;
+            }
+            bool isHide = false;
+            for (const auto& p : kPelts) {
+                if (p.id == a_base) {
+                    isHide = true;
+                    break;
+                }
+            }
+            if (!isHide) {
+                if (auto* kwf = obj->As<RE::BGSKeywordForm>(); kwf && f.animalHideKw && kwf->HasKeyword(f.animalHideKw)) {
+                    isHide = true;
+                }
+            }
+            if (!isHide) {
+                return;
+            }
+            const auto  r = std::clamp(HunterRank(), 0, 5);
+            float       chance = Settings::Get().hunterExtraHide[r];
+            if (r >= 5 && (a_base == kBearPelt || a_base == kCaveBearPelt || a_base == kSnowBearPelt || a_base == kSabrePelt || a_base == kSnowySabrePelt)) {
+                chance = 1.0f;  // guaranteed second pelt from bears and sabre cats at rank 5
+            }
+            if (chance <= 0.0f) {
+                return;
+            }
+            const float roll = static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX);
+            if (roll > chance) {
+                return;
+            }
+            g_hunter.extraSuppress = true;
+            player->AddObjectToContainer(obj, nullptr, 1, nullptr);
+            g_hunter.extraSuppress = false;
+            Notify("Skinner's Rest: an extra pelt.");
+        }
+        void UseFletching()
+        {
+            Notify("The fletching bench will take arrow recipes in a later pass. For now it marks the station.");
+        }
+        void RangeHit()
+        {
+            auto&      s = Settings::Get();
+            auto*      player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !HunterBit(BundleLayouts::kUpRange) || s.dummyXP <= 0.0f) {
+                return;
+            }
+            const auto av = RE::ActorValue::kArchery;
+            const float level = player->AsActorValueOwner()->GetBaseActorValue(av);
+            if (level >= static_cast<float>(s.dummyMaxSkill)) {
+                return;
+            }
+            const auto hour = static_cast<std::int32_t>(HoursNow());
+            if (hour != gp.dummyHour) {
+                gp.dummyHour = hour;
+                gp.dummyHits = 0;
+            }
+            if (gp.dummyHits >= s.dummyHitsPerHour) {
+                return;
+            }
+            player->AddSkillExperience(av, s.dummyXP);
+            ++gp.dummyHits;
+        }
+        void SpawnWolf(bool a_pup)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !f.encWolf || !g_camps[kHunter].active) {
+                Notify("The wolf needs a standing Hunter's Camp.");
+                return;
+            }
+            if (g_hunter.wolfRef) {
+                if (auto* old = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef); old && !old->IsDead()) {
+                    Notify("A wolf already lives at this camp.");
+                    return;
+                }
+            }
+            auto& c = g_camps[kHunter];
+            auto pos = Local(c.center, c.heading, -120.0f, 200.0f);
+            pos.z = c.groundZ + 4.0f;
+            auto ref = player->PlaceObjectAtMe(f.encWolf, false);
+            auto* wolf = ref ? ref->As<RE::Actor>() : nullptr;
+            if (!wolf) {
+                Notify("The wolf would not come.");
+                return;
+            }
+            wolf->SetPosition(pos, true);
+            wolf->SetScale(a_pup ? 0.55f : 1.0f);
+            wolf->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+            if (wolf->IsHostileToActor(player)) {
+                wolf->StopCombat();
+            }
+            g_hunter.wolfRef = wolf->GetFormID();
+            g_hunter.wolfStage = a_pup ? 1 : 4;
+            g_hunter.wolfFollow = 0;
+            Notify(a_pup ? "A wolf pup stays by the den." : "A wolf companion stays by the den. Activate it to follow.");
+        }
+        void UseWolf()
+        {
+            auto* w = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef);
+            if (!w || w->IsDead()) {
+                Notify("The wolf is gone.");
+                g_hunter.wolfRef = 0;
+                return;
+            }
+            g_hunter.wolfFollow = g_hunter.wolfFollow ? 0 : 1;
+            if (g_hunter.wolfFollow) {
+                w->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+            } else {
+                w->GetActorRuntimeData().boolBits.reset(RE::Actor::BOOL_BITS::kPlayerTeammate);
+            }
+            Notify(g_hunter.wolfFollow ? "The wolf follows you." : "The wolf stays at camp.");
         }
 
         // ---- Nomad's Caravan: travel from the hitching post ----
@@ -1606,7 +2201,9 @@ namespace HW::Bundles
                 FireUpkeep(k);
             }
             const auto at = CampAt(player);
-            SkinSpeed(at == kHunter && g_camps[kHunter].active);
+            const bool hunterBuffOn = gp.buffSpell != 0 && HoursNow() < gp.buffExpires &&
+                std::ranges::any_of(f.hunterBuff, [&](RE::SpellItem* sp) { return sp && sp->GetFormID() == gp.buffSpell; });
+            SkinSpeed(hunterBuffOn);
             if (g_camps[kWar].active) {
                 if (at == kWar) {
                     RefreshDisplay();
@@ -1665,20 +2262,50 @@ namespace HW::Bundles
             RE::BSTEventSink<RE::TESActivateEvent>,
             RE::BSTEventSink<RE::TESSleepStartEvent>,
             RE::BSTEventSink<RE::TESSleepStopEvent>,
-            RE::BSTEventSink<RE::TESHitEvent>
+            RE::BSTEventSink<RE::TESHitEvent>,
+            RE::BSTEventSink<RE::TESMagicEffectApplyEvent>
         {
             static Sinks* Get()
             {
                 static Sinks s;
                 return &s;
             }
-            // Dropping a bundle from the inventory sets up its camp.
             RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_event, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
             {
-                if (!a_event || a_event->oldContainer != 0x14 || a_event->newContainer != 0 || !Settings::Get().bundlesEnabled) {
+                if (!a_event) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                // 0.8.0: the Field Manual entering the pack teaches Set up Camp and is consumed.
+                if (a_event->newContainer == 0x14 && KindOfBundle(a_event->baseObj) == kHunter && a_event->itemCount > 0) {
+                    QueueMain([] {
+                        auto* player = RE::PlayerCharacter::GetSingleton();
+                        if (!player || !f.bundle[kHunter]) {
+                            return;
+                        }
+                        TeachSetUpCamp("Field Manual");
+                        const auto have = player->GetInventoryCounts([&](RE::TESBoundObject& o) { return &o == f.bundle[kHunter]; });
+                        std::int32_t n = 0;
+                        for (const auto& [obj, cnt] : have) {
+                            n += cnt;
+                        }
+                        if (n > 0) {
+                            g_suppress[kHunter] += n;
+                            player->RemoveItem(f.bundle[kHunter], n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                        }
+                    });
+                }
+                if (a_event->newContainer == 0x14 && a_event->oldContainer != 0 && a_event->oldContainer != 0x14) {
+                    const auto base = a_event->baseObj;
+                    const auto cnt = a_event->itemCount;
+                    QueueMain([base, cnt] { MaybeExtraHide(base, cnt); });
+                }
+                if (a_event->oldContainer != 0x14 || a_event->newContainer != 0 || !Settings::Get().bundlesEnabled) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 const auto kind = KindOfBundle(a_event->baseObj);
+                if (kind == kHunter && !Settings::Get().bundleDropFlow) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
                 if (kind < 0) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
@@ -1707,8 +2334,14 @@ namespace HW::Bundles
                 const auto id = a_event->objectActivated->GetFormID();
                 if (const auto kind = KindOfKit(base); kind >= 0) {
                     if (std::ranges::find(g_camps[kind].objects, id) != g_camps[kind].objects.end()) {
-                        QueueMain([kind] { AskPackUp(kind); });
+                        QueueMain([kind] { UseKit(kind); });
                     }
+                } else if (base && f.trophyBoard && base == f.trophyBoard && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
+                    QueueMain([] { OfferPelts(); });
+                } else if (base && f.fletch && base == f.fletch && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
+                    QueueMain([] { UseFletching(); });
+                } else if (g_hunter.wolfRef && id == g_hunter.wolfRef) {
+                    QueueMain([] { UseWolf(); });
                 } else if (base && base == f.rack && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
                     QueueMain([] { UseRack(); });
                 } else if (base && base == f.chalice && std::ranges::find(g_camps[kRoost].objects, id) != g_camps[kRoost].objects.end()) {
@@ -1719,9 +2352,27 @@ namespace HW::Bundles
                 return RE::BSEventNotifyControl::kContinue;
             }
             // War Camp training dummy: your melee hits and shield bashes on it teach a little skill.
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESMagicEffectApplyEvent* a_event, RE::BSTEventSource<RE::TESMagicEffectApplyEvent>*) override
+            {
+                if (!a_event || !a_event->caster || a_event->caster.get() != RE::PlayerCharacter::GetSingleton() || !f.setupEffect) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (a_event->magicEffect == f.setupEffect->GetFormID()) {
+                    QueueMain([] { HandleSetUpCamp(); });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_event, RE::BSTEventSource<RE::TESHitEvent>*) override
             {
-                if (!a_event || !a_event->target || !a_event->cause || !f.dummy || !g_camps[kWar].active) {
+                if (!a_event || !a_event->target || !a_event->cause) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (a_event->cause.get() == RE::PlayerCharacter::GetSingleton() && f.archeryTarget && g_camps[kHunter].active &&
+                    a_event->target->GetBaseObject() == f.archeryTarget &&
+                    std::ranges::find(g_camps[kHunter].objects, a_event->target->GetFormID()) != g_camps[kHunter].objects.end()) {
+                    QueueMain([] { RangeHit(); });
+                }
+                if (!f.dummy || !g_camps[kWar].active) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 if (a_event->cause.get() != RE::PlayerCharacter::GetSingleton() || a_event->target->GetBaseObject() != f.dummy) {
@@ -1763,20 +2414,22 @@ namespace HW::Bundles
                 logger::info("Sleep in the {}: {:.2f} h (need {:.1f})", kDefs[kind].id, slept, need);
                 QueueMain([kind, slept, need] {
                     auto* player = RE::PlayerCharacter::GetSingleton();
-                    auto* spell = f.buff[kind];
+                    auto* spell = (kind == kHunter) ? HunterBuffSpell() : f.buff[kind];
+                    const char* bname = (kind == kHunter && spell) ? spell->GetName() : kDefs[kind].buffName;
                     if (!player || !spell) {
                         return;
                     }
                     if (slept + 0.05f < need) {
-                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} in the {} for {}.", slept, need, kDefs[kind].name, kDefs[kind].buffName));
+                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} in the {} for {}.", slept, need, kDefs[kind].name, bname));
                         return;
                     }
                     ClearSleepBuff();
                     Lair::ClearSleepBuff();
                     player->AddSpell(spell);
                     gp.buffSpell = spell->GetFormID();
-                    gp.buffExpires = HoursNow() + Settings::Get().bundleCampBuffHours;
-                    Notify(std::format("{}: you wake rested in the {}.", kDefs[kind].buffName, kDefs[kind].name));
+                    const float hours = (kind == kHunter) ? 24.0f : Settings::Get().bundleCampBuffHours;
+                    gp.buffExpires = HoursNow() + hours;
+                    Notify(std::format("{}: you wake rested in the {} ({} hours).", bname, kDefs[kind].name, static_cast<int>(hours)));
                 });
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -1940,6 +2593,25 @@ namespace HW::Bundles
                 }
             }
         }
+        f.setupPower = dh->LookupForm<RE::SpellItem>(BundleLayouts::kSetUpCampPower, kPlugin);
+        f.setupEffect = dh->LookupForm<RE::EffectSetting>(BundleLayouts::kSetUpCampEffect, kPlugin);
+        f.learnedCamp = dh->LookupForm<RE::TESGlobal>(BundleLayouts::kLearnedCamp, kPlugin);
+        f.trophyBoard = Bound(BundleLayouts::kTrophyBoard, kPlugin);
+        f.hunterChest = Bound(BundleLayouts::kHunterChest, kPlugin);
+        f.fletch = Bound(BundleLayouts::kFletchingBench, kPlugin);
+        f.hunterBowRack = Bound(BundleLayouts::kHunterBowRack, kPlugin);
+        f.hunterRankGlob = dh->LookupForm<RE::TESGlobal>(BundleLayouts::kHunterRankGlob, kPlugin);
+        for (int i = 0; i < 6; ++i) {
+            f.hunterBuff[static_cast<std::size_t>(i)] = dh->LookupForm<RE::SpellItem>(BundleLayouts::kBuffSkinnersRest + static_cast<RE::FormID>(i), kPlugin);
+        }
+        f.gold = RE::TESForm::LookupByID<RE::TESBoundObject>(kGold);
+        f.animalHideKw = RE::TESForm::LookupByID<RE::BGSKeyword>(kHideKw);
+        f.encWolf = RE::TESForm::LookupByID<RE::TESNPC>(kEncWolf);
+        f.archeryTarget = RE::TESForm::LookupByID<RE::TESBoundObject>(kArcheryTarget);
+        logger::info("Bundles 0.8.0: Set up Camp {}/{}, board {}, chest {}, fletch {}, bow rack {}, rank buffs {}/{}, wolf base {}, target {}",
+            f.setupPower != nullptr, f.setupEffect != nullptr, f.trophyBoard != nullptr, f.hunterChest != nullptr, f.fletch != nullptr,
+            f.hunterBowRack != nullptr, std::count_if(f.hunterBuff.begin(), f.hunterBuff.end(), [](auto* s) { return s != nullptr; }), 6,
+            f.encWolf != nullptr, f.archeryTarget != nullptr);
         logger::info("Bundles: records {}/{}, rack {}, jerky {}, raw meats {} ({} from Survival Mode), jerky hunger {}, SHO skinning globals {}", ok, total, f.rack != nullptr,
             f.jerky != nullptr, f.rawMeat.size(), survMeat, jerkyHunger, f.sho.size());
         g_ok = std::ranges::all_of(f.bundle, [](auto* b) { return b != nullptr; }) && std::ranges::all_of(f.kit, [](auto* b) { return b != nullptr; });
@@ -1953,6 +2625,7 @@ namespace HW::Bundles
         holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
     }
 
     namespace
@@ -2048,6 +2721,17 @@ namespace HW::Bundles
                     Notify(std::format("Hearthward: your {} was packed up; the bundle is back in your pack.", kDefs[k].name));
                 }
             }
+            // 0.8.0: a standing Hunter's Camp or a leftover bundle grants Set up Camp and consumes leftover manuals.
+            if (g_camps[kHunter].active || DebugCount(kHunter) > 0 || (f.setupPower && RE::PlayerCharacter::GetSingleton() && RE::PlayerCharacter::GetSingleton()->HasSpell(f.setupPower))) {
+                TeachSetUpCamp("save migration");
+                if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.bundle[kHunter]) {
+                    if (const auto n = DebugCount(kHunter); n > 0) {
+                        g_suppress[kHunter] += n;
+                        player->RemoveItem(f.bundle[kHunter], n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                    }
+                }
+            }
+            PublishHunter();
             if (Settings::Get().prepareUninstall) {
                 StowTrunk(true);
                 if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && f.roadWeary && pl->HasSpell(f.roadWeary)) {
@@ -2058,6 +2742,9 @@ namespace HW::Bundles
                 SkinSpeed(false);
                 CollectDrying(true);
                 ClearSleepBuff();
+                if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && f.setupPower && pl->HasSpell(f.setupPower)) {
+                    pl->RemoveSpell(f.setupPower);
+                }
             }
             logger::info("Bundles on load: {}", StatusText());
         });
@@ -2129,10 +2816,46 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(t);
         }
         a_intfc->WriteRecordData(gp.roadWearyExpires);
+        constexpr std::uint32_t kRecordK = 'HWK1';
+        if (a_intfc->OpenRecord(kRecordK, 1)) {
+            a_intfc->WriteRecordData(g_hunter.mask);
+            a_intfc->WriteRecordData(g_hunter.points);
+            a_intfc->WriteRecordData(g_hunter.wolfPelts);
+            a_intfc->WriteRecordData(g_hunter.wolfStage);
+            a_intfc->WriteRecordData(g_hunter.wolfRef);
+            a_intfc->WriteRecordData(g_hunter.wolfFollow);
+            a_intfc->WriteRecordData(g_hunter.packedAt);
+            const std::uint8_t learned = g_hunter.learned ? 1 : 0;
+            a_intfc->WriteRecordData(learned);
+        }
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == 'HWK1') {
+            if (a_version != 1) {
+                logger::warn("Co-save: HWK1 version {} not understood; skipped", a_version);
+                return true;
+            }
+            a_intfc->ReadRecordData(g_hunter.mask);
+            a_intfc->ReadRecordData(g_hunter.points);
+            a_intfc->ReadRecordData(g_hunter.wolfPelts);
+            a_intfc->ReadRecordData(g_hunter.wolfStage);
+            a_intfc->ReadRecordData(g_hunter.wolfRef);
+            a_intfc->ReadRecordData(g_hunter.wolfFollow);
+            a_intfc->ReadRecordData(g_hunter.packedAt);
+            std::uint8_t learned = 0;
+            a_intfc->ReadRecordData(learned);
+            g_hunter.learned = learned != 0;
+            RE::FormID wr = 0;
+            if (g_hunter.wolfRef && a_intfc->ResolveFormID(g_hunter.wolfRef, wr)) {
+                g_hunter.wolfRef = wr;
+            } else if (g_hunter.wolfRef) {
+                g_hunter.wolfRef = 0;
+            }
+            logger::info("Co-save: HWK1 mask {:08X} points {} rank {} learned {} wolf {:08X}", g_hunter.mask, g_hunter.points, HunterRank(), g_hunter.learned, g_hunter.wolfRef);
+            return true;
+        }
         if (a_type != kRecord) {
             return false;
         }
@@ -2269,6 +2992,7 @@ namespace HW::Bundles
         }
         // Globals revert with the save; just forget our copy.
         gp = Persist{};
+        g_hunter = HunterState{};
         g_migrateAlchBundles = false;
         g_travel = Travel{};
         g_options.clear();
@@ -2296,6 +3020,11 @@ namespace HW::Bundles
                     player->RemoveSpell(b);
                 }
             }
+            for (auto* b : f.hunterBuff) {
+                if (b && player->HasSpell(b)) {
+                    player->RemoveSpell(b);
+                }
+            }
         }
         gp.buffSpell = 0;
         gp.buffExpires = 0.0f;
@@ -2311,6 +3040,9 @@ namespace HW::Bundles
         if (!gp.drying.empty()) {
             const float left = Settings::Get().jerkyHours - (HoursNow() - gp.dryingSince);
             out += std::format("; drying rack: {} piece(s), {}", DryingCount(), left <= 0.0f ? "jerky ready" : std::format("{:.1f} h left", left));
+        }
+        if (g_hunter.learned || g_hunter.points > 0 || g_hunter.mask) {
+            out += std::format("; Hunter rank {} ({} pts, upgrades {:08X}){}", HunterRank(), g_hunter.points, g_hunter.mask, g_hunter.learned ? ", Set up Camp learned" : "");
         }
         if (gp.buffSpell) {
             out += std::format("; camp buff: {:.1f} h left", std::max(gp.buffExpires - HoursNow(), 0.0f));
@@ -2363,4 +3095,49 @@ namespace HW::Bundles
         player->RemoveItem(f.bundle[a_kind], have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
         logger::info("Debug menu: took {} {} bundle(s) out of the pack", have, kDefs[a_kind].id);
     }
+
+    void DebugLearnCamp()
+    {
+        TeachSetUpCamp("debug menu");
+    }
+
+    void DebugSetHunterTier(std::int32_t a_tier)
+    {
+        a_tier = std::clamp(a_tier, 0, 5);
+        const auto& s = Settings::Get();
+        g_hunter.points = (a_tier <= 0) ? 0 : s.hunterRankPoints[a_tier];
+        std::uint32_t mask = 0;
+        for (const auto& u : kUpgrades) {
+            if (u.rank <= a_tier) {
+                mask |= (1u << u.bit);
+            }
+        }
+        g_hunter.mask = mask;
+        g_hunter.learned = true;
+        if (f.setupPower) {
+            if (auto* player = RE::PlayerCharacter::GetSingleton(); player && !player->HasSpell(f.setupPower)) {
+                player->AddSpell(f.setupPower);
+            }
+        }
+        PublishHunter();
+        if (g_camps[kHunter].active) {
+            RebuildHunter();
+        }
+        ApplyHunterBuffNow();
+        logger::info("Debug menu: Hunter tier {} points {} mask {:08X} ({} pieces if standing)", a_tier, g_hunter.points, g_hunter.mask, g_camps[kHunter].objects.size());
+    }
+
+    void DebugSpawnWolf()
+    {
+        if (!HunterBit(BundleLayouts::kUpDen)) {
+            g_hunter.mask |= (1u << BundleLayouts::kUpDen);
+            if (g_camps[kHunter].active) {
+                RebuildHunter();
+            }
+        }
+        SpawnWolf(false);
+    }
+
+    std::int32_t  DebugHunterRank() { return HunterRank(); }
+    std::uint32_t DebugHunterMask() { return g_hunter.mask; }
 }

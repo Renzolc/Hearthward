@@ -18,6 +18,7 @@
 // Hearthward's own files are also available under the MIT license (LICENSE-MIT).
 
 #pragma once
+#include <cstdint>
 // 0.7.0 camp bundles: non-magic items crafted at any tanning rack. Drop one to set up its camp in front of
 // you; the camp kit (a sack by the entrance) packs it back into the bundle. No barrier, no power.
 
@@ -39,5 +40,12 @@ namespace HW::Bundles
     // 0.7.2 debug menu (main thread). a_kind: 0 Hunter, 1 War, 2 Roost, 3 Caravan.
     void         DebugGive(std::int32_t a_kind);   // one bundle into the pack (none if you already carry one)
     void         DebugTake(std::int32_t a_kind);   // take every bundle of that kind out of the pack without setting a camp up
-    std::int32_t DebugCount(std::int32_t a_kind);  // bundles of that kind in the pack    // any thread (the Menu Framework status page); refreshed once a second
+    std::int32_t DebugCount(std::int32_t a_kind);  // bundles of that kind in the pack
+
+    // 0.8.0 Hunter upgrades (main thread). DebugSetHunterTier also applies the 24h rested buff and rebuilds a standing camp.
+    void          DebugLearnCamp();
+    void          DebugSetHunterTier(std::int32_t a_tier);  // 0-5
+    void          DebugSpawnWolf();
+    std::int32_t  DebugHunterRank();
+    std::uint32_t DebugHunterMask();
 }

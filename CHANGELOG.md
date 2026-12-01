@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (prototype: Hunter's Camp upgrades)
+- **Set up Camp** lesser power places the Hunter's Camp (with saved upgrades) in front of you, or packs it up when the camp is standing nearby. The tanning-rack "Hunter's Camp Field Manual" (same recipe as the old bundle) is consumed the first time it enters your pack and teaches the power. Dropping a bundle no longer sets the camp up (`bBundleDropFlow=1` restores the old drop). Existing saves with a standing camp or a leftover bundle learn the power on load. 1 game hour cooldown after pack-up (`fCampCooldownHours`).
+- **Upgrade tiers 0–V** as compact placeable pieces, saved in co-save `HWK1` (bitmask, Hunt Points, wolf state) and rebuilt on every set-up. Build them from the camp kit (Use → Upgrade Camp) with material costs. The layout stays close to 7×6 m and grows only modestly (under 10×9 m), mostly upward or against the lodge. Coordinates match `docs/plans/camp_layout.json`.
+- **Trophy Board:** offer pelts for Hunt Points and ranks 0–5. Rank 0 rested buff is Skinner's Rest only (faster SHO skinning + a chance of an extra hide, 24 game hours). Ranks 1–5 add bow damage, draw speed (BowSpeedBonus) and Stamina regen. All hunter buffs last exactly 24 game hours; the old in-camp skinning aura is gone. Sneak-bow and detect-animals bonuses from the design are not in this prototype (next pass).
+- **Debug page:** Learn Set up Camp, jump to Tier 0–V (sets points, builds every upgrade of that tier, rebuilds a standing camp, applies the 24h buff), and spawn a wolf companion. Needed for layout screenshots; no console and no key injection.
+- **Wolf companion (Q1, partial):** debug spawn at the den (scaled EncWolf marked a teammate, not added to CurrentFollowerFaction). Activate it to toggle follow/stay. The full Orphans of the Pack feeding quest and later hunts (Beast of the Hunt, White Stag, sabre-cat pair, apprentice) are stubbed.
+- INI: `bBundleDropFlow`, `fCampCooldownHours`, `iHunterRank1..5`, `fHunterSkinTime0..5`, `fHunterExtraHide0..5`, `fHunterBowDmg1..5`, `fHunterStamina1..5`, `fHunterDraw2..5`.
+
+
 ## 0.7.2
 - Debug page in the "Hearthward" SKSE Menu Framework section (F1 opens the framework). Off until "Enable debug tools"
   is ticked (each session, never saved). Add/Remove per entry plus Add all/Remove all per group and Add/Remove

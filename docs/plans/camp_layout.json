@@ -1,0 +1,957 @@
+{
+  "units_per_metre": 70,
+  "axes": "+Y is the back of the camp, +X is the caster's right, origin at the levelled centre",
+  "baseline_box_units": {
+    "x": -245,
+    "y": -220,
+    "w": 490,
+    "h": 455,
+    "metres": [
+      7.0,
+      6.5
+    ]
+  },
+  "limit_box_units": {
+    "x": -245,
+    "y": -220,
+    "w": 700,
+    "h": 630,
+    "metres": [
+      10.0,
+      9.0
+    ]
+  },
+  "bits": [
+    {
+      "bit": 0,
+      "name": "Trophy Board",
+      "rank": 0,
+      "groups": [
+        "u0"
+      ]
+    },
+    {
+      "bit": 1,
+      "name": "Hunter's Chest",
+      "rank": 1,
+      "groups": [
+        "u1-chest"
+      ]
+    },
+    {
+      "bit": 2,
+      "name": "Arrow barrel",
+      "rank": 1,
+      "groups": [
+        "u1-arrows"
+      ]
+    },
+    {
+      "bit": 3,
+      "name": "Lanterns",
+      "rank": 1,
+      "groups": [
+        "u1-lights"
+      ]
+    },
+    {
+      "bit": 4,
+      "name": "Wolf den",
+      "rank": 1,
+      "groups": [
+        "u1-den"
+      ]
+    },
+    {
+      "bit": 5,
+      "name": "Fletching bench",
+      "rank": 2,
+      "groups": [
+        "u2-fletch"
+      ]
+    },
+    {
+      "bit": 6,
+      "name": "Smoking rack",
+      "rank": 2,
+      "groups": [
+        "u2-smoke"
+      ]
+    },
+    {
+      "bit": 7,
+      "name": "Second tanning rack",
+      "rank": 2,
+      "groups": [
+        "u2-tan"
+      ]
+    },
+    {
+      "bit": 8,
+      "name": "Lodge tent",
+      "rank": 3,
+      "groups": [
+        "u3-lodge",
+        "u3-lodge-alt"
+      ]
+    },
+    {
+      "bit": 9,
+      "name": "Archery range",
+      "rank": 3,
+      "groups": [
+        "u3-range"
+      ]
+    },
+    {
+      "bit": 10,
+      "name": "Roasting spit / fire ring",
+      "rank": 3,
+      "groups": [
+        "u3-spit"
+      ]
+    },
+    {
+      "bit": 11,
+      "name": "Lookout platform",
+      "rank": 4,
+      "groups": [
+        "u4-look"
+      ]
+    },
+    {
+      "bit": 12,
+      "name": "Bow rack",
+      "rank": 4,
+      "groups": [
+        "u4-rack"
+      ]
+    },
+    {
+      "bit": 13,
+      "name": "Sabre-cat plaque",
+      "rank": 4,
+      "groups": [
+        "u4-plaque"
+      ]
+    },
+    {
+      "bit": 14,
+      "name": "Kennel",
+      "rank": 4,
+      "groups": [
+        "u4-kennel"
+      ]
+    },
+    {
+      "bit": 15,
+      "name": "Great trophy wall",
+      "rank": 5,
+      "groups": [
+        "u5-wall"
+      ]
+    },
+    {
+      "bit": 16,
+      "name": "Apprentice cot",
+      "rank": 5,
+      "groups": [
+        "u5-cot"
+      ]
+    },
+    {
+      "bit": 17,
+      "name": "Antler ridge",
+      "rank": 5,
+      "groups": [
+        "u5-crown"
+      ]
+    }
+  ],
+  "pieces": [
+    {
+      "id": "lean_cf",
+      "label": "Hide lean-to",
+      "plugin": "Campfire.esm",
+      "form": "000A91",
+      "x": 0,
+      "y": 185,
+      "z": 0,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "hide-lodge",
+      "group": "core",
+      "size": "lean-to"
+    },
+    {
+      "id": "lean_st",
+      "label": "Stockade lean-to (fallback)",
+      "plugin": "Skyrim.esm",
+      "form": "054623",
+      "x": 0,
+      "y": 185,
+      "z": 90,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "hide-lodge-alt",
+      "group": "core",
+      "size": "lean-to"
+    },
+    {
+      "id": "pelt_bed",
+      "label": "Bear pelt (bed)",
+      "plugin": "Skyrim.esm",
+      "form": "05C016",
+      "x": 0,
+      "y": 200,
+      "z": 1,
+      "yaw": 180,
+      "scale": 0.75,
+      "role": "core",
+      "group": "core",
+      "size": "pelt"
+    },
+    {
+      "id": "bed",
+      "label": "Bedroll",
+      "plugin": "Skyrim.esm",
+      "form": "036ED3",
+      "x": 0,
+      "y": 205,
+      "z": 3,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "bedroll"
+    },
+    {
+      "id": "fire",
+      "label": "Campfire",
+      "plugin": "Skyrim.esm",
+      "form": "035F4C",
+      "x": 10,
+      "y": -70,
+      "z": 0,
+      "yaw": 0,
+      "scale": 0.6,
+      "role": "core",
+      "group": "core",
+      "size": "fire"
+    },
+    {
+      "id": "embers",
+      "label": "Fire embers (no Campfire)",
+      "plugin": "Skyrim.esm",
+      "form": "0CD824",
+      "x": 10,
+      "y": -70,
+      "z": 10,
+      "yaw": 0,
+      "scale": 0.6,
+      "role": "core-alt-fire",
+      "group": "core",
+      "size": "fire"
+    },
+    {
+      "id": "pot",
+      "label": "Cook pot",
+      "plugin": "Skyrim.esm",
+      "form": "1010B3",
+      "x": 10,
+      "y": -108,
+      "z": -4,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "pot"
+    },
+    {
+      "id": "spit",
+      "label": "Cooking spit",
+      "plugin": "Skyrim.esm",
+      "form": "1018E3",
+      "x": 10,
+      "y": -70,
+      "z": 0,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "spit"
+    },
+    {
+      "id": "stump",
+      "label": "Stump seat",
+      "plugin": "Skyrim.esm",
+      "form": "0B7889",
+      "x": 120,
+      "y": -140,
+      "z": 0,
+      "yaw": 30,
+      "scale": 0.5,
+      "role": "core",
+      "group": "core",
+      "size": "stump"
+    },
+    {
+      "id": "tan",
+      "label": "Tanning rack",
+      "plugin": "Skyrim.esm",
+      "form": "0727A1",
+      "x": -200,
+      "y": 30,
+      "z": 0,
+      "yaw": 70,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "tanning"
+    },
+    {
+      "id": "wood_s",
+      "label": "Small woodpile",
+      "plugin": "Skyrim.esm",
+      "form": "0185B6",
+      "x": -210,
+      "y": -80,
+      "z": 0,
+      "yaw": 120,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "wood-s"
+    },
+    {
+      "id": "dry",
+      "label": "Drying rack",
+      "plugin": "Renzo-Hearthward.esp",
+      "form": "000E14",
+      "x": 200,
+      "y": 20,
+      "z": -12,
+      "yaw": 270,
+      "scale": 0.65,
+      "role": "core",
+      "group": "core",
+      "size": "drying"
+    },
+    {
+      "id": "pelt_dry",
+      "label": "Pelt on rack",
+      "plugin": "Skyrim.esm",
+      "form": "05C035",
+      "x": 200,
+      "y": 20,
+      "z": 70,
+      "yaw": 0,
+      "scale": 0.5,
+      "role": "core",
+      "group": "core",
+      "size": "pelt"
+    },
+    {
+      "id": "wood_m",
+      "label": "Medium woodpile",
+      "plugin": "Skyrim.esm",
+      "form": "0185B5",
+      "x": 175,
+      "y": 150,
+      "z": 0,
+      "yaw": 195,
+      "scale": 0.85,
+      "role": "core",
+      "group": "core",
+      "size": "wood-m"
+    },
+    {
+      "id": "chop",
+      "label": "Chopping block",
+      "plugin": "Skyrim.esm",
+      "form": "02F590",
+      "x": 145,
+      "y": 105,
+      "z": 0,
+      "yaw": 25,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "chop"
+    },
+    {
+      "id": "skull",
+      "label": "Deer skull",
+      "plugin": "Skyrim.esm",
+      "form": "073CC2",
+      "x": -145,
+      "y": 145,
+      "z": 0,
+      "yaw": 35,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "skull"
+    },
+    {
+      "id": "tgt_tri",
+      "label": "Archery tripod",
+      "plugin": "Skyrim.esm",
+      "form": "066AF4",
+      "x": 215,
+      "y": 170,
+      "z": 0,
+      "yaw": 240,
+      "scale": 1.0,
+      "role": "hide-range",
+      "group": "core",
+      "size": "target"
+    },
+    {
+      "id": "tgt",
+      "label": "Archery target",
+      "plugin": "Skyrim.esm",
+      "form": "066AF6",
+      "x": 215,
+      "y": 170,
+      "z": 0,
+      "yaw": 240,
+      "scale": 1.0,
+      "role": "hide-range",
+      "group": "core",
+      "size": "target"
+    },
+    {
+      "id": "kit",
+      "label": "Camp kit",
+      "plugin": "Renzo-Hearthward.esp",
+      "form": "000E10",
+      "x": -70,
+      "y": -195,
+      "z": 0,
+      "yaw": 340,
+      "scale": 1.0,
+      "role": "core",
+      "group": "core",
+      "size": "kit"
+    },
+    {
+      "id": "fbed1",
+      "label": "Follower bedroll 1",
+      "plugin": "Skyrim.esm",
+      "form": "036ED3",
+      "x": -195,
+      "y": -155,
+      "z": 3,
+      "yaw": 50,
+      "scale": 1.0,
+      "role": "bed1",
+      "group": "core",
+      "size": "bedroll"
+    },
+    {
+      "id": "fbed2",
+      "label": "Follower bedroll 2",
+      "plugin": "Skyrim.esm",
+      "form": "036ED3",
+      "x": 195,
+      "y": -155,
+      "z": 3,
+      "yaw": 310,
+      "scale": 1.0,
+      "role": "bed2",
+      "group": "core",
+      "size": "bedroll"
+    },
+    {
+      "id": "board",
+      "label": "Trophy Board",
+      "plugin": "Renzo-Hearthward.esp",
+      "form": "000E64",
+      "x": -85,
+      "y": 150,
+      "z": 0,
+      "yaw": 200,
+      "scale": 1.0,
+      "role": "u0",
+      "group": "u0",
+      "size": "board"
+    },
+    {
+      "id": "chest",
+      "label": "Hunter's Chest",
+      "plugin": "Renzo-Hearthward.esp",
+      "form": "000E66",
+      "x": -150,
+      "y": -200,
+      "z": 0,
+      "yaw": 10,
+      "scale": 1.0,
+      "role": "u1-chest",
+      "group": "u1",
+      "size": "chest"
+    },
+    {
+      "id": "barrel",
+      "label": "Arrow barrel",
+      "plugin": "Skyrim.esm",
+      "form": "10C0E3",
+      "x": 95,
+      "y": -200,
+      "z": 0,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u1-arrows",
+      "group": "u1",
+      "size": "barrel"
+    },
+    {
+      "id": "crate_a",
+      "label": "Arrow crate",
+      "plugin": "Skyrim.esm",
+      "form": "07A603",
+      "x": 125,
+      "y": -200,
+      "z": 0,
+      "yaw": 15,
+      "scale": 1.0,
+      "role": "u1-arrows",
+      "group": "u1",
+      "size": "chest"
+    },
+    {
+      "id": "lan1",
+      "label": "Lantern (lean-to)",
+      "plugin": "Skyrim.esm",
+      "form": "09151C",
+      "x": -55,
+      "y": 155,
+      "z": 90,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u1-lights",
+      "group": "u1",
+      "size": "lantern"
+    },
+    {
+      "id": "lan2",
+      "label": "Lantern (fire)",
+      "plugin": "Skyrim.esm",
+      "form": "09151C",
+      "x": 55,
+      "y": -95,
+      "z": 55,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u1-lights",
+      "group": "u1",
+      "size": "lantern"
+    },
+    {
+      "id": "den_hay",
+      "label": "Wolf den (hay)",
+      "plugin": "Skyrim.esm",
+      "form": "019B13",
+      "x": -120,
+      "y": 200,
+      "z": 0,
+      "yaw": 20,
+      "scale": 0.8,
+      "role": "u1-den",
+      "group": "u1",
+      "size": "den"
+    },
+    {
+      "id": "den_pelt",
+      "label": "Wolf den (pelt)",
+      "plugin": "Skyrim.esm",
+      "form": "05C015",
+      "x": -120,
+      "y": 200,
+      "z": 1,
+      "yaw": 20,
+      "scale": 0.7,
+      "role": "u1-den",
+      "group": "u1",
+      "size": "pelt"
+    },
+    {
+      "id": "fletch",
+      "label": "Fletching bench",
+      "plugin": "Renzo-Hearthward.esp",
+      "form": "000E67",
+      "x": -200,
+      "y": -45,
+      "z": 0,
+      "yaw": 70,
+      "scale": 1.0,
+      "role": "u2-fletch",
+      "group": "u2",
+      "size": "table"
+    },
+    {
+      "id": "smoke",
+      "label": "Smoking rack",
+      "plugin": "Skyrim.esm",
+      "form": "0A56FD",
+      "x": 205,
+      "y": 95,
+      "z": -8,
+      "yaw": 270,
+      "scale": 0.6,
+      "role": "u2-smoke",
+      "group": "u2",
+      "size": "smoke"
+    },
+    {
+      "id": "tan2",
+      "label": "Second tanning rack",
+      "plugin": "Skyrim.esm",
+      "form": "0727A1",
+      "x": -200,
+      "y": 115,
+      "z": 0,
+      "yaw": 80,
+      "scale": 1.0,
+      "role": "u2-tan",
+      "group": "u2",
+      "size": "tanning"
+    },
+    {
+      "id": "lodge_cf",
+      "label": "Lodge tent (large hide)",
+      "plugin": "Campfire.esm",
+      "form": "000AF3",
+      "x": 0,
+      "y": 180,
+      "z": 0,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "u3-lodge",
+      "group": "u3",
+      "size": "lodge"
+    },
+    {
+      "id": "lodge_st",
+      "label": "Lodge tent fallback",
+      "plugin": "Skyrim.esm",
+      "form": "0800DE",
+      "x": 0,
+      "y": 180,
+      "z": 0,
+      "yaw": 180,
+      "scale": 0.85,
+      "role": "u3-lodge-alt",
+      "group": "u3",
+      "size": "lodge"
+    },
+    {
+      "id": "fbed3",
+      "label": "Third follower bedroll",
+      "plugin": "Skyrim.esm",
+      "form": "036ED3",
+      "x": 90,
+      "y": 215,
+      "z": 3,
+      "yaw": 200,
+      "scale": 1.0,
+      "role": "u3-lodge",
+      "group": "u3",
+      "size": "bedroll"
+    },
+    {
+      "id": "tgt2_tri",
+      "label": "Range tripod 1",
+      "plugin": "Skyrim.esm",
+      "form": "066AF4",
+      "x": 250,
+      "y": 40,
+      "z": 0,
+      "yaw": 270,
+      "scale": 1.0,
+      "role": "u3-range",
+      "group": "u3",
+      "size": "target"
+    },
+    {
+      "id": "tgt2",
+      "label": "Range target 1",
+      "plugin": "Skyrim.esm",
+      "form": "066AF6",
+      "x": 250,
+      "y": 40,
+      "z": 0,
+      "yaw": 270,
+      "scale": 1.0,
+      "role": "u3-range",
+      "group": "u3",
+      "size": "target"
+    },
+    {
+      "id": "tgt3_tri",
+      "label": "Range tripod 2",
+      "plugin": "Skyrim.esm",
+      "form": "066AF4",
+      "x": 250,
+      "y": 110,
+      "z": 0,
+      "yaw": 270,
+      "scale": 1.0,
+      "role": "u3-range",
+      "group": "u3",
+      "size": "target"
+    },
+    {
+      "id": "tgt3",
+      "label": "Range target 2",
+      "plugin": "Skyrim.esm",
+      "form": "066AF6",
+      "x": 250,
+      "y": 110,
+      "z": 0,
+      "yaw": 270,
+      "scale": 1.0,
+      "role": "u3-range",
+      "group": "u3",
+      "size": "target"
+    },
+    {
+      "id": "tgt4_tri",
+      "label": "Range tripod 3",
+      "plugin": "Skyrim.esm",
+      "form": "066AF4",
+      "x": 250,
+      "y": 180,
+      "z": 0,
+      "yaw": 270,
+      "scale": 1.0,
+      "role": "u3-range",
+      "group": "u3",
+      "size": "target"
+    },
+    {
+      "id": "tgt4",
+      "label": "Range target 3",
+      "plugin": "Skyrim.esm",
+      "form": "066AF6",
+      "x": 250,
+      "y": 180,
+      "z": 0,
+      "yaw": 270,
+      "scale": 1.0,
+      "role": "u3-range",
+      "group": "u3",
+      "size": "target"
+    },
+    {
+      "id": "ring",
+      "label": "Stone fire ring",
+      "plugin": "Skyrim.esm",
+      "form": "02FDB2",
+      "x": 10,
+      "y": -70,
+      "z": 0,
+      "yaw": 0,
+      "scale": 0.55,
+      "role": "u3-spit",
+      "group": "u3",
+      "size": "fire"
+    },
+    {
+      "id": "post_a",
+      "label": "Lookout post A",
+      "plugin": "Skyrim.esm",
+      "form": "1083D7",
+      "x": 215,
+      "y": 215,
+      "z": 0,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u4-look",
+      "group": "u4",
+      "size": "post"
+    },
+    {
+      "id": "post_b",
+      "label": "Lookout post B",
+      "plugin": "Skyrim.esm",
+      "form": "1083D7",
+      "x": 250,
+      "y": 215,
+      "z": 0,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u4-look",
+      "group": "u4",
+      "size": "post"
+    },
+    {
+      "id": "post_c",
+      "label": "Lookout post C",
+      "plugin": "Skyrim.esm",
+      "form": "1083D7",
+      "x": 215,
+      "y": 245,
+      "z": 0,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u4-look",
+      "group": "u4",
+      "size": "post"
+    },
+    {
+      "id": "post_d",
+      "label": "Lookout post D",
+      "plugin": "Skyrim.esm",
+      "form": "1083D7",
+      "x": 250,
+      "y": 245,
+      "z": 0,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u4-look",
+      "group": "u4",
+      "size": "post"
+    },
+    {
+      "id": "plat",
+      "label": "Lookout platform",
+      "plugin": "Skyrim.esm",
+      "form": "0F6307",
+      "x": 232,
+      "y": 230,
+      "z": 140,
+      "yaw": 0,
+      "scale": 0.55,
+      "role": "u4-look",
+      "group": "u4",
+      "size": "scaffold"
+    },
+    {
+      "id": "bowrack",
+      "label": "Bow rack",
+      "plugin": "Renzo-Hearthward.esp",
+      "form": "000E69",
+      "x": 80,
+      "y": 145,
+      "z": 0,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "u4-rack",
+      "group": "u4",
+      "size": "rack"
+    },
+    {
+      "id": "plaque",
+      "label": "Sabre-cat plaque",
+      "plugin": "Skyrim.esm",
+      "form": "0D928D",
+      "x": 55,
+      "y": 155,
+      "z": 90,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "u4-plaque",
+      "group": "u4",
+      "size": "plaque"
+    },
+    {
+      "id": "kennel",
+      "label": "Kennel hay",
+      "plugin": "Skyrim.esm",
+      "form": "05B198",
+      "x": 200,
+      "y": 215,
+      "z": 0,
+      "yaw": 30,
+      "scale": 0.7,
+      "role": "u4-kennel",
+      "group": "u4",
+      "size": "hay"
+    },
+    {
+      "id": "head_w",
+      "label": "Mounted wolf",
+      "plugin": "Skyrim.esm",
+      "form": "0D9288",
+      "x": -70,
+      "y": 155,
+      "z": 100,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "u5-wall",
+      "group": "u5",
+      "size": "head"
+    },
+    {
+      "id": "head_b",
+      "label": "Mounted bear",
+      "plugin": "Skyrim.esm",
+      "form": "0D9282",
+      "x": 0,
+      "y": 155,
+      "z": 115,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "u5-wall",
+      "group": "u5",
+      "size": "head"
+    },
+    {
+      "id": "head_e",
+      "label": "Mounted elk",
+      "plugin": "Skyrim.esm",
+      "form": "0DD9E0",
+      "x": 70,
+      "y": 155,
+      "z": 100,
+      "yaw": 180,
+      "scale": 1.0,
+      "role": "u5-wall",
+      "group": "u5",
+      "size": "head"
+    },
+    {
+      "id": "cot",
+      "label": "Apprentice cot",
+      "plugin": "Skyrim.esm",
+      "form": "036ED3",
+      "x": -155,
+      "y": 215,
+      "z": 3,
+      "yaw": 200,
+      "scale": 1.0,
+      "role": "u5-cot",
+      "group": "u5",
+      "size": "bedroll"
+    },
+    {
+      "id": "antler",
+      "label": "Antler ridge",
+      "plugin": "Skyrim.esm",
+      "form": "073CC2",
+      "x": 0,
+      "y": 180,
+      "z": 200,
+      "yaw": 0,
+      "scale": 1.15,
+      "role": "u5-crown",
+      "group": "u5",
+      "size": "antler"
+    },
+    {
+      "id": "banner",
+      "label": "Banner post",
+      "plugin": "Skyrim.esm",
+      "form": "1083D7",
+      "x": -40,
+      "y": 155,
+      "z": 0,
+      "yaw": 0,
+      "scale": 1.0,
+      "role": "u5-crown",
+      "group": "u5",
+      "size": "post"
+    }
+  ]
+}

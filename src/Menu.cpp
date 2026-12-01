@@ -178,9 +178,10 @@ namespace HW::Menu
                 { "Dwemer Field Station", kHW, 0x823, Kind::kSpell, 1, -1, "Dwemer lair (lesser power)." },
                 { "Conjure Lair (Tentapalooza)", kTP, 0x0EF5FB, Kind::kSpell, 1, -1, "Tentapalooza's old conjured lair spell." },
                 { "Memory of Spring (Tentapalooza)", kTP, 0x121F0C, Kind::kSpell, 1, -1, "Tentapalooza's old conjured spring shelter spell." },
+                { "Set up Camp", kHW, 0xE60, Kind::kSpell, 1, -1, "0.8.0: place or pack up the Hunter's Camp." },
             };
             constexpr Entry kBundleItems[] = {
-                { "Hunter's Camp Bundle", kHW, 0xE00, Kind::kBundle, 1, 0, "Drop it to set the camp up." },
+                { "Hunter's Camp Field Manual", kHW, 0xE00, Kind::kBundle, 1, 0, "Crafted once: teaches Set up Camp (consumed)." },
                 { "War Camp Bundle", kHW, 0xE01, Kind::kBundle, 1, 1, "Drop it to set the camp up." },
                 { "Night Roost Bundle", kHW, 0xE02, Kind::kBundle, 1, 2, "Drop it to set the camp up." },
                 { "Nomad's Caravan Bundle", kHW, 0xE03, Kind::kBundle, 1, 3, "Drop it to set the camp up." },
@@ -196,7 +197,13 @@ namespace HW::Menu
                 { "Stoneward Repose", kHW, 0x831, Kind::kSpell, 1, -1, "Bastion blessing." },
                 { "Oblivion's Pact", kHW, 0x832, Kind::kSpell, 1, -1, "Pocket Lair blessing." },
                 { "Tonal Attunement", kHW, 0x833, Kind::kSpell, 1, -1, "Field Station blessing." },
-                { "Hunter's Rest", kHW, 0xE20, Kind::kSpell, 1, -1, "Hunter's Camp buff." },
+                { "Hunter's Rest (legacy)", kHW, 0xE20, Kind::kSpell, 1, -1, "Old Hunter's Camp buff, kept for old saves." },
+                { "Skinner's Rest (rank 0)", kHW, 0xE70, Kind::kSpell, 1, -1, "Hunter rank 0: skinning only, 24h." },
+                { "Tracker (rank 1)", kHW, 0xE71, Kind::kSpell, 1, -1, "Hunter rank 1 buff." },
+                { "Hunter (rank 2)", kHW, 0xE72, Kind::kSpell, 1, -1, "Hunter rank 2 buff." },
+                { "Stalker (rank 3)", kHW, 0xE73, Kind::kSpell, 1, -1, "Hunter rank 3 buff." },
+                { "Warden of the Wild (rank 4)", kHW, 0xE74, Kind::kSpell, 1, -1, "Hunter rank 4 buff." },
+                { "Master of the Hunt (rank 5)", kHW, 0xE75, Kind::kSpell, 1, -1, "Hunter rank 5 buff." },
                 { "Drilled", kHW, 0xE21, Kind::kSpell, 1, -1, "War Camp buff." },
                 { "Night's Repose", kHW, 0xE22, Kind::kSpell, 1, -1, "Night Roost buff." },
                 { "Road-Weary", kHW, 0xE23, Kind::kSpell, 1, -1, "Caravan travel debuff." },
@@ -456,6 +463,38 @@ namespace HW::Menu
             Dbg::Group("bd", "Camp bundles", Dbg::kBundleItems, "One of each at most. Remove takes it out of your pack without setting the camp up. A standing camp is not packed up.");
             Dbg::Group("it", "Items", Dbg::kItems, "Tomes and food.");
             Dbg::Group("bf", "Buffs", Dbg::kBuffs, "Added here they don't time out; use Remove. Sleeping in a shelter still swaps the buff as usual.");
+            ImGui::SeparatorText("Hunter's Camp upgrades (0.8.0)");
+            ImGui::TextDisabled("Rank %d, mask %08X. Jumping a tier sets Hunt Points, builds every upgrade of that tier, rebuilds a standing camp, and applies the 24-hour rested buff. Cast Set up Camp (or craft the Field Manual) to place the camp first.",
+                Bundles::DebugHunterRank(), Bundles::DebugHunterMask());
+            if (ImGui::Button("Learn Set up Camp")) {
+                Dbg::Run([] {
+                    Bundles::DebugLearnCamp();
+                    Dbg::SetLast("learned Set up Camp");
+                });
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Spawn wolf companion")) {
+                Dbg::Run([] {
+                    Bundles::DebugSpawnWolf();
+                    Dbg::SetLast("spawn wolf");
+                });
+            }
+            Help("Learn Set up Camp adds the lesser power without crafting the Field Manual. The wolf needs a standing Hunter's Camp (the den is added if missing). Activate the wolf to toggle follow/stay.");
+            for (int t = 0; t <= 5; ++t) {
+                ImGui::PushID(2000 + t);
+                const char* lab[] = { "Tier 0 Bare", "Tier I Tracker", "Tier II Skinner", "Tier III Lodge", "Tier IV Master", "Tier V Great Hunt" };
+                if (ImGui::Button(lab[t])) {
+                    Dbg::Run([t] {
+                        Bundles::DebugSetHunterTier(t);
+                        Dbg::SetLast(std::format("Hunter tier {} (rank {}, mask {:08X})", t, Bundles::DebugHunterRank(), Bundles::DebugHunterMask()));
+                    });
+                }
+                if (t < 5) {
+                    ImGui::SameLine();
+                }
+                ImGui::PopID();
+            }
+            Help("Use these to take in-game screenshots of each compact layout without the console or key injection. Sleep is skipped: the buff is applied immediately for 24 game hours.");
             ImGui::SeparatorText("Centre shrines");
             auto& s = Settings::Get();
             bool all = !s.gateShrinesByBlessing;

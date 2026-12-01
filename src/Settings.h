@@ -85,7 +85,15 @@ namespace HW
         float bundleRampUnits{ 192.0f };     // width of the blended ground ring around a camp
         int   followerBedrolls{ 2 };         // extra bedrolls for followers (0-2)
         float campRadiusMeters{ 8.0f };      // "in camp" radius for camp effects and the after-sleep buff
-        float hunterSkinTimeMult{ 0.5f };    // Simple Hunting Overhaul skinning time multiplier while in a Hunter's Camp
+        float hunterSkinTimeMult{ 0.5f };    // legacy INI; 0.8.0 uses fHunterSkinTime0..5 on the rested buff instead
+        bool  bundleDropFlow{ false };       // 0.8.0: 1 = dropping a Hunter bundle still sets the camp up (legacy)
+        float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
+        int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };
+        float hunterSkinTime[6]{ 0.75f, 0.70f, 0.65f, 0.60f, 0.55f, 0.50f };
+        float hunterExtraHide[6]{ 0.10f, 0.12f, 0.15f, 0.18f, 0.22f, 0.25f };
+        float hunterBowDmg[6]{ 0.f, 5.f, 8.f, 12.f, 15.f, 20.f };
+        float hunterStamina[6]{ 0.f, 10.f, 10.f, 15.f, 15.f, 20.f };
+        float hunterDraw[6]{ 0.f, 0.f, 8.f, 12.f, 15.f, 20.f };
         float jerkyHours{ 8.0f };            // game hours for raw meat on the drying rack to become jerky
         int   dryingRackCapacity{ 10 };      // pieces of meat the rack holds
         float bundleCampBuffHours{ 24.0f };  // after-sleep camp buff duration (game hours)

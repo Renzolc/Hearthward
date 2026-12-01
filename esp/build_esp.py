@@ -26,9 +26,13 @@ File-local IDs (index 01 = this plugin):
   0xC01       LVLI  HW_LItemTomePocketLair: the tome; the DLL adds it to court-wizard and Phinis merchant chests
   0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
   0xE00-0xE7F       0.7.0 camp bundles (crafted at any tanning rack; the DLL sets the camps up and packs them away):
-    0xE00 MISC HW_Bundle_Hunter, 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter (pack up),
-    0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29),
-    0xE40 GLOB HW_CampUp_Hunter (1 while the camp stands; the recipe hides).
+    0xE00 MISC HW_Bundle_Hunter (Field Manual), 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter,
+    0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29; kept for old saves),
+    0xE40 GLOB HW_CampUp_Hunter (1 while the camp stands).
+    0.8.0 Hunter upgrades / Set up Camp:
+    0xE60 SPEL HW_Power_SetUpCamp, 0xE61 MGEF HW_SetUpCampEffect, 0xE62 GLOB HW_Learned_Camp,
+    0xE64 ACTI HW_TrophyBoard, 0xE66 CONT HW_HunterChest, 0xE67 ACTI HW_FletchingBench, 0xE69 CONT HW_HunterBowRack,
+    0xE6A GLOB HW_HunterRank, 0xE70-0xE75 SPEL rank buffs, 0xE76 MGEF draw speed, 0xE77 MGEF Skinner's Rest mark.
     War Camp (pass 2): 0xE01 MISC HW_Bundle_War, 0xE05 COBJ, 0xE11 ACTI HW_CampKit_War, 0xE1B CONT HW_WarRack,
     0xE21 SPEL HW_CampBuff_Drilled (+ MGEF 0xE2A-0xE2C), 0xE41 GLOB HW_CampUp_War.
     Night Roost (pass 3): 0xE02 MISC, 0xE06 COBJ (vampires, Alchemy 30), 0xE12 ACTI kit, 0xE15 ACTI HW_BloodChalice,
@@ -359,7 +363,7 @@ def caravan_trunk():
 AV_SPEECH = 17
 def bundle_records():
     sack = 'Clutter\\Containers\\MiscSackLarge.nif'
-    miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Bundle", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0),
+    miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Field Manual", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0),
              misc(0xE01, 'HW_Bundle_War', 'War Camp Bundle', sack, (-19, -26, -28, 18, 29, 41), 350, 12.0)]
     war_conds = [ctda_fn(14, AV_SMITHING, 3, 30),                    # GetActorValue Smithing >= 30
                  ctda_fn(448, PERK_STEEL_SMITHING, 0, 1),             # HasPerk Steel Smithing == 1
@@ -376,8 +380,7 @@ def bundle_records():
                      ctda_fn(47, OWN | 0xE03, 4, 1),                # GetItemCount(bundle) < 1
                      ctda(OWN | 0xE43, 0, 0)]                       # HW_CampUp_Caravan == 0
     hunter_conds = [ctda_fn(14, AV_ARCHERY, 3, 25),                 # GetActorValue Archery >= 25
-                    ctda_fn(47, OWN | 0xE00, 4, 1),                  # GetItemCount(bundle) < 1
-                    ctda(OWN | 0xE40, 0, 0)]                         # HW_CampUp_Hunter == 0 (not standing)
+                    ctda(OWN | 0xE62, 0, 0)]                         # HW_Learned_Camp == 0 (Field Manual teaches Set up Camp once)
     cobjs = [bundle_recipe(0xE04, 'HW_Recipe_Bundle_Hunter', 0xE00,
                            [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds),
              bundle_recipe(0xE05, 'HW_Recipe_Bundle_War', 0xE01,
@@ -386,13 +389,15 @@ def bundle_records():
                            [(0x000DB5D2, 4), (0x00034CD6, 6), (0x0005ACE4, 2), (0x00034CDD, 4), (0x0003AD76, 2), (0x0006F993, 4)], roost_conds),
              bundle_recipe(0xE07, 'HW_Recipe_Bundle_Caravan', 0xE03,
                            [(0x000DB5D2, 6), (0x00034CD6, 8), (0x0005ACE4, 4), (0x0006F993, 10), (0x0004B0BA, 5)], caravan_conds)]
-    actis = [acti(0xE10, 'HW_CampKit_Hunter', "Hunter's Camp Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
+    actis = [acti(0xE10, 'HW_CampKit_Hunter', "Hunter's Camp Kit", sack, (-19, -26, -28, 18, 29, 41), 'Use'),
              acti(0xE11, 'HW_CampKit_War', 'War Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE12, 'HW_CampKit_Roost', 'Night Roost Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE13, 'HW_CampKit_Caravan', "Nomad's Caravan Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', (-18, -16, -16, 16, 16, 98), 'Travel'),
              acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
-             acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Clutter\\DeadAnimals\\FishRack01.nif', (-87, -144, 16, 87, 144, 194), 'Hang Meat')]
+             acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Clutter\\DeadAnimals\\FishRack01.nif', (-87, -144, 16, 87, 144, 194), 'Hang Meat'),
+             acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Clutter\\Common\\CommonCounterHanger01.nif', (-40, -16, 0, 40, 16, 80), 'Offer Pelts'),
+             acti(0xE67, 'HW_FletchingBench', 'Fletching Bench', 'Clutter\\Common\\CommonTableSquare01.nif', (-42, -42, 0, 42, 42, 44), 'Use')]
     mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
     mgefs += [buff_mgef(f, e, n, av, d, detrimental=True) for f, e, n, av, _, d in ROAD_WEARY_EFFECTS]
     mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS + ROAD_WEARY_EFFECTS}
@@ -400,9 +405,49 @@ def bundle_records():
     spels.append(ability(0xE23, 'HW_RoadWeary', 'Road-Weary', 'Fresh off the road: Stamina regenerates 10% slower, carry weight -10. Passes after a few hours.',
                          [(0xE2F, 10), (0xE30, 10)]))
     globs = [glob(0xE40, 'HW_CampUp_Hunter'), glob(0xE41, 'HW_CampUp_War'), glob(0xE42, 'HW_CampUp_Roost'),
-             glob(0xE43, 'HW_CampUp_Caravan'), glob(0xE44, 'HW_CaravanHorse')]
+             glob(0xE43, 'HW_CampUp_Caravan'), glob(0xE44, 'HW_CaravanHorse'),
+             glob(0xE62, 'HW_Learned_Camp'), glob(0xE6A, 'HW_HunterRank')]
     lights = [ligh(0xE51, 'HW_RoostLight', (150, 24, 20), radius=320), ligh(0xE52, 'HW_CaravanLight', (255, 190, 120), radius=380)]
-    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, [war_rack(), caravan_trunk()], lights
+    # 0.8.0 Set up Camp power and Hunter rank buffs
+    flags_cast = 0x200 | 0x400 | 0x800 | 0x04000000
+    mgefs.append(record('MGEF', OWN | 0xE61, [sub('EDID', z('HW_SetUpCampEffect')), sub('FULL', z('Set up Camp')),
+                                              sub('DATA', mgef_data(flags_cast, 1, -1, 1, 0)),
+                                              sub('DNAM', z('Set up your camp in front of you, or pack it up if it is standing nearby.'))]))
+    spels.append(power(0xE60, 'HW_Power_SetUpCamp', 'Set up Camp',
+                       'Set up a camp you have learned in front of you, or pack up a camp standing nearby. Lesser power.', 0xE61))
+    mgefs.append(buff_mgef(0xE76, 'HW_CampBuffHunter_Draw', "Hunter's Rest: Quick Hands", 78, 'Bows draw faster.'))  # BowSpeedBonus
+    flags_mark = 0x2 | 0x200 | 0x800
+    mgefs.append(record('MGEF', OWN | 0xE77, [sub('EDID', z('HW_SkinnersRest_Mark')), sub('FULL', z("Skinner's Rest")),
+                                              sub('DATA', mgef_data(flags_mark, 1, -1, 0, 0)),
+                                              sub('DNAM', z("A hunter's eye for hides. Skinning is faster (with Simple Hunting Overhaul) and you may take an extra pelt."))]))
+    def rank_ability(fid, edid, name, desc, effects):
+        return ability(fid, edid, name, desc, effects)
+    spels.append(rank_ability(0xE70, 'HW_CampBuff_SkinnersRest', "Skinner's Rest",
+        "Slept in a Hunter's Camp: you skin faster and may take an extra hide. Lasts 24 game hours.",
+        [(0xE77, 0)]))
+    spels.append(rank_ability(0xE71, 'HW_CampBuff_Tracker', 'Tracker',
+        "Slept in a Hunter's Camp: bows do 5% more damage, Stamina regenerates 10% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 5), (0xE29, 10)]))
+    spels.append(rank_ability(0xE72, 'HW_CampBuff_HunterRank', 'Hunter',
+        "Slept in a Hunter's Camp: bows do 8% more damage and draw 8% faster, Stamina regenerates 10% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 8), (0xE29, 10), (0xE76, 8)]))
+    spels.append(rank_ability(0xE73, 'HW_CampBuff_Stalker', 'Stalker',
+        "Slept in a Hunter's Camp: bows do 12% more damage and draw 12% faster, Stamina regenerates 15% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 12), (0xE29, 15), (0xE76, 12)]))
+    spels.append(rank_ability(0xE74, 'HW_CampBuff_Warden', 'Warden of the Wild',
+        "Slept in a Hunter's Camp: bows do 15% more damage and draw 15% faster, Stamina regenerates 15% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 15), (0xE29, 15), (0xE76, 15)]))
+    spels.append(rank_ability(0xE75, 'HW_CampBuff_MasterHunt', 'Master of the Hunt',
+        "Slept in a Hunter's Camp: bows do 20% more damage and draw 20% faster, Stamina regenerates 20% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 20), (0xE29, 20), (0xE76, 20)]))
+    chests = [war_rack(), caravan_trunk(),
+              record('CONT', OWN | 0xE66, [sub('EDID', z('HW_HunterChest')), sub('OBND', struct.pack('<6h', -34, -22, 0, 34, 22, 36)),
+                                           sub('FULL', z("Hunter's Chest")), sub('MODL', z('Clutter\\Containers\\Chest01\\Chest01.nif')),
+                                           sub('DATA', struct.pack('<Bf', 0, 0.0))]),
+              record('CONT', OWN | 0xE69, [sub('EDID', z('HW_HunterBowRack')), sub('OBND', struct.pack('<6h', -16, 0, 1, 15, 9, 127)),
+                                           sub('FULL', z('Bow Rack')), sub('MODL', z('Clutter\\WeaponRack\\WRSingle01.nif')),
+                                           sub('DATA', struct.pack('<Bf', 0, 0.0))])]
+    return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, chests, lights
 
 def tes4(nrec):
     return record('TES4', 0, [

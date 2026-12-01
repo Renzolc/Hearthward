@@ -42,6 +42,16 @@ EXTRA.setdefault('Dawnguard.esm', {}).update({0x018EF3: (b'ALCH', 'DLC1BloodPoti
 EXTRA.setdefault('Better Vampires.esp', {}).update({i: (b'SPEL', f'VampireBurnInSun{n:02d}') for n, i in enumerate(
     [0x012059, 0x01205A, 0x01205C, 0x01205E, 0x012060, 0x01712C, 0x01712D, 0x01712F, 0x017131, 0x017133], 1)})
 # 0.7.0 pass 4: Nomad's Caravan
+# 0.8.0 Hunter camp upgrades: pelts for Hunt Points, hide keyword, EncWolf, gold, new layout statics
+EXTRA['Skyrim.esm'].update({
+    0x03AD74: (b'MISC', 'WolfPelt'), 0x03AD75: (b'MISC', 'WolfIcePelt'),
+    0x0D4B35: (b'MISC', 'FoxPelt'), 0x0D4BE7: (b'MISC', 'FoxPeltSnow'),
+    0x03AD52: (b'MISC', 'BearPelt'), 0x03AD53: (b'MISC', 'BearCavePelt'), 0x03AD54: (b'MISC', 'BearSnowPelt'),
+    0x03AD6D: (b'MISC', 'SabreCatPelt'), 0x03AD6E: (b'MISC', 'SabreCatSnowPelt'),
+    0x0914EA: (b'KYWD', 'VendorItemAnimalHide'), 0x00000F: (b'MISC', 'Gold001'),
+    0x023ABE: (b'NPC_', 'EncWolf'), 0x066AF6: (b'STAT', 'ArcheryTarget'),
+    0x05ACE4: (b'MISC', 'IngotIron'), 0x05ACE5: (b'MISC', 'IngotSteel'),
+})
 EXTRA['Skyrim.esm'].update({0x04B0BA: (b'INGR', 'Wheat'), 0x064B40: (b'ALCH', 'FoodCarrot'), 0x064B2E: (b'ALCH', 'FoodApple'), 0x064B2F: (b'ALCH', 'FoodApple02'),
     0x068D78: (b'FACT', 'PlayerHorseFaction'), 0x0CDD84: (b'RACE', 'WerewolfBeastRace'), 0x0A0E56: (b'KYWD', 'VendorItemFoodRaw'),
     0x0B0A00: (b'REFR', 'RiftenCarriageMarker')})

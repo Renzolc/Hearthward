@@ -122,6 +122,20 @@ namespace HW
             else if (key == "ifollowerbedrolls") followerBedrolls = std::clamp(static_cast<int>(f), 0, 2);
             else if (key == "fcampradiusmeters") campRadiusMeters = std::clamp(f, 3.0f, 30.0f);
             else if (key == "fhunterskintimemult") hunterSkinTimeMult = std::clamp(f, 0.1f, 1.0f);
+            else if (key == "bbundledropflow") bundleDropFlow = b;
+            else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
+            else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')
+                hunterRankPoints[key.back() - '0'] = std::clamp(static_cast<int>(f), 1, 10000);
+            else if (key.size() >= 16 && key.rfind("fhunterskintime", 0) == 0 && key.back() >= '0' && key.back() <= '5')
+                hunterSkinTime[key.back() - '0'] = std::clamp(f, 0.1f, 1.0f);
+            else if (key.size() >= 16 && key.rfind("fhunterextrahide", 0) == 0 && key.back() >= '0' && key.back() <= '5')
+                hunterExtraHide[key.back() - '0'] = std::clamp(f, 0.0f, 1.0f);
+            else if (key.size() >= 13 && key.rfind("fhunterbowdmg", 0) == 0 && key.back() >= '1' && key.back() <= '5')
+                hunterBowDmg[key.back() - '0'] = std::clamp(f, 0.0f, 50.0f);
+            else if (key.size() >= 14 && key.rfind("fhunterstamina", 0) == 0 && key.back() >= '1' && key.back() <= '5')
+                hunterStamina[key.back() - '0'] = std::clamp(f, 0.0f, 50.0f);
+            else if (key.size() >= 12 && key.rfind("fhunterdraw", 0) == 0 && key.back() >= '2' && key.back() <= '5')
+                hunterDraw[key.back() - '0'] = std::clamp(f, 0.0f, 50.0f);
             else if (key == "fjerkyhours") jerkyHours = std::clamp(f, 0.5f, 72.0f);
             else if (key == "idryingrackcapacity") dryingRackCapacity = std::clamp(static_cast<int>(f), 1, 50);
             else if (key == "fbundlecampbuffhours") bundleCampBuffHours = std::clamp(f, 1.0f, 240.0f);
@@ -209,6 +223,39 @@ namespace HW
             { "Bundles", "iFollowerBedrolls", fi(followerBedrolls) },
             { "Bundles", "fCampRadiusMeters", ff(campRadiusMeters) },
             { "Bundles", "fHunterSkinTimeMult", ff(hunterSkinTimeMult) },
+            { "Bundles", "bBundleDropFlow", fb(bundleDropFlow) },
+            { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
+            { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },
+            { "Bundles", "iHunterRank2", fi(hunterRankPoints[2]) },
+            { "Bundles", "iHunterRank3", fi(hunterRankPoints[3]) },
+            { "Bundles", "iHunterRank4", fi(hunterRankPoints[4]) },
+            { "Bundles", "iHunterRank5", fi(hunterRankPoints[5]) },
+            { "Bundles", "fHunterSkinTime0", ff(hunterSkinTime[0]) },
+            { "Bundles", "fHunterExtraHide0", ff(hunterExtraHide[0]) },
+            { "Bundles", "fHunterSkinTime1", ff(hunterSkinTime[1]) },
+            { "Bundles", "fHunterExtraHide1", ff(hunterExtraHide[1]) },
+            { "Bundles", "fHunterSkinTime2", ff(hunterSkinTime[2]) },
+            { "Bundles", "fHunterExtraHide2", ff(hunterExtraHide[2]) },
+            { "Bundles", "fHunterSkinTime3", ff(hunterSkinTime[3]) },
+            { "Bundles", "fHunterExtraHide3", ff(hunterExtraHide[3]) },
+            { "Bundles", "fHunterSkinTime4", ff(hunterSkinTime[4]) },
+            { "Bundles", "fHunterExtraHide4", ff(hunterExtraHide[4]) },
+            { "Bundles", "fHunterSkinTime5", ff(hunterSkinTime[5]) },
+            { "Bundles", "fHunterExtraHide5", ff(hunterExtraHide[5]) },
+            { "Bundles", "fHunterBowDmg1", ff(hunterBowDmg[1]) },
+            { "Bundles", "fHunterStamina1", ff(hunterStamina[1]) },
+            { "Bundles", "fHunterBowDmg2", ff(hunterBowDmg[2]) },
+            { "Bundles", "fHunterStamina2", ff(hunterStamina[2]) },
+            { "Bundles", "fHunterBowDmg3", ff(hunterBowDmg[3]) },
+            { "Bundles", "fHunterStamina3", ff(hunterStamina[3]) },
+            { "Bundles", "fHunterBowDmg4", ff(hunterBowDmg[4]) },
+            { "Bundles", "fHunterStamina4", ff(hunterStamina[4]) },
+            { "Bundles", "fHunterBowDmg5", ff(hunterBowDmg[5]) },
+            { "Bundles", "fHunterStamina5", ff(hunterStamina[5]) },
+            { "Bundles", "fHunterDraw2", ff(hunterDraw[2]) },
+            { "Bundles", "fHunterDraw3", ff(hunterDraw[3]) },
+            { "Bundles", "fHunterDraw4", ff(hunterDraw[4]) },
+            { "Bundles", "fHunterDraw5", ff(hunterDraw[5]) },
             { "Bundles", "fJerkyHours", ff(jerkyHours) },
             { "Bundles", "iDryingRackCapacity", fi(dryingRackCapacity) },
             { "Bundles", "fBundleCampBuffHours", ff(bundleCampBuffHours) },
