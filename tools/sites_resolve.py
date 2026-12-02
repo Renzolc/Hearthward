@@ -97,6 +97,12 @@ def wanted():
         for u in s['uniques'].values():
             add(u['base'], why='npc')
         add(s['companion']['base'], why='npc')
+    for rows in SD.TRANSMUTE.values():
+        for a, n, b, m in rows:
+            add(a, why='item')
+            add(b, why='item')
+    for ed, name in SD.MARKER.values():
+        add(ed, why='model')
     return w
 
 

@@ -47,9 +47,7 @@ PHRASE = {
 }
 assert set(PHRASE) <= set(SD.AV)
 
-MARKER = {  # trail marker model (editor ID of a vanilla form whose model it borrows), name
-    'Restoration': ('SovCandleStick03Static', 'Cold Votive Candle'),
-}
+MARKER = SD.MARKER  # trail marker model (editor ID of a vanilla form whose model it borrows), name
 
 
 def ident(s):

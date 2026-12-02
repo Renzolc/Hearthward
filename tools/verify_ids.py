@@ -99,7 +99,7 @@ def _site_refs(x):
         for v in x:
             yield from _site_refs(v)
 for _k in _SD.ENABLED:
-    for _ed in _site_refs(_SD.site(_k)):
+    for _ed in list(_site_refs(_SD.site(_k))) + [r[0] for r in _SD.TRANSMUTE.values() for r in r] + [r[2] for r in _SD.TRANSMUTE.values() for r in r] + [_SD.MARKER[_k][0]]:
         _d = _SIDS[_ed]
         EXTRA.setdefault(_d['p'], {})[_d['id']] = (_d['t'].encode(), _ed)
 EXTRA['Skyrim.esm'].update({0x000DB1: (b'FACT', 'PlayerFaction'), 0x0C6472: (b'FACT', 'PlayerMarriedFaction'),

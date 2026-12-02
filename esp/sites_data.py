@@ -43,7 +43,7 @@ OFF = dict(board=0x00, chest=0x01, marker=0x02, misc=0x03,  # misc (trophies) 0x
            upbuff=0x18,   # 0x18-0x1A upgrade rested buffs
            mgef=0x1B)     # 0x1B-0x2F effects
 RANK_POINTS = (10, 35, 80, 150, 260)
-ENABLED = ["Restoration"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
+ENABLED = ["Restoration", "Alteration"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
 
 # Actor value indices (CommonLibSSE-NG RE::ActorValue, checked in 0.9.0)
 AV = dict(Health=24, Magicka=25, Stamina=26, SpeedMult=30, CarryWeight=32, DamageResist=39, PoisonResist=40,
@@ -76,6 +76,14 @@ SKILL = dict(OneHanded=6, TwoHanded=7, Archery=8, Block=9, Smithing=10, HeavyArm
 #          | ('chest',) | ('heal_followers',) | ('lover',)
 # Station types: cure (arg 0 = all three bars, 1 = Health/Magicka), study (skill AV), transmute (0 ore, 1 scrap),
 #          recharge, trade
+
+# Transmute stations (arg -> rows (from, n, to, n); a daily cap of conversions per arg)
+TRANSMUTE = {0: [('OreIron', 1, 'OreSilver', 1), ('OreSilver', 1, 'OreGold', 1)],       # like Transmute Mineral Ore
+             1: [('DwarvenScrapBent', 1, 'IngotDwarven', 2), ('DwarvenScrapMetal', 1, 'IngotDwarven', 2)]}
+TRANSMUTE_CAP = {0: 3, 1: 5}
+# Unique-trail marker per site (ACTI at OFF['marker']): editor ID whose model it borrows, name
+MARKER = {'Restoration': ('SovCandleStick03Static', 'Cold Votive Candle'),
+          'Alteration': ('RockPileS03VolcanicTundraRocks01', 'Storm-scorched Stones')}
 
 def P(edid, x, y, yaw=0, z=None, scale=1.0, yard=False):
     """A placed piece in the site's frame (units, yaw degrees). z None = the floor height at that spot (lairs) or

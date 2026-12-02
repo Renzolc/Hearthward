@@ -1194,8 +1194,52 @@ namespace HW::Sites
                 s.stationAt[a_idx] = static_cast<float>(day + 1);
                 player->AddSkillExperience(static_cast<RE::ActorValue>(u->arg), 250.0f);
                 Notify(std::format("You study the {}. You feel more practised.", name));
+            } else if (u->station == StationT::kTransmute || u->station == StationT::kRecharge) {
+                const auto day = DayNow();
+                if (static_cast<std::int32_t>(s.stationAt[a_idx]) == day + 1) {
+                    Notify(std::format("The {} needs a day to settle.", name));
+                    return;
+                }
+                if (u->station == StationT::kRecharge) {
+                    s.stationAt[a_idx] = static_cast<float>(day + 1);
+                    av->RestoreActorValue(RE::ActorValue::kRightItemCharge, 100000.0f);
+                    av->RestoreActorValue(RE::ActorValue::kLeftItemCharge, 100000.0f);
+                    Notify(std::format("{}: your equipped weapons drink their fill.", name));
+                    return;
+                }
+                std::int32_t done = 0, cap = 0;
+                std::string  made;
+                for (const auto& row : kTransmute) {
+                    if (row.arg != u->arg) {
+                        continue;
+                    }
+                    cap = row.cap;
+                    auto* from = Bound(row.from);
+                    auto* to = Bound(row.to);
+                    std::int32_t n = 0;
+                    while (from && to && done < cap && CountItem(player, from) >= row.nFrom) {
+                        Take(player, from, row.nFrom);
+                        player->AddObjectToContainer(to, nullptr, row.nTo, nullptr);
+                        ++done, ++n;
+                    }
+                    if (n) {
+                        made += std::format("{}{} {}", made.empty() ? "" : ", ", n * row.nTo, Name(row.to));
+                    }
+                }
+                if (!done) {
+                    std::string need;
+                    for (const auto& row : kTransmute) {
+                        if (row.arg == u->arg) {
+                            need += std::format("{}{}", need.empty() ? "" : " or ", Name(row.from));
+                        }
+                    }
+                    Notify(std::format("The {} needs {}.", name, need));
+                    return;
+                }
+                s.stationAt[a_idx] = static_cast<float>(day + 1);
+                Notify(std::format("{}: {}.", name, made));
             } else {
-                Notify(std::format("{}.", name));  // transmute / recharge / trade arrive with their sites
+                Notify(std::format("{}.", name));  // the market stall arrives with the Nomad's Caravan
             }
         }
 

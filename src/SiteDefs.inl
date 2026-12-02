@@ -240,6 +240,241 @@ inline constexpr QuestDef kQuestDef51[] = {
 inline constexpr Unique kUnique52[] = {
     { { "Skyrim.esm", 0x0E104F }, "The Hollow Priest", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xD43 } }
 };
+inline constexpr Piece kPiece53[] = {
+    { { "Skyrim.esm", 0x0BB991 }, -160.00f, -480.00f, 0.00f, 20.00f, 0.50f, true },
+    { { "Skyrim.esm", 0x0BB991 }, 160.00f, -480.00f, 0.00f, 340.00f, 0.50f, true }
+};
+inline constexpr Count kCount54[] = {
+    { { "Skyrim.esm", 0x071CF3 }, 2 }
+};
+inline constexpr Piece kPiece55[] = {
+    { { "Skyrim.esm", 0x08278C }, 100.00f, -190.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount56[] = {
+    { { "Skyrim.esm", 0x071CF3 }, 2 },
+    { { "Skyrim.esm", 0x06F993 }, 2 }
+};
+inline constexpr Count kCount57[] = {
+    { { "Skyrim.esm", 0x071CF3 }, 2 },
+    { { "Skyrim.esm", 0x05ACDB }, 1 }
+};
+inline constexpr Piece kPiece58[] = {
+    { { "Dragonborn.esm", 0x036693 }, -480.00f, -210.00f, 0.00f, 60.00f, 0.80f, true }
+};
+inline constexpr Count kCount59[] = {
+    { { "Skyrim.esm", 0x06F993 }, 2 }
+};
+inline constexpr Piece kPiece60[] = {
+    { { "Renzo-Hearthward.esp", 0x000D76 }, 433.00f, -215.00f, 0.00f, 300.00f, 1.00f, true }
+};
+inline constexpr Count kCount61[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 2 },
+    { { "Skyrim.esm", 0x05ACE2 }, 1 }
+};
+inline constexpr float kfloat62[] = {
+    5.00f,
+    0.00f
+};
+inline constexpr Piece kPiece63[] = {
+    { { "Skyrim.esm", 0x09151C }, -100.00f, -190.00f, 150.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount64[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 1 },
+    { { "Skyrim.esm", 0x0E7ED0 }, 2 }
+};
+inline constexpr Piece kPiece65[] = {
+    { { "Skyrim.esm", 0x0BB9A2 }, 450.00f, 190.00f, 0.00f, 60.00f, 0.45f, true },
+    { { "Skyrim.esm", 0x0BB9A2 }, -450.00f, 190.00f, 0.00f, 300.00f, 0.45f, true }
+};
+inline constexpr Count kCount66[] = {
+    { { "Skyrim.esm", 0x063B46 }, 1 },
+    { { "Skyrim.esm", 0x063B45 }, 1 }
+};
+inline constexpr Piece kPiece67[] = {
+    { { "Renzo-Hearthward.esp", 0x000D77 }, -238.00f, -399.00f, 0.00f, 45.00f, 0.70f, true }
+};
+inline constexpr Count kCount68[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 2 },
+    { { "Skyrim.esm", 0x05AD9E }, 1 }
+};
+inline constexpr float kfloat69[] = {
+    10.00f
+};
+inline constexpr Count kCount70[] = {
+    { { "Skyrim.esm", 0x05ACE0 }, 2 }
+};
+inline constexpr Piece kPiece71[] = {
+    { { "Skyrim.esm", 0x0BB990 }, -103.00f, 451.00f, 0.00f, 0.00f, 0.50f, true }
+};
+inline constexpr Count kCount72[] = {
+    { { "Skyrim.esm", 0x071CF3 }, 6 },
+    { { "Skyrim.esm", 0x05ACE5 }, 2 }
+};
+inline constexpr float kfloat73[] = {
+    25.00f
+};
+inline constexpr Piece kPiece74[] = {
+    { { "Skyrim.esm", 0x068762 }, 223.00f, -403.00f, 0.00f, 300.00f, 0.60f, true }
+};
+inline constexpr Count kCount75[] = {
+    { { "Skyrim.esm", 0x02E4F3 }, 1 },
+    { { "Skyrim.esm", 0x05ACE1 }, 2 }
+};
+inline constexpr float kfloat76[] = {
+    5.00f,
+    15.00f
+};
+inline constexpr Piece kPiece77[] = {
+    { { "Skyrim.esm", 0x0BB9A3 }, 115.00f, 451.00f, 0.00f, 0.00f, 0.70f, true }
+};
+inline constexpr Count kCount78[] = {
+    { { "Skyrim.esm", 0x05ACDC }, 2 },
+    { { "Skyrim.esm", 0x06851F }, 1 }
+};
+inline constexpr Count kCount79[] = {
+    { { "Skyrim.esm", 0x05ACDC }, 1 },
+    { { "Skyrim.esm", 0x05ACE0 }, 1 }
+};
+inline constexpr Piece kPiece80[] = {
+    { { "Dragonborn.esm", 0x036693 }, 436.00f, -193.00f, 0.00f, 330.00f, 0.80f, true }
+};
+inline constexpr Count kCount81[] = {
+    { { "Skyrim.esm", 0x05AD9D }, 1 },
+    { { "Skyrim.esm", 0x05ADA0 }, 2 }
+};
+inline constexpr Form kForm82[] = {
+    { "Skyrim.esm", 0x0D232D },
+    { "Skyrim.esm", 0x0D232E },
+    { "Skyrim.esm", 0x0D232F }
+};
+inline constexpr Form kForm83[] = {
+    { "Skyrim.esm", 0x0D2330 },
+    { "Skyrim.esm", 0x0D2331 },
+    { "Skyrim.esm", 0x0D2332 },
+    { "Skyrim.esm", 0x0D2333 },
+    { "Skyrim.esm", 0x0D2334 },
+    { "Skyrim.esm", 0x0D2335 },
+    { "Skyrim.esm", 0x0D2336 },
+    { "Skyrim.esm", 0x0D2337 },
+    { "Skyrim.esm", 0x0D2338 },
+    { "Skyrim.esm", 0x0D2339 }
+};
+inline constexpr Step kStep84[] = {
+    { StepT::kActivate, 1, 0, {}, std::span<const Form>{ kForm82 }, {}, false, 0, "Touch one of the Guardian Stones" },
+    { StepT::kActivate, 3, 0, {}, std::span<const Form>{ kForm83 }, {}, false, 0, "Touch 3 more standing stones" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Bastion" }
+};
+inline constexpr Reward kReward85[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Thirteen Voices" },
+    { RewT::kPoints, {}, 10, {}, 0, "" }
+};
+inline constexpr Count kCount86[] = {
+    { { "Skyrim.esm", 0x03AD60 }, 1 },
+    { { "Skyrim.esm", 0x03AD5E }, 1 },
+    { { "Skyrim.esm", 0x03AD5F }, 1 }
+};
+inline constexpr Count kCount87[] = {
+    { { "Renzo-Hearthward.esp", 0x000D73 }, 1 }
+};
+inline constexpr Step kStep88[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount86 }, {}, {}, false, 0, "Bring Fire, Frost and Void Salts" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Break the Storm-Bound Shard" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount87 }, {}, {}, false, 0, "Bring the Sky-Shard to the Resonance Stone" }
+};
+inline constexpr Reward kReward89[] = {
+    { RewT::kBuff, {}, 20, {}, 0, "Sky-Shard" },
+    { RewT::kBuff, {}, 10, {}, 0, "Sky-Shard" }
+};
+inline constexpr Form kForm90[] = {
+    { "Skyrim.esm", 0x01F87D }
+};
+inline constexpr Count kCount91[] = {
+    { { "Skyrim.esm", 0x0E7ED0 }, 3 },
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr Step kStep92[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm90 }, {}, false, 0, "Visit the Temple of Kynareth in Whiterun" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount91 }, {}, {}, false, 0, "Bring 3 Hawk Feathers and an iron ingot" },
+    { StepT::kBuild, 0, 0, {}, {}, {}, false, 4, "Build Kynareth's Windchimes" }
+};
+inline constexpr Reward kReward93[] = {
+    { RewT::kBuff, {}, 15, {}, 0, "Fair Winds" },
+    { RewT::kBuff, {}, 25, {}, 0, "Fair Winds" }
+};
+inline constexpr Count kCount94[] = {
+    { { "Renzo-Hearthward.esp", 0x000D74 }, 1 }
+};
+inline constexpr Count kCount95[] = {
+    { { "Skyrim.esm", 0x05AD9E }, 1 }
+};
+inline constexpr Step kStep96[] = {
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x026724 }, true, 0, "Defeat 5 hostile mages" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 1, "Stop the Rogue Transmuter" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount94 }, {}, {}, false, 0, "Bring the Transmuter's Stone to the Resonance Stone" }
+};
+inline constexpr Reward kReward97[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Stolen Secrets" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount95 }, 7, "" }
+};
+inline constexpr Count kCount98[] = {
+    { { "Skyrim.esm", 0x02E4F3 }, 1 },
+    { { "Skyrim.esm", 0x05ACE0 }, 2 }
+};
+inline constexpr Step kStep99[] = {
+    { StepT::kCast, 25, 0, {}, {}, {}, false, 18, "Cast 25 Alteration spells" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount98 }, {}, {}, false, 0, "Bring a filled Common Soul Gem and 2 moonstone ore" },
+    { StepT::kSleep, 2, 0, {}, {}, {}, false, 0, "Sleep at the Bastion twice" }
+};
+inline constexpr Reward kReward100[] = {
+    { RewT::kCompanion, {}, 0, {}, 0, "" },
+    { RewT::kBuff, {}, 20, {}, 0, "Shared Ward" }
+};
+inline constexpr Offer kOffer101[] = {
+    { { "Skyrim.esm", 0x071CF3 }, 3, 1 },
+    { { "Skyrim.esm", 0x05ACDF }, 2, 1 },
+    { { "Skyrim.esm", 0x05ACDB }, 2, 1 },
+    { { "Skyrim.esm", 0x05ACE0 }, 1, 1 },
+    { { "Skyrim.esm", 0x05ACE1 }, 1, 2 },
+    { { "Skyrim.esm", 0x05ACDC }, 1, 3 },
+    { { "Skyrim.esm", 0x05ACE2 }, 1, 2 },
+    { { "Skyrim.esm", 0x063B46 }, 1, 2 },
+    { { "Skyrim.esm", 0x063B47 }, 1, 4 },
+    { { "Skyrim.esm", 0x02E4E3 }, 1, 1 },
+    { { "Skyrim.esm", 0x02E4E5 }, 1, 2 },
+    { { "Skyrim.esm", 0x02E4F3 }, 1, 3 }
+};
+inline constexpr Upgrade kUpgrade102[] = {
+    { "Wayfinder Cairns", "Cairns of stacked stone mark the path in.", 1, 40, std::span<const Count>{ kCount54 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece53 } },
+    { "Lodestone Brazier", "A brazier of lodestone at the entrance.", 1, 60, std::span<const Count>{ kCount56 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece55 } },
+    { "Mineral Cache", "Every 3 days the stones give up a little ore into the Lair Storage.", 1, 60, std::span<const Count>{ kCount59 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount57 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece58 } },
+    { "Transmutation Table", "Once a day turn up to 3 iron ore into silver ore, or silver into gold (like Transmute Mineral Ore).", 2, 200, std::span<const Count>{ kCount61 }, Eff::kStation, -1, {}, {}, 0, StationT::kTransmute, 0, 0, std::span<const Piece>{ kPiece60 } },
+    { "Kynareth's Windchimes", "Chimes of hawk feathers and iron by the entrance. Rested here, you move 5% faster.", 2, 120, std::span<const Count>{ kCount64 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat62 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece63 } },
+    { "Geode Garden", "Crystal clusters glitter between the outer stones.", 2, 150, std::span<const Count>{ kCount66 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece65 } },
+    { "Stargazer", "A Dwemer astrolabe on the yard. Look through it once a day for Alteration practice.", 3, 300, std::span<const Count>{ kCount68 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 18, 1, std::span<const Piece>{ kPiece67 } },
+    { "Ward-Runes", "Runes cut into the floor stones. Rested here, you resist magic 10%.", 3, 250, std::span<const Count>{ kCount70 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat69 }, {}, 0, StationT::kNone, 0, -1, {} },
+    { "Henge Lintel", "A great slab joins the north stones into a henge.", 4, 350, std::span<const Count>{ kCount72 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece71 } },
+    { "Stone Familiar Plinth", "Rested here, +25 armor rating.", 4, 300, std::span<const Count>{ kCount75 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat73 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece74 } },
+    { "Crown of Stone", "A tall blue stone crowns the ring. Rested here, Alteration spells are 15% stronger.", 5, 500, std::span<const Count>{ kCount78 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat76 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece77 } },
+    { "Shaper's Vein", "Every 5 days a little ebony and moonstone ore goes to the Lair Storage.", 5, 400, std::span<const Count>{ kCount81 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount79 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece80 } }
+};
+inline constexpr QuestDef kQuestDef103[] = {
+    { "The Thirteen Stones", 0, {}, nullptr, std::span<const Step>{ kStep84 }, "The ring hums with the voices of the Thirteen.", std::span<const Reward>{ kReward85 }, 0xD83 },
+    { "Shards of the Sky", 1, {}, nullptr, std::span<const Step>{ kStep88 }, "The shard sings in the stone.", std::span<const Reward>{ kReward89 }, 0xD84 },
+    { "Wind of Kynareth", 2, {}, nullptr, std::span<const Step>{ kStep92 }, "The wind never quite stops at the Bastion now.", std::span<const Reward>{ kReward93 }, 0xD85 },
+    { "The Rogue Transmuter", 3, {}, nullptr, std::span<const Step>{ kStep96 }, "The stone is returned.", std::span<const Reward>{ kReward97 }, 0xD86 },
+    { "Apprentice of Stone", 4, {}, nullptr, std::span<const Step>{ kStep99 }, "The apprentice stays to listen to the stones.", std::span<const Reward>{ kReward100 }, 0xD87 }
+};
+inline constexpr Unique kUnique104[] = {
+    { { "Skyrim.esm", 0x023AA8 }, "Storm-Bound Shard", 1.15f, 1.50f, { "Renzo-Hearthward.esp", 0xD73 } },
+    { { "Skyrim.esm", 0x0E0FFD }, "The Rogue Transmuter", 1.00f, 1.40f, { "Renzo-Hearthward.esp", 0xD74 } }
+};
+
+inline constexpr TransmuteRow kTransmute[] = {
+    { 0, { "Skyrim.esm", 0x071CF3 }, 1, { "Skyrim.esm", 0x05ACDF }, 1, 3 },
+    { 0, { "Skyrim.esm", 0x05ACDF }, 1, { "Skyrim.esm", 0x05ACDE }, 1, 3 },
+    { 1, { "Skyrim.esm", 0x0C886C }, 1, { "Skyrim.esm", 0x0DB8A2 }, 2, 5 },
+    { 1, { "Skyrim.esm", 0x0C886A }, 1, { "Skyrim.esm", 0x0DB8A2 }, 2, 5 }
+};
 
 inline constexpr SiteDef kSites[] = {
     { "Restoration", "Sanctuary of Mara's Mercy", "Sanctuary", "Mercy", 0, 0x830, 0,
@@ -249,6 +484,14 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef51 },
       std::span<const Unique>{ kUnique52 },
       { { "Skyrim.esm", 0x1034FB }, "Acolyte Ilsabet", -300.00f, 120.00f, 0.00f, true },
-      { "Healing Font", "Book of Mercy" }, 2 }
+      { "Healing Font", "Book of Mercy" }, 2 },
+    { "Alteration", "Bastion of Stone", "Bastion", "Resonance", 0, 0x831, 0,
+      0xD70, { { "Renzo-Hearthward.esp", 0xD70 }, 0.00f, -500.00f, 0.00f, 0.00f, 0.60f, true }, { "Standing Ring", "Stone Circle", "Henge", "Observatory", "Bastion", "Crown of Stone" }, { "Stone-Listener", "Shaper", "Mason of Kynareth", "Stoneward", "Warden of the Ring", "Keeper of the Thirteen" },
+      std::span<const Offer>{ kOffer101 }, {}, { 0xD88, 0xD89, 0xD8A },
+      std::span<const Upgrade>{ kUpgrade102 },
+      std::span<const QuestDef>{ kQuestDef103 },
+      std::span<const Unique>{ kUnique104 },
+      { { "Skyrim.esm", 0x1034F3 }, "Apprentice Corvin", -60.00f, 160.00f, 0.00f, false },
+      { "Transmutation Table", "Stargazer" }, 2 }
 };
 }

@@ -119,6 +119,15 @@ namespace HW::Sites::Data
         float       x, y, z;
         bool        heals;
     };
+    struct TransmuteRow
+    {
+        std::int32_t arg;  // the station's arg (0 ore, 1 Dwemer scrap)
+        Form         from;
+        std::int32_t nFrom;
+        Form         to;
+        std::int32_t nTo;
+        std::int32_t cap;  // conversions per game day
+    };
     struct SiteDef
     {
         const char*               key;  // lair id / camp name
