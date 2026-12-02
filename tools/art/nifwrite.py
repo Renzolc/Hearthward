@@ -52,7 +52,9 @@ def trishape_bytes(sh, name_idx, shader_ref, alpha_ref):
     vb[:, 24:28] = np.clip(np.round(sh.C * 255.0), 0, 255).astype(np.uint8)
     data = vb.tobytes() + sh.T.astype('<u2').tobytes()
     head += struct.pack('<QHHI', desc, nt, nv, len(data))
-    return head + data
+    # SSE (BSVER 100) BSTriShape ends with Particle Data Size (uint32, 0 = none). 0.16.1 left it out, so the engine
+    # read the next block 4 bytes early and crashed loading the BSEffectShaderProperty (0.16.2 fix).
+    return head + data + struct.pack('<I', 0)
 
 
 def effect_bytes(sh):

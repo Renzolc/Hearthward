@@ -184,6 +184,10 @@ def main(root):
     md = os.path.join(root, 'meshes', 'Renzo', 'Hearthward'); td = os.path.join(root, 'textures', 'Renzo', 'Hearthward')
     os.makedirs(md, exist_ok=True); os.makedirs(td, exist_ok=True)
     NW.write(os.path.join(md, 'HearthwardDome.nif'), 'HearthwardDome', shapes())
+    import nifcheck  # 0.16.2: refuse to ship a NIF whose blocks do not parse to their exact sizes
+    probs = nifcheck.check(os.path.join(md, 'HearthwardDome.nif'))
+    if probs:
+        raise SystemExit('HearthwardDome.nif failed the structural check: ' + '; '.join(probs))
     for name, (lum, a) in (('DomeHex', hex_tex()), ('DomeAurora', aurora_tex()), ('DomeRunes', rune_tex())):
         rgba = np.dstack([lum, lum, lum, a])
         write_dds(os.path.join(td, name + '.dds'), (rgba * 255).round().astype(np.uint8))
