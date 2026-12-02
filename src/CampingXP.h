@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Hearthward's own files are also available under the MIT license (LICENSE-MIT).
 
 #pragma once
 // 0.7.1: Campfire Camping experience for sleeping in a Hearthward shelter (a lair or a camp bundle).

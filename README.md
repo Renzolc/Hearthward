@@ -53,7 +53,7 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 - **Save/load:** the edited cells (SkyBuild's TRRN record) and the grass mask (GCLR) are in Hearthward's co-save, with the lair's stroke and footprint (HWG1). Edited cells are rebuilt whenever they stream in, after a load, fast travel or a cell change. A lair raised by 0.4.x, or saved before its level finished, is levelled on the first load.
 - **Not done: navmesh.** SkyBuild's navmesh rebuild (about 18k lines, Recast) is not ported; NPCs and followers path over the original navmesh, which is close to the levelled ground for the slopes `fMaxEarthworkUnits` allows.
 - Limits: up to 64 edited cells at once (SkyBuild's limit; a lair touches 1 to 4); one level or restore runs at a time (they queue). Uninstalling with a lair standing leaves the game's own ground (nothing is written to the plugin).
-- **License:** because SkyBuild's code is included, Renzo-Hearthward as a whole is now **GPL-3.0-or-later** (`LICENSE`, `COPYRIGHT.md`). Hearthward's own files stay available under MIT as well (`LICENSE-MIT`). The archive carries the licenses and `SOURCE.txt` in `SKSE/Plugins/Renzo-Hearthward-licenses/`.
+- **License:** because SkyBuild's code is included, Renzo-Hearthward as a whole is now **GPL-3.0-or-later** (`LICENSE`, `COPYRIGHT.md`). The archive carries the licenses and `SOURCE.txt` in `SKSE/Plugins/Renzo-Hearthward-licenses/`.
 
 **0.4.0: earning the powers** (plan: `docs/plans/power-unlocks.md`)
 

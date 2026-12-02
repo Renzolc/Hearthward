@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Hearthward's own files are also available under the MIT license (LICENSE-MIT).
 
 #pragma once
 // 0.6.0: the hard rule - a lair never disables, hides or moves a ref it placed itself.

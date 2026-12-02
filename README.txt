@@ -18,7 +18,6 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 LICENSE
   GPL-3.0-or-later. The full, unmodified GNU General Public License v3 text is in
   LICENSE.txt (official page: https://www.gnu.org/licenses/gpl-3.0.html).
-  Hearthward's own source files are also available under the MIT license (LICENSE-MIT).
 
 USES
   - CommonLibSSE-NG (https://github.com/alandtse/CommonLibSSE-NG), GPL-3.0-or-later with
