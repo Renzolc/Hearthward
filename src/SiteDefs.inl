@@ -1099,6 +1099,222 @@ inline constexpr QuestDef kQuestDef256[] = {
 inline constexpr Unique kUnique257[] = {
     { { "Skyrim.esm", 0x03DF16 }, "The Bandit Warlord", 1.05f, 1.60f, { "Renzo-Hearthward.esp", 0xE83 } }
 };
+inline constexpr Piece kPiece258[] = {
+    { { "Skyrim.esm", 0x0C842B }, -330.00f, -60.00f, 0.00f, 0.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x0C842B }, 330.00f, -60.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount259[] = {
+    { { "Skyrim.esm", 0x034CDD }, 2 }
+};
+inline constexpr Piece kPiece260[] = {
+    { { "Renzo-Hearthward.esp", 0x000EB1 }, 210.00f, 330.00f, 0.00f, 180.00f, 1.00f, false }
+};
+inline constexpr Count kCount261[] = {
+    { { "Skyrim.esm", 0x06F993 }, 2 },
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr Count kCount262[] = {
+    { { "Skyrim.esm", 0x02F44C }, 1 },
+    { { "Skyrim.esm", 0x0516C8 }, 1 }
+};
+inline constexpr Piece kPiece263[] = {
+    { { "Skyrim.esm", 0x02FD82 }, -315.00f, 294.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount264[] = {
+    { { "Skyrim.esm", 0x02F44C }, 2 }
+};
+inline constexpr float kfloat265[] = {
+    5.00f,
+    0.00f,
+    0.00f
+};
+inline constexpr Piece kPiece266[] = {
+    { { "Skyrim.esm", 0x0FE6A5 }, -414.00f, 235.00f, 0.00f, 0.00f, 0.80f, false }
+};
+inline constexpr Count kCount267[] = {
+    { { "Skyrim.esm", 0x06F993 }, 3 }
+};
+inline constexpr Piece kPiece268[] = {
+    { { "Renzo-Hearthward.esp", 0x000EB6 }, 200.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount269[] = {
+    { { "Skyrim.esm", 0x05ACE3 }, 1 },
+    { { "Skyrim.esm", 0x0B18CD }, 1 }
+};
+inline constexpr float kfloat270[] = {
+    10.00f
+};
+inline constexpr Piece kPiece271[] = {
+    { { "Skyrim.esm", 0x0E9D70 }, 0.00f, 420.00f, 270.00f, 0.00f, 0.80f, false }
+};
+inline constexpr Count kCount272[] = {
+    { { "Skyrim.esm", 0x0DB5D2 }, 2 }
+};
+inline constexpr Piece kPiece273[] = {
+    { { "Renzo-Hearthward.esp", 0x000EB7 }, 420.00f, -150.00f, 0.00f, 270.00f, 1.00f, false }
+};
+inline constexpr Count kCount274[] = {
+    { { "Skyrim.esm", 0x05ACE3 }, 2 },
+    { { "Skyrim.esm", 0x063B46 }, 1 }
+};
+inline constexpr Piece kPiece275[] = {
+    { { "Skyrim.esm", 0x0FE6A6 }, 414.00f, 235.00f, 0.00f, 0.00f, 0.80f, false },
+    { { "Skyrim.esm", 0x0FE6A7 }, -414.00f, -235.00f, 0.00f, 0.00f, 0.80f, false }
+};
+inline constexpr Count kCount276[] = {
+    { { "Skyrim.esm", 0x034CDD }, 5 }
+};
+inline constexpr float kfloat277[] = {
+    25.00f
+};
+inline constexpr Piece kPiece278[] = {
+    { { "Skyrim.esm", 0x0EAB24 }, -366.00f, -161.00f, 0.00f, 90.00f, 1.00f, false }
+};
+inline constexpr Count kCount279[] = {
+    { { "Skyrim.esm", 0x05AD9E }, 1 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 2 }
+};
+inline constexpr Piece kPiece280[] = {
+    { { "Skyrim.esm", 0x05F227 }, 300.00f, -330.00f, 0.00f, 0.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x05F227 }, -200.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount281[] = {
+    { { "Skyrim.esm", 0x03AD5E }, 1 },
+    { { "Skyrim.esm", 0x05ACE4 }, 2 }
+};
+inline constexpr float kfloat282[] = {
+    5.00f,
+    25.00f,
+    100.00f
+};
+inline constexpr Piece kPiece283[] = {
+    { { "Skyrim.esm", 0x0267D5 }, -11.00f, 461.00f, 0.00f, 180.00f, 1.00f, false }
+};
+inline constexpr Count kCount284[] = {
+    { { "Skyrim.esm", 0x05AD9D }, 1 },
+    { { "Skyrim.esm", 0x0B18CD }, 2 }
+};
+inline constexpr Count kCount285[] = {
+    { { "Skyrim.esm", 0x03AD76 }, 1 },
+    { { "Skyrim.esm", 0x1016B3 }, 1 }
+};
+inline constexpr Piece kPiece286[] = {
+    { { "Skyrim.esm", 0x10C0E3 }, 440.00f, 110.00f, 0.00f, 0.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x10C0E3 }, 460.00f, 50.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount287[] = {
+    { { "Skyrim.esm", 0x05ACE3 }, 2 },
+    { { "Skyrim.esm", 0x03AD76 }, 2 }
+};
+inline constexpr Count kCount288[] = {
+    { { "Skyrim.esm", 0x02F44C }, 2 },
+    { { "Skyrim.esm", 0x0516C8 }, 2 }
+};
+inline constexpr Step kStep289[] = {
+    { StepT::kKill, 3, 0, {}, {}, { "Skyrim.esm", 0x0B3292 }, true, 0, "Defeat 3 Vigilants of Stendarr" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount288 }, {}, {}, false, 0, "Bring 2 nightshade and 2 deathbell" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Night Roost" }
+};
+inline constexpr Reward kReward290[] = {
+    { RewT::kBuff, {}, 5, {}, 0, "Hunter Hunted" },
+    { RewT::kPoints, {}, 10, {}, 0, "" }
+};
+inline constexpr Count kCount291[] = {
+    { { "Skyrim.esm", 0x03AD76 }, 2 }
+};
+inline constexpr Count kCount292[] = {
+    { { "Renzo-Hearthward.esp", 0x000EB3 }, 1 }
+};
+inline constexpr Step kStep293[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount291 }, {}, {}, false, 0, "Bring 2 vampire dust" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Destroy the Elder Vampire" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount292 }, {}, {}, false, 0, "Bring the Ancient Blood to the Blood Altar" }
+};
+inline constexpr Reward kReward294[] = {
+    { RewT::kBuff, {}, 20, {}, 0, "Old Blood" },
+    { RewT::kBuff, {}, 20, {}, 0, "Old Blood" }
+};
+inline constexpr Form kForm295[] = {
+    { "Skyrim.esm", 0x016F85 },
+    { "Skyrim.esm", 0x01BDFC },
+    { "Dawnguard.esm", 0x004C20 }
+};
+inline constexpr Count kCount296[] = {
+    { { "Skyrim.esm", 0x0D8E3F }, 2 },
+    { { "Skyrim.esm", 0x02E504 }, 1 }
+};
+inline constexpr Step kStep297[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm295 }, {}, false, 0, "Visit an old vampire court" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount296 }, {}, {}, false, 0, "Bring 2 moon sugar and a filled Black Soul Gem" },
+    { StepT::kWait, 1, 0, {}, {}, {}, false, 0, "Wait a day" }
+};
+inline constexpr Reward kReward298[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Moonless" },
+    { RewT::kBuff, {}, 15, {}, 0, "Moonless" }
+};
+inline constexpr Count kCount299[] = {
+    { { "Skyrim.esm", 0x034CDD }, 2 }
+};
+inline constexpr Step kStep300[] = {
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x027242 }, true, 0, "Destroy 5 rival vampires" },
+    { StepT::kBuild, 0, 0, {}, {}, {}, false, 7, "Build the Bone Garden" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Night Roost" }
+};
+inline constexpr Reward kReward301[] = {
+    { RewT::kBuff, {}, 25, {}, 0, "Bone Garden" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount299 }, 3, "" }
+};
+inline constexpr Count kCount302[] = {
+    { { "Skyrim.esm", 0x0B18CD }, 1 },
+    { { "Skyrim.esm", 0x1016B3 }, 2 }
+};
+inline constexpr Step kStep303[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount302 }, {}, {}, false, 0, "Bring a human heart and 2 human flesh" },
+    { StepT::kCast, 15, 0, {}, {}, {}, false, 21, "Cast 15 Illusion spells" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Night Roost" }
+};
+inline constexpr Reward kReward304[] = {
+    { RewT::kCompanion, {}, 0, {}, 0, "" },
+    { RewT::kBuff, {}, 5, {}, 0, "Thrall Watch" }
+};
+inline constexpr Offer kOffer305[] = {
+    { { "Skyrim.esm", 0x1016B3 }, 1, 2 },
+    { { "Skyrim.esm", 0x0B18CD }, 1, 4 },
+    { { "Skyrim.esm", 0x03AD76 }, 1, 3 },
+    { { "Skyrim.esm", 0x02F44C }, 2, 1 },
+    { { "Skyrim.esm", 0x0516C8 }, 2, 1 },
+    { { "Skyrim.esm", 0x0D8E3F }, 2, 1 },
+    { { "Skyrim.esm", 0x034CDD }, 3, 1 },
+    { { "Skyrim.esm", 0x02E504 }, 1, 8 }
+};
+inline constexpr KillPts kKillPts306[] = {
+    { { "Skyrim.esm", 0x0B3292 }, true, 2 },
+    { { "Skyrim.esm", 0x027242 }, true, 1 }
+};
+inline constexpr Upgrade kUpgrade307[] = {
+    { "Grave Candles", "Candles flicker among the stones.", 1, 40, std::span<const Count>{ kCount259 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece258 } },
+    { "Crypt Chest", "A chest that packs up with the roost kit. Provisions go here.", 1, 50, std::span<const Count>{ kCount261 }, Eff::kChest, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece260 } },
+    { "Nightshade Bed", "Every 2 days some nightshade and deathbell go to the crypt chest.", 1, 50, std::span<const Count>{ kCount264 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount262 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece263 } },
+    { "Bat Roosts", "Rested here, you move 5% faster.", 2, 100, std::span<const Count>{ kCount267 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat265 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece266 } },
+    { "Blood Font", "Drink to restore Health and Magicka (once an hour).", 2, 200, std::span<const Count>{ kCount269 }, Eff::kStation, -1, {}, {}, 0, StationT::kCure, 1, 0, std::span<const Piece>{ kPiece268 } },
+    { "Shrouded Tapestry", "A tapestry over the back of the tent. Rested here, you sneak 10% better.", 2, 120, std::span<const Count>{ kCount272 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat270 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece271 } },
+    { "Mesmer's Mirror", "Practice your gaze once a day for Illusion practice.", 3, 250, std::span<const Count>{ kCount274 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 21, 1, std::span<const Piece>{ kPiece273 } },
+    { "Bone Garden", "Skulls on stakes ring the roost.", 3, 200, std::span<const Count>{ kCount276 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece275 } },
+    { "Grand Coffin", "Rested here, you regenerate Health 25% faster.", 4, 350, std::span<const Count>{ kCount279 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat277 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece278 } },
+    { "Moonlit Braziers", "Pale braziers either side of the altar.", 4, 250, std::span<const Count>{ kCount281 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece280 } },
+    { "Throne of the Old Blood", "Rested here, +25 Health and immunity to disease.", 5, 600, std::span<const Count>{ kCount284 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat282 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece283 } },
+    { "Blood Cellar", "Every 5 days vampire dust and flesh go to the crypt chest.", 5, 500, std::span<const Count>{ kCount287 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount285 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece286 } }
+};
+inline constexpr QuestDef kQuestDef308[] = {
+    { "Hunters of the Night", 0, {}, nullptr, std::span<const Step>{ kStep289 }, "The roost is quiet.", std::span<const Reward>{ kReward290 }, 0xEC3 },
+    { "The Old Blood", 1, {}, nullptr, std::span<const Step>{ kStep293 }, "The old blood is yours.", std::span<const Reward>{ kReward294 }, 0xEC4 },
+    { "Moonless Night", 2, {}, nullptr, std::span<const Step>{ kStep297 }, "The rite is done.", std::span<const Reward>{ kReward298 }, 0xEC5 },
+    { "The Bone Garden", 3, {}, nullptr, std::span<const Step>{ kStep300 }, "Rivals keep away now.", std::span<const Reward>{ kReward301 }, 0xEC6 },
+    { "The Thrall", 4, {}, nullptr, std::span<const Step>{ kStep303 }, "The thrall serves the roost.", std::span<const Reward>{ kReward304 }, 0xEC7 }
+};
+inline constexpr Unique kUnique309[] = {
+    { { "Skyrim.esm", 0x0339A9 }, "The Elder Vampire", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xEB3 } }
+};
 
 inline constexpr TransmuteRow kTransmute[] = {
     { 0, { "Skyrim.esm", 0x071CF3 }, 1, { "Skyrim.esm", 0x05ACDF }, 1, 3 },
@@ -1147,6 +1363,14 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef256 },
       std::span<const Unique>{ kUnique257 },
       { { "Skyrim.esm", 0x103503 }, "Recruit Hilde", 250.00f, -330.00f, 0.00f, false },
-      { "Tactician's Table" }, 1 }
+      { "Tactician's Table" }, 1 },
+    { "Roost", "Night Roost", "Roost", "Blood Tithe", 2, 0xE22, 1,
+      0xEB0, { { "Renzo-Hearthward.esp", 0xEB0 }, 0.00f, -330.00f, 0.00f, 0.00f, 0.50f, false }, { "Hidden Roost", "Shadowed Den", "Crypt Hollow", "Blood Court", "Night Manor", "Court of the Old Blood" }, { "Fledgling", "Stalker", "Night-Blooded", "Shadow Courtier", "Elder of the Roost", "Lord of the Night" },
+      std::span<const Offer>{ kOffer305 }, std::span<const KillPts>{ kKillPts306 }, { 0xEC8, 0xEC9, 0xECA },
+      std::span<const Upgrade>{ kUpgrade307 },
+      std::span<const QuestDef>{ kQuestDef308 },
+      std::span<const Unique>{ kUnique309 },
+      { { "Skyrim.esm", 0x0BF33F }, "Thrall Edric", -250.00f, -150.00f, 0.00f, false },
+      { "Blood Font", "Mesmer's Mirror" }, 2 }
 };
 }
