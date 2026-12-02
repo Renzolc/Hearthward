@@ -11,6 +11,8 @@
 - Camping XP now also covers Tentapalooza's old Conjure Lair and Memory of Spring. Campfire's tent system skips every
   conjured shelter (`Setting_IsConjured`), so sleeping in them never counted; Hearthward now awards the same
   `AdvanceCampingSkill()` when you sleep within 900 units of their shelter activator (same once-per-day gate).
+- License is GPL-3.0-or-later only. The MIT dual-license for Hearthward's own files (`LICENSE-MIT` and the
+  "also available under MIT" header notes) has been removed so the release matches CommonLibSSE-NG's GPL.
 
 ## 0.7.1
 - Campfire Camping experience for sleeping in a Hearthward shelter: sleeping in a standing lair or any camp bundle
