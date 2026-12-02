@@ -685,6 +685,217 @@ inline constexpr Unique kUnique157[] = {
     { { "Skyrim.esm", 0x016EF0 }, "The Sigil Thief", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xDA3 } },
     { { "Skyrim.esm", 0x0E104F }, "The Grimoire-Keeper", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0xDA4 } }
 };
+inline constexpr Piece kPiece158[] = {
+    { { "Skyrim.esm", 0x05ADEA }, -430.00f, -250.00f, 0.00f, 30.00f, 0.60f, true },
+    { { "Skyrim.esm", 0x05ADEA }, 440.00f, -221.00f, 0.00f, 330.00f, 0.60f, true }
+};
+inline constexpr Count kCount159[] = {
+    { { "Skyrim.esm", 0x0C886A }, 2 }
+};
+inline constexpr Count kCount160[] = {
+    { { "Skyrim.esm", 0x0C886A }, 1 },
+    { { "Skyrim.esm", 0x0F11C0 }, 1 }
+};
+inline constexpr Piece kPiece161[] = {
+    { { "Dragonborn.esm", 0x036693 }, -500.00f, 100.00f, 0.00f, 90.00f, 0.80f, true }
+};
+inline constexpr Count kCount162[] = {
+    { { "Skyrim.esm", 0x06F993 }, 2 }
+};
+inline constexpr Piece kPiece163[] = {
+    { { "Skyrim.esm", 0x08E815 }, 0.00f, 510.00f, 60.00f, 0.00f, 1.00f, true }
+};
+inline constexpr Count kCount164[] = {
+    { { "Skyrim.esm", 0x0AEBF1 }, 1 }
+};
+inline constexpr Piece kPiece165[] = {
+    { { "Renzo-Hearthward.esp", 0x000DD6 }, 500.00f, 0.00f, 0.00f, 270.00f, 1.00f, true }
+};
+inline constexpr Count kCount166[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 2 },
+    { { "Skyrim.esm", 0x06F993 }, 3 }
+};
+inline constexpr float kfloat167[] = {
+    15.00f,
+    0.00f
+};
+inline constexpr Piece kPiece168[] = {
+    { { "Skyrim.esm", 0x09405D }, -480.00f, -110.00f, 0.00f, 90.00f, 1.00f, true }
+};
+inline constexpr Count kCount169[] = {
+    { { "Skyrim.esm", 0x0C8868 }, 1 },
+    { { "Skyrim.esm", 0x0DB8A2 }, 1 }
+};
+inline constexpr float kfloat170[] = {
+    10.00f
+};
+inline constexpr Piece kPiece171[] = {
+    { { "Skyrim.esm", 0x0889B0 }, 225.00f, 390.00f, 0.00f, 0.00f, 1.00f, true }
+};
+inline constexpr Count kCount172[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 2 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 1 }
+};
+inline constexpr Piece kPiece173[] = {
+    { { "Renzo-Hearthward.esp", 0x000DD7 }, -263.00f, 356.00f, 0.00f, 180.00f, 1.00f, true }
+};
+inline constexpr Count kCount174[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 3 },
+    { { "Skyrim.esm", 0x063B44 }, 1 }
+};
+inline constexpr Piece kPiece175[] = {
+    { { "Skyrim.esm", 0x05FBC4 }, 444.00f, 124.00f, 60.00f, 270.00f, 0.80f, true }
+};
+inline constexpr Count kCount176[] = {
+    { { "Skyrim.esm", 0x0F11C0 }, 2 },
+    { { "Skyrim.esm", 0x0DB8A2 }, 2 }
+};
+inline constexpr float kfloat177[] = {
+    30.00f
+};
+inline constexpr Piece kPiece178[] = {
+    { { "Skyrim.esm", 0x0B879D }, -103.00f, 345.00f, 60.00f, 120.00f, 1.00f, true }
+};
+inline constexpr Count kCount179[] = {
+    { { "Skyrim.esm", 0x0F4983 }, 1 },
+    { { "Skyrim.esm", 0x0DB8A2 }, 4 }
+};
+inline constexpr Piece kPiece180[] = {
+    { { "Dawnguard.esm", 0x0190D5 }, 381.00f, -315.00f, 0.00f, 300.00f, 0.60f, true }
+};
+inline constexpr Count kCount181[] = {
+    { { "Skyrim.esm", 0x068523 }, 1 },
+    { { "Skyrim.esm", 0x0DB8A2 }, 2 }
+};
+inline constexpr float kfloat182[] = {
+    25.00f,
+    20.00f
+};
+inline constexpr Piece kPiece183[] = {
+    { { "Skyrim.esm", 0x08E823 }, 41.00f, 424.00f, 0.00f, 0.00f, 0.60f, true }
+};
+inline constexpr Count kCount184[] = {
+    { { "Skyrim.esm", 0x0F4983 }, 2 },
+    { { "Skyrim.esm", 0x05AD9D }, 1 }
+};
+inline constexpr Count kCount185[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 1 },
+    { { "Skyrim.esm", 0x0C8868 }, 1 }
+};
+inline constexpr Piece kPiece186[] = {
+    { { "Skyrim.esm", 0x01EDD8 }, -383.00f, -328.00f, 0.00f, 60.00f, 1.00f, true }
+};
+inline constexpr Count kCount187[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 5 },
+    { { "Skyrim.esm", 0x05AD9E }, 2 }
+};
+inline constexpr Count kCount188[] = {
+    { { "Skyrim.esm", 0x0C886A }, 3 },
+    { { "Skyrim.esm", 0x0AEBF1 }, 1 }
+};
+inline constexpr Step kStep189[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount188 }, {}, {}, false, 0, "Bring 3 Dwarven scrap metal and a Dwarven cog" },
+    { StepT::kKill, 3, 0, {}, {}, { "Skyrim.esm", 0x01397A }, false, 0, "Break 3 Dwemer automatons" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Field Station" }
+};
+inline constexpr Reward kReward190[] = {
+    { RewT::kBuff, {}, 5, {}, 0, "Spare Parts" },
+    { RewT::kPoints, {}, 10, {}, 0, "" }
+};
+inline constexpr Count kCount191[] = {
+    { { "Renzo-Hearthward.esp", 0x000DD3 }, 1 }
+};
+inline constexpr Step kStep192[] = {
+    { StepT::kVisitKw, 1, 0, {}, {}, { "Skyrim.esm", 0x0130E3 }, false, 0, "Enter a Dwemer ruin" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Destroy the Rogue Centurion" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount191 }, {}, {}, false, 0, "Bring the Tonal Lexicon to the Salvage Ledger" }
+};
+inline constexpr Reward kReward193[] = {
+    { RewT::kBuff, {}, 20, {}, 0, "Tonal Tuning" },
+    { RewT::kBuff, {}, 10, {}, 0, "Tonal Tuning" }
+};
+inline constexpr Form kForm194[] = {
+    { "Skyrim.esm", 0x018A59 }
+};
+inline constexpr Count kCount195[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 3 }
+};
+inline constexpr Count kCount196[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 1 }
+};
+inline constexpr Step kStep197[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm194 }, {}, false, 0, "Visit Markarth" },
+    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount195 }, {}, {}, false, 0, "Bring 3 Dwarven metal ingots and 500 gold" },
+    { StepT::kBuild, 0, 0, {}, {}, {}, false, 5, "Build the Tinker's Bench" }
+};
+inline constexpr Reward kReward198[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Zenithar's Bargain" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount196 }, 3, "" }
+};
+inline constexpr Count kCount199[] = {
+    { { "Skyrim.esm", 0x0C8868 }, 2 },
+    { { "Skyrim.esm", 0x063B44 }, 1 }
+};
+inline constexpr Step kStep200[] = {
+    { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x0130E3 }, false, 0, "Survey 3 Dwemer ruins" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount199 }, {}, {}, false, 0, "Bring 2 Dwarven gyros and a flawed sapphire" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Field Station" }
+};
+inline constexpr Reward kReward201[] = {
+    { RewT::kBuff, {}, 15, {}, 0, "Deep Survey" },
+    { RewT::kBuff, {}, 25, {}, 0, "Deep Survey" }
+};
+inline constexpr Count kCount202[] = {
+    { { "Skyrim.esm", 0x0F4983 }, 1 },
+    { { "Skyrim.esm", 0x0C8868 }, 2 }
+};
+inline constexpr Step kStep203[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount202 }, {}, {}, false, 0, "Bring a Centurion Dynamo Core and 2 Dwarven gyros" },
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01397A }, false, 0, "Break 5 more automatons" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Field Station" }
+};
+inline constexpr Reward kReward204[] = {
+    { RewT::kCompanion, {}, 0, {}, 0, "" },
+    { RewT::kBuff, {}, 5, {}, 0, "Spider Assistant" }
+};
+inline constexpr Offer kOffer205[] = {
+    { { "Skyrim.esm", 0x0C886A }, 1, 1 },
+    { { "Skyrim.esm", 0x0C886C }, 1, 1 },
+    { { "Skyrim.esm", 0x0C886E }, 1, 1 },
+    { { "Skyrim.esm", 0x0C8870 }, 1, 1 },
+    { { "Skyrim.esm", 0x0C8868 }, 1, 3 },
+    { { "Skyrim.esm", 0x0AEBF1 }, 1, 1 },
+    { { "Skyrim.esm", 0x0DB8A2 }, 1, 2 },
+    { { "Skyrim.esm", 0x0F11C0 }, 2, 1 },
+    { { "Skyrim.esm", 0x0F4983 }, 1, 10 }
+};
+inline constexpr KillPts kKillPts206[] = {
+    { { "Skyrim.esm", 0x01397A }, false, 1 }
+};
+inline constexpr Upgrade kUpgrade207[] = {
+    { "Survey Lanterns", "Dwemer lanterns light the yard.", 1, 40, std::span<const Count>{ kCount159 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece158 } },
+    { "Scrap Bin", "Every 3 days a little scrap and Dwarven oil go to the Lair Storage.", 1, 40, std::span<const Count>{ kCount162 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount160 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece161 } },
+    { "Gear Works", "A turning gear assembly behind the station.", 1, 60, std::span<const Count>{ kCount164 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece163 } },
+    { "Smelting Crucible", "Once a day, melt up to 5 pieces of large Dwemer scrap into Dwarven metal ingots.", 2, 200, std::span<const Count>{ kCount166 }, Eff::kStation, -1, {}, {}, 0, StationT::kTransmute, 1, 0, std::span<const Piece>{ kPiece165 } },
+    { "Tonal Resonator", "Rested here, you resist shock 15%.", 2, 150, std::span<const Count>{ kCount169 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat167 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece168 } },
+    { "Tinker's Bench", "Rested here, you smith 10% better.", 2, 150, std::span<const Count>{ kCount172 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat170 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece171 } },
+    { "Lexicon Reader", "Study a Dwemer lexicon once a day for Smithing practice.", 3, 300, std::span<const Count>{ kCount174 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 10, 1, std::span<const Piece>{ kPiece173 } },
+    { "Steam Vent", "A warm steam vent keeps the station dry.", 3, 250, std::span<const Count>{ kCount176 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece175 } },
+    { "Automaton Dock", "A centurion bust watches the yard. Rested here, +30 armor rating.", 4, 400, std::span<const Count>{ kCount179 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat177 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece178 } },
+    { "Aetherial Lens", "A small astrolabe turns slowly in the yard.", 4, 350, std::span<const Count>{ kCount181 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece180 } },
+    { "Heart Stone Engine", "A boiler hums behind the station. Rested here, you resist shock 25% and regenerate Stamina 20% faster.", 5, 600, std::span<const Count>{ kCount184 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat182 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece183 } },
+    { "Deep Folk Vault", "Every 5 days a Dwarven ingot and a gyro go to the Lair Storage.", 5, 500, std::span<const Count>{ kCount187 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount185 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece186 } }
+};
+inline constexpr QuestDef kQuestDef208[] = {
+    { "Spare Parts", 0, {}, nullptr, std::span<const Step>{ kStep189 }, "The station hums.", std::span<const Reward>{ kReward190 }, 0xDE3 },
+    { "The Tonal Lexicon", 1, {}, nullptr, std::span<const Step>{ kStep192 }, "The station sings in tune.", std::span<const Reward>{ kReward193 }, 0xDE4 },
+    { "Zenithar's Bargain", 2, {}, nullptr, std::span<const Step>{ kStep197 }, "A good bargain.", std::span<const Reward>{ kReward198 }, 0xDE5 },
+    { "Deep Survey", 3, {}, nullptr, std::span<const Step>{ kStep200 }, "The survey is complete.", std::span<const Reward>{ kReward201 }, 0xDE6 },
+    { "The Spider Assistant", 4, {}, nullptr, std::span<const Step>{ kStep203 }, "A spider worker now tends the station.", std::span<const Reward>{ kReward204 }, 0xDE7 }
+};
+inline constexpr Unique kUnique209[] = {
+    { { "Skyrim.esm", 0x10F9B9 }, "Rogue Centurion", 1.00f, 1.30f, { "Renzo-Hearthward.esp", 0xDD3 } }
+};
 
 inline constexpr TransmuteRow kTransmute[] = {
     { 0, { "Skyrim.esm", 0x071CF3 }, 1, { "Skyrim.esm", 0x05ACDF }, 1, 3 },
@@ -717,6 +928,14 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef156 },
       std::span<const Unique>{ kUnique157 },
       { { "Skyrim.esm", 0x016EF0 }, "Bound Dremora", -60.00f, -60.00f, 0.00f, false },
-      { "Altar of Recharging", "Grimoire Stand" }, 2 }
+      { "Altar of Recharging", "Grimoire Stand" }, 2 },
+    { "Dwemer", "Dwemer Field Station", "Field Station", "Salvage", 0, 0x833, 0,
+      0xDD0, { { "Renzo-Hearthward.esp", 0xDD0 }, 4.00f, -460.00f, 0.00f, 0.00f, 1.00f, true }, { "Field Camp", "Survey Post", "Workshop", "Tonal Lab", "Field Station", "Lost City Outpost" }, { "Scavenger", "Tinker", "Artificer", "Tonal Scholar", "Arch-Artificer", "Heir of the Deep Folk" },
+      std::span<const Offer>{ kOffer205 }, std::span<const KillPts>{ kKillPts206 }, { 0xDE8, 0xDE9, 0xDEA },
+      std::span<const Upgrade>{ kUpgrade207 },
+      std::span<const QuestDef>{ kQuestDef208 },
+      std::span<const Unique>{ kUnique209 },
+      { { "Skyrim.esm", 0x10EC86 }, "Spider Worker", 60.00f, -60.00f, 0.00f, false },
+      { "Smelting Crucible", "Lexicon Reader" }, 2 }
 };
 }

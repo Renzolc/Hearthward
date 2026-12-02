@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 (prototype: Site Ledgers, 4/7: Dwemer Field Station)
+- **Dwemer Field Station** (Dwemer lair): a **Salvage Ledger** on a Dwemer pedestal. *Hand in salvage* (Dwemer scrap metal, bent scrap, levers, cogs, gyros, Dwarven ingots, Dwarven oil, Centurion Dynamo Cores) for **Salvage**; ranks I–V at 10/35/80/150/260 (Tinker, Artificer, Tonal Scholar, Arch-Artificer, Heir of the Deep Folk).
+  - **Rank buffs** (rested, rank V): Smithing +15, Resist Shock 25%, Heavy Armor +20, Lockpicking +20 (lower ranks scale up to that).
+  - **12 upgrades**: Survey Lanterns, Scrap Bin (scrap + Dwarven oil every 3 days), Gear Works, **Smelting Crucible** (station: once a day up to 5 large Dwemer scrap → 2 Dwarven metal ingots each), Tonal Resonator (rested: Resist Shock 15%), Tinker's Bench (rested: Smithing +10), **Lexicon Reader** (Smithing practice once a day), Steam Vent, Automaton Dock (rested: armor +30), Aetherial Lens, Heart Stone Engine (rested: Resist Shock 25%, Stamina regen +20%), Deep Folk Vault (a Dwarven ingot and a gyro every 5 days).
+  - **5 quests**: *Spare Parts* (3 scrap metal + a cog, break 3 automatons, a night; Smithing +5, +10 Salvage), *The Tonal Lexicon* (enter a Dwemer ruin, a trail of scattered scrap to **the Rogue Centurion**, its Tonal Lexicon; Resist Shock 20%, Heavy Armor +10), *Zenithar's Bargain* (Markarth, 3 Dwarven ingots + 500 gold, the Tinker's Bench; Speech +10, a Dwarven ingot every 3 days), *Deep Survey* (3 Dwemer ruins, 2 gyros + a sapphire, a night; Lockpicking +15, carry +25), *The Spider Assistant* (a dynamo core + 2 gyros, 5 more automatons, a night; a **Spider Worker** stays at the station; Smithing +5).
+- ESP: 38 new records in 0xDD0–0xDF9 (ESL flag only, no compaction, master Skyrim.esm only, no scripts/VMAD). Unchanged: every 0.12.0 record byte for byte.
+- Not verified in game yet: piece heights at the station, the trail, the Spider Worker's AI (player faction, aggression 0) next to hostile automaton factions.
+
 ## 0.12.0 (prototype: Site Ledgers, 3/7: Daedric Pocket Lair)
 - **Daedric Pocket Lair** (Conjuration lair): a **Sigil Altar**. *Make an offering* (daedra hearts, void/fire/frost salts, ectoplasm, bone meal, filled soul gems petty to black) for **Dominion**; ranks I–V at 10/35/80/150/260 (Binder, Summoner, Sigil-Keeper, Daedra-Lord, Master of the Pact).
   - **Rank buffs** (rested, rank V): Conjuration spells cost 15% less, Resist Fire 25%, summons 20% stronger, Magicka +30 (lower ranks scale up to that).
