@@ -1092,64 +1092,142 @@ namespace HW::Lair
             }
         }
 
-        // Per-lair force-field colour on the shared sphere mesh. 0.3.0 only set the effect material's base colour,
-        // but the sphere's own texture (Campfire's _Camp_MageSphereTex) is pure blue (red channel 0) and its inner
-        // lit shell is that same blue texture under a sky cubemap, so every tint multiplied out to the same blue.
-        // 0.3.1: the effect shells get Hearthward's own near-white field texture (procedural, shipped in this mod),
-        // so the base colour IS the colour, and the inner blue shell is hidden on our dome only.
-        RE::NiSourceTexture* DomeTexture()
+        // 0.7.4: the dome is Hearthward's own mesh (meshes\Renzo\Hearthward\HearthwardDome.nif, tools/art/dome.py): four
+        // additive effect layers (hex shell with a fresnel rim, aurora curtains, rune band, rune ring) with white textures,
+        // so the per-lair colour in the material IS the colour. The DLL tints each layer, scrolls its UVs, fades the dome in
+        // when the lair rises and out when it is dismissed, and flashes it when the barrier holds something back.
+        // No Tentapalooza or other third-party art; nothing casts light or shadow.
+        struct FxLayer
         {
-            static RE::NiPointer<RE::NiTexture> tex;
-            static bool                         tried = false;
-            if (!tried) {
-                tried = true;
-                RE::BSShaderManager::GetTexture("textures\\Renzo\\Hearthward\\DomeField.dds", true, tex, false);
-                if (!tex) {
-                    RE::BSShaderManager::GetTexture("Renzo\\Hearthward\\DomeField.dds", true, tex, false);
-                }
-                logger::info("Dome: field texture {}", tex ? "loaded" : "NOT loaded (tint falls back to the blue sphere texture)");
-            }
-            return tex ? netimmerse_cast<RE::NiSourceTexture*>(tex.get()) : nullptr;
-        }
+            RE::BSEffectShaderMaterial* mat{ nullptr };
+            float                       scale{ 1.0f };   // the layer's own glow (baseColorScale from the mesh)
+            float                       scroll{ 0.0f };  // U offset per second
+            float                       flashGain{ 1.0f };
+        };
+        struct DomeFx
+        {
+            RE::FormID           ref{ 0 };
+            RE::NiAVObject*      obj{ nullptr };
+            std::vector<FxLayer> layers;
+            clock::time_point    born{};        // fade-in start
+            clock::time_point    dying{};       // fade-out start (dismissed domes)
+            bool                 fadingOut{ false };
+        };
+        DomeFx            g_fx;                 // the standing dome
+        std::vector<DomeFx> g_fxOut;            // dismissed domes fading out before they are deleted
+        float             g_fxFlash{ 0.0f };    // 0..1, decays: the barrier held something back
+        clock::time_point g_fxLast{};
+        constexpr float   kFadeIn = 2.2f, kFadeOut = 1.4f;
 
-        void TintDome()
+        bool CollectFx(DomeFx& a_fx, RE::TESObjectREFR* a_dome, const Layouts::Lair& L)
         {
-            const auto* def = Current();
-            auto*       dome = DomeRef();
-            auto*       obj = dome ? dome->Get3D() : nullptr;
-            if (!def || !obj || obj == g.tinted) {
-                return;
+            auto* obj = a_dome ? a_dome->Get3D() : nullptr;
+            if (!obj) {
+                return false;
             }
-            g.tinted = obj;
-            const auto& L = *def->layout;
-            auto*       field = DomeTexture();
-            int         n = 0, hidden = 0;
+            if (obj == a_fx.obj) {
+                return true;
+            }
+            a_fx.obj = obj;
+            a_fx.layers.clear();
             RE::BSVisit::TraverseScenegraphGeometries(obj, [&](RE::BSGeometry* a_geom) {
                 auto* prop = a_geom->GetGeometryRuntimeData().shaderProperty.get();
                 auto* eff = prop ? netimmerse_cast<RE::BSEffectShaderProperty*>(prop) : nullptr;
                 if (!eff || !eff->material) {
-                    if (field && prop && netimmerse_cast<RE::BSLightingShaderProperty*>(prop)) {
-                        a_geom->SetAppCulled(true);  // the blue lit inner shell (this dome reference only)
-                        ++hidden;
-                    }
                     return RE::BSVisit::BSVisitControl::kContinue;
                 }
-                eff->SetMaterial(eff->material, true);  // unique copy: the sphere is shared with other mods' domes
-                auto* mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
-                if (field) {
-                    mat->sourceTexture.reset(field);
+                eff->SetMaterial(eff->material, true);  // this reference's own copy
+                auto*             mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
+                const std::string name = a_geom->name.c_str();
+                FxLayer           l{ mat, mat->baseColorScale, 0.0f, 1.0f };
+                if (name == "HW_DomeShell") {
+                    l.scroll = 0.004f, l.flashGain = 2.5f;
+                } else if (name == "HW_DomeAurora") {
+                    l.scroll = -0.012f, l.flashGain = 1.5f;
+                } else if (name == "HW_DomeRunes") {
+                    l.scroll = 0.003f, l.flashGain = 1.2f;
+                } else if (name == "HW_DomeRing") {
+                    l.scroll = -0.003f, l.flashGain = 0.8f;
                 }
                 mat->baseColor.red = L.domeR;
                 mat->baseColor.green = L.domeG;
                 mat->baseColor.blue = L.domeB;
-                mat->baseColor.alpha = 1.0f;
-                mat->baseColorScale = std::min(mat->baseColorScale, 1.25f);  // the sphere's x2/x8 glow would clip every hue to white-yellow
-                ++n;
+                mat->baseColor.alpha = 0.0f;  // the fade brings it up
+                a_fx.layers.push_back(l);
                 return RE::BSVisit::BSVisitControl::kContinue;
             });
-            logger::info("Dome: {} coloured ({:.2f},{:.2f},{:.2f}) on {} effect shapes ({} field texture), {} inner shells hidden, scale {:.3f}", L.id,
-                L.domeR, L.domeG, L.domeB, n, field ? "own" : "original", hidden, dome->GetScale());
+            logger::info("Dome: {} effect layers on {:08X}, colour ({:.2f},{:.2f},{:.2f}), scale {:.3f}", a_fx.layers.size(), a_dome->GetFormID(), L.domeR, L.domeG,
+                L.domeB, a_dome->GetScale());
+            return true;
         }
+
+        void AnimateFx(DomeFx& a_fx, float a_alpha, float a_flash, float a_t)
+        {
+            const float breathe = 0.92f + 0.08f * std::sin(a_t * 1.3f);
+            for (auto& l : a_fx.layers) {
+                l.mat->texCoordOffset[0].x = std::fmod(l.scroll * a_t, 1.0f);
+                l.mat->baseColor.alpha = std::clamp(a_alpha * breathe, 0.0f, 1.0f);
+                l.mat->baseColorScale = l.scale * (1.0f + l.flashGain * a_flash);
+            }
+        }
+
+        // Every frame (cheap: four materials). Fade-ins, fade-outs, scrolling and the flash.
+        void DomeFxTick()
+        {
+            const auto  now = clock::now();
+            const float dt = g_fxLast.time_since_epoch().count() ? std::min(std::chrono::duration<float>(now - g_fxLast).count(), 0.25f) : 0.0f;
+            g_fxLast = now;
+            g_fxFlash = std::max(0.0f, g_fxFlash - dt * 2.0f);
+            static const auto t0 = now;
+            const float       t = std::chrono::duration<float>(now - t0).count();
+            const auto*       def = Current();
+            if (g.active && g.domeRef && def) {
+                if (g_fx.ref != g.domeRef) {
+                    g_fx = DomeFx{ g.domeRef };
+                    g_fx.born = now;
+                }
+                auto* dome = DomeRef();
+                if (dome && !dome->IsDisabled() && CollectFx(g_fx, dome, *def->layout)) {
+                    const float in = std::clamp(std::chrono::duration<float>(now - g_fx.born).count() / kFadeIn, 0.0f, 1.0f);
+                    AnimateFx(g_fx, in * in * (3.0f - 2.0f * in), g_fxFlash, t);
+                } else {
+                    g_fx.obj = nullptr;     // disabled (ward broken) or not loaded: fade in again when it comes back
+                    g_fx.born = now;
+                }
+            }
+            std::erase_if(g_fxOut, [&](DomeFx& f) {
+                auto*       dome = Ref(f.ref);
+                const float k = std::chrono::duration<float>(now - f.dying).count() / kFadeOut;
+                if (!dome || k >= 1.0f || !dome->Get3D() || dome->Get3D() != f.obj) {
+                    if (dome) {
+                        dome->Disable();
+                        dome->SetDelete(true);
+                    }
+                    return true;
+                }
+                AnimateFx(f, (1.0f - k) * (1.0f - k), 0.0f, t);
+                return false;
+            });
+        }
+
+        // Dismiss: a loaded dome fades out first (then is deleted); an unloaded one goes at once.
+        void RetireDome(RE::TESObjectREFR* a_dome)
+        {
+            if (!a_dome) {
+                return;
+            }
+            if (g_fx.ref == a_dome->GetFormID() && g_fx.obj && a_dome->Get3D() == g_fx.obj && !a_dome->IsDisabled()) {
+                g_fx.dying = clock::now();
+                g_fx.fadingOut = true;
+                g_fxOut.push_back(std::move(g_fx));
+                g_fx = DomeFx{};
+                return;
+            }
+            a_dome->Disable();
+            a_dome->SetDelete(true);
+        }
+
+        void FlashDome() { g_fxFlash = 1.0f; }
 
         void RemovePlaced(const std::vector<RE::FormID>& a_objects)
         {
@@ -1240,10 +1318,7 @@ namespace HW::Lair
             // Everything goes back the way it was: pieces, flora, grass, ground (heights, render, collision).
             RemovePlaced(g.objects);
             StowChest();
-            if (auto* dome = DomeRef()) {
-                dome->Disable();
-                dome->SetDelete(true);
-            }
+            RetireDome(DomeRef());  // 0.7.4: fades out, then deleted
             ClearSelfTest("dismiss");
             for (const auto id : Ground::RestoreFlora(g.flora)) {
                 gp.pendingEnable.push_back(id);
@@ -1385,6 +1460,9 @@ namespace HW::Lair
                 ++pushed;
                 return RE::BSContainer::ForEachResult::kContinue;
             });
+            if (pushed) {
+                FlashDome();  // 0.7.4: the ward ripples where it holds them
+            }
             if (pushed && Settings::Get().verboseLog && clock::now() - g.lastPushLog > 2s) {
                 g.lastPushLog = clock::now();
                 logger::info("Barrier: held {} hostile(s) at {:.0f} units", pushed, hold);
@@ -1425,6 +1503,7 @@ namespace HW::Lair
                 const bool  shooterInside = Dist2D(shooter->GetPosition(), g.center) < g.radius;
                 if (s.projectileShield && !shooterInside && dProj < g.radius && IsHostile(shooter, a_player)) {
                     proj->Kill();
+                    FlashDome();
                     if (s.verboseLog) {
                         logger::info("Barrier: stopped incoming projectile {:08X} from {}", proj->GetFormID(), shooter->GetName());
                     }
@@ -1477,6 +1556,7 @@ namespace HW::Lair
                     }
                 }
             }
+            DomeFxTick();  // 0.7.4: dome fade-in/out, scrolling and flash (runs for fading domes after dismiss too)
             if (!g.active) {
                 WeatherShield(false);
                 return;
@@ -1523,7 +1603,6 @@ namespace HW::Lair
                 g.lastSlow = now;
                 KeepPiecesEnabled();
                 LockPieces();
-                TintDome();
                 (void)dPlayer;  // 0.5.0: SkyBuild's terrain update rebuilds edited cells as they stream in
             }
 
@@ -1705,6 +1784,13 @@ namespace HW::Lair
 
         void OnSave(SKSE::SerializationInterface* a_intfc)
         {
+            for (auto& f : g_fxOut) {  // 0.7.4: a dome still fading out is removed now, so no save keeps it
+                if (auto* d = Ref(f.ref)) {
+                    d->Disable();
+                    d->SetDelete(true);
+                }
+            }
+            g_fxOut.clear();
             if (a_intfc->OpenRecord(kRecordLair, kLairVersion)) {
                 const std::uint8_t active = g.active, up = g.barrierUp;
                 const auto         now = clock::now();
@@ -2007,6 +2093,8 @@ namespace HW::Lair
         g_hasWintersun = RE::TESDataHandler::GetSingleton()->LookupModByName(kWintersun) != nullptr;
         g.locked.clear();
         g.tinted = nullptr;
+        g_fx = DomeFx{};  // 0.7.4: 3D and materials of the old session are gone
+        g_fxOut.clear();
         Ground::ClearGrassFilter();  // TickGrass turns it back on (and reloads the grass) if a lair is standing
         QueueMain([] {
             CleanupLegacy();

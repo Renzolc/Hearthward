@@ -24,7 +24,7 @@ That is the only license for this repository and its releases.
 - **Wintersun - Faiths of Skyrim** (optional runtime dependency) is referenced only by plugin name and form ID for its shrine activators (centre-shrine choices). No Wintersun files are included.
 - **Campfire** (optional runtime dependency) is looked up by plugin name and form ID. No Campfire files are included.
 - **Simple Hunting Overhaul** and **Survival Mode** (optional runtime dependencies, 0.7.0 Hunter's Camp) are looked up by plugin name and form ID (skinning-time globals; the raw-meat list and hunger effect). No files from either are included.
-- **Tentapalooza** inspired the mod. Since 0.3.0 the dome STATs reference its mesh `Ruse\necrosphere.nif` by path; the mesh is not included.
+- **Tentapalooza** inspired the mod. From 0.3.0 to 0.7.3 the dome STATs referenced its mesh `Ruse\necrosphere.nif` by path (never included); since 0.7.4 the dome is Hearthward's own art and uses nothing of Tentapalooza.
 
 The Nexus archive carries `SKSE/Plugins/Renzo-Hearthward-licenses/` with the GPL text, this file,
 the MC33++, MinHook and SKSE Menu Framework header licenses, and `SOURCE.txt` saying where the complete corresponding source is.

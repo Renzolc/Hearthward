@@ -7,7 +7,7 @@
 [size=5][b][color=#e8c36a]Overview[/color][/b][/size]
 Hearthward gives you four [b]lesser powers[/b], each of which raises a complete themed lair in front of you: a stone floor, a glowing force-field dome, a bed, a hearth with cooking, storage, a centre shrine and crafting stations. Cast the same power again and the whole lair is packed up. Every tree, rock, blade of grass and piece of ground it touched goes back the way it was.
 
-Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spell tome. [b]New in 0.7.0:[/b] four [b]camp bundles[/b] you craft at a tanning rack, carry in your pack and drop to make camp: a Hunter's Camp, a War Camp, a vampire's Night Roost and a Nomad's Caravan you can travel with. [b]New in 0.7.1:[/b] sleeping in a standing lair or camp awards [b]Campfire Camping experience[/b] the same way a Campfire tent does (once per game day, shared with tents, including after a month rolls over). Toggle with [b]bCampingXP[/b] in the INI or the Menu Framework page; does nothing without Campfire. [b]New in 0.7.2:[/b] a Debug page in the Hearthward Menu Framework section (off until you tick Enable debug tools; never saved), and Camping XP also for Tentapalooza's Conjure Lair and Memory of Spring (only when Tentapalooza is installed; it is optional). This release is [b]GPL-3.0-or-later only[/b] (the earlier MIT dual-license for Hearthward's own files has been removed). There are no new hotkeys, no Papyrus scripts and no new dialogue. One SKSE plugin, one small ESL-flagged plugin and an INI, with an optional settings page in SKSE Menu Framework.
+Each lair's power is [b]earned in play[/b] through vanilla quests or a rare spell tome. [b]New in 0.7.0:[/b] four [b]camp bundles[/b] you craft at a tanning rack, carry in your pack and drop to make camp: a Hunter's Camp, a War Camp, a vampire's Night Roost and a Nomad's Caravan you can travel with. [b]New in 0.7.1:[/b] sleeping in a standing lair or camp awards [b]Campfire Camping experience[/b] the same way a Campfire tent does (once per game day, shared with tents, including after a month rolls over). Toggle with [b]bCampingXP[/b] in the INI or the Menu Framework page; does nothing without Campfire. [b]New in 0.7.2:[/b] a Debug page in the Hearthward Menu Framework section (off until you tick Enable debug tools; never saved), and Camping XP also for Tentapalooza's Conjure Lair and Memory of Spring (only when Tentapalooza is installed; it is optional). [b]New in 0.7.4:[/b] the lair dome is Hearthward's own art (layered hex shell with a glowing rim, aurora curtains, a rune band and a rune circle on the ground, tinted per lair, fading in on setup and out on pack-up, flaring when the barrier holds something back); Tentapalooza is no longer needed to see it. This release is [b]GPL-3.0-or-later only[/b] (the earlier MIT dual-license for Hearthward's own files has been removed). There are no new hotkeys, no Papyrus scripts and no new dialogue. One SKSE plugin, one small ESL-flagged plugin and an INI, with an optional settings page in SKSE Menu Framework.
 
 [line]
 
@@ -96,7 +96,7 @@ Each bundle is crafted at [b]any tanning rack[/b] (vanilla, Campfire's or the Hu
 Nothing else is required: the plugin's only master is Skyrim.esm.
 [b]Optional[/b]
 [list]
-[*][b]Tentapalooza[/b]: its assets give the dome its visible sphere ([font=Courier New]Ruse\necrosphere.nif[/font]; without them the dome is invisible, the barrier still works), and with its plugin loaded, sleeping in its Conjure Lair or Memory of Spring also gives Campfire Camping XP.
+[*][b]Tentapalooza[/b]: not needed for the dome (Hearthward ships its own since 0.7.4); with its plugin loaded, sleeping in its Conjure Lair or Memory of Spring also gives Campfire Camping XP.
 [*][b]Campfire[/b]: interactive hearth (strongly recommended).
 [*][b]Wintersun - Faiths of Skyrim[/b]: 32 more centre-shrine deities.
 [*][b]Survival Mode Improved[/b]: Kindled Haven warmth.
@@ -146,7 +146,7 @@ Nothing else is required: the plugin's only master is Skyrim.esm.
 [size=5][b][color=#e8c36a]Credits[/color][/b][/size]
 [list]
 [*][b]Renzo[/b]: author.
-[*][b]Tentapalooza[/b]: the inspiration, and the dome mesh (referenced, not included).
+[*][b]Tentapalooza[/b]: the inspiration (up to 0.7.3 the dome referenced its sphere mesh; since 0.7.4 the dome is Hearthward's own art).
 [*][b]SkyBuild[/b] by [b]Sokco[/b] ([url=https://www.nexusmods.com/skyrimspecialedition/mods/196275]Nexus 196275[/url], [url=https://github.com/Sokco/SkyBuild]source[/url]): the terrain levelling, collision, grass clearing and load-recovery code, ported into Hearthward under the GPL. Thank you!
 [*][b]MC33++[/b] by David E. Vega M. (MIT) and [b]MinHook[/b] by Tsuda Kageyu (BSD-2-Clause): used by the terrain code.
 [*][b]Campfire[/b], [b]Wintersun - Faiths of Skyrim[/b], [b]Survival Mode Improved[/b], [b]Simple Hunting Overhaul[/b], [b]Better Vampires[/b], [b]SKSE Menu Framework[/b]: optional integrations.
