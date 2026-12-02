@@ -1,0 +1,3054 @@
+{
+"ActorTypeDaedra": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 79767,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"ActorTypeDwarven": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 80250,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"ActorTypeUndead": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 79766,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"ArcheryTarget": {
+"b": [
+-49,
+-46,
+-1,
+42,
+48,
+130
+],
+"id": 420598,
+"m": "Clutter\\Common\\ArcheryTarget01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"BYOHBYOHMannequinBase01": {
+"b": [
+-24,
+-26,
+0,
+24,
+26,
+14
+],
+"id": 46456,
+"m": "_BYOH\\Architecture\\BYOHHouse\\Trophy\\BYOHBYOHMannequinBase01.nif",
+"p": "HearthFires.esm",
+"t": "STAT"
+},
+"BanditFaction": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 113856,
+"m": "",
+"p": "Skyrim.esm",
+"t": "FACT"
+},
+"Barrel02Static": {
+"b": [
+-27,
+-27,
+0,
+27,
+27,
+80
+],
+"id": 1097955,
+"m": "Clutter\\Barrel02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"BloodletThroneLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 94085,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LCTN"
+},
+"BoneHumanSkullFullStatic": {
+"b": [
+-6,
+-8,
+-8,
+6,
+8,
+9
+],
+"id": 805359,
+"m": "Clutter\\Bones\\HumanSkullFullStatic.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"BoneMeal": {
+"b": [
+-6,
+-6,
+-4,
+6,
+6,
+1
+],
+"id": 216285,
+"m": "Clutter\\Ingredients\\Bonemeal01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"Campfire01Off": {
+"b": [
+-104,
+-102,
+-2,
+92,
+93,
+60
+],
+"id": 221004,
+"m": "Clutter\\WoodFires\\Campfire01Off.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CandleHornFloor01": {
+"b": [
+-26,
+-26,
+0,
+26,
+26,
+127
+],
+"id": 127561,
+"m": "Clutter\\Candles\\CandleHornFloor01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CivilWarBanner01": {
+"b": [
+-9,
+-80,
+0,
+17,
+80,
+420
+],
+"id": 393574,
+"m": "Clutter\\CivilWar\\CivilWarBanner01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CivilWarBanner02": {
+"b": [
+-9,
+-80,
+0,
+17,
+80,
+420
+],
+"id": 393573,
+"m": "Clutter\\CivilWar\\CivilWarBanner02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CommonCrate01": {
+"b": [
+-64,
+-19,
+0,
+64,
+26,
+31
+],
+"id": 896640,
+"m": "Clutter\\Common\\CommonCrate01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CommonCrate02": {
+"b": [
+-36,
+-19,
+0,
+36,
+26,
+31
+],
+"id": 896642,
+"m": "Clutter\\Common\\CommonCrate02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CommonTableSquare01": {
+"b": [
+-45,
+-45,
+0,
+45,
+45,
+63
+],
+"id": 193081,
+"m": "Clutter\\Common\\CommonTableSquare01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CureDisease": {
+"b": [
+-4,
+-4,
+0,
+4,
+4,
+16
+],
+"id": 714531,
+"m": "Clutter\\Potions\\PotionHealthLesser.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"DLC1BloodChaliceActivatorFull": {
+"b": [
+-13,
+-13,
+0,
+13,
+21,
+22
+],
+"id": 82336,
+"m": "DLC01\\Clutter\\DLC01ChaliceBlood.nif",
+"p": "Dawnguard.esm",
+"t": "ACTI"
+},
+"DLC1VampireCastleLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 19488,
+"m": "",
+"p": "Dawnguard.esm",
+"t": "LCTN"
+},
+"DLC2DarkElfThrone01": {
+"b": [
+-42,
+-35,
+-1,
+42,
+79,
+143
+],
+"id": 176262,
+"m": "DLC02\\Furniture\\DLC2DarkElfThrone01.nif",
+"p": "Dragonborn.esm",
+"t": "FURN"
+},
+"DLC2DweClutterBrazierPed01": {
+"b": [
+-42,
+-42,
+0,
+42,
+42,
+70
+],
+"id": 135133,
+"m": "DLC02\\Dungeons\\Dwemer\\Clutter\\DLC2DweClutterBrazierPed01.nif",
+"p": "Dragonborn.esm",
+"t": "STAT"
+},
+"DaedraHeart": {
+"b": [
+-4,
+-10,
+0,
+3,
+3,
+6
+],
+"id": 240987,
+"m": "Clutter\\Ingredients\\DaedraHeart.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"DoomstoneApprentice": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860977,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\ApprenticeStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneAtronach": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860980,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\AtronachStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneLady": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860976,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\LadyStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneLord": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860982,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\LordStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneLover": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860978,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\LoverStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneMage": {
+"b": [
+-160,
+-159,
+-370,
+159,
+160,
+4100
+],
+"id": 860974,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\WizardStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneRitual": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860983,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\RitualStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneSerpent": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860985,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\SerpentStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneShadow": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860981,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\ShadowStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneSteed": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860979,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\SteedStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneThief": {
+"b": [
+-160,
+-159,
+-370,
+159,
+160,
+4100
+],
+"id": 860975,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\ThiefStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneTower": {
+"b": [
+-160,
+-159,
+-370,
+159,
+160,
+4100
+],
+"id": 860984,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\TowerStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DoomstoneWarrior": {
+"b": [
+-62,
+-45,
+-105,
+62,
+45,
+236
+],
+"id": 860973,
+"m": "Clutter\\PowerShrines\\PowerShrine01\\WarriorStone.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DwarvenCenturionDynamo": {
+"b": [
+-11,
+-11,
+-12,
+11,
+12,
+11
+],
+"id": 1001859,
+"m": "Clutter\\Dwemer\\CenturionDynamoCore01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"DwarvenCog": {
+"b": [
+-23,
+-21,
+0,
+23,
+21,
+0
+],
+"id": 715761,
+"m": "Clutter\\Dwemer\\DweCog01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"DwarvenGyro": {
+"b": [
+-11,
+-11,
+-12,
+11,
+12,
+11
+],
+"id": 821352,
+"m": "Clutter\\Dwemer\\DwarvenGyro.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"DwarvenOil": {
+"b": [
+-9,
+-9,
+-7,
+9,
+9,
+7
+],
+"id": 987584,
+"m": "Clutter\\Ingredients\\DwarvenOil.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"DwarvenScrapBent": {
+"b": [
+-11,
+-14,
+-4,
+11,
+14,
+4
+],
+"id": 821356,
+"m": "Clutter\\Dwemer\\DwarvenScrap2.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"DwarvenScrapLever": {
+"b": [
+-3,
+-12,
+-3,
+3,
+12,
+3
+],
+"id": 821358,
+"m": "Clutter\\Dwemer\\DwarvenScrap3.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"DwarvenScrapLever02": {
+"b": [
+-3,
+-7,
+-3,
+3,
+7,
+3
+],
+"id": 821360,
+"m": "Clutter\\Dwemer\\DwarvenScrap4.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"DwarvenScrapMetal": {
+"b": [
+-6,
+-19,
+0,
+6,
+19,
+0
+],
+"id": 821354,
+"m": "Clutter\\Dwemer\\DwarvenScrap1.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"DweAstrolabe": {
+"b": [
+-89,
+-56,
+0,
+87,
+56,
+183
+],
+"id": 102613,
+"m": "DLC01\\Dungeons\\Dwemer\\Clutter\\DweAstrolabeModel01.nif",
+"p": "Dawnguard.esm",
+"t": "STAT"
+},
+"DweCenturionBust01": {
+"b": [
+-54,
+-85,
+-62,
+54,
+74,
+87
+],
+"id": 755613,
+"m": "Dungeons\\Dwemer\\Clutter\\DweCenturionBust01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"DweClutterPedestal01": {
+"b": [
+-59,
+-82,
+0,
+59,
+38,
+87
+],
+"id": 427874,
+"m": "Dungeons\\Dwemer\\Clutter\\DweClutterPedestal01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"DweFloorLantern": {
+"b": [
+-52,
+-63,
+0,
+52,
+63,
+149
+],
+"id": 372202,
+"m": "Dungeons\\Dwemer\\DweGroundLantern01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"DweFurnitureTableSqA01": {
+"b": [
+-66,
+-68,
+0,
+66,
+68,
+55
+],
+"id": 559536,
+"m": "Furniture\\Dwemer\\DweFurnitureTableSqA01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"DwePipe1wayVent01": {
+"b": [
+-90,
+-61,
+-61,
+90,
+61,
+61
+],
+"id": 392132,
+"m": "Dungeons\\Dwemer\\Pipes\\DwePipe1wayVent01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"DwePipeBoiler01": {
+"b": [
+-96,
+-96,
+-20,
+96,
+96,
+339
+],
+"id": 583715,
+"m": "Dungeons\\Dwemer\\Pipes\\DwePipeBoiler01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"DwePipeGearAssembly02": {
+"b": [
+-61,
+-26,
+-53,
+61,
+26,
+53
+],
+"id": 583701,
+"m": "Dungeons\\Dwemer\\Pipes\\DwePipeGearAssembly02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"DwePipeValve01": {
+"b": [
+-38,
+-38,
+0,
+38,
+38,
+78
+],
+"id": 606301,
+"m": "Dungeons\\Dwemer\\Pipes\\Valves\\DwePipeValve01.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"DweShelf01": {
+"b": [
+-36,
+-35,
+-9,
+35,
+29,
+104
+],
+"id": 126424,
+"m": "Clutter\\Dwemer\\DweShelf01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Ectoplasm": {
+"b": [
+-6,
+-6,
+-2,
+6,
+6,
+2
+],
+"id": 240995,
+"m": "Clutter\\Ingredients\\Ectoplasm.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"EncAtronachStorm": {
+"b": [
+-31,
+-31,
+0,
+31,
+31,
+176
+],
+"id": 146088,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"EncDremoraMelee02": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 93936,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"EncDwarvenCenturion01": {
+"b": [
+-63,
+-64,
+0,
+63,
+64,
+224
+],
+"id": 1112505,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"EncDwarvenSpider01": {
+"b": [
+-44,
+-44,
+0,
+44,
+44,
+59
+],
+"id": 1109126,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"FireSalts": {
+"b": [
+-5,
+-4,
+-4,
+6,
+6,
+3
+],
+"id": 240990,
+"m": "Clutter\\Ingredients\\FireSaltPile.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"Firewood01": {
+"b": [
+-11,
+-32,
+0,
+10,
+32,
+15
+],
+"id": 457107,
+"m": "Clutter\\Firewood\\Firewood01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"FoodBread01A": {
+"b": [
+-12,
+-6,
+0,
+12,
+6,
+5
+],
+"id": 416919,
+"m": "Clutter\\Food\\Bread01A.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"FoodSalmonCooked": {
+"b": [
+-4,
+-7,
+0,
+4,
+7,
+2
+],
+"id": 412475,
+"m": "Clutter\\Food\\CookedSalmonSteak01.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"ForswornFaction": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 275865,
+"m": "",
+"p": "Skyrim.esm",
+"t": "FACT"
+},
+"FrostSalts": {
+"b": [
+-5,
+-5,
+0,
+5,
+5,
+6
+],
+"id": 240991,
+"m": "Clutter\\Ingredients\\FrostSalts.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"GemAmethyst": {
+"b": [
+-2,
+-2,
+0,
+2,
+2,
+1
+],
+"id": 408390,
+"m": "Clutter\\Gemstones\\AmethystFlawed.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemAmethystFlawless": {
+"b": [
+-2,
+-2,
+0,
+3,
+2,
+1
+],
+"id": 427294,
+"m": "Clutter\\Gemstones\\Amethyst.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemDiamond": {
+"b": [
+-3,
+-3,
+-1,
+3,
+3,
+2
+],
+"id": 408391,
+"m": "Clutter\\Gemstones\\DiamondFlawed.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemDiamondFlawless": {
+"b": [
+-3,
+-3,
+-1,
+3,
+3,
+3
+],
+"id": 427295,
+"m": "Clutter\\Gemstones\\Diamond.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemEmerald": {
+"b": [
+-2,
+-2,
+0,
+2,
+3,
+1
+],
+"id": 408387,
+"m": "Clutter\\Gemstones\\EmeraldFlawed.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemEmeraldFlawless": {
+"b": [
+-2,
+-2,
+0,
+2,
+3,
+1
+],
+"id": 427296,
+"m": "Clutter\\Gemstones\\Emerald.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemGarnet": {
+"b": [
+-2,
+-4,
+-1,
+2,
+4,
+1
+],
+"id": 408389,
+"m": "Clutter\\Gemstones\\GarnetFlawed.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemRuby": {
+"b": [
+-2,
+-2,
+-1,
+2,
+3,
+0
+],
+"id": 408386,
+"m": "Clutter\\Gemstones\\RubyFlawed.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemRubyFlawless": {
+"b": [
+-2,
+-3,
+-1,
+2,
+3,
+0
+],
+"id": 427298,
+"m": "Clutter\\Gemstones\\Ruby.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemSapphire": {
+"b": [
+-2,
+-2,
+-1,
+2,
+2,
+1
+],
+"id": 408388,
+"m": "Clutter\\Gemstones\\SapphireFlawed.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GemSapphireFlawless": {
+"b": [
+-2,
+-2,
+-1,
+2,
+2,
+1
+],
+"id": 427299,
+"m": "Clutter\\Gemstones\\Sapphire.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"GiantObelisk01": {
+"b": [
+-87,
+-73,
+0,
+87,
+73,
+385
+],
+"id": 768396,
+"m": "Clutter\\Giant\\GiantObelisk01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"GiantObelisk03": {
+"b": [
+-103,
+-101,
+-18,
+91,
+107,
+114
+],
+"id": 768400,
+"m": "Clutter\\Giant\\GiantObelisk03.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"GiantObelisk04": {
+"b": [
+-35,
+-45,
+-14,
+56,
+43,
+122
+],
+"id": 768401,
+"m": "Clutter\\Giant\\GiantObelisk04.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"GiantObeliskBlue01": {
+"b": [
+-87,
+-73,
+0,
+87,
+73,
+385
+],
+"id": 768419,
+"m": "Clutter\\Giant\\GiantObeliskBlue01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"GiantObeliskBlue04": {
+"b": [
+-35,
+-45,
+-14,
+56,
+43,
+122
+],
+"id": 768418,
+"m": "Clutter\\Giant\\GiantObeliskBlue04.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"GlazedCandlesStatic02": {
+"b": [
+-15,
+-15,
+0,
+15,
+15,
+14
+],
+"id": 820267,
+"m": "Clutter\\GlazedCandlesStatic02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Gold001": {
+"b": [
+-2,
+-2,
+0,
+2,
+2,
+0
+],
+"id": 15,
+"m": "Clutter\\Coin01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"HHBigPlanter01": {
+"b": [
+-46,
+-46,
+0,
+46,
+46,
+76
+],
+"id": 195970,
+"m": "Furniture\\HighHrothgar\\HHBigPlanter01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"HW_Deco_SilverBowl01": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2304,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_DominionAltar": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3494,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_DominionGrimoire": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3495,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_FortuneStall": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3974,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_FortuneTable": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3975,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_MercyFont": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3398,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_MercyLectern": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3399,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_RenownTactics": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3718,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_ResonanceLens": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3447,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_ResonanceTable": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3446,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_RoostChest": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3761,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_SalvageCrucible": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3542,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_SalvageLexicon": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3543,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TitheFont": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3766,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TitheMirror": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3767,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyAlteration": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3443,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyAlteration2": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3444,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyCaravan": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3971,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyConjuration": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3491,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyConjuration2": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3492,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyDwemer": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3539,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyRestoration": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3395,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyRoost": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3763,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyWar": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3715,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_WarChest": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 3713,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HagravenBloodbowl01": {
+"b": [
+-24,
+-24,
+-6,
+24,
+24,
+68
+],
+"id": 707324,
+"m": "Clutter\\Hagraven\\HagravenBloodbowl01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"HandCart01": {
+"b": [
+-46,
+-41,
+-32,
+46,
+113,
+66
+],
+"id": 114880,
+"m": "Clutter\\Carts\\HandCart01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"HawkFeathers": {
+"b": [
+-4,
+-7,
+-7,
+0,
+9,
+8
+],
+"id": 949968,
+"m": "Clutter\\Ingredients\\HawkFeather01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"HayMound01": {
+"b": [
+-67,
+-62,
+0,
+79,
+62,
+37
+],
+"id": 105235,
+"m": "Clutter\\Hay\\HayMound01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"HighPolyConjurationBook": {
+"b": [
+-9,
+-12,
+-2,
+9,
+11,
+2
+],
+"id": 195510,
+"m": "Clutter\\Books\\Book02\\Character Assets\\SpellTomeConjuration.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"HumanFlesh": {
+"b": [
+-11,
+-12,
+-1,
+14,
+10,
+9
+],
+"id": 1054387,
+"m": "Clutter\\Ingredients\\BeefMeat.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"HumanHeart": {
+"b": [
+-3,
+-6,
+-3,
+3,
+6,
+3
+],
+"id": 727245,
+"m": "Clutter\\Ingredients\\HumanHeart.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"ImpBrazier01": {
+"b": [
+-37,
+-37,
+0,
+37,
+37,
+33
+],
+"id": 389671,
+"m": "Clutter\\Imperial\\ImpBrazier01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"ImpCandelabraCandle02": {
+"b": [
+-30,
+-30,
+0,
+30,
+30,
+167
+],
+"id": 843814,
+"m": "Clutter\\Imperial\\ImpCandelabraCandle02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"IngotCorundum": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 372115,
+"m": "Dungeons\\Mines\\Ore\\IngotCorundum.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotDwarven": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 899234,
+"m": "Dungeons\\Mines\\Ore\\IngotDwarven.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotEbony": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 372125,
+"m": "Dungeons\\Mines\\Ore\\IngotEbony.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotGold": {
+"b": [
+-11,
+-5,
+-2,
+11,
+5,
+2
+],
+"id": 372126,
+"m": "Dungeons\\Mines\\Ore\\IngotGold.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotIron": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 371940,
+"m": "Dungeons\\Mines\\Ore\\IngotIron01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotOrichalcum": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 372121,
+"m": "Dungeons\\Mines\\Ore\\IngotOrichalcum.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotQuicksilver": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 372128,
+"m": "Dungeons\\Mines\\Ore\\IngotQuicksilver.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotSilver": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 371939,
+"m": "Dungeons\\Mines\\Ore\\IngotSilver.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"IngotSteel": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 371941,
+"m": "Dungeons\\Mines\\Ore\\IngotSteel.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"LCharBanditBoss": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 253718,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharVampireBoss": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 211369,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWarlockBossConjurer": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 921597,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWarlockBossNecro": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 921679,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"Lantern": {
+"b": [
+-9,
+-8,
+0,
+9,
+15,
+31
+],
+"id": 595228,
+"m": "Clutter\\Common\\CandleLantern01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Lavender": {
+"b": [
+-23,
+-7,
+-6,
+30,
+7,
+6
+],
+"id": 285736,
+"m": "Plants\\Lavender01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"Leather01": {
+"b": [
+-14,
+-8,
+-2,
+13,
+9,
+2
+],
+"id": 898514,
+"m": "Clutter\\Common\\LeatherHide.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"LeatherStrips": {
+"b": [
+-18,
+-12,
+-2,
+18,
+12,
+2
+],
+"id": 524516,
+"m": "Clutter\\Common\\LeatherStrips01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"LocTypeCity": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78184,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeDwarvenAutomatons": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78051,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeInn": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 117639,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeMilitaryFort": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78055,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"MarkarthLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 100953,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LCTN"
+},
+"MehrunesDagonAltar01": {
+"b": [
+-96,
+-48,
+0,
+96,
+48,
+70
+],
+"id": 783030,
+"m": "Clutter\\MehrunesDagonAltar\\MehrunesDagonAltar01.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"MoonSugar": {
+"b": [
+-8,
+-9,
+-3,
+8,
+9,
+4
+],
+"id": 888383,
+"m": "Clutter\\Ingredients\\Moonsugar01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"MountainFlower01Blue": {
+"b": [
+-3,
+-3,
+-7,
+3,
+3,
+7
+],
+"id": 491036,
+"m": "Plants\\MountainFlower01Blue.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"MovarthsLairLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 114172,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LCTN"
+},
+"NecromancerFaction": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 215924,
+"m": "",
+"p": "Skyrim.esm",
+"t": "FACT"
+},
+"Nightshade": {
+"b": [
+-5,
+-7,
+-13,
+4,
+3,
+15
+],
+"id": 193612,
+"m": "Plants\\Nightshade01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"NobleChest01": {
+"b": [
+-68,
+-24,
+0,
+68,
+24,
+32
+],
+"id": 439054,
+"m": "Furniture\\Noble\\NobleChest01.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
+},
+"NobleChestDrawers01": {
+"b": [
+-44,
+-24,
+0,
+44,
+12,
+63
+],
+"id": 797189,
+"m": "Furniture\\Noble\\NobleChestDrawers01.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
+},
+"NobleLectern01": {
+"b": [
+-41,
+-30,
+0,
+41,
+13,
+114
+],
+"id": 1002315,
+"m": "Furniture\\Noble\\NobleLectern01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"NobleWashBasin01": {
+"b": [
+-22,
+-22,
+0,
+23,
+24,
+75
+],
+"id": 805822,
+"m": "Furniture\\Noble\\NobleWashBasin01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"NorBookPedestal": {
+"b": [
+-36,
+-35,
+1,
+36,
+35,
+102
+],
+"id": 337264,
+"m": "Furniture\\Nordic\\RuinsBookPedestal.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"NorThroneSTATIC": {
+"b": [
+-45,
+-30,
+0,
+45,
+29,
+139
+],
+"id": 157653,
+"m": "Furniture\\Nordic\\Ruins_Chair01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"OreCorundum": {
+"b": [
+-9,
+-9,
+-3,
+11,
+9,
+4
+],
+"id": 371931,
+"m": "Dungeons\\Mines\\Ore\\Ore_Corundum.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"OreEbony": {
+"b": [
+-9,
+-9,
+-3,
+11,
+9,
+4
+],
+"id": 371932,
+"m": "Dungeons\\Mines\\Ore\\Ore_Ebony.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"OreIron": {
+"b": [
+-9,
+-9,
+-3,
+11,
+9,
+4
+],
+"id": 466163,
+"m": "Dungeons\\Mines\\Ore\\OreIron01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"OreMalachite": {
+"b": [
+-9,
+-9,
+-3,
+11,
+9,
+4
+],
+"id": 371937,
+"m": "Dungeons\\Mines\\Ore\\Ore_Obsidian.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"OreMoonstone": {
+"b": [
+-11,
+-9,
+-4,
+11,
+9,
+4
+],
+"id": 371936,
+"m": "Dungeons\\Mines\\Ore\\Ore_Moonstone.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"OreQuicksilver": {
+"b": [
+-9,
+-9,
+-3,
+11,
+9,
+4
+],
+"id": 371938,
+"m": "Dungeons\\Mines\\Ore\\Ore_Quicksilver.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"OreSilver": {
+"b": [
+-9,
+-9,
+-3,
+11,
+9,
+4
+],
+"id": 371935,
+"m": "Dungeons\\Mines\\Ore\\Ore_Silver.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
+"ReligiousMaraLove": {
+"b": [
+-3,
+-11,
+0,
+4,
+16,
+1
+],
+"id": 821531,
+"m": "\u001a\u2030\f",
+"p": "Skyrim.esm",
+"t": "ARMO"
+},
+"RestoreHealth01": {
+"b": [
+-4,
+-4,
+0,
+4,
+4,
+16
+],
+"id": 256733,
+"m": "Clutter\\Potions\\PotionHealthLesser.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"RestoreHealth02": {
+"b": [
+-3,
+-4,
+0,
+3,
+4,
+22
+],
+"id": 256734,
+"m": "Clutter\\Potions\\PotionHealthGreat.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"RestoreHealth03": {
+"b": [
+-5,
+-5,
+0,
+5,
+5,
+24
+],
+"id": 256735,
+"m": "Clutter\\Potions\\PotionHealthExtra.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"RestoreHealth04": {
+"b": [
+-8,
+-10,
+0,
+8,
+8,
+31
+],
+"id": 256739,
+"m": "Clutter\\Potions\\PotionHealthExtreme.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"RestoreHealth05": {
+"b": [
+-8,
+-10,
+0,
+8,
+8,
+31
+],
+"id": 236516,
+"m": "Clutter\\Potions\\PotionHealthExtreme.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"RestoreHealth06": {
+"b": [
+-8,
+-10,
+0,
+8,
+8,
+31
+],
+"id": 236517,
+"m": "Clutter\\Potions\\PotionHealthExtreme.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"RestoreMagicka02": {
+"b": [
+-3,
+-4,
+0,
+3,
+4,
+21
+],
+"id": 256737,
+"m": "Clutter\\Potions\\PotionMagickaGreat.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"RiftenTempleofMaraBowl01": {
+"b": [
+-39,
+-35,
+-1,
+39,
+35,
+87
+],
+"id": 933876,
+"m": "Architecture\\Riften\\Clutter\\RiftenTempleofMaraBowl01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"RiftenTempleofMaraLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 140878,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LCTN"
+},
+"RockCartPile01": {
+"b": [
+-126,
+58,
+-2,
+154,
+101,
+50
+],
+"id": 222867,
+"m": "DLC02\\Clutter\\Misc\\RockCartPile01.nif",
+"p": "Dragonborn.esm",
+"t": "STAT"
+},
+"RugRound03": {
+"b": [
+-85,
+-88,
+0,
+85,
+88,
+3
+],
+"id": 611492,
+"m": "Clutter\\Common\\RugRound03.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"RuinsAltar": {
+"b": [
+-141,
+-97,
+-50,
+141,
+97,
+41
+],
+"id": 166362,
+"m": "Clutter\\Ruins\\Ruins_Altar01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"SMarketStall01": {
+"b": [
+-117,
+-49,
+0,
+118,
+49,
+78
+],
+"id": 412551,
+"m": "Architecture\\Solitude\\Clutter\\SMarketStall01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"SMarketStall02": {
+"b": [
+-101,
+-49,
+0,
+102,
+49,
+78
+],
+"id": 1024571,
+"m": "Architecture\\Solitude\\Clutter\\SMarketStall02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"SMarketStall03": {
+"b": [
+-62,
+-49,
+0,
+66,
+49,
+78
+],
+"id": 1024573,
+"m": "Architecture\\Solitude\\Clutter\\SMarketStall03.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"SOVTapestry01": {
+"b": [
+-9,
+-102,
+-1155,
+14,
+88,
+5
+],
+"id": 957808,
+"m": "Architecture\\Sovengarde\\SovngardeInterior\\SOVTapestry01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"SaltPile": {
+"b": [
+-6,
+-6,
+-4,
+6,
+6,
+1
+],
+"id": 216287,
+"m": "Clutter\\Ingredients\\SaltPile.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"ShrineofAzuraLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 599191,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LCTN"
+},
+"ShrineofZenithar": {
+"b": [
+-16,
+-16,
+55,
+18,
+18,
+68
+],
+"id": 891003,
+"m": "Clutter\\Shrines\\ShrineZenithar.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"SoulGemBlack": {
+"b": [
+-3,
+-3,
+-11,
+3,
+3,
+11
+],
+"id": 189696,
+"m": "Clutter\\SoulGem\\SoulGemBlack01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemBlackFilled": {
+"b": [
+-3,
+-3,
+-11,
+3,
+3,
+11
+],
+"id": 189700,
+"m": "Clutter\\SoulGem\\SoulGemBlack01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemCommon": {
+"b": [
+-3,
+-3,
+-11,
+3,
+3,
+11
+],
+"id": 189670,
+"m": "Clutter\\SoulGem\\SoulGemCommon01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemCommonFilled": {
+"b": [
+-3,
+-3,
+-11,
+3,
+3,
+11
+],
+"id": 189683,
+"m": "Clutter\\SoulGem\\SoulGemCommon01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemGrand": {
+"b": [
+-8,
+-9,
+-12,
+8,
+9,
+12
+],
+"id": 189692,
+"m": "Clutter\\SoulGem\\SoulGemGrand01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemGrandFilled": {
+"b": [
+-8,
+-9,
+-12,
+8,
+9,
+12
+],
+"id": 189695,
+"m": "Clutter\\SoulGem\\SoulGemGrand01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemGreater": {
+"b": [
+-6,
+-6,
+-8,
+6,
+6,
+8
+],
+"id": 189684,
+"m": "Clutter\\SoulGem\\SoulGemGreater01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemGreaterFilled": {
+"b": [
+-6,
+-6,
+-8,
+6,
+6,
+8
+],
+"id": 189691,
+"m": "Clutter\\SoulGem\\SoulGemGreater01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemLesser": {
+"b": [
+-2,
+-3,
+-9,
+2,
+3,
+9
+],
+"id": 189668,
+"m": "Clutter\\SoulGem\\SoulGemLesser01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemLesserFilled": {
+"b": [
+-2,
+-3,
+-9,
+2,
+3,
+9
+],
+"id": 189669,
+"m": "Clutter\\SoulGem\\SoulGemLesser01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemPetty": {
+"b": [
+-1,
+-2,
+-8,
+4,
+2,
+9
+],
+"id": 189666,
+"m": "Clutter\\SoulGem\\SoulGemPetty01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SoulGemPettyFilled": {
+"b": [
+-1,
+-2,
+-8,
+4,
+2,
+9
+],
+"id": 189667,
+"m": "Clutter\\SoulGem\\SoulGemPetty01.nif",
+"p": "Skyrim.esm",
+"t": "SLGM"
+},
+"SovCandleStick03Static": {
+"b": [
+-10,
+-9,
+0,
+10,
+9,
+37
+],
+"id": 895881,
+"m": "Clutter\\Sovngarde\\SovCandleStick03Static.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"StrongBox": {
+"b": [
+-14,
+-9,
+0,
+14,
+9,
+20
+],
+"id": 606796,
+"m": "Clutter\\Common\\StrongBox01.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
+},
+"TrapWoodSpikeBed01": {
+"b": [
+-106,
+-106,
+-160,
+104,
+130,
+120
+],
+"id": 471653,
+"m": "Traps\\NorPlatformTrap\\TrapWoodSpikeBed01.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"UpperShelf02": {
+"b": [
+-67,
+-27,
+0,
+67,
+27,
+77
+],
+"id": 1029148,
+"m": "Clutter\\Upperclass\\UpperShelf02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"UpperTableSquare01": {
+"b": [
+-45,
+-45,
+0,
+45,
+45,
+63
+],
+"id": 136044,
+"m": "Clutter\\Upperclass\\UpperTableSquare01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"VampireCoffin01": {
+"b": [
+-84,
+-81,
+-6,
+32,
+72,
+32
+],
+"id": 961316,
+"m": "Clutter\\Coffins\\NordicCoffin01.nif",
+"p": "Skyrim.esm",
+"t": "FURN"
+},
+"VampireFaction": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 160322,
+"m": "",
+"p": "Skyrim.esm",
+"t": "FACT"
+},
+"VendorCartStatic01": {
+"b": [
+-50,
+-82,
+-40,
+50,
+146,
+107
+],
+"id": 792802,
+"m": "Clutter\\Carts\\VendorCartStatic01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"VigilantOfStendarrFaction": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 733842,
+"m": "",
+"p": "Skyrim.esm",
+"t": "FACT"
+},
+"VoidSalts": {
+"b": [
+-5,
+-5,
+0,
+5,
+5,
+5
+],
+"id": 240992,
+"m": "Clutter\\Ingredients\\VoidSalts.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"WEAdventurerBattlemageBretonM": {
+"b": [
+-22,
+-14,
+0,
+22,
+14,
+128
+],
+"id": 1062131,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WEAdventurerSpellswordBretonF": {
+"b": [
+-22,
+-14,
+0,
+22,
+14,
+128
+],
+"id": 1062139,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WEAdventurerWarriorNordF": {
+"b": [
+-22,
+-14,
+0,
+22,
+14,
+128
+],
+"id": 1062147,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WEFarmerFemale": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 1062118,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WEMerchantMiscFemaleCommoner": {
+"b": [
+-41,
+-25,
+0,
+41,
+72,
+86
+],
+"id": 744794,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WERJ07Thrall": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 783167,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WRBrazier01": {
+"b": [
+-41,
+-40,
+-80,
+41,
+40,
+41
+],
+"id": 534413,
+"m": "Architecture\\WhiteRun\\WRClutter\\WRBrazier01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"WRBrazierBowl01": {
+"b": [
+-41,
+-40,
+0,
+41,
+40,
+41
+],
+"id": 534412,
+"m": "Architecture\\WhiteRun\\WRClutter\\WRBrazierBowl01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"WarlockFaction": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 157476,
+"m": "",
+"p": "Skyrim.esm",
+"t": "FACT"
+},
+"WeaponRackMid": {
+"b": [
+-16,
+0,
+1,
+15,
+9,
+127
+],
+"id": 569179,
+"m": "Clutter\\WeaponRack\\WRSingle01.nif",
+"p": "Skyrim.esm",
+"t": "ACTI"
+},
+"WerewolfHeadSpike1": {
+"b": [
+-17,
+-22,
+-100,
+18,
+23,
+101
+],
+"id": 1042085,
+"m": "Clutter\\Werewolf\\WerewolfHead1.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"WerewolfHeadSpike2": {
+"b": [
+-17,
+-27,
+-100,
+17,
+26,
+101
+],
+"id": 1042086,
+"m": "Clutter\\Werewolf\\WerewolfHead2.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"WerewolfHeadSpike3": {
+"b": [
+-21,
+-20,
+-101,
+21,
+18,
+102
+],
+"id": 1042087,
+"m": "Clutter\\Werewolf\\WerewolfHead3.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Wheat": {
+"b": [
+-13,
+-15,
+-26,
+14,
+8,
+27
+],
+"id": 307386,
+"m": "Plants\\Wheat01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"WhiterunTempleofKynarethLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 129149,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LCTN"
+},
+"deathBell": {
+"b": [
+-4,
+-7,
+0,
+11,
+7,
+10
+],
+"id": 333512,
+"m": "Plants\\DeathBell01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"vampireDust": {
+"b": [
+-6,
+-6,
+-2,
+6,
+6,
+2
+],
+"id": 241014,
+"m": "Clutter\\Ingredients\\VampireDust.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+}
+}

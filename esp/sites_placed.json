@@ -1,0 +1,438 @@
+{
+"Alteration/Crown of Stone/0": [
+115,
+451
+],
+"Alteration/Geode Garden/0": [
+450,
+190
+],
+"Alteration/Geode Garden/1": [
+-450,
+190
+],
+"Alteration/Henge Lintel/0": [
+-103,
+451
+],
+"Alteration/Kynareth's Windchimes/0": [
+-100,
+-190
+],
+"Alteration/Lodestone Brazier/0": [
+100,
+-190
+],
+"Alteration/Mineral Cache/0": [
+-480,
+-210
+],
+"Alteration/Shaper's Vein/0": [
+436,
+-193
+],
+"Alteration/Stargazer/0": [
+-238,
+-399
+],
+"Alteration/Stone Familiar Plinth/0": [
+223,
+-403
+],
+"Alteration/Transmutation Table/0": [
+433,
+-215
+],
+"Alteration/Wayfinder Cairns/0": [
+-160,
+-480
+],
+"Alteration/Wayfinder Cairns/1": [
+160,
+-480
+],
+"Alteration/board/0": [
+0,
+-500
+],
+"Caravan/Factor's Office/0": [
+245,
+454
+],
+"Caravan/Guards' Fire/0": [
+144,
+-402
+],
+"Caravan/Haggler's Table/0": [
+-405,
+293
+],
+"Caravan/Lantern Posts/0": [
+-420,
+0
+],
+"Caravan/Lantern Posts/1": [
+380,
+-300
+],
+"Caravan/Market Stall/0": [
+378,
+-133
+],
+"Caravan/Pack Mule Harness/0": [
+-480,
+-150
+],
+"Caravan/Road Shrine of Zenithar/0": [
+-530,
+60
+],
+"Caravan/Second Wagon/0": [
+-290,
+-88
+],
+"Caravan/Silk Pavilion/0": [
+-140,
+420
+],
+"Caravan/Spice Crates/0": [
+463,
+156
+],
+"Caravan/Spice Crates/1": [
+380,
+348
+],
+"Caravan/Strongbox/0": [
+21,
+70
+],
+"Caravan/board/0": [
+430,
+50
+],
+"Conjuration/Altar of Recharging/0": [
+330,
+-330
+],
+"Conjuration/Black Soul Font/0": [
+-274,
+-405
+],
+"Conjuration/Bone Pile/0": [
+-460,
+60
+],
+"Conjuration/Brazier of Coldharbour/0": [
+-452,
+120
+],
+"Conjuration/Deadlands Brazier/0": [
+460,
+90
+],
+"Conjuration/Grimoire Stand/0": [
+-407,
+-251
+],
+"Conjuration/Oblivion Obelisk/0": [
+4,
+480
+],
+"Conjuration/Soul Gem Reliquary/0": [
+-460,
+-120
+],
+"Conjuration/Soul Trap Sigils/0": [
+410,
+280
+],
+"Conjuration/Summoning Circle/0": [
+-10,
+-120
+],
+"Conjuration/Throne of Dominion/0": [
+356,
+336
+],
+"Conjuration/Warding Candles/0": [
+0,
+110
+],
+"Conjuration/Warding Candles/1": [
+-150,
+20
+],
+"Conjuration/board/0": [
+150,
+10
+],
+"Dwemer/Aetherial Lens/0": [
+381,
+-315
+],
+"Dwemer/Automaton Dock/0": [
+-103,
+345
+],
+"Dwemer/Deep Folk Vault/0": [
+-383,
+-328
+],
+"Dwemer/Gear Works/0": [
+0,
+510
+],
+"Dwemer/Heart Stone Engine/0": [
+41,
+424
+],
+"Dwemer/Lexicon Reader/0": [
+-263,
+356
+],
+"Dwemer/Scrap Bin/0": [
+-500,
+100
+],
+"Dwemer/Smelting Crucible/0": [
+500,
+0
+],
+"Dwemer/Steam Vent/0": [
+444,
+124
+],
+"Dwemer/Survey Lanterns/0": [
+-430,
+-250
+],
+"Dwemer/Survey Lanterns/1": [
+440,
+-221
+],
+"Dwemer/Tinker's Bench/0": [
+225,
+390
+],
+"Dwemer/Tonal Resonator/0": [
+-480,
+-110
+],
+"Dwemer/board/0": [
+4,
+-460
+],
+"Restoration/Apothecary's Shelf/0": [
+405,
+-128
+],
+"Restoration/Bell of Mercy/0": [
+200,
+400
+],
+"Restoration/Bridal Candles/0": [
+260,
+380
+],
+"Restoration/Bridal Candles/1": [
+160,
+410
+],
+"Restoration/Cot for the Sick/0": [
+-420,
+-60
+],
+"Restoration/Healing Font/0": [
+330,
+250
+],
+"Restoration/Herbalist's Planters/0": [
+-250,
+-370
+],
+"Restoration/Herbalist's Planters/1": [
+230,
+-410
+],
+"Restoration/Lanterns of the Eight/0": [
+-331,
+-282
+],
+"Restoration/Lanterns of the Eight/1": [
+300,
+-320
+],
+"Restoration/Lanterns of the Eight/2": [
+-130,
+410
+],
+"Restoration/Lanterns of the Eight/3": [
+359,
+180
+],
+"Restoration/Mara's Hearthstone/0": [
+0,
+-395
+],
+"Restoration/Pilgrim Candles/0": [
+-440,
+30
+],
+"Restoration/Pilgrim Candles/1": [
+440,
+-30
+],
+"Restoration/Reliquary of Mara/0": [
+-250,
+380
+],
+"Restoration/Reliquary of Mara/1": [
+-215,
+395
+],
+"Restoration/Scriptorium/0": [
+-345,
+-175
+],
+"Restoration/board/0": [
+300,
+-235
+],
+"Roost/Bat Roosts/0": [
+-414,
+235
+],
+"Roost/Blood Cellar/0": [
+440,
+110
+],
+"Roost/Blood Cellar/1": [
+460,
+50
+],
+"Roost/Blood Font/0": [
+200,
+-330
+],
+"Roost/Bone Garden/0": [
+414,
+235
+],
+"Roost/Bone Garden/1": [
+-414,
+-235
+],
+"Roost/Crypt Chest/0": [
+210,
+330
+],
+"Roost/Grand Coffin/0": [
+-366,
+-161
+],
+"Roost/Grave Candles/0": [
+-330,
+-60
+],
+"Roost/Grave Candles/1": [
+330,
+-60
+],
+"Roost/Mesmer's Mirror/0": [
+420,
+-150
+],
+"Roost/Moonlit Braziers/0": [
+300,
+-330
+],
+"Roost/Moonlit Braziers/1": [
+-200,
+-330
+],
+"Roost/Nightshade Bed/0": [
+-315,
+294
+],
+"Roost/Shrouded Tapestry/0": [
+0,
+420
+],
+"Roost/Throne of the Old Blood/0": [
+-11,
+461
+],
+"Roost/board/0": [
+0,
+-330
+],
+"War/Archery Butts/0": [
+480,
+-71
+],
+"War/Archery Butts/1": [
+482,
+26
+],
+"War/Armorer's Stand/0": [
+-436,
+-250
+],
+"War/Field Kitchen/0": [
+-360,
+-290
+],
+"War/Palisade/0": [
+-311,
+-179
+],
+"War/Palisade/1": [
+378,
+-57
+],
+"War/Sparring Ring/0": [
+339,
+-289
+],
+"War/Tactician's Table/0": [
+0,
+-490
+],
+"War/Veteran Barracks/0": [
+440,
+260
+],
+"War/War Banners/0": [
+-462,
+156
+],
+"War/War Banners/1": [
+434,
+230
+],
+"War/War Chest/0": [
+430,
+150
+],
+"War/Warlord's Standard/0": [
+-420,
+88
+],
+"War/Watch Fire/0": [
+383,
+284
+],
+"War/Weapon Racks/0": [
+-530,
+80
+],
+"War/Weapon Racks/1": [
+-514,
+115
+],
+"War/board/0": [
+400,
+40
+]
+}

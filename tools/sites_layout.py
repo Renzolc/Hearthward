@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Copyright (C) 2026 Renzo
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tier plan images and placement checks for the Site Ledgers (esp/sites_data.py).
+
+usage: sites_layout.py <out dir> [site ...]
+Needs the forms cache (HW_FORMS, default /workspace/hw-forms-cache.json) for the bounds of the existing lair/camp
+pieces; new pieces use esp/sites_ids.json. Writes <out>/<Site>/tier-<n>-plan.png and <out>/<Site>/tiers-sheet.png
+and prints every overlap / out-of-area problem (exit 1 if any).
+"""
+import json, math, os, re, sys
+from pathlib import Path
+R = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(R / 'esp'))
+import sites_data as SD
+
+IDS = json.load(open(R / 'esp' / 'sites_ids.json'))
+F = json.load(open(os.environ.get('HW_FORMS', '/workspace/hw-forms-cache.json')))
+B = {(f['f'], int(f['id'], 16) & 0xFFFFFF): f['b'] for f in F if 'b' in f}
+OWNB = {0x805: (-40, -25, 0, 40, 25, 50), 0xE10: (-19, -26, -28, 18, 29, 41), 0xE11: (-19, -26, -28, 18, 29, 41), 0xE12: (-19, -26, -28, 18, 29, 41),
+        0xE13: (-19, -26, -28, 18, 29, 41), 0xE1C: (-18, -16, -16, 16, 16, 98), 0xE15: (-13, -13, 0, 13, 21, 22), 0xE14: (-87, -144, 16, 87, 144, 194),
+        0xE1B: (-50, -20, 0, 50, 20, 90), 0xE18: (-40, -25, 0, 40, 25, 50), 0xE19: (-48, -25, 0, 48, 24, 50)}
+for d in json.load(open(R / 'esp' / 'generated.json'))['deco']:
+    OWNB[d['id']] = tuple(d['bounds'])
+for i in range(4):
+    OWNB[0x870 + i] = (-60, -35, 0, 60, 35, 90)
+    OWNB[0x860 + i] = (0, 0, 0, 0, 0, 0)
+ITEM = re.compile(r'\{ "([^"]+)", 0x([0-9A-Fa-f]+), ([-\d.]+)f, ([-\d.]+)f, ([-\d.]+)f, ([-\d.]+)f, ([-\d.]+)f, Role::(\w+), Opt::(\w+), (true|false), "([^"]+)" \}')
+LAYOUTS = (R / 'src' / 'Layouts.h').read_text()
+BL = (R / 'src' / 'BundleLayouts.h').read_text()
+YARD = 110  # the lair clears objects to the widest rim + 20 + footprint margin 35 + object margin 64
+LAIR_BLOCK = {'Restoration': 'kRestoration', 'Alteration': 'kAlteration', 'Conjuration': 'kConjuration', 'Dwemer': 'kDwemer',
+              'War': 'kWar', 'Roost': 'kRoost', 'Caravan': 'kCaravan'}
+
+
+def parse_block(text, name):
+    m = re.search(r'inline constexpr (?:Item|Piece) ' + name + r'\[\] = \{(.*?)\n    \};', text, re.S)
+    out = []
+    for line in m.group(1).split('\n'):
+        mm = ITEM.search(line)
+        if not mm:
+            continue
+        p, i, x, y, z, yaw, sc, role, opt, optional, ed = mm.groups()
+        rest = line[mm.end():]
+        m2 = re.match(r'\s*,\s*(true|false)(?:\s*,\s*(-?\d+)\s*,\s*(-?\d+))?', rest)
+        up = int(m2.group(2)) if m2 and m2.group(2) else -1
+        if up >= 0 or (m2 and m2.group(1) == 'true'):
+            continue  # Hunter upgrade pieces / alternates are not part of these camps' tier 0
+        id_ = int(i, 16)
+        b = OWNB.get(id_) if p == 'Renzo-Hearthward.esp' else B.get((p, id_))
+        out.append(dict(ed=ed, x=float(x), y=float(y), z=float(z), yaw=float(yaw), s=float(sc), role=role, opt=opt, b=b))
+    return out
+
+
+def outline(name):
+    m = re.search(r'k' + name + r'Outline\[72\] = \{([^}]*)\}', LAYOUTS)
+    return [float(v.strip().rstrip('f')) for v in m.group(1).split(',')] if m else None
+
+
+def rim_at(ol, x, y):
+    a = math.degrees(math.atan2(x, y)) % 360
+    return ol[int(a // 5) % 72]
+
+
+def footprint(p, b):
+    s = p['s']
+    a = math.radians(p['yaw'])
+    pts = []
+    for bx, by in [(b[0], b[1]), (b[3], b[1]), (b[3], b[4]), (b[0], b[4])]:
+        bx *= s
+        by *= s
+        pts.append((p['x'] + bx * math.cos(a) + by * math.sin(a), p['y'] - bx * math.sin(a) + by * math.cos(a)))
+    return pts
+
+
+def piece_bounds(ed):
+    e = IDS.get(ed)
+    if not e and not any(s['board']['edid'] == ed for s in SD.SITES):
+        return None
+    if not e or e['t'] == 'OWN':
+        for s in SD.SITES:  # own activators borrow the bounds of the model they copy
+            for d in [s['board']] + s['stations'] + ([s['chest']] if s.get('chest') else []) + s['trophies']:
+                if d['edid'] == ed:
+                    mo = d['model_of']
+                    if '\\' in mo:
+                        return (-40, -16, 0, 40, 16, 80)
+                    return IDS[mo]['b']
+        return OWNB.get(e['id'])
+    return e['b']
+
+
+def site_pieces(s, tier):
+    """Board (tier 0) + upgrade pieces of every upgrade with rank <= tier."""
+    bx, by = placed_xy(s, 'board', 0, s['board']['at'])
+    out = [dict(s['board']['at'], x=bx, y=by, tag='board', bit=-1)]
+    for u in s['upgrades']:
+        if u['rank'] <= tier:
+            for i, p in enumerate(u['pieces']):
+                x, y = placed_xy(s, u['name'], i, p)
+                out.append(dict(p, x=x, y=y, tag=u['name'], bit=u['bit']))
+    return out
+
+
+def poly_overlap(a, b):
+    from matplotlib.path import Path as MP
+    pa, pb = MP(a), MP(b)
+    if any(pa.contains_point(q) for q in b) or any(pb.contains_point(q) for q in a):
+        return True
+    # edge crossings
+    def cross(p1, p2, p3, p4):
+        d = lambda a, b, c: (c[0] - a[0]) * (b[1] - a[1]) - (b[0] - a[0]) * (c[1] - a[1])
+        d1, d2, d3, d4 = d(p3, p4, p1), d(p3, p4, p2), d(p1, p2, p3), d(p1, p2, p4)
+        return (d1 * d2 < 0) and (d3 * d4 < 0)
+    return any(cross(a[i], a[(i + 1) % 4], b[j], b[(j + 1) % 4]) for i in range(4) for j in range(4))
+
+
+CAMP_LIMIT = {'War': 540, 'Roost': 500, 'Caravan': 560}  # Bundles kDefs flatRadius (levelled disk)
+PLACED_PATH = R / 'esp' / 'sites_placed.json'
+PLACED = json.load(open(PLACED_PATH)) if PLACED_PATH.exists() else {}
+
+
+def placed_xy(s, tag, i, p):
+    k = f"{s['key']}/{tag}/{i}"
+    return PLACED.get(k, (p['x'], p['y']))
+
+
+def site_ok(s, ol, p, fp, solid_base, placed):
+    """Problems for one piece at its current position (empty list = fine)."""
+    probs = []
+    z = p['z'] if p['z'] is not None else 0
+    if ol:
+        rmax = max(math.hypot(x, y) - rim_at(ol, x, y) for x, y in fp)
+        rmin = min(math.hypot(x, y) - rim_at(ol, x, y) for x, y in fp)
+        far = max(math.hypot(x, y) for x, y in fp) - max(ol)
+        if p.get('yard') and rmin < 8:
+            probs.append(f"yard piece reaches onto the floor ({rmin:.0f})")
+        if p.get('yard') and far > YARD:
+            probs.append(f"beyond the cleared yard ({far:.0f} past the widest rim)")
+        if not p.get('yard') and rmax > -10:
+            probs.append(f"hangs off the floor ({rmax:.0f})")
+    elif max(math.hypot(x, y) for x, y in fp) > CAMP_LIMIT[s['key']]:
+        probs.append("beyond the camp clear radius")
+    if z < 100:
+        for bp, bfp in solid_base:
+            if poly_overlap(fp, bfp):
+                probs.append(f"overlaps {bp['ed']}")
+        for q, qfp in placed:
+            if poly_overlap(fp, qfp):
+                probs.append(f"overlaps {q['tag']}/{q['ed']}")
+    return probs
+
+
+def solve(s):
+    """Move each piece to the nearest spot (spiral from its preferred spot) with no problems; keep radius bands
+    for non-yard lair pieces (step heights). Returns {key: (x, y)} and the unsolved problems."""
+    base = parse_block(LAYOUTS if s['host'] == 'lair' else BL, LAIR_BLOCK[s['key']])
+    ol = outline(s['key']) if s['host'] == 'lair' else None
+    solid_base = [(p, footprint(p, p['b'])) for p in base if p['b'] and p['role'] not in ('kFloor', 'kLight') and p['z'] < 100]
+    placed, out, probs = [], {}, []
+    pieces = [(('board', 0), dict(s['board']['at'], tag='board'))]
+    for u in s['upgrades']:
+        for i, p in enumerate(u['pieces']):
+            pieces.append(((u['name'], i), dict(p, tag=u['name'])))
+    for (tag, i), p in pieces:
+        b = piece_bounds(p['ed'])
+        if not b:
+            probs.append(f"{tag}: {p['ed']} has no bounds")
+            continue
+        r0 = math.hypot(p['x'], p['y'])
+        best = None
+        for rad in range(0, 420, 10):
+            steps = max(1, int(2 * math.pi * rad / 15)) if rad else 1
+            for k in range(steps):
+                a = 2 * math.pi * k / steps
+                q = dict(p, x=round(p['x'] + rad * math.cos(a)), y=round(p['y'] + rad * math.sin(a)))
+                if ol and not p.get('yard') and s['key'] == 'Restoration' and abs(math.hypot(q['x'], q['y']) - r0) > 25:
+                    continue
+                fp = footprint(q, b)
+                if not site_ok(s, ol, q, fp, solid_base, placed):
+                    best = (q, fp)
+                    break
+            if best:
+                break
+        if not best:
+            fp = footprint(p, b)
+            probs += [f"{tag}: {p['ed']} {m}" for m in site_ok(s, ol, p, fp, solid_base, placed)]
+            best = (p, fp)
+        q, fp = best
+        out[f"{s['key']}/{tag}/{i}"] = (round(q['x']), round(q['y']))
+        if (q['z'] if q['z'] is not None else 0) < 100:
+            placed.append((q, fp))
+    return out, probs
+
+
+def check(s):
+    """Problems with the solved positions (esp/sites_placed.json)."""
+    base = parse_block(LAYOUTS if s['host'] == 'lair' else BL, LAIR_BLOCK[s['key']])
+    ol = outline(s['key']) if s['host'] == 'lair' else None
+    solid_base = [(p, footprint(p, p['b'])) for p in base if p['b'] and p['role'] not in ('kFloor', 'kLight') and p['z'] < 100]
+    probs, placed = [], []
+    for p in site_pieces(s, 5):
+        b = piece_bounds(p['ed'])
+        if not b:
+            probs.append(f"{p['tag']}: {p['ed']} has no bounds")
+            continue
+        fp = footprint(p, b)
+        probs += [f"{p['tag']}: {p['ed']} {m}" for m in site_ok(s, ol, p, fp, solid_base, placed)]
+        if (p['z'] if p['z'] is not None else 0) < 100:
+            placed.append((p, fp))
+    return base, ol, probs
+
+
+def render(s, out_dir):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon
+    base, ol, probs = check(s)
+    d = Path(out_dir) / s['key']
+    d.mkdir(parents=True, exist_ok=True)
+    lim = 720
+    colors = ['#d4a017', '#5a9', '#58c', '#a6c', '#c66', '#e83']
+    fig_s, axs = plt.subplots(2, 3, figsize=(18, 12))
+    for tier in range(6):
+        for ax, single in ((None, True), (axs[tier // 3][tier % 3], False)):
+            if single:
+                fig, ax = plt.subplots(figsize=(9, 9))
+            if ol:
+                pts = [(r * math.sin(math.radians(5 * i)), r * math.cos(math.radians(5 * i))) for i, r in enumerate(ol)]
+                ax.add_patch(Polygon(pts, fill=False, ec='orange', lw=1.2))
+                from matplotlib.patches import Circle
+                ax.add_patch(Circle((0, 0), max(ol) + YARD, fill=False, ec='#e0c080', ls='--', lw=0.6))
+            for p in base:
+                if not p['b']:
+                    ax.plot(p['x'], p['y'], 'x', color='#999')
+                    continue
+                fp = footprint(p, p['b'])
+                if p['role'] == 'kFloor':
+                    ax.add_patch(Polygon(fp, fill=False, ec='#bbb', lw=0.5))
+                    continue
+                if p['role'] == 'kLight':
+                    continue
+                ax.add_patch(Polygon(fp, alpha=0.25, fc='#999', ec='#666', lw=0.4))
+            for p in site_pieces(s, tier):
+                b = piece_bounds(p['ed'])
+                if not b:
+                    continue
+                fp = footprint(p, b)
+                rank = 0 if p['bit'] < 0 else s['upgrades'][p['bit']]['rank']
+                ax.add_patch(Polygon(fp, alpha=0.65, fc=colors[rank], ec='k', lw=0.6))
+                if single:
+                    ax.text(p['x'], p['y'], p['tag'][:22], fontsize=6, ha='center', va='center')
+            c = s['companion']
+            if tier == 5 and c.get('home'):
+                ax.plot(*c['home'], 'o', color='#c33')
+                if single:
+                    ax.text(c['home'][0], c['home'][1] + 18, c['name'], fontsize=6, ha='center', color='#c33')
+            ax.set_aspect('equal')
+            ax.set_xlim(-lim, lim)
+            ax.set_ylim(-lim, lim)
+            ax.grid(alpha=0.25)
+            ax.set_title(f"{s['title']} - tier {'0 I II III IV V'.split()[tier]}: {s['tiers'][tier]}", fontsize=10 if single else 9)
+            if single:
+                ax.text(-lim + 10, -lim + 10, 'grey = existing pieces; colour = rank needed (board gold, I green, II blue, III purple, IV red, V orange)'
+                        + ('; orange = floor rim, dashed = yard limit' if ol else ''), fontsize=6)
+                fig.savefig(d / f'tier-{tier}-plan.png', dpi=100)
+                plt.close(fig)
+    fig_s.suptitle(f"{s['title']} - tiers 0-V", fontsize=14)
+    fig_s.tight_layout()
+    fig_s.savefig(d / 'tiers-sheet.png', dpi=80)
+    plt.close(fig_s)
+    return probs
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--solve':
+        allp, bad = {}, 0
+        for st in SD.SITES:
+            pos, probs = solve(st)
+            allp.update(pos)
+            moved = sum(1 for k, v in pos.items() if True)
+            print(f"{st['key']}: {len(probs)} unsolved")
+            for p in probs:
+                print('   ', p)
+            bad += len(probs)
+        json.dump(allp, open(PLACED_PATH, 'w'), indent=0, sort_keys=True)
+        sys.exit(1 if bad else 0)
+    out = sys.argv[1]
+    keys = sys.argv[2:] or [s['key'] for s in SD.SITES]
+    bad = 0
+    for k in keys:
+        probs = render(SD.site(k), out)
+        print(f'{k}: {len(probs)} problem(s)')
+        for p in probs:
+            print('   ', p)
+        bad += len(probs)
+    sys.exit(1 if bad else 0)
