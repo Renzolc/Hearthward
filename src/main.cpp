@@ -19,6 +19,7 @@
 
 #include "CampingXP.h"
 #include "Ground.h"
+#include "DevShots.h"
 #include "Lair.h"
 #include "Menu.h"
 #include "Settings.h"
@@ -53,6 +54,7 @@ namespace
                 HW::CampingXP::Install();  // 0.7.2: Tentapalooza conjured shelters
                 SKSE::AllocTrampoline(64);
                 SkyBuild::Terrain::Initialize();
+                HW::Dev::Start();  // 0.8.0 dev-only, does nothing unless [Dev] bDevAutoShots=1
             }
             break;
         case SKSE::MessagingInterface::kPreLoadGame:
@@ -61,6 +63,7 @@ namespace
         case SKSE::MessagingInterface::kPostLoadGame:
         case SKSE::MessagingInterface::kNewGame:
             SkyBuild::Terrain::SetSceneLoaded(true);
+            HW::Dev::OnPostLoad();
             if (g_ok) {
                 HW::Lair::OnGameReady(a_msg->type == SKSE::MessagingInterface::kNewGame);
             }

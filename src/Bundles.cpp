@@ -1714,14 +1714,23 @@ namespace HW::Bundles
             }
             wolf->SetPosition(pos, true);
             wolf->SetScale(a_pup ? 0.55f : 1.0f);
-            wolf->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+            if (Settings::Get().wolfFollow) {
+                wolf->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+            } else {
+                // Decorative camp wolf (default): no teammate flag, no follow. It joins the player faction and is
+                // unaggressive so the wild-wolf record (EncWolf) doesn't attack you at its own den.
+                if (auto* pf = RE::TESForm::LookupByID<RE::TESFaction>(0x000DB1)) {
+                    wolf->AddToFaction(pf, 0);
+                }
+                wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kAggression, 0.0f);
+            }
             if (wolf->IsHostileToActor(player)) {
                 wolf->StopCombat();
             }
             g_hunter.wolfRef = wolf->GetFormID();
             g_hunter.wolfStage = a_pup ? 1 : 4;
             g_hunter.wolfFollow = 0;
-            Notify(a_pup ? "A wolf pup stays by the den." : "A wolf companion stays by the den. Activate it to follow.");
+            Notify(a_pup ? "A wolf pup stays by the den." : (Settings::Get().wolfFollow ? "A wolf companion stays by the den. Activate it to follow." : "A wolf rests by the den."));
         }
         void UseWolf()
         {
@@ -1729,6 +1738,10 @@ namespace HW::Bundles
             if (!w || w->IsDead()) {
                 Notify("The wolf is gone.");
                 g_hunter.wolfRef = 0;
+                return;
+            }
+            if (!Settings::Get().wolfFollow) {
+                Notify("The wolf rests by its den.");
                 return;
             }
             g_hunter.wolfFollow = g_hunter.wolfFollow ? 0 : 1;
@@ -3136,6 +3149,55 @@ namespace HW::Bundles
             }
         }
         SpawnWolf(false);
+    }
+
+    bool DebugSetUpHunter()
+    {
+        if (g_camps[kHunter].active) {
+            return true;
+        }
+        SetUpFromPower(kHunter);
+        logger::info("Dev: Set up Camp -> active {}", g_camps[kHunter].active);
+        return g_camps[kHunter].active;
+    }
+
+    bool DebugCampLocal(float a_lx, float a_ly, RE::NiPoint3& a_world, float& a_heading)
+    {
+        const auto& c = g_camps[kHunter];
+        if (!c.active) {
+            return false;
+        }
+        a_world = Local(c.center, c.heading, a_lx, a_ly);
+        a_world.z = c.groundZ;
+        a_heading = c.heading;
+        return true;
+    }
+
+    std::string DebugBuffReport()
+    {
+        auto*       player = RE::PlayerCharacter::GetSingleton();
+        std::string out = std::format("rank {} mask {:08X} points {} pieces {} camp {}", HunterRank(), g_hunter.mask, g_hunter.points,
+            g_camps[kHunter].objects.size(), g_camps[kHunter].active ? "standing" : "none");
+        out += std::format("; buff {} {:.1f}h left", gp.buffSpell ? std::format("{:08X}", gp.buffSpell) : "none", std::max(gp.buffExpires - HoursNow(), 0.0f));
+        if (player) {
+            auto* av = player->AsActorValueOwner();
+            out += std::format("; BowSpeedBonus {:.1f} MarksmanModifier {:.1f} StaminaRateMult {:.1f}", av->GetActorValue(RE::ActorValue::kBowSpeedBonus),
+                av->GetActorValue(RE::ActorValue::kMarksmanModifier), av->GetActorValue(RE::ActorValue::kStaminaRateMult));
+            if (f.setupPower) {
+                out += std::format("; hasSetUpCamp {}", player->HasSpell(f.setupPower));
+            }
+        }
+        out += std::format("; SHO globals {} (skinApplied {})", f.sho.size(), gp.skinApplied);
+        for (auto* g : f.sho) {
+            out += std::format(" {:08X}={:.1f}", g->GetFormID(), g->value);
+        }
+        if (g_hunter.wolfRef) {
+            if (auto* w = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef)) {
+                out += std::format("; wolf {:08X} dead {} hostileToPlayer {} teammate {} inCombat {} cell {}", g_hunter.wolfRef, w->IsDead(),
+                    player ? w->IsHostileToActor(player) : false, w->IsPlayerTeammate(), w->IsInCombat(), w->GetParentCell() ? "yes" : "no");
+            }
+        }
+        return out;
     }
 
     std::int32_t  DebugHunterRank() { return HunterRank(); }

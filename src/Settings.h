@@ -87,6 +87,8 @@ namespace HW
         float campRadiusMeters{ 8.0f };      // "in camp" radius for camp effects and the after-sleep buff
         float hunterSkinTimeMult{ 0.5f };    // legacy INI; 0.8.0 uses fHunterSkinTime0..5 on the rested buff instead
         bool  bundleDropFlow{ false };       // 0.8.0: 1 = dropping a Hunter bundle still sets the camp up (legacy)
+        bool  wolfFollow{ false };           // 0.8.0: 1 = the Hunter's Camp wolf may be told to follow you (teammate); 0 = decorative, stays at its den
+        bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
         int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };
         float hunterSkinTime[6]{ 0.75f, 0.70f, 0.65f, 0.60f, 0.55f, 0.50f };

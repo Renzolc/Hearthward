@@ -26,6 +26,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Blessings.cpp
         src/Bundles.cpp
         src/CampingXP.cpp
+        src/DevShots.cpp
         src/Menu.cpp
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Renzo-Hearthward")
