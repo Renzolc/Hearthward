@@ -1,7 +1,7 @@
 # Credits
 
 Inspired by Tentapalooza. Since 0.3.0 the force-field dome uses Tentapalooza's sphere, `Ruse\necrosphere.nif`
-(by Ruse), referenced by path only. It is not included; install Tentapalooza's assets to see the dome.
+(by Ruse), referenced by path only. It is not included; Tentapalooza is optional: install its assets to see the dome (the barrier works without them).
 
 **SkyBuild** by **Sokco** (Nexus 196275, https://github.com/Sokco/SkyBuild, GPL-3.0-or-later): since 0.5.0
 the ground levelling under a lair is SkyBuild's own terrain code, ported into `src/skybuild/` - native

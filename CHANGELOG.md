@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.3
+- Tentapalooza is optional. It was never a master (the plugin's only master is Skyrim.esm); it is now also off the
+  requirements lists (README, Nexus description and meta). The 0.7.2 Camping XP for its Conjure Lair / Memory of Spring
+  only registers its sleep sinks when `Tentapalooza.esp` is loaded (runtime lookup) and does nothing otherwise; the Debug
+  page hides its rows unless the plugin is loaded. The dome keeps referencing `Ruse\necrosphere.nif` by path as an optional
+  visual (invisible without Tentapalooza's assets; the barrier works either way).
+
 ## 0.7.2
 - Debug page in the "Hearthward" SKSE Menu Framework section (F1 opens the framework). Off until "Enable debug tools"
   is ticked (each session, never saved). Add/Remove per entry plus Add all/Remove all per group and Add/Remove

@@ -2,7 +2,9 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.7.2 (Debug page in the Menu Framework section; Camping XP also for Tentapalooza's Conjure Lair and Memory of Spring; 0.7.1 Camping XP for sleeping in a lair or camp; camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.7.3 (Tentapalooza optional; Debug page in the Menu Framework section; Camping XP also for Tentapalooza's Conjure Lair and Memory of Spring; 0.7.1 Camping XP for sleeping in a lair or camp; camp bundles: Hunter's Camp, War Camp, Night Roost, Nomad's Caravan and the Menu Framework page).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.7.3:** Tentapalooza is no longer a requirement: no master (there never was one), off the requirements list, and the conjured-shelter Camping XP only hooks in when `Tentapalooza.esp` is loaded (otherwise it does nothing; the Debug page hides its rows). Its dome mesh stays an optional visual.
 
 **0.7.2: Debug page and conjured-shelter Camping XP.** The "Hearthward" section in SKSE Menu Framework (F1) has a Debug page, off until you tick *Enable debug tools* (never saved): add or remove each lair power, Tentapalooza's Conjure Lair and Memory of Spring, every camp bundle, Hunter's Jerky and the tomes, and each Hearthward buff, with Add all / Remove all, plus centre-shrine swaps for a standing lair. Sleeping inside Tentapalooza's Conjure Lair or Memory of Spring now gives Campfire Camping XP too (Campfire itself skips conjured shelters).
 
@@ -88,7 +90,7 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 - **Ground shaping** (technique learned from SkyBuild, Nexus 196275; no SkyBuild code is used). The ground under the floor is cut and filled to sit just under it and blended back over a ring around it (`fTerrainRampUnits`). The LAND height grid, the rendered landscape quads and the havok heightfield are all edited in memory, each only after Hearthward has checked that its reading of that copy matches the others. Grass is re-registered without the blades under the floor and with the blades on the ring moved onto the new ground, so Community Shaders' grass copy follows.
 - **Full restore on pack-up:** pieces, flora, grass, heights, normals, render vertices and collision are put back. Nothing is written to the plugin or to the save. A cell that unloads, a crash, a reload or an uninstall all bring back the game's own ground. The co-save keeps only the shape of the standing lair, so the ground is shaped again when its cells load.
 - **Locked:** every piece is a static copy or furniture, and each one's collision is switched to keyframed once it has 3D. Nothing can be pushed, knocked over or picked up (`bLockObjects`).
-- **Force-field dome back:** Tentapalooza's `Ruse\necrosphere.nif` sphere, referenced by path. It is sized to each floor with its equator on the floor edge, and tinted per lair: Restoration gold/white, Alteration pale blue, Conjuration violet, Dwemer bronze.
+- **Force-field dome back:** Tentapalooza's `Ruse\necrosphere.nif` sphere, referenced by path (optional: without Tentapalooza's assets the dome is invisible and the barrier still works). It is sized to each floor with its equator on the floor edge, and tinted per lair: Restoration gold/white, Alteration pale blue, Conjuration violet, Dwemer bronze.
 - **Furniture rules:**
   - Every lair has storage, a bed, a hearth with cooking, and a centre shrine.
   - Mage lairs get alchemy or enchanting only: Restoration alchemy, Alteration enchanting and alchemy, Conjuration enchanting.
@@ -127,7 +129,7 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 - Renzo-Hearthward (C) 2026 Renzo, GPL-3.0-or-later (`COPYRIGHT.md`). Source: https://github.com/Renzolc/Renzo-Hearthward
 
 ## Requirements
-SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Tentapalooza's assets for the dome's `Ruse\\necrosphere.nif` (without it the dome is invisible; the barrier still works). Optional: Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).
+SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Nothing else is required; Hearthward has no master but Skyrim.esm. Optional: Tentapalooza (its assets give the dome its visible `Ruse\\necrosphere.nif` sphere, without them the dome is invisible but the barrier still works; with its plugin loaded, sleeping in its Conjure Lair or Memory of Spring also gives Campfire Camping XP), Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).
 
 ## Build
 1. `./build.sh` (Linux: clang-cl + lld-link + xwin sysroot + the vcpkg packages in `vcpkg.json`). In the source download, `external/CommonLibSSE-NG` is the exact CommonLibSSE-NG source used and is picked up automatically.
