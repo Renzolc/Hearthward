@@ -63,6 +63,23 @@ EXTRA.setdefault('ccQDRSSE001-SurvivalMode.esl', {}).update({0x816: (b'GLOB', 'S
 for i, e in {0x0EDB2E: 'FoodDogMeat', 0x0669A4: 'FoodMammothMeat', 0x0669A2: 'FoodVenison', 0x065C9F: 'FoodSalmon', 0x065C9E: 'FoodRabbit',
              0x065C9D: 'FoodPheasant', 0x065C9C: 'FoodHorseMeat', 0x065C9B: 'FoodHorkerMeat', 0x065C9A: 'FoodGoatMeat', 0x065C99: 'FoodBeef'}.items():
     EXTRA['Skyrim.esm'][i] = (b'ALCH', e)
+# 0.9.0 Hunter's Ledger: quests, sneak-bow perk, Detect Animals / Night Eye sources, apprentice, trophy statics
+EXTRA['Skyrim.esm'].update({0x105F19: (b'PERK', 'QuickShot'), 0x013798: (b'KYWD', 'ActorTypeAnimal'), 0x01E715: (b'KYWD', 'WeapTypeBow'),
+    0x01397D: (b'AMMO', 'IronArrow'), 0x0BFB48: (b'NPC_', 'EncHunterNordF'), 0x000DB1: (b'FACT', 'PlayerFaction'),
+    0x0D9289: (b'STAT', 'WallMountedWolf02'), 0x0DD9E1: (b'STAT', 'WallMountedElkFemale02'), 0x023ABE: (b'NPC_', 'EncWolf'),
+    0x00000F: (b'MISC', 'Gold001'), 0x104F70: (b'STAT', 'MAGInvDetectLife'), 0x0AD7C6: (b'KYWD', None),
+    0x1019DA: (b'MGEF', 'DetectLifeFriendExteriorSelfFF'), 0x06B10C: (b'MGEF', 'NightEyeEffect'),
+    0x06B10A: (b'IMAD', 'NightEyeImodIntro'), 0x06B10B: (b'IMAD', 'NightEyeImodOutro'), 0x06B108: (b'IMAD', None), 0x0EFC75: (b'GLOB', None),
+    0x07C722: (b'SOUN', None), 0x07C723: (b'SOUN', None)})
+# FormIDs inside the copied EncWolf / EncElk NPC_ data (Greymantle, the White Stag)
+import importlib.util as _u
+_s = _u.spec_from_file_location('build_esp', ROOT / 'esp/build_esp.py'); _b = _u.module_from_spec(_s); _s.loader.exec_module(_b)
+_T = {'SNAM': b'FACT', 'INAM': b'LVLI', 'VTCK': b'VTYP', 'RNAM': b'RACE', 'ATKR': b'RACE', 'WNAM': b'ARMO', 'CNAM': b'CLAS',
+      'ZNAM': b'CSTY', 'CSCR': b'NPC_', 'DPLT': b'FLST', 'PKID': b'PACK'}
+for _rec in (_b.ENCWOLF, _b.ENCELK):
+    for _tag, _hex in _rec:
+        if _tag in _T and _hex:
+            EXTRA['Skyrim.esm'].setdefault(int.from_bytes(bytes.fromhex(_hex)[:4], 'little'), (_T[_tag], None))
 for plug, ids in EXTRA.items():
     for i in ids:
         need.setdefault(plug, {}).setdefault(i, None)

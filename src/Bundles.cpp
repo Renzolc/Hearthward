@@ -436,10 +436,45 @@ namespace HW::Bundles
         std::vector<PendingDelete> g_fireCleanup;
 
         std::int32_t HunterRank();  // defined with the 0.8.0 upgrade helpers
+        // 0.9.0 Hunter's Ledger (HunterLedger.inl, included after the wolf helpers)
+        std::int32_t HoldBack(RE::FormID a_pelt);
+        std::int32_t LedgerOnOffer(std::int32_t a_wolves, std::int32_t a_sabre, std::int32_t a_snowy);
+        void         LedgerCheck();
+        void         LedgerOnSetUp();
+        void         LedgerOnPackUp();
+        void         LedgerOnSleep(float a_slept);
+        void         LedgerOnRangeHit();
+        void         LedgerOnDeath(RE::TESObjectREFR* a_dead);
+        void         LedgerOnSkinned(RE::FormID a_corpse);
+        bool         LedgerOnActivate(RE::TESObjectREFR* a_ref);
+        void         LedgerTick(RE::PlayerCharacter* a_player);
+        void         OpenBoardMenu();
+        void         FeedWolf();
+        bool         LoreOn();
+        std::uint16_t QuestStage(std::int32_t a_q);
+        std::vector<float> g_skinSet;  // 0.9.0: the values we wrote to SHO's globals (not saved: empty after a load)
         // ---- Simple Hunting Overhaul: faster skinning while you are in a Hunter's Camp ----
         void SkinSpeed(bool a_on)
         {
-            if (a_on == gp.skinApplied || f.sho.empty()) {
+            if (f.sho.empty()) {
+                return;
+            }
+            // 0.9.0 SHO compat: Simple Hunting Overhaul's MCM writes these globals itself (on load and when you change a
+            // setting). If one no longer holds the value we set, SHO rewrote it: take that as the new original and
+            // apply our multiplier again, and on restore leave alone any global that isn't ours any more.
+            if (a_on && gp.skinApplied && g_skinSet.size() == f.sho.size() && gp.skinOrig.size() == f.sho.size()) {
+                const float mult = Settings::Get().hunterSkinTime[std::clamp(HunterRank(), 0, 5)];
+                for (std::size_t i = 0; i < f.sho.size(); ++i) {
+                    if (std::abs(f.sho[i]->value - g_skinSet[i]) > 1e-4f) {
+                        logger::info("Hunter's Camp: SHO global {:08X} changed to {:.3f} by SHO; re-applying x{:.2f}", f.sho[i]->GetFormID(), f.sho[i]->value, mult);
+                        gp.skinOrig[i].second = f.sho[i]->value;
+                        f.sho[i]->value *= mult;
+                        g_skinSet[i] = f.sho[i]->value;
+                    }
+                }
+                return;
+            }
+            if (a_on == gp.skinApplied) {
                 return;
             }
             const auto  r = std::clamp(HunterRank(), 0, 5);
@@ -450,15 +485,27 @@ namespace HW::Bundles
                     gp.skinOrig.emplace_back(g->GetFormID(), g->value);
                     g->value *= mult;
                 }
+                g_skinSet.clear();
+                for (auto* g : f.sho) {
+                    g_skinSet.push_back(g->value);
+                }
                 gp.skinApplied = true;
                 Notify(std::format("Skinner's Rest: you skin and butcher {:.0f}% faster.", (1.0f / mult - 1.0f) * 100.0f));
             } else {
-                for (const auto& [id, v] : gp.skinOrig) {
-                    if (auto* g = RE::TESForm::LookupByID<RE::TESGlobal>(id)) {
-                        g->value = v;
+                for (std::size_t i = 0; i < gp.skinOrig.size(); ++i) {
+                    const auto& [id, v] = gp.skinOrig[i];
+                    auto* g = RE::TESForm::LookupByID<RE::TESGlobal>(id);
+                    if (!g) {
+                        continue;
                     }
+                    if (i < g_skinSet.size() && std::abs(g->value - g_skinSet[i]) > 1e-4f) {
+                        logger::info("Hunter's Camp: SHO global {:08X} was changed by SHO ({:.3f}); left as it is", id, g->value);
+                        continue;
+                    }
+                    g->value = v;
                 }
                 gp.skinOrig.clear();
+                g_skinSet.clear();
                 gp.skinApplied = false;
             }
             logger::info("Hunter's Camp: SHO skinning times {} (x{:.2f}, {} globals)", a_on ? "sped up" : "restored", mult, f.sho.size());
@@ -552,6 +599,9 @@ namespace HW::Bundles
 
         bool Wanted(std::int32_t a_kind, const Piece& a_p)
         {
+            if (a_kind == kHunter && a_p.up >= 18 && !HunterBit(BundleLayouts::kUpWall)) {
+                return false;  // 0.9.0 quest trophies (Greymantle, White Stag) hang on the Great trophy wall
+            }
             const auto& a_it = a_p.it;
             using O = Layouts::Opt;
             if (IsWarTent(a_it)) {
@@ -692,8 +742,9 @@ namespace HW::Bundles
             }
             const auto n = DryingCount();
             if (DryingDone() && f.jerky) {
-                player->AddObjectToContainer(f.jerky, nullptr, n, nullptr);
-                Notify(std::format("You take {} strip{} of Hunter's Jerky from the rack.", n, n == 1 ? "" : "s"));
+                const auto out = LoreOn() ? (n * 3 + 1) / 2 : n;  // 0.9.0 Lore of the Hunt: the apprentice tends the rack (+50%)
+                player->AddObjectToContainer(f.jerky, nullptr, out, nullptr);
+                Notify(std::format("You take {} strip{} of Hunter's Jerky from the rack.", out, out == 1 ? "" : "s"));
             } else {
                 for (const auto& [id, cnt] : gp.drying) {
                     if (auto* meat = RE::TESForm::LookupByID<RE::TESBoundObject>(id)) {
@@ -1238,6 +1289,9 @@ namespace HW::Bundles
                     w->Enable(false);
                 }
             }
+            if (a_kind == kHunter) {
+                LedgerOnSetUp();
+            }
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
                 d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
             Notify(std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
@@ -1261,6 +1315,7 @@ namespace HW::Bundles
                     }
                 }
                 g_hunter.packedAt = HoursNow();
+                LedgerOnPackUp();
             }
             if (a_kind == kWar) {
                 EmptyRack();
@@ -1468,6 +1523,7 @@ namespace HW::Bundles
                         RebuildHunter();
                     }
                     Notify(std::format("You build the {}.", u.name));
+                    LedgerCheck();
                     logger::info("Hunter upgrade {}: mask {:08X}", u.name, g_hunter.mask);
                 }
                 return;
@@ -1589,13 +1645,18 @@ namespace HW::Bundles
             if (!player) {
                 return;
             }
-            std::int32_t added = 0, count = 0, wolves = 0;
+            std::int32_t added = 0, count = 0, wolves = 0, sabre = 0, snowy = 0, kept = 0;
             for (const auto& pelt : kPelts) {
                 auto* obj = BoundID(pelt.id);
-                const auto have = CountItem(player, obj);
+                const auto keep = HoldBack(pelt.id);
+                const auto inPack = CountItem(player, obj);
+                const auto have = inPack - std::min(inPack, keep);
+                kept += std::min(inPack, keep);
                 if (have <= 0 || !obj) {
                     continue;
                 }
+                sabre += pelt.id == kSabrePelt ? have : 0;
+                snowy += pelt.id == kSnowySabrePelt ? have : 0;
                 player->RemoveItem(obj, have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                 added += have * pelt.points;
                 count += have;
@@ -1603,20 +1664,31 @@ namespace HW::Bundles
                     wolves += have;
                 }
             }
-            if (count == 0) {
-                Notify(std::format("The board is empty. Offer pelts here. Hunt Points: {}, rank {}.", g_hunter.points, HunterRank()));
+            const auto before = HunterRank();
+            const auto unique = LedgerOnOffer(wolves, sabre, snowy);  // Greymantle / White Stag pelts (25 each) and quest steps
+            if (count == 0 && unique == 0) {
+                Notify(kept > 0 ? std::format("You keep {} pelt{} back for the Ledger. Hunt Points: {}, rank {}.", kept, kept == 1 ? "" : "s", g_hunter.points, HunterRank())
+                                : std::format("The board is empty. Offer pelts here. Hunt Points: {}, rank {}.", g_hunter.points, HunterRank()));
                 return;
             }
-            const auto before = HunterRank();
+            added += unique;
+            count += unique / 25;
             g_hunter.points += added;
             g_hunter.wolfPelts += wolves;
             PublishHunter();
+            if (unique > 0 && g_camps[kHunter].active) {
+                RebuildHunter();  // the new trophy
+            }
             const auto after = HunterRank();
             if (after > before) {
                 Notify(std::format("You offer {} pelt{} (+{}). Rank {} — {}.", count, count == 1 ? "" : "s", added, after, after == 1 ? "Tracker" : after == 2 ? "Hunter" : after == 3 ? "Stalker" : after == 4 ? "Warden of the Wild" : "Master of the Hunt"));
             } else {
                 Notify(std::format("You offer {} pelt{} (+{} Hunt Points). Total {}, rank {}.", count, count == 1 ? "" : "s", added, g_hunter.points, after));
             }
+            if (kept > 0) {
+                Notify(std::format("You keep {} pelt{} back for the Ledger.", kept, kept == 1 ? "" : "s"));
+            }
+            LedgerCheck();
         }
         void MaybeExtraHide(RE::FormID a_base, std::int32_t a_count)
         {
@@ -1646,7 +1718,7 @@ namespace HW::Bundles
                 return;
             }
             const auto  r = std::clamp(HunterRank(), 0, 5);
-            float       chance = Settings::Get().hunterExtraHide[r];
+            float       chance = Settings::Get().hunterExtraHide[r] + (LoreOn() ? 0.10f : 0.0f);  // 0.9.0 Lore of the Hunt: +10 points
             if (r >= 5 && (a_base == kBearPelt || a_base == kCaveBearPelt || a_base == kSnowBearPelt || a_base == kSabrePelt || a_base == kSnowySabrePelt)) {
                 chance = 1.0f;  // guaranteed second pelt from bears and sabre cats at rank 5
             }
@@ -1739,6 +1811,14 @@ namespace HW::Bundles
                 g_hunter.wolfRef = 0;
                 return;
             }
+            if (const auto s = QuestStage(1); s == 10 || s == 40) {  // 0.9.0 Orphans of the Pack (if the game lets you activate it)
+                FeedWolf();
+                return;
+            }
+            if (QuestStage(1) == 50) {
+                OpenBoardMenu();
+                return;
+            }
             if (!Settings::Get().wolfFollow) {
                 Notify("The wolf rests by its den.");
                 return;
@@ -1751,6 +1831,10 @@ namespace HW::Bundles
             }
             Notify(g_hunter.wolfFollow ? "The wolf follows you." : "The wolf stays at camp.");
         }
+
+#include "HunterLedger.inl"
+        bool          LoreOn() { return g_q.lore != 0 && Rested(); }
+        std::uint16_t QuestStage(std::int32_t a_q) { return g_q.stage[static_cast<std::size_t>(a_q)]; }
 
         // ---- Nomad's Caravan: travel from the hitching post ----
         RE::TESObjectREFR* TrunkRef()
@@ -2216,6 +2300,7 @@ namespace HW::Bundles
             const bool hunterBuffOn = gp.buffSpell != 0 && HoursNow() < gp.buffExpires &&
                 std::ranges::any_of(f.hunterBuff, [&](RE::SpellItem* sp) { return sp && sp->GetFormID() == gp.buffSpell; });
             SkinSpeed(hunterBuffOn);
+            LedgerTick(player);
             if (g_camps[kWar].active) {
                 if (at == kWar) {
                     RefreshDisplay();
@@ -2275,8 +2360,17 @@ namespace HW::Bundles
             RE::BSTEventSink<RE::TESSleepStartEvent>,
             RE::BSTEventSink<RE::TESSleepStopEvent>,
             RE::BSTEventSink<RE::TESHitEvent>,
-            RE::BSTEventSink<RE::TESMagicEffectApplyEvent>
+            RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
+            RE::BSTEventSink<RE::TESDeathEvent>
         {
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESDeathEvent* a_event, RE::BSTEventSource<RE::TESDeathEvent>*) override
+            {
+                if (a_event && a_event->dead && a_event->actorDying) {
+                    const auto id = a_event->actorDying->GetFormID();
+                    QueueMain([id] { LedgerOnDeath(Ref(id)); });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
             static Sinks* Get()
             {
                 static Sinks s;
@@ -2306,10 +2400,28 @@ namespace HW::Bundles
                         }
                     });
                 }
-                if (a_event->newContainer == 0x14 && a_event->oldContainer != 0 && a_event->oldContainer != 0x14) {
+                if (a_event->newContainer == 0x14 && a_event->oldContainer != 0x14) {
                     const auto base = a_event->baseObj;
                     const auto cnt = a_event->itemCount;
-                    QueueMain([base, cnt] { MaybeExtraHide(base, cnt); });
+                    const auto from = a_event->oldContainer;
+                    QueueMain([base, cnt, from] {
+                        // 0.9.0: only hides that come off a dead animal count (0.8.0 also counted merchants, chests and
+                        // the Hunter's Chest). With Simple Hunting Overhaul the pelt is added from nowhere when you finish
+                        // skinning, so a hide from nowhere within 20 s of activating an animal corpse counts as well.
+                        RE::FormID corpse = 0;
+                        if (from != 0) {
+                            if (auto* a = RE::TESForm::LookupByID<RE::Actor>(from); a && a->IsDead() && IsAnimal(a)) {
+                                corpse = from;
+                            }
+                        } else if (!f.sho.empty() && g_q.lastCorpse && clock::now() - g_q.lastCorpseAt < 20s) {
+                            corpse = g_q.lastCorpse;
+                        }
+                        if (!corpse || !IsHide(base)) {
+                            return;
+                        }
+                        MaybeExtraHide(base, cnt);
+                        LedgerOnSkinned(corpse);
+                    });
                 }
                 if (a_event->oldContainer != 0x14 || a_event->newContainer != 0 || !Settings::Get().bundlesEnabled) {
                     return RE::BSEventNotifyControl::kContinue;
@@ -2344,12 +2456,19 @@ namespace HW::Bundles
                 }
                 auto* base = a_event->objectActivated->GetBaseObject();
                 const auto id = a_event->objectActivated->GetFormID();
+                if (auto* a = a_event->objectActivated->As<RE::Actor>(); a && a->IsDead() && IsAnimal(a)) {
+                    g_q.lastCorpse = id;  // 0.9.0: for SHO's skinning (see the container sink)
+                    g_q.lastCorpseAt = clock::now();
+                }
+                if (LedgerOnActivate(a_event->objectActivated.get())) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
                 if (const auto kind = KindOfKit(base); kind >= 0) {
                     if (std::ranges::find(g_camps[kind].objects, id) != g_camps[kind].objects.end()) {
                         QueueMain([kind] { UseKit(kind); });
                     }
                 } else if (base && f.trophyBoard && base == f.trophyBoard && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
-                    QueueMain([] { OfferPelts(); });
+                    QueueMain([] { OpenBoardMenu(); });  // 0.9.0: Offer pelts / Hunter's Ledger / quest actions
                 } else if (base && f.fletch && base == f.fletch && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
                     QueueMain([] { UseFletching(); });
                 } else if (g_hunter.wolfRef && id == g_hunter.wolfRef) {
@@ -2382,7 +2501,10 @@ namespace HW::Bundles
                 if (a_event->cause.get() == RE::PlayerCharacter::GetSingleton() && f.archeryTarget && g_camps[kHunter].active &&
                     a_event->target->GetBaseObject() == f.archeryTarget &&
                     std::ranges::find(g_camps[kHunter].objects, a_event->target->GetFormID()) != g_camps[kHunter].objects.end()) {
-                    QueueMain([] { RangeHit(); });
+                    QueueMain([] {
+                        RangeHit();
+                        LedgerOnRangeHit();
+                    });
                 }
                 if (!f.dummy || !g_camps[kWar].active) {
                     return RE::BSEventNotifyControl::kContinue;
@@ -2442,6 +2564,9 @@ namespace HW::Bundles
                     const float hours = (kind == kHunter) ? 24.0f : Settings::Get().bundleCampBuffHours;
                     gp.buffExpires = HoursNow() + hours;
                     Notify(std::format("{}: you wake rested in the {} ({} hours).", bname, kDefs[kind].name, static_cast<int>(hours)));
+                    if (kind == kHunter) {
+                        LedgerOnSleep(slept);
+                    }
                 });
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -2491,8 +2616,9 @@ namespace HW::Bundles
             f.kit[k] = Bound(d.kit, kPlugin);
             f.glob[k] = dh->LookupForm<RE::TESGlobal>(d.glob, kPlugin);
             f.buff[k] = dh->LookupForm<RE::SpellItem>(d.buff, kPlugin);
-            ok += (f.bundle[k] != nullptr) + (f.kit[k] != nullptr) + (f.glob[k] != nullptr) + (f.buff[k] != nullptr);
-            total += 4;
+            // 0.9.0: the caravan has no after-sleep buff (d.buff 0), so it isn't counted (0.8.0 logged "records 15/16")
+            ok += (f.bundle[k] != nullptr) + (f.kit[k] != nullptr) + (f.glob[k] != nullptr) + (d.buff ? (f.buff[k] != nullptr) : 0);
+            total += d.buff ? 4 : 3;
             // Layout self-test: every required piece resolves (Campfire pieces are optional, with a vanilla fallback).
             std::size_t pOk = 0, pReq = 0;
             std::string missing;
@@ -2509,7 +2635,7 @@ namespace HW::Bundles
                 }
             }
             logger::info("Bundle {}: bundle {} kit {} glob {} buff {}; pieces {}/{}{}", d.id, f.bundle[k] != nullptr, f.kit[k] != nullptr, f.glob[k] != nullptr,
-                f.buff[k] != nullptr, pOk, pReq, missing.empty() ? " - OK" : " - MISSING:" + missing);
+                d.buff ? (f.buff[k] != nullptr ? "true" : "false") : "n/a", pOk, pReq, missing.empty() ? " - OK" : " - MISSING:" + missing);
         }
         f.rack = Bound(BundleLayouts::kDryingRack, kPlugin);
         f.warRack = Bound(BundleLayouts::kWarRack, kPlugin);
@@ -2638,6 +2764,7 @@ namespace HW::Bundles
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESDeathEvent>(Sinks::Get());
     }
 
     namespace
@@ -2840,10 +2967,16 @@ namespace HW::Bundles
             const std::uint8_t learned = g_hunter.learned ? 1 : 0;
             a_intfc->WriteRecordData(learned);
         }
+        SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == 'HWK2') {
+            LoadLedger(a_intfc, a_version);
+            QueueMain([] { PublishLedger(); });
+            return true;
+        }
         if (a_type == 'HWK1') {
             if (a_version != 1) {
                 logger::warn("Co-save: HWK1 version {} not understood; skipped", a_version);
@@ -3005,6 +3138,8 @@ namespace HW::Bundles
         // Globals revert with the save; just forget our copy.
         gp = Persist{};
         g_hunter = HunterState{};
+        g_q = Ledger{};
+        g_skinSet.clear();
         g_migrateAlchBundles = false;
         g_travel = Travel{};
         g_options.clear();
@@ -3036,6 +3171,9 @@ namespace HW::Bundles
                 if (b && player->HasSpell(b)) {
                     player->RemoveSpell(b);
                 }
+            }
+            if (auto* qb = Own<RE::SpellItem>(kQuestBuffs); qb && player->HasSpell(qb)) {
+                player->RemoveSpell(qb);  // 0.9.0 quest rewards ride with the tier buff
             }
         }
         gp.buffSpell = 0;

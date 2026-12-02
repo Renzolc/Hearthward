@@ -270,3 +270,21 @@ TESObjectREFR::AddObjectToContainer
 Actor::AddSpell
 Actor::RemoveSpell
 Actor::HasSpell
+# 0.9.0 Hunter's Ledger (src/HunterLedger.inl)
+TESQuest::ForceRefIntoAlias
+TESQuest::IsRunning
+Actor::RequestDetectionLevel
+Actor::HasPerk
+Actor::AddToFaction
+Actor::StopCombat
+TESObjectREFR::SetDisplayName
+TESObjectREFR::Is3DLoaded
+ExtraDataList::HasType
+ExtraDataList::Add
+ExtraTextDisplayData::SetName
+ExtraTextDisplayData::ExtraTextDisplayData
+UI::IsMenuOpen
+IVirtualMachine::CreateObject
+IVirtualMachine::DispatchMethodCall
+IVirtualMachine::GetObjectHandlePolicy
+Calendar::GetHoursPassed

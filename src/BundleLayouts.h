@@ -146,6 +146,9 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x0D9288, -70.0f, 155.0f, 100.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "WallMountedWolf01" }, false, 15, -1 },
         { { "Skyrim.esm", 0x0D9282, 0.0f, 155.0f, 115.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "WallMountedBear01" }, false, 15, -1 },
         { { "Skyrim.esm", 0x0DD9E0, 70.0f, 155.0f, 100.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "WallMountedElkMale02" }, false, 15, -1 },
+        // 0.9.0 quest trophies (bits 18/19, set by the Hunter's Ledger; shown only with the Great trophy wall, bit 15)
+        { { "Skyrim.esm", 0x0D9289, -130.0f, 155.0f, 95.0f, 180.0f, 1.350f, Role::kDecor, Opt::kCore, false, "WallMountedWolf02" }, false, 18, -1 },
+        { { "Skyrim.esm", 0x0DD9E1, 130.0f, 155.0f, 95.0f, 180.0f, 1.100f, Role::kDecor, Opt::kCore, false, "WallMountedElkFemale02" }, false, 19, -1 },
         { { "Skyrim.esm", 0x036ED3, -155.0f, 215.0f, 3.0f, 200.0f, 1.000f, Role::kFollowerBed, Opt::kCore, false, "Bedroll01" }, false, 16, -1 },
         { { "Skyrim.esm", 0x073CC2, 0.0f, 180.0f, 200.0f, 0.0f, 1.150f, Role::kDecor, Opt::kCore, false, "BoneDeerSkullHornedStatic" }, false, 17, -1 },
         { { "Skyrim.esm", 0x1083D7, -40.0f, 155.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "FarmBannerPost01" }, false, 17, -1 },

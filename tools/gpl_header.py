@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adds the GPL-3.0 notice to the top of every own and SkyBuild-derived .cpp/.h/.hpp file (idempotent).
+"""Adds the GPL-3.0 notice to the top of every own and SkyBuild-derived .cpp/.h/.hpp/.inl file (idempotent).
 third_party/ keeps its upstream headers (MinHook: BSD-2-Clause, MC33: MIT) - their copyright isn't Renzo's."""
 from pathlib import Path
 
@@ -21,7 +21,7 @@ GPL = """//
 // SPDX-License-Identifier: GPL-3.0-or-later
 """
 OWN = ("// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)\n"
-       "// Copyright (C) 2026 Renzo\n" + GPL +
+       "// Copyright (C) 2026 Renzo\n" + GPL)
 SKYBUILD = ("// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)\n"
             "// Copyright (C) 2026 Renzo (port and modifications)\n"
             "// Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816\n" + GPL)
@@ -33,7 +33,7 @@ def header_for(rel: str) -> str:
 
 
 def main():
-    files = sorted(p for d in ("src", "tests") for p in (ROOT / d).rglob("*") if p.suffix in (".cpp", ".h", ".hpp"))
+    files = sorted(p for d in ("src", "tests") for p in (ROOT / d).rglob("*") if p.suffix in (".cpp", ".h", ".hpp", ".inl"))
     changed = 0
     for p in files:
         s = p.read_text(encoding="utf-8")

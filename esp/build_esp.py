@@ -420,8 +420,17 @@ def bundle_records():
     mgefs.append(record('MGEF', OWN | 0xE77, [sub('EDID', z('HW_SkinnersRest_Mark')), sub('FULL', z("Skinner's Rest")),
                                               sub('DATA', mgef_data(flags_mark, 1, -1, 0, 0)),
                                               sub('DNAM', z("A hunter's eye for hides. Skinning is faster (with Simple Hunting Overhaul) and you may take an extra pelt."))]))
-    def rank_ability(fid, edid, name, desc, effects):
-        return ability(fid, edid, name, desc, effects)
+    # 0.9.0: the rank buffs. Draw speed moved off BowSpeedBonus (AV 78 is Steady Hand's zoom time scale, not draw
+    # speed) onto WeaponSpeedMult (AV 85), the actor value vanilla Quick Shot uses; see draw_entries(). Rank 3+ adds
+    # the sneak-bow perk entries (HW_Perk_HunterSneakBow, gated on HW_HunterRank and the Skinner's Rest mark),
+    # rank 4/5 add Detect Animals.
+    def rank_ability(fid, edid, name, desc, effects, draw=0, detect=0):
+        entries = [(e, m, 0, []) for e, m in effects]
+        if draw:
+            entries += draw_entries(draw / 100.0)
+        if detect:
+            entries.append((0xF11, 0, detect, []))
+        return ability2(fid, edid, name, desc, entries)
     spels.append(rank_ability(0xE70, 'HW_CampBuff_SkinnersRest', "Skinner's Rest",
         "Slept in a Hunter's Camp: you skin faster and may take an extra hide. Lasts 24 game hours.",
         [(0xE77, 0)]))
@@ -430,16 +439,16 @@ def bundle_records():
         [(0xE77, 0), (0xE28, 5), (0xE29, 10)]))
     spels.append(rank_ability(0xE72, 'HW_CampBuff_HunterRank', 'Hunter',
         "Slept in a Hunter's Camp: bows do 8% more damage and draw 8% faster, Stamina regenerates 10% faster, and you skin better. 24 game hours.",
-        [(0xE77, 0), (0xE28, 8), (0xE29, 10), (0xE76, 8)]))
+        [(0xE77, 0), (0xE28, 8), (0xE29, 10)], draw=8))
     spels.append(rank_ability(0xE73, 'HW_CampBuff_Stalker', 'Stalker',
-        "Slept in a Hunter's Camp: bows do 12% more damage and draw 12% faster, Stamina regenerates 15% faster, and you skin better. 24 game hours.",
-        [(0xE77, 0), (0xE28, 12), (0xE29, 15), (0xE76, 12)]))
+        "Slept in a Hunter's Camp: bows do 12% more damage and draw 12% faster, sneak attacks with a bow are 15% stronger, Stamina regenerates 15% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 12), (0xE29, 15)], draw=12))
     spels.append(rank_ability(0xE74, 'HW_CampBuff_Warden', 'Warden of the Wild',
-        "Slept in a Hunter's Camp: bows do 15% more damage and draw 15% faster, Stamina regenerates 15% faster, and you skin better. 24 game hours.",
-        [(0xE77, 0), (0xE28, 15), (0xE29, 15), (0xE76, 15)]))
+        "Slept in a Hunter's Camp: bows do 15% more damage and draw 15% faster, sneak attacks with a bow are 25% stronger, you sense animals within 30 m, Stamina regenerates 15% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 15), (0xE29, 15)], draw=15, detect=98))
     spels.append(rank_ability(0xE75, 'HW_CampBuff_MasterHunt', 'Master of the Hunt',
-        "Slept in a Hunter's Camp: bows do 20% more damage and draw 20% faster, Stamina regenerates 20% faster, and you skin better. 24 game hours.",
-        [(0xE77, 0), (0xE28, 20), (0xE29, 20), (0xE76, 20)]))
+        "Slept in a Hunter's Camp: bows do 20% more damage and draw 20% faster, sneak attacks with a bow are 40% stronger, you sense animals within 60 m, Stamina regenerates 20% faster, and you skin better. 24 game hours.",
+        [(0xE77, 0), (0xE28, 20), (0xE29, 20)], draw=20, detect=197))
     chests = [war_rack(), caravan_trunk(),
               record('CONT', OWN | 0xE66, [sub('EDID', z('HW_HunterChest')), sub('OBND', struct.pack('<6h', -34, -22, 0, 34, 22, 36)),
                                            sub('FULL', z("Hunter's Chest")), sub('MODL', z('Clutter\\Containers\\Chest01\\Chest01.nif')),
@@ -448,6 +457,243 @@ def bundle_records():
                                            sub('FULL', z('Bow Rack')), sub('MODL', z('Clutter\\WeaponRack\\WRSingle01.nif')),
                                            sub('DATA', struct.pack('<Bf', 0, 0.0))])]
     return miscs, cobjs, actis, [jerky()], mgefs, spels, globs, chests, lights
+
+# --------------------------------------------------------------------------------------------------
+# 0.9.0 Hunter's Ledger: quests Q1-Q5, sneak-bow perk, Detect Animals, quest reward effects.
+# IDs 0xF00-0xF7F (ESL range, no compaction):
+#   0xF00-0xF04 QUST HW_Q1..HW_Q5 (stages, log entries, objectives, aliases; no script, the DLL drives them)
+#   0xF08 PERK HW_Perk_HunterSneakBow (hidden; Mod Sneak Attack Mult entries gated on rank / rewards / rested)
+#   0xF10 MGEF HW_HunterDraw (WeaponSpeedMult), 0xF11 MGEF HW_DetectAnimals (Detect Life, animals only)
+#   0xF12-0xF15 MGEF Pack Bond carry, Ghost Step sneak, Stag's Blessing heal rate, Cat's Eye night eye
+#   0xF20 SPEL HW_HunterQuestBuffs (the quest reward effects, each gated on its HW_Reward global)
+#   0xF30-0xF35 GLOB HW_RewardPackBond, HW_RewardGhostStep, HW_RewardStag (1 spared, 2 hunted), HW_RewardCatsEye,
+#               HW_RewardLore, HW_WolfMode
+#   0xF40 MISC HW_GreymantlePelt, 0xF41 MISC HW_WhiteStagPelt, 0xF48 ACTI HW_ClawMarkedTree
+#   0xF50 NPC_ HW_Greymantle (EncWolf copy), 0xF51 NPC_ HW_WhiteStag (EncElk copy)
+AV_WEAPONSPEED, AV_SNEAK, AV_CARRY, AV_HEALRATE = 85, 15, 32, 155
+PERK_QUICKSHOT = 0x105F19
+KW_ANIMAL, KW_BOW = 0x013798, 0x01E715
+FN_GETAV, FN_GETBASEAV, FN_ISSNEAKING, FN_INTERIOR, FN_HASMGEF, FN_HASPERK, FN_HASKW, FN_EQUIPTYPE = 14, 277, 286, 300, 214, 448, 560, 597
+REWARD = dict(PackBond=OWN | 0xF30, GhostStep=OWN | 0xF31, Stag=OWN | 0xF32, CatsEye=OWN | 0xF33, Lore=OWN | 0xF34, WolfMode=OWN | 0xF35)
+
+def ability2(fid, edid, name, desc, entries):
+    """entries: (mgef local id, magnitude, area, [CTDA subs]); the same effect may appear twice with different conditions."""
+    spit = struct.pack('<IIIfIIffI', 0, 0x1, 4, 0.0, 0, 0, 0.0, 0.0, 0)  # ability, constant, self
+    subs = [sub('EDID', z(edid)), sub('OBND', b'\0' * 12), sub('FULL', z(name)),
+            sub('ETYP', struct.pack('<I', 0x00013F44)), sub('DESC', z(desc)), sub('SPIT', spit)]
+    for eff, mag, area, conds in entries:
+        subs += [sub('EFID', struct.pack('<I', OWN | eff)), sub('EFIT', struct.pack('<fII', float(mag), int(area), 0))] + conds
+    return record('SPEL', OWN | fid, subs)
+
+def draw_entries(x):
+    """Bow draw speed +x on WeaponSpeedMult (AV 85), the value vanilla Quick Shot adds 1.3 to. 0 there means 1.0, so a
+    lone +x would *slow* the bow; we add 1+x without Quick Shot and x with it. Each half only runs while the value is
+    exactly what it expects (nothing else, e.g. Survival hunger or another mod, is modifying it): otherwise the bonus
+    stays off rather than stacking wrongly. The window includes our own contribution so the condition is stable."""
+    bow = ctda_fn(FN_EQUIPTYPE, 1, 0, 7)                       # GetEquippedItemType(right) == 7 (bow)
+    def window(base, add):
+        return [ctda_fn(FN_GETAV, AV_WEAPONSPEED, 3, base - 0.01),
+                ctda_fn(FN_GETAV, AV_WEAPONSPEED, 5, base + 0.01, or_next=True),
+                ctda_fn(FN_GETAV, AV_WEAPONSPEED, 3, base + add - 0.01),
+                ctda_fn(FN_GETAV, AV_WEAPONSPEED, 5, base + add + 0.01)]
+    return [(0xF10, 1.0 + x, 0, [bow, ctda_fn(FN_HASPERK, PERK_QUICKSHOT, 0, 0)] + window(0.0, 1.0 + x)),
+            (0xF10, x, 0, [bow, ctda_fn(FN_HASPERK, PERK_QUICKSHOT, 0, 1)] + window(1.3, x))]
+
+def perk_entry_sneak_bow(prio, owner_conds, value):
+    """Mod Sneak Attack Mult (entry point 0x12), Add Value (2), 3 condition tabs; tab 0 perk owner, tab 1 weapon."""
+    subs = [sub('PRKE', bytes([2, 0, prio])), sub('DATA', bytes([0x12, 2, 3])),
+            sub('PRKC', b'\x00')] + owner_conds + [
+            sub('PRKC', b'\x01'), ctda_fn(FN_HASKW, KW_BOW, 0, 1),
+            sub('EPFT', b'\x01'), sub('EPFD', struct.pack('<f', value)), sub('PRKF', b'')]
+    return subs
+
+def sneak_bow_perk():
+    """Bow sneak attacks: the design's '+15% / +25% / +40%' is added to the multiplier (not multiplied), measured
+    against vanilla's x2 bow sneak attack: +0.30 / +0.50 / +0.80. Quest rewards Stag Strike and Cat's Eye add +0.20
+    each (10%). Every entry needs the Skinner's Rest mark (any Hunter rested buff active)."""
+    rested = ctda_fn(FN_HASMGEF, OWN | 0xE77, 0, 1)
+    rank = OWN | 0xE6A
+    subs = [sub('EDID', z('HW_Perk_HunterSneakBow')), sub('FULL', z("Hunter's Patience")),
+            sub('DESC', z('Rested at a Hunter\'s Camp of rank 3 or more, sneak attacks with a bow do more damage.')),
+            sub('DATA', bytes([0, 0, 1, 0, 1]))]  # not a trait, level 0, 1 rank, not playable, hidden
+    subs += perk_entry_sneak_bow(1, [rested, ctda(rank, 0, 3)], 0.30)
+    subs += perk_entry_sneak_bow(1, [rested, ctda(rank, 0, 4)], 0.50)
+    subs += perk_entry_sneak_bow(1, [rested, ctda(rank, 3, 5)], 0.80)
+    subs += perk_entry_sneak_bow(2, [rested, ctda(REWARD['Stag'], 0, 2)], 0.20)
+    subs += perk_entry_sneak_bow(2, [rested, ctda(REWARD['CatsEye'], 0, 1)], 0.20)
+    return record('PERK', OWN | 0xF08, subs)
+
+# Vanilla data copied as-is (Skyrim.esm, index 00 in both files, so no FormID remap is needed):
+# DetectLifeFriendExteriorSelfFF (0x1019DA) DATA, and NightEyeEffect (0x06B10C) DATA + VMAD (magicNightEyeScript,
+# all seven properties point at Skyrim.esm forms: imagespace modifiers 0x6B10A/0x6B10B/0x6B108, global 0x0EFC75,
+# sounds 0x07C723/0x07C722, fDelay 0.96).
+DETECT_DATA = bytes.fromhex('121022040000c8410000000012000000ffffffff0000000090ba030000000000460100000000000032000000c80000000000000000000000000000000000000013000000ffffffff00000000000000000100000000000000ffffffff1cfb020000000000000000000000803e000000000000803f000000000000000000000000000000001efb020000000000020000000000000000000000')
+NIGHTEYE_DATA = bytes.fromhex('00090208000000000000000015000000ffffffff0000000010b1060000000000000000000000000000000000000000000000003f00000000000000000000000001000000ffffffff00000000000000000100000000000000ffffffff0fb10600000000000000000000000000000000000000803f000000000000000000000000000000000000000000000000000000000000000000000000')
+NIGHTEYE_VMAD = bytes.fromhex('05000200010013006d616769634e696768744579655363726970740007000700496e74726f465801010000ffff0ab1060018004e696768744579655472616e736974696f6e476c6f62616c01010000ffff75fc0e000c00496e74726f536f756e64465801010000ffff23c7070007004f7574726f465801010000ffff0bb106000c004f7574726f536f756e64465801010000ffff22c7070006004d61696e465801010000ffff08b1060006006644656c617904018fc2753f')
+CAST_OFF = 0x50  # casting type, delivery: offsets in MGEF DATA (see mgef_data)
+
+def as_constant_self(data):
+    d = bytearray(data)
+    struct.pack_into('<II', d, CAST_OFF, 0, 0)  # constant effect, self
+    return bytes(d)
+
+def parse_vmad(b):
+    """Parse-verify a VMAD (version 5, object format 2): returns [(script, [(prop, type, value)])]; asserts it is consumed."""
+    o = 0
+    ver, fmt, n = struct.unpack_from('<hhH', b, o); o += 6
+    assert ver == 5 and fmt == 2, (ver, fmt)
+    out = []
+    for _ in range(n):
+        ln = struct.unpack_from('<H', b, o)[0]; o += 2; name = b[o:o + ln].decode(); o += ln
+        flags, np_ = struct.unpack_from('<BH', b, o); o += 3
+        props = []
+        for _ in range(np_):
+            ln = struct.unpack_from('<H', b, o)[0]; o += 2; pn = b[o:o + ln].decode(); o += ln
+            t, st = struct.unpack_from('<BB', b, o); o += 2
+            if t == 1:
+                _, alias, fid = struct.unpack_from('<HhI', b, o); o += 8; props.append((pn, 'object', fid))
+            elif t == 4:
+                props.append((pn, 'float', struct.unpack_from('<f', b, o)[0])); o += 4
+            else:
+                raise AssertionError(f'unhandled property type {t}')
+        out.append((name, props))
+    assert o == len(b), (o, len(b))
+    return out
+
+def hunter_mgefs():
+    mg = [buff_mgef(0xF10, 'HW_HunterDraw', "Hunter's Rest: Quick Hands", AV_WEAPONSPEED, 'Bows draw faster.'),
+          buff_mgef(0xF12, 'HW_PackBond_Carry', 'Pack Bond', AV_CARRY, 'The wolf hauls a pelt: carry weight +10.'),
+          buff_mgef(0xF13, 'HW_GhostStep_Sneak', 'Ghost Step', AV_SNEAK, 'Sneak +10: animals notice you later.'),
+          buff_mgef(0xF14, 'HW_StagBlessing_Heal', "Stag's Blessing", AV_HEALRATE, 'Health regenerates 15% faster outdoors.')]
+    animal = ctda_fn(FN_HASKW, KW_ANIMAL, 0, 1)
+    mg.append(record('MGEF', OWN | 0xF11, [sub('EDID', z('HW_DetectAnimals')), sub('FULL', z('Detect Animals')),
+                                           sub('MDOB', struct.pack('<I', 0x00104F70)),
+                                           sub('DATA', as_constant_self(DETECT_DATA)), sub('DNAM', z('You sense nearby animals through walls and brush.')),
+                                           animal]))
+    parse_vmad(NIGHTEYE_VMAD)
+    mg.append(record('MGEF', OWN | 0xF15, [sub('EDID', z('HW_CatsEye_NightEye')), sub('VMAD', NIGHTEYE_VMAD), sub('FULL', z("Cat's Eye")),
+                                           sub('KSIZ', struct.pack('<I', 1)), sub('KWDA', struct.pack('<I', 0x000AD7C6)),
+                                           sub('DATA', as_constant_self(NIGHTEYE_DATA)), sub('DNAM', z('While sneaking you can see in the dark.'))]))
+    return mg
+
+def quest_buffs():
+    rested = ctda_fn(FN_HASMGEF, OWN | 0xE77, 0, 1)
+    return ability2(0xF20, 'HW_HunterQuestBuffs', "Hunter's Ledger",
+        "Rewards from the Hunter's Ledger, while you are rested at a Hunter's Camp.",
+        [(0xF12, 10, 0, [rested, ctda(REWARD['PackBond'], 0, 1)]),
+         (0xF13, 10, 0, [rested, ctda(REWARD['GhostStep'], 0, 1), ctda_fn(FN_GETBASEAV, AV_SNEAK, 5, 90)]),
+         (0xF14, 15, 0, [rested, ctda(REWARD['Stag'], 0, 1), ctda_fn(FN_INTERIOR, 0, 0, 0)]),
+         (0xF15, 0, 0, [rested, ctda(REWARD['CatsEye'], 0, 1), ctda_fn(FN_ISSNEAKING, 0, 0, 1)])])
+
+def qust(fid, edid, name, stages, objectives, aliases):
+    """stages: (index, log text or None, complete?); objectives: (index, text, target alias or None); aliases: names (ids 0..)."""
+    subs = [sub('EDID', z(edid)), sub('FULL', z(name)),
+            sub('DNAM', struct.pack('<HBBII', 0, 50, 0, 0, 8)),  # flags 0 (not start-game enabled), priority 50, side quest
+            sub('NEXT', b'')]
+    for idx, log, done in stages:
+        subs += [sub('INDX', struct.pack('<HBB', idx, 0, 0))]
+        if log is not None:
+            subs += [sub('QSDT', bytes([1 if done else 0])), sub('CNAM', z(log))]
+        else:
+            subs += [sub('QSDT', b'\x00')]
+    for idx, text, target in objectives:
+        subs += [sub('QOBJ', struct.pack('<H', idx)), sub('FNAM', struct.pack('<I', 0)), sub('NNAM', z(text))]
+        if target is not None:
+            subs += [sub('QSTA', struct.pack('<iI', target, 0))]
+    subs += [sub('ANAM', struct.pack('<I', len(aliases)))]
+    for i, nm in enumerate(aliases):
+        # optional, allow dead, allow disabled: the DLL forces refs in (TESQuest::ForceRefIntoAlias)
+        subs += [sub('ALST', struct.pack('<I', i)), sub('ALID', z(nm)), sub('FNAM', struct.pack('<I', 0x2 | 0x10 | 0x80)),
+                 sub('VTCK', struct.pack('<I', 0)), sub('ALED', b'')]
+    return record('QUST', OWN | fid, subs)
+
+QUESTS = [
+    (0xF00, 'HW_Q1_OrphansOfThePack', 'Orphans of the Pack', [
+        (10, "A wolf pup has been watching my Hunter's Camp from the tree line. If I leave food for it at the Trophy Board, it may learn to trust me.", False),
+        (20, 'The pup trusts me now and comes into camp. It needs a den there.', False),
+        (30, 'The pup has bedded down in the den. If I sleep at camp with it close by, it should stay.', False),
+        (40, 'The pup stayed the night and follows me around camp. It needs feeding while it grows.', False),
+        (50, 'The wolf is fully grown. I should decide at the Trophy Board where it belongs.', False),
+        (100, "The wolf has a home with me. Pack Bond: while I'm rested at a Hunter's Camp it fights harder, and I carry a little more.", True)],
+     [(10, 'Feed the pup on three different days (Trophy Board: Hunter\'s Ledger)', 0), (20, "Build a wolf den at the Hunter's Camp", None),
+      (30, "Sleep at the Hunter's Camp with the pup nearby", 0), (40, 'Feed the young wolf on five different days', 0),
+      (50, "Decide the wolf's place (Trophy Board)", 0)], ['Wolf', 'TrophyBoard']),
+    (0xF01, 'HW_Q2_BeastOfTheHunt', 'Beast of the Hunt', [
+        (10, 'A great grey wolf has been killing at the edge of the marches. The board will tell me more once I bring it the pelts of its kin.', False),
+        (20, 'The pelts tell of a beast the hunters call Greymantle. Its trail starts at a claw-marked tree not far from camp.', False),
+        (30, 'Fresh claw marks. The trail leads on to another tree.', False),
+        (40, 'Another tree, deeper scratches. One more and I should find its lair.', False),
+        (50, 'Greymantle is close. I must kill it.', False),
+        (60, "Greymantle is dead. Its pelt belongs on the Trophy Board.", False),
+        (100, 'Greymantle\'s pelt hangs on my trophy wall. Ghost Step: while rested at a Hunter\'s Camp, I move like a ghost among animals.', True)],
+     [(10, 'Offer 8 wolf or ice wolf pelts at the Trophy Board', None), (20, 'Find the first claw-marked tree', 0),
+      (30, 'Find the second claw-marked tree', 1), (40, 'Find the third claw-marked tree', 2), (50, 'Kill Greymantle', 3),
+      (60, "Offer Greymantle's pelt at the Trophy Board", 4)], ['Tree1', 'Tree2', 'Tree3', 'Greymantle', 'TrophyBoard']),
+    (0xF02, 'HW_Q3_WhiteStag', 'The White Stag', [
+        (10, 'Hunters speak of a white stag seen at dawn near camp. I should look for it early, between five and eight, in clear weather.', False),
+        (20, 'There it is. If I stay hidden, it may lead me somewhere.', False),
+        (30, 'The stag has stopped in a quiet glade. Its fate is mine to decide.', False),
+        (40, 'I have chosen to hunt the white stag.', False),
+        (100, "I let the white stag go. Stag's Blessing: while rested at a Hunter's Camp, my wounds close faster outdoors.", True),
+        (110, "The white stag's pelt is mine. Stag Strike: while rested at a Hunter's Camp, my sneak shots with a bow hit harder.", True)],
+     [(10, 'Find the white stag near camp at dawn (5-8 am, clear weather)', None), (20, 'Stalk the white stag without being seen', 0),
+      (30, "Decide the white stag's fate", 0), (40, 'Hunt the white stag', 0)], ['Stag']),
+    (0xF03, 'HW_Q4_SabreCatPair', 'The Sabre Cat Pair', [
+        (10, "A sabre cat's pelt on the board. Hunters say they run in pairs, and that this one's mate is white.", False),
+        (20, 'The pair is complete. A plaque at camp would do them justice.', False),
+        (100, "The sabre-cat pair is mounted at camp. Cat's Eye: while rested at a Hunter's Camp, I see in the dark when I sneak.", True)],
+     [(10, 'Offer a Snowy Sabre Cat pelt at the Trophy Board', None), (20, 'Build the Sabre-cat plaque (camp rank 4; keep a pair of pelts for it)', None)], []),
+    (0xF04, 'HW_Q5_Apprentice', "The Hunter's Apprentice", [
+        (10, 'A young hunter has come to my camp and asks to learn the trade.', False),
+        (20, 'I took her on. First lesson: skinning. She will watch while I work.', False),
+        (30, 'Second lesson: the bow. The camp range will do.', False),
+        (40, 'Last lesson: her first quiver. She needs a strip of jerky and a wolf pelt.', False),
+        (100, 'My apprentice is a journeywoman now and tends the camp. Lore of the Hunt: more jerky, arrows in the chest, the odd pelt, and better hides while I\'m rested.', True)],
+     [(10, 'Take on the apprentice: 200 gold and 3 bear pelts (Trophy Board)', 0), (20, 'Skin 3 animals with the apprentice close by', 0),
+      (30, "Land 20 arrows on the camp's archery targets", None), (40, "Give the apprentice Hunter's Jerky and a wolf pelt (Trophy Board)", 0)], ['Apprentice']),
+]
+
+def npc_copy(fid, edid, name, hexsubs, height, acbs_flags, acbs_level, calc_min):
+    """A creature NPC_ copied from a vanilla one (all its FormIDs are Skyrim.esm), with our EDID/FULL/height/ACBS."""
+    out = []
+    for tag, data in hexsubs:
+        d = bytes.fromhex(data)
+        if tag == 'EDID': d = z(edid)
+        elif tag == 'FULL': d = z(name)
+        elif tag == 'NAM6': d = struct.pack('<f', height)
+        elif tag == 'ACBS':
+            b = bytearray(d); struct.pack_into('<I', b, 0, acbs_flags); struct.pack_into('<hHH', b, 8, acbs_level, calc_min, 0); d = bytes(b)
+        out.append(sub(tag, d))
+    return record('NPC_', OWN | fid, out)
+
+ENCWOLF = [('EDID', ''), ('OBND', 'ecffb6ff000014004a004e00'), ('ACBS', '180000000000000002000000000064002300000000000000'),
+    ('SNAM', '1300000000000000'), ('SNAM', '93e8020000000000'), ('SNAM', '93e0030000000000'), ('SNAM', '91e6030000000000'),
+    ('INAM', '9ead0300'), ('VTCK', 'a7f60100'), ('RNAM', '0a320100'), ('WNAM', 'fb020c00'), ('ATKR', '0a320100'),
+    ('AIDT', '000432030002010000000000d0070000dc050000'), ('CNAM', 'e6310100'), ('FULL', ''), ('DATA', ''),
+    ('DNAM', '110f11110f0f0f0f0f200f0f0f0f0f0f0f0f00000000000000000000000000000000000016000000cd0000000000000001000100'),
+    ('ZNAM', 'e87b0500'), ('NAM5', 'ff00'), ('NAM6', '0000803f'), ('NAM7', '00004842'), ('NAM8', '01000000'),
+    ('CSCR', 'c7850a00'), ('DPLT', '475f0900'), ('QNAM', '8180003f8180003f8180003f')]
+ENCELK = [('EDID', ''), ('OBND', 'daff75ff000026008b00b300'), ('ACBS', '480000000000000001000000000064002300000000000000'),
+    ('SNAM', '95e0030000000000'), ('SNAM', '94e8020000000000'), ('SNAM', '1300000000000000'), ('SNAM', 'bc1a0f0000000000'),
+    ('INAM', '7cad0300'), ('VTCK', 'ba1f0400'), ('RNAM', 'ed310100'), ('ATKR', 'ed310100'),
+    ('AIDT', '00003203000101000000000000000000dc050000'), ('PKID', '33a70100'), ('CNAM', '1dce0100'), ('FULL', ''), ('DATA', ''),
+    ('DNAM', '0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f00000000000000000046000000000000000032000000190000000000000001000100'),
+    ('ZNAM', '603a0900'), ('NAM5', 'ff00'), ('NAM6', '0000803f'), ('NAM7', '00004842'), ('NAM8', '01000000'),
+    ('CSCR', '08fa0f00'), ('DPLT', '83d41000'), ('QNAM', 'f0f0f03ff0f0f03ff0f0f03f')]  # QNAM: a pale tint (vanilla elk 0x3efeff00)
+
+def hunter_090_records():
+    qs = [qust(*q) for q in QUESTS]
+    perks = [sneak_bow_perk()]
+    mgefs = hunter_mgefs()
+    spels = [quest_buffs()]
+    globs = [glob(REWARD[k] & 0xFFFFFF, 'HW_Reward' + k if k != 'WolfMode' else 'HW_WolfMode') for k in REWARD]
+    miscs = [misc(0xF40, 'HW_GreymantlePelt', "Greymantle's Pelt", 'Clutter\\WolfPelts\\WolfPelt.nif', (-23, -60, -6, 23, 80, 5), 250, 2.0),
+             misc(0xF41, 'HW_WhiteStagPelt', 'White Stag Pelt', 'Clutter\\Ingredients\\DeerPelt.nif', (-23, -49, 7, 11, 35, 41), 300, 2.0)]
+    actis = [acti(0xF48, 'HW_ClawMarkedTree', 'Claw-marked Stump', 'Landscape\\Trees\\TreePineForestStump02A.nif', (-80, -80, -10, 80, 80, 140), 'Examine')]
+    # Greymantle: unique, levelled to the player (PC level mult 1.0, min 6), 1.35 scale. White Stag: unique, protected (DLL lifts it on "Hunt").
+    npcs = [npc_copy(0xF50, 'HW_Greymantle', 'Greymantle', ENCWOLF, 1.35, 0x20 | 0x10 | 0x80, 1000, 6),
+            npc_copy(0xF51, 'HW_WhiteStag', 'White Stag', ENCELK, 1.1, 0x20 | 0x10 | 0x800, 4, 0)]
+    return qs, perks, mgefs, spels, globs, miscs, actis, npcs
 
 def tes4(nrec):
     return record('TES4', 0, [
@@ -472,10 +718,12 @@ def main(out):
     globs += [glob(BLESSED + i, 'HW_Blessed_' + ''.join(c for c in d['key'] if c.isalnum())) for i, d in enumerate(gen['deities'])]
     b_misc, b_cobj, b_acti, b_alch, b_mgef, b_spel, b_glob, b_cont, b_ligh = bundle_records()
     lights += b_ligh  # 0.7.0 camp bundles
+    h_qust, h_perk, h_mgef, h_spel, h_glob, h_misc, h_acti, h_npc = hunter_090_records()  # 0.9.0 Hunter's Ledger
+    globs += h_glob; b_mgef += h_mgef; b_spel += h_spel; b_misc += h_misc; b_acti += h_acti
     globs += b_glob; mgefs += b_mgef; spels += b_spel; toks += b_misc; cobjs += b_cobj
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
-              grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('FURN', furns), grup('COBJ', cobjs), cell_group()]
-    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2
+              grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), cell_group()]
+    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')
