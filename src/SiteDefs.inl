@@ -1315,6 +1315,203 @@ inline constexpr QuestDef kQuestDef308[] = {
 inline constexpr Unique kUnique309[] = {
     { { "Skyrim.esm", 0x0339A9 }, "The Elder Vampire", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xEB3 } }
 };
+inline constexpr Piece kPiece310[] = {
+    { { "Skyrim.esm", 0x09151C }, -420.00f, 0.00f, 0.00f, 0.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x09151C }, 380.00f, -300.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount311[] = {
+    { { "Skyrim.esm", 0x06F993 }, 2 },
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr Count kCount312[] = {
+    { { "Skyrim.esm", 0x034CDF }, 2 },
+    { { "Skyrim.esm", 0x04B0BA }, 1 }
+};
+inline constexpr Piece kPiece313[] = {
+    { { "Skyrim.esm", 0x0DAE80 }, 463.00f, 156.00f, 0.00f, 20.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x0DAE82 }, 380.00f, 348.00f, 0.00f, 340.00f, 1.00f, false }
+};
+inline constexpr Count kCount314[] = {
+    { { "Skyrim.esm", 0x06F993 }, 2 }
+};
+inline constexpr Piece kPiece315[] = {
+    { { "Skyrim.esm", 0x0D987B }, -530.00f, 60.00f, 0.00f, 90.00f, 1.00f, false }
+};
+inline constexpr Count kCount316[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr Piece kPiece317[] = {
+    { { "Renzo-Hearthward.esp", 0x000F86 }, 378.00f, -133.00f, 0.00f, 270.00f, 1.00f, false }
+};
+inline constexpr Count kCount318[] = {
+    { { "Skyrim.esm", 0x06F993 }, 4 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 1 }
+};
+inline constexpr float kfloat319[] = {
+    25.00f,
+    0.00f
+};
+inline constexpr Piece kPiece320[] = {
+    { { "Skyrim.esm", 0x01C0C0 }, -480.00f, -150.00f, 0.00f, 60.00f, 1.00f, false }
+};
+inline constexpr Count kCount321[] = {
+    { { "Skyrim.esm", 0x0DB5D2 }, 2 },
+    { { "Skyrim.esm", 0x0800E4 }, 4 }
+};
+inline constexpr Count kCount322[] = {
+    { { "Skyrim.esm", 0x00000F }, 25 }
+};
+inline constexpr Piece kPiece323[] = {
+    { { "Skyrim.esm", 0x09424C }, 21.00f, 70.00f, 63.00f, 15.00f, 1.00f, false }
+};
+inline constexpr Count kCount324[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 2 }
+};
+inline constexpr Piece kPiece325[] = {
+    { { "Renzo-Hearthward.esp", 0x000F87 }, -405.00f, 293.00f, 0.00f, 150.00f, 1.00f, false }
+};
+inline constexpr Count kCount326[] = {
+    { { "Skyrim.esm", 0x06F993 }, 3 },
+    { { "Skyrim.esm", 0x05ACE3 }, 1 }
+};
+inline constexpr float kfloat327[] = {
+    10.00f
+};
+inline constexpr Count kCount328[] = {
+    { { "Skyrim.esm", 0x05AD9E }, 1 }
+};
+inline constexpr Piece kPiece329[] = {
+    { { "Skyrim.esm", 0x0C18E2 }, -290.00f, -88.00f, 40.00f, 60.00f, 1.00f, false }
+};
+inline constexpr Count kCount330[] = {
+    { { "Skyrim.esm", 0x06F993 }, 8 },
+    { { "Skyrim.esm", 0x05ACE4 }, 2 }
+};
+inline constexpr float kfloat331[] = {
+    25.00f
+};
+inline constexpr Piece kPiece332[] = {
+    { { "Skyrim.esm", 0x035F4C }, 144.00f, -402.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount333[] = {
+    { { "Skyrim.esm", 0x06F993 }, 6 }
+};
+inline constexpr float kfloat334[] = {
+    50.00f,
+    20.00f
+};
+inline constexpr Piece kPiece335[] = {
+    { { "Skyrim.esm", 0x064B87 }, -140.00f, 420.00f, 0.00f, 200.00f, 1.00f, false }
+};
+inline constexpr Count kCount336[] = {
+    { { "Skyrim.esm", 0x0DB5D2 }, 4 },
+    { { "Skyrim.esm", 0x05AD9E }, 1 }
+};
+inline constexpr Count kCount337[] = {
+    { { "Skyrim.esm", 0x00000F }, 100 }
+};
+inline constexpr Piece kPiece338[] = {
+    { { "Skyrim.esm", 0x0C2A05 }, 245.00f, 454.00f, 0.00f, 180.00f, 1.00f, false }
+};
+inline constexpr Count kCount339[] = {
+    { { "Skyrim.esm", 0x05AD9E }, 2 },
+    { { "Skyrim.esm", 0x068520 }, 1 }
+};
+inline constexpr Step kStep340[] = {
+    { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x013168 }, false, 0, "Visit 3 cities" },
+    { StepT::kTrips, 1, 0, {}, {}, {}, false, 0, "Travel with the caravan once" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the caravan" }
+};
+inline constexpr Reward kReward341[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Long Road" },
+    { RewT::kPoints, {}, 10, {}, 0, "" }
+};
+inline constexpr Count kCount342[] = {
+    { { "Renzo-Hearthward.esp", 0x000F83 }, 1 }
+};
+inline constexpr Step kStep343[] = {
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 bandits" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Defeat the Tollkeeper" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount342 }, {}, {}, false, 0, "Bring the Toll Purse to the Trader's Ledger" }
+};
+inline constexpr Reward kReward344[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Toll-Breaker" },
+    { RewT::kBuff, {}, 25, {}, 0, "Toll-Breaker" }
+};
+inline constexpr Count kCount345[] = {
+    { { "Skyrim.esm", 0x00000F }, 50 }
+};
+inline constexpr Step kStep346[] = {
+    { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x01CB87 }, false, 0, "Visit 3 inns" },
+    { StepT::kOffer, 0, 300, {}, {}, {}, false, 0, "Pay 300 gold into the Trader's Ledger" },
+    { StepT::kTrips, 2, 0, {}, {}, {}, false, 0, "Travel with the caravan twice" }
+};
+inline constexpr Reward kReward347[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Good Credit" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount345 }, 3, "" }
+};
+inline constexpr Count kCount348[] = {
+    { { "Skyrim.esm", 0x063B42 }, 1 },
+    { { "Skyrim.esm", 0x063B44 }, 1 },
+    { { "Skyrim.esm", 0x063B43 }, 1 }
+};
+inline constexpr Count kCount349[] = {
+    { { "Skyrim.esm", 0x00000F }, 100 }
+};
+inline constexpr Step kStep350[] = {
+    { StepT::kBuild, 0, 0, {}, {}, {}, false, 5, "Build the Strongbox" },
+    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount348 }, {}, {}, false, 0, "Bring a ruby, a sapphire, an emerald and 500 gold" },
+    { StepT::kWait, 3, 0, {}, {}, {}, false, 0, "Wait 3 days" }
+};
+inline constexpr Reward kReward351[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Deep Pockets" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount349 }, 5, "" }
+};
+inline constexpr Step kStep352[] = {
+    { StepT::kTrips, 3, 0, {}, {}, {}, false, 0, "Travel with the caravan 3 times" },
+    { StepT::kOffer, 0, 1000, {}, {}, {}, false, 0, "Pay 1000 gold into the Trader's Ledger" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the caravan" }
+};
+inline constexpr Reward kReward353[] = {
+    { RewT::kCompanion, {}, 0, {}, 0, "" },
+    { RewT::kBuff, {}, 5, {}, 0, "Factor's Advice" }
+};
+inline constexpr Offer kOffer354[] = {
+    { { "Skyrim.esm", 0x00000F }, 100, 1 },
+    { { "Skyrim.esm", 0x063B45 }, 1, 1 },
+    { { "Skyrim.esm", 0x063B46 }, 1, 1 },
+    { { "Skyrim.esm", 0x063B42 }, 1, 2 },
+    { { "Skyrim.esm", 0x063B44 }, 1, 2 },
+    { { "Skyrim.esm", 0x063B43 }, 1, 3 },
+    { { "Skyrim.esm", 0x063B47 }, 1, 4 },
+    { { "Skyrim.esm", 0x05AD9E }, 1, 2 },
+    { { "Skyrim.esm", 0x05ACE3 }, 1, 1 },
+    { { "Skyrim.esm", 0x034CDF }, 5, 1 }
+};
+inline constexpr Upgrade kUpgrade355[] = {
+    { "Lantern Posts", "Lanterns hung around the wagon circle.", 1, 40, std::span<const Count>{ kCount311 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece310 } },
+    { "Spice Crates", "Every 2 days salt and grain go to the caravan trunk.", 1, 60, std::span<const Count>{ kCount314 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount312 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece313 } },
+    { "Road Shrine of Zenithar", "A small shrine to the god of trade.", 1, 80, std::span<const Count>{ kCount316 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece315 } },
+    { "Market Stall", "Sell loot at the stall: once a day, sell up to 500 gold of goods at 60% of value.", 2, 200, std::span<const Count>{ kCount318 }, Eff::kStation, -1, {}, {}, 0, StationT::kTrade, 0, 0, std::span<const Piece>{ kPiece317 } },
+    { "Pack Mule Harness", "A handcart rigged for a mule. Rested here, +25 carry weight.", 2, 150, std::span<const Count>{ kCount321 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat319 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece320 } },
+    { "Strongbox", "Interest: every day 25 gold goes to the caravan trunk.", 2, 150, std::span<const Count>{ kCount324 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount322 }, 1, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece323 } },
+    { "Haggler's Table", "Rehearse your patter once a day for Speech practice.", 3, 250, std::span<const Count>{ kCount326 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 17, 1, std::span<const Piece>{ kPiece325 } },
+    { "Zenithar's Favor", "Gild the road shrine. Rested here, prices are better (Speech +10).", 3, 250, std::span<const Count>{ kCount328 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat327 }, {}, 0, StationT::kNone, 0, -1, {} },
+    { "Second Wagon", "A second wagon joins the train.", 4, 400, std::span<const Count>{ kCount330 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece329 } },
+    { "Guards' Fire", "A second fire for the caravan guards. Rested here, +25 armor rating.", 4, 250, std::span<const Count>{ kCount333 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat331 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece332 } },
+    { "Silk Pavilion", "A silk-hung stall. Rested here, +50 carry weight and faster healing.", 5, 600, std::span<const Count>{ kCount336 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat334 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece335 } },
+    { "Factor's Office", "Every 3 days 100 gold of trade profit goes to the caravan trunk.", 5, 500, std::span<const Count>{ kCount339 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount337 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece338 } }
+};
+inline constexpr QuestDef kQuestDef356[] = {
+    { "The Long Road", 0, {}, nullptr, std::span<const Step>{ kStep340 }, "The roads know your wheels.", std::span<const Reward>{ kReward341 }, 0xF93 },
+    { "The Bandit Toll", 1, {}, nullptr, std::span<const Step>{ kStep343 }, "No more tolls.", std::span<const Reward>{ kReward344 }, 0xF94 },
+    { "Ledger of Debts", 2, {}, nullptr, std::span<const Step>{ kStep346 }, "Accounts settled.", std::span<const Reward>{ kReward347 }, 0xF95 },
+    { "The Strongbox", 3, {}, nullptr, std::span<const Step>{ kStep350 }, "The strongbox pays.", std::span<const Reward>{ kReward351 }, 0xF96 },
+    { "The Factor", 4, {}, nullptr, std::span<const Step>{ kStep352 }, "The factor joins the caravan.", std::span<const Reward>{ kReward353 }, 0xF97 }
+};
+inline constexpr Unique kUnique357[] = {
+    { { "Skyrim.esm", 0x03DF16 }, "The Tollkeeper", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0xF83 } }
+};
 
 inline constexpr TransmuteRow kTransmute[] = {
     { 0, { "Skyrim.esm", 0x071CF3 }, 1, { "Skyrim.esm", 0x05ACDF }, 1, 3 },
@@ -1371,6 +1568,14 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef308 },
       std::span<const Unique>{ kUnique309 },
       { { "Skyrim.esm", 0x0BF33F }, "Thrall Edric", -250.00f, -150.00f, 0.00f, false },
-      { "Blood Font", "Mesmer's Mirror" }, 2 }
+      { "Blood Font", "Mesmer's Mirror" }, 2 },
+    { "Caravan", "Nomad's Caravan", "Caravan", "Fortune", 3, 0xFB0, 2,
+      0xF80, { { "Renzo-Hearthward.esp", 0xF80 }, 430.00f, 50.00f, 0.00f, 270.00f, 1.00f, false }, { "Peddler's Cart", "Trade Caravan", "Merchant Train", "Market Caravan", "Grand Caravan", "Caravan of the Sands" }, { "Peddler", "Trader", "Merchant", "Caravan Master", "Merchant Prince", "Lord of the Roads" },
+      std::span<const Offer>{ kOffer354 }, {}, { 0xF98, 0xF99, 0xF9A },
+      std::span<const Upgrade>{ kUpgrade355 },
+      std::span<const QuestDef>{ kQuestDef356 },
+      std::span<const Unique>{ kUnique357 },
+      { { "Skyrim.esm", 0x0B5D5A }, "Factor Saadia", 120.00f, 60.00f, 0.00f, false },
+      { "Market Stall", "Haggler's Table" }, 2 }
 };
 }

@@ -117,7 +117,7 @@ namespace HW::Bundles
             { "War", "War Camp", 0xE01, BundleLayouts::kKitWar, 0xE41, 0xE21, "Drilled", BundleLayouts::kWar, std::size(BundleLayouts::kWar), 540.0f, 620.0f, 620.0f, 0.0f, 200.0f, 215.0f, 300.0f },
             { "Roost", "Night Roost", 0xE02, BundleLayouts::kKitRoost, 0xE42, 0xE22, "Night's Repose", BundleLayouts::kRoost, std::size(BundleLayouts::kRoost), 500.0f, 580.0f, 580.0f,
                 0.0f, 150.0f, 215.0f, 300.0f },
-            { "Caravan", "Nomad's Caravan", 0xE03, BundleLayouts::kKitCaravan, 0xE43, 0, "", BundleLayouts::kCaravan, std::size(BundleLayouts::kCaravan), 560.0f, 640.0f,
+            { "Caravan", "Nomad's Caravan", 0xE03, BundleLayouts::kKitCaravan, 0xE43, 0xFB0, "Wayfarer's Rest", BundleLayouts::kCaravan, std::size(BundleLayouts::kCaravan), 560.0f, 640.0f,
                 640.0f, -250.0f, 200.0f, 200.0f, 260.0f },
         };
 
@@ -2531,7 +2531,7 @@ namespace HW::Bundles
                 g_sleepXpCamp = gp.sleepKind;  // 0.7.1: every camp counts for Campfire Camping XP, the caravan too
                 CampingXP::OnSleepStart();
                 if (gp.sleepKind >= 0 && !f.buff[gp.sleepKind]) {
-                    gp.sleepKind = -1;  // the caravan has no after-sleep buff
+                    gp.sleepKind = -1;  // a kind whose after-sleep buff record is missing
                 }
                 gp.sleepStart = HoursNow();
                 return RE::BSEventNotifyControl::kContinue;
@@ -2619,7 +2619,7 @@ namespace HW::Bundles
             f.kit[k] = Bound(d.kit, kPlugin);
             f.glob[k] = dh->LookupForm<RE::TESGlobal>(d.glob, kPlugin);
             f.buff[k] = dh->LookupForm<RE::SpellItem>(d.buff, kPlugin);
-            // 0.9.0: the caravan has no after-sleep buff (d.buff 0), so it isn't counted (0.8.0 logged "records 15/16")
+            // 0.16.0: the caravan's after-sleep buff is Wayfarer's Rest (0xFB0, Site Ledgers); a kind with d.buff 0 would not be counted
             ok += (f.bundle[k] != nullptr) + (f.kit[k] != nullptr) + (f.glob[k] != nullptr) + (d.buff ? (f.buff[k] != nullptr) : 0);
             total += d.buff ? 4 : 3;
             // Layout self-test: every required piece resolves (Campfire pieces are optional, with a vanilla fallback).
