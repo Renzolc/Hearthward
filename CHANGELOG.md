@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 (prototype: Site Ledgers, 7/7: Nomad's Caravan)
+- **Wayfarer's Rest** (SPEL 0xFB0): sleeping 6+ hours at the Nomad's Caravan now gives an after-sleep buff like the other camps (carry +25, Stamina regen +10%, `fBundleCampBuffHours`, default 24 h). It replaces any other Hearthward sleep buff, as before.
+- **Nomad's Caravan**: a **Trader's Ledger** at a market stall. *Settle accounts* (gold by the hundred, garnets, amethysts, rubies, sapphires, emeralds, diamonds, gold and silver ingots, salt) for **Fortune**; ranks I–V at 10/35/80/150/260. Provisions go into the caravan trunk.
+  - **Rank buffs** ride on Wayfarer's Rest (rank V): Speech +15, carry +75, Stamina regen +25%, Pickpocket +15 (lower ranks scale up to that).
+  - **12 upgrades**: Lantern Posts, Spice Crates (salt + wheat every 2 days), Road Shrine of Zenithar, **Market Stall** (station: once a day sell loose weapons, armour and misc goods up to 500 gold at 60% of value; equipped, favourited, quest and Hearthward items are kept), Pack Mule Harness (rested: carry +25), Strongbox (25 gold a day), **Haggler's Table** (Speech practice once a day), Zenithar's Favor (rested: Speech +10), Second Wagon, Guards' Fire (rested: armor +25), Silk Pavilion (rested: carry +50, Health regen +20%), Factor's Office (100 gold every 3 days).
+  - **5 quests**: *The Long Road* (3 cities, one caravan trip, a night; Stamina regen +10%, +10 Fortune), *The Bandit Toll* (5 bandits, a trail of abandoned cookspits to **the Tollkeeper**, the Toll Purse; One-Handed +10, carry +25), *Ledger of Debts* (3 inns, 300 gold, two trips; Speech +10, 50 gold every 3 days), *The Strongbox* (build the Strongbox, a ruby, sapphire and emerald + 500 gold, wait 3 days; Pickpocket +10, 100 gold every 5 days), *The Factor* (3 trips, 1000 gold, a night; **Factor Saadia** stays with the caravan; Speech +5).
+- ESP: 40 new records in 0xF80–0xFB2 (incl. Wayfarer's Rest and its two MGEFs; ESL flag only, no compaction, master Skyrim.esm only, no scripts/VMAD). Unchanged: every 0.15.0 record byte for byte.
+- Not verified in game yet: piece placement around the wagon, Market Stall prices against vanilla barter, Saadia's AI, trips counted on arrival.
+
 ## 0.15.0 (prototype: Site Ledgers, 6/7: Night Roost)
 - **Night Roost**: a **Blood Altar** (a small ruined altar). *Pay the tithe* (human flesh, human hearts, vampire dust, nightshade, deathbell, moon sugar, bone meal, filled black soul gems) for **Tithe**; ranks I–V at 10/35/80/150/260.
   - **Rank buffs** ride on Night's Repose (rank V): Sneak +20, Resist Frost 30%, Illusion +15, Magicka +30 (lower ranks scale up to that).
