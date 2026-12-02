@@ -398,6 +398,9 @@ namespace HW::Menu
                 Help(a_help);
                 for (std::size_t i = 0; i < N; ++i) {
                     const auto& e = a_list[i];
+                    if (std::string_view(e.plugin) != kHW && Cached(e) == -1) {
+                        continue;  // 0.9.2: optional soft-dependency entries (Tentapalooza) only show when that plugin is loaded
+                    }
                     ImGui::PushID(static_cast<int>(i));
                     if (ImGui::SmallButton("Add")) {
                         Run([&e] { SetLast(std::format("{} {}", e.label, Add(e) ? "added" : "not added (already there or missing)")); });

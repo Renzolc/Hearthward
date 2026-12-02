@@ -135,12 +135,18 @@ namespace HW::CampingXP
 
     void Install()
     {
+        // 0.9.2: Tentapalooza is an optional soft dependency (never a master). The conjured-shelter sinks are only
+        // registered when its plugin is loaded; without it this does nothing at all.
+        const bool tp = RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kTentapalooza);
+        if (!tp) {
+            logger::info("Camping XP: Tentapalooza not loaded; conjured-shelter Camping XP is off (optional)");
+            return;
+        }
         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
             holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
             holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
         }
-        const bool tp = RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kTentapalooza);
-        logger::info("Camping XP: Tentapalooza conjured shelters (Conjure Lair, Memory of Spring) {}", tp ? "covered" : "not loaded");
+        logger::info("Camping XP: Tentapalooza conjured shelters (Conjure Lair, Memory of Spring) covered");
     }
 
     void OnSleepStart()

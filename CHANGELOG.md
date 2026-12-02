@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.2
+- **Tentapalooza is optional.** It was never a master (the plugin's only master is Skyrim.esm); it is now also off the requirements lists (README, Nexus description and meta). The 0.7.2 Camping XP for its Conjure Lair / Memory of Spring is a soft check by runtime lookup: the sleep sinks are only registered when `Tentapalooza.esp` is loaded, and without it nothing runs. The Debug page hides the Tentapalooza spell/tome rows unless the plugin is loaded. The dome keeps referencing Tentapalooza's `Ruse\necrosphere.nif` by path as an optional visual (invisible without its assets; the barrier works either way).
+
 ## 0.9.1
 - **Cat's Eye** grants Predator Vision's human lesser-power toggle (`Predator Vision.esp` / Gopher, `HuntersThermalVision` 0x019928, "Hunters Predator Vision") while the reward is earned and the 24 h rested buff is up. Looked up at runtime; the plugin is not a master. When the buff ends (or on uninstall) the power is removed again. If Predator Vision is not loaded, the existing Night Eye effect is the fallback. The old "while sneaking" auto-trigger is gone: you toggle the power yourself (Favorites / Powers, or the mod's own hotkey once it sees you have the power).
 

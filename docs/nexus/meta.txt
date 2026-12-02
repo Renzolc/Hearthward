@@ -11,7 +11,7 @@ Four earned lesser powers raise furnished, warded lairs anywhere in the wild: a 
 
 Tags: Camping, Magic, Gameplay, Immersion, Survival, Player homes, SKSE, ESL, Dawnguard, Hearthfire, Campfire
 
-Requirements: SKSE64; Address Library for SKSE Plugins; Tentapalooza (dome mesh assets). Optional: Campfire, Wintersun - Faiths of Skyrim, Survival Mode Improved, Renzo-Firmament Disable Shrine Cost, SKSE Menu Framework, Survival Mode, Simple Hunting Overhaul, Better Vampires.
+Requirements: SKSE64; Address Library for SKSE Plugins. Optional: Tentapalooza (dome mesh assets; Camping XP in its conjured shelters), Campfire, Wintersun - Faiths of Skyrim, Survival Mode Improved, Renzo-Firmament Disable Shrine Cost, SKSE Menu Framework, Survival Mode, Simple Hunting Overhaul, Better Vampires.
 
 Permissions (GPL-3.0, open):
 - License: GPL-3.0-or-later (uses CommonLibSSE-NG, GPL-3.0; includes SkyBuild's GPL-3.0 terrain code by Sokco). Copyright (C) 2026 Renzo.

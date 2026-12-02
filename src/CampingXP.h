@@ -27,7 +27,7 @@
 
 namespace HW::CampingXP
 {
-    void Install();                             // kDataLoaded: own sleep sinks for the Tentapalooza conjured shelters
+    void Install();                             // kDataLoaded: own sleep sinks for the Tentapalooza conjured shelters (only if Tentapalooza.esp is loaded)
     void OnSleepStart();                        // TESSleepStartEvent: remember the game day the sleep began
     void OnShelterSleepStop(std::string_view);  // TESSleepStopEvent, only when the player slept in a shelter
 }
