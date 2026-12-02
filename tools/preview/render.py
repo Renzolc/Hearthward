@@ -11,6 +11,7 @@ out vec3 vn; out vec2 vuv; out vec4 vc; out vec3 wp;
 void main(){ vec4 w = model*vec4(p,1); wp=w.xyz; gl_Position = mvp*w; vn = mat3(model)*n; vuv=uv; vc=c; }'''
 FS = '''#version 330
 uniform sampler2D tex; uniform int mode; uniform float athr; uniform vec3 sun; uniform vec4 tint; uniform int hasN;
+uniform int night; uniform vec3 amb; uniform vec3 moonc; uniform int npl; uniform vec4 plp[16]; uniform vec3 plc[16];
 in vec3 vn; in vec2 vuv; in vec4 vc; in vec3 wp; out vec4 o;
 void main(){
   vec4 t = texture(tex, vuv);
@@ -19,6 +20,12 @@ void main(){
   vec3 N = normalize(gl_FrontFacing ? vn : -vn);
   float l = hasN==1 ? max(dot(N, normalize(sun)),0.0) : 0.6;
   vec3 col = t.rgb*vc.rgb*(0.42 + 0.75*l);
+  if(night==1){  // site previews: moonlight + ambient + soft point lights (no shadows)
+    vec3 li = amb + moonc*l;
+    for(int i=0;i<npl;i++){ vec3 d = plp[i].xyz - wp; float r = length(d); float k = clamp(1.0 - r/plp[i].w, 0.0, 1.0);
+      li += plc[i]*k*k*(0.35 + 0.65*max(dot(N, d/max(r,1.0)), 0.0)); }
+    col = t.rgb*vc.rgb*li;
+  }
   o = vec4(col, mode==2 ? t.a*vc.a : 1.0);
 }'''
 def ctx():
