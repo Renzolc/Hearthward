@@ -167,6 +167,20 @@
 "p": "Skyrim.esm",
 "t": "STAT"
 },
+"CandleHornTable01": {
+"b": [
+-8,
+-18,
+0,
+8,
+18,
+19
+],
+"id": 127562,
+"m": "Clutter\\Candles\\CandleHornTable01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
 "CivilWarBanner01": {
 "b": [
 -9,

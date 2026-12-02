@@ -468,6 +468,223 @@ inline constexpr Unique kUnique104[] = {
     { { "Skyrim.esm", 0x023AA8 }, "Storm-Bound Shard", 1.15f, 1.50f, { "Renzo-Hearthward.esp", 0xD73 } },
     { { "Skyrim.esm", 0x0E0FFD }, "The Rogue Transmuter", 1.00f, 1.40f, { "Renzo-Hearthward.esp", 0xD74 } }
 };
+inline constexpr Piece kPiece105[] = {
+    { { "Skyrim.esm", 0x01F249 }, 0.00f, 110.00f, 0.00f, 0.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x01F249 }, -150.00f, 20.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount106[] = {
+    { { "Skyrim.esm", 0x034CDD }, 2 }
+};
+inline constexpr Count kCount107[] = {
+    { { "Skyrim.esm", 0x02E4E2 }, 1 }
+};
+inline constexpr Piece kPiece108[] = {
+    { { "Dragonborn.esm", 0x020FDD }, -460.00f, -120.00f, 0.00f, 0.00f, 0.70f, true }
+};
+inline constexpr Count kCount109[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 1 },
+    { { "Skyrim.esm", 0x02E4E2 }, 1 }
+};
+inline constexpr Count kCount110[] = {
+    { { "Skyrim.esm", 0x034CDD }, 2 }
+};
+inline constexpr Piece kPiece111[] = {
+    { { "Skyrim.esm", 0x0C49EF }, -460.00f, 60.00f, 0.00f, 30.00f, 1.00f, true }
+};
+inline constexpr Count kCount112[] = {
+    { { "Skyrim.esm", 0x034CDD }, 3 }
+};
+inline constexpr float kfloat113[] = {
+    10.00f,
+    0.00f
+};
+inline constexpr Piece kPiece114[] = {
+    { { "Skyrim.esm", 0x0954A4 }, -10.00f, -120.00f, 0.00f, 0.00f, 0.80f, false }
+};
+inline constexpr Count kCount115[] = {
+    { { "Skyrim.esm", 0x03AD60 }, 1 },
+    { { "Skyrim.esm", 0x02E4E5 }, 1 }
+};
+inline constexpr Piece kPiece116[] = {
+    { { "Renzo-Hearthward.esp", 0x000DA6 }, 330.00f, -330.00f, 0.00f, 315.00f, 0.60f, true }
+};
+inline constexpr Count kCount117[] = {
+    { { "Skyrim.esm", 0x02E4E6 }, 1 },
+    { { "Skyrim.esm", 0x05AD9E }, 1 }
+};
+inline constexpr Piece kPiece118[] = {
+    { { "Skyrim.esm", 0x08278D }, 460.00f, 90.00f, 0.00f, 0.00f, 1.00f, true }
+};
+inline constexpr Count kCount119[] = {
+    { { "Skyrim.esm", 0x03AD5E }, 1 },
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr Piece kPiece120[] = {
+    { { "Renzo-Hearthward.esp", 0x000DA7 }, -407.00f, -251.00f, 0.00f, 60.00f, 1.00f, true }
+};
+inline constexpr Count kCount121[] = {
+    { { "Skyrim.esm", 0x0DB5D2 }, 2 },
+    { { "Skyrim.esm", 0x03AD63 }, 2 }
+};
+inline constexpr float kfloat122[] = {
+    15.00f,
+    15.00f
+};
+inline constexpr Piece kPiece123[] = {
+    { { "Skyrim.esm", 0x08278D }, -452.00f, 120.00f, 0.00f, 0.00f, 1.00f, true }
+};
+inline constexpr Count kCount124[] = {
+    { { "Skyrim.esm", 0x03AD5F }, 1 },
+    { { "Skyrim.esm", 0x05ACE4 }, 2 }
+};
+inline constexpr Count kCount125[] = {
+    { { "Skyrim.esm", 0x02E4E4 }, 1 }
+};
+inline constexpr Piece kPiece126[] = {
+    { { "Skyrim.esm", 0x0C842B }, 410.00f, 280.00f, 0.00f, 0.00f, 1.00f, true }
+};
+inline constexpr Count kCount127[] = {
+    { { "Skyrim.esm", 0x02E4F4 }, 1 },
+    { { "Skyrim.esm", 0x03AD60 }, 2 }
+};
+inline constexpr Piece kPiece128[] = {
+    { { "Skyrim.esm", 0x0BB98C }, 4.00f, 480.00f, 0.00f, 0.00f, 0.50f, true }
+};
+inline constexpr Count kCount129[] = {
+    { { "Skyrim.esm", 0x03AD5B }, 2 }
+};
+inline constexpr float kfloat130[] = {
+    15.00f,
+    25.00f
+};
+inline constexpr Piece kPiece131[] = {
+    { { "Dragonborn.esm", 0x02B086 }, 356.00f, 336.00f, 0.00f, 225.00f, 0.80f, true }
+};
+inline constexpr Count kCount132[] = {
+    { { "Skyrim.esm", 0x05AD9D }, 2 },
+    { { "Skyrim.esm", 0x03AD5B }, 2 }
+};
+inline constexpr Count kCount133[] = {
+    { { "Skyrim.esm", 0x02E4E6 }, 1 }
+};
+inline constexpr Piece kPiece134[] = {
+    { { "Skyrim.esm", 0x0ACAFC }, -274.00f, -405.00f, 0.00f, 40.00f, 1.00f, true }
+};
+inline constexpr Count kCount135[] = {
+    { { "Skyrim.esm", 0x02E500 }, 1 },
+    { { "Skyrim.esm", 0x02F44C }, 3 }
+};
+inline constexpr Count kCount136[] = {
+    { { "Skyrim.esm", 0x02E4E3 }, 1 },
+    { { "Skyrim.esm", 0x034CDD }, 2 }
+};
+inline constexpr Step kStep137[] = {
+    { StepT::kCast, 10, 0, {}, {}, {}, false, 19, "Cast 10 Conjuration spells" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount136 }, {}, {}, false, 0, "Bring a filled Petty Soul Gem and 2 bone meal" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Pocket Lair" }
+};
+inline constexpr Reward kReward138[] = {
+    { RewT::kBuff, {}, 5, {}, 0, "Bound in Service" },
+    { RewT::kPoints, {}, 10, {}, 0, "" }
+};
+inline constexpr Count kCount139[] = {
+    { { "Renzo-Hearthward.esp", 0x000DA3 }, 1 }
+};
+inline constexpr Step kStep140[] = {
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x013797 }, false, 0, "Banish 5 daedra" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Banish the Sigil Thief" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount139 }, {}, {}, false, 0, "Bring the Stolen Sigil to the Sigil Altar" }
+};
+inline constexpr Reward kReward141[] = {
+    { RewT::kBuff, {}, 20, {}, 0, "Sigil Bound" },
+    { RewT::kBuff, {}, 10, {}, 0, "Sigil Bound" }
+};
+inline constexpr Form kForm142[] = {
+    { "Skyrim.esm", 0x092497 }
+};
+inline constexpr Count kCount143[] = {
+    { { "Skyrim.esm", 0x02E4FB }, 1 },
+    { { "Skyrim.esm", 0x03AD60 }, 1 }
+};
+inline constexpr Count kCount144[] = {
+    { { "Skyrim.esm", 0x02E4E4 }, 1 }
+};
+inline constexpr Step kStep145[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm142 }, {}, false, 0, "Visit the Shrine of Azura" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount143 }, {}, {}, false, 0, "Bring a filled Greater Soul Gem and Void Salts" },
+    { StepT::kWait, 1, 0, {}, {}, {}, false, 0, "Wait a day" }
+};
+inline constexpr Reward kReward146[] = {
+    { RewT::kBuff, {}, 15, {}, 0, "Twilight" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount144 }, 4, "" }
+};
+inline constexpr Count kCount147[] = {
+    { { "Renzo-Hearthward.esp", 0x000DA4 }, 1 }
+};
+inline constexpr Step kStep148[] = {
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x034B74 }, true, 0, "Defeat 5 necromancers" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 1, "Defeat the Grimoire-Keeper" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount147 }, {}, {}, false, 0, "Bring the Black Grimoire to the Sigil Altar" }
+};
+inline constexpr Reward kReward149[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Black Grimoire" },
+    { RewT::kBuff, {}, 15, {}, 0, "Black Grimoire" }
+};
+inline constexpr Count kCount150[] = {
+    { { "Skyrim.esm", 0x03AD5B }, 1 },
+    { { "Skyrim.esm", 0x02E4FF }, 1 }
+};
+inline constexpr Step kStep151[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount150 }, {}, {}, false, 0, "Bring a Daedra Heart and a filled Grand Soul Gem" },
+    { StepT::kCast, 25, 0, {}, {}, {}, false, 19, "Cast 25 Conjuration spells" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Pocket Lair" }
+};
+inline constexpr Reward kReward152[] = {
+    { RewT::kCompanion, {}, 0, {}, 0, "" },
+    { RewT::kBuff, {}, 10, {}, 0, "Familiar Bond" }
+};
+inline constexpr Offer kOffer153[] = {
+    { { "Skyrim.esm", 0x03AD5B }, 1, 5 },
+    { { "Skyrim.esm", 0x03AD60 }, 1, 2 },
+    { { "Skyrim.esm", 0x03AD5E }, 1, 1 },
+    { { "Skyrim.esm", 0x03AD5F }, 1, 1 },
+    { { "Skyrim.esm", 0x03AD63 }, 2, 1 },
+    { { "Skyrim.esm", 0x034CDD }, 3, 1 },
+    { { "Skyrim.esm", 0x02E4E3 }, 1, 1 },
+    { { "Skyrim.esm", 0x02E4E5 }, 1, 2 },
+    { { "Skyrim.esm", 0x02E4F3 }, 1, 3 },
+    { { "Skyrim.esm", 0x02E4FB }, 1, 4 },
+    { { "Skyrim.esm", 0x02E4FF }, 1, 6 },
+    { { "Skyrim.esm", 0x02E504 }, 1, 8 }
+};
+inline constexpr KillPts kKillPts154[] = {
+    { { "Skyrim.esm", 0x013797 }, false, 1 }
+};
+inline constexpr Upgrade kUpgrade155[] = {
+    { "Warding Candles", "Horn candles ring the summoning pedestal.", 1, 40, std::span<const Count>{ kCount106 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece105 } },
+    { "Soul Gem Reliquary", "Every 3 days an empty petty soul gem forms in the Lair Storage.", 1, 80, std::span<const Count>{ kCount109 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount107 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece108 } },
+    { "Bone Pile", "Every 2 days some bone meal goes to the Lair Storage.", 1, 40, std::span<const Count>{ kCount112 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount110 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece111 } },
+    { "Summoning Circle", "A rug of sigils by the entrance. Rested here, summons and bound weapons are 10% stronger.", 2, 200, std::span<const Count>{ kCount115 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat113 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece114 } },
+    { "Altar of Recharging", "Once a day, fully recharges the enchanted weapons you have equipped.", 2, 200, std::span<const Count>{ kCount117 }, Eff::kStation, -1, {}, {}, 0, StationT::kRecharge, 0, 0, std::span<const Piece>{ kPiece116 } },
+    { "Deadlands Brazier", "A brazier of Deadlands fire outside the pocket.", 2, 150, std::span<const Count>{ kCount119 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece118 } },
+    { "Grimoire Stand", "Read the grimoire once a day for Conjuration practice.", 3, 250, std::span<const Count>{ kCount121 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 19, 1, std::span<const Piece>{ kPiece120 } },
+    { "Brazier of Coldharbour", "Rested here, you resist fire and frost 15%.", 3, 250, std::span<const Count>{ kCount124 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat122 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece123 } },
+    { "Soul Trap Sigils", "Every 4 days an empty lesser soul gem forms in the Lair Storage.", 4, 350, std::span<const Count>{ kCount127 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount125 }, 4, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece126 } },
+    { "Oblivion Obelisk", "A dark obelisk behind the pocket.", 4, 400, std::span<const Count>{ kCount129 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece128 } },
+    { "Throne of Dominion", "Rested here, summons are 15% stronger and you have +25 Magicka.", 5, 600, std::span<const Count>{ kCount132 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat130 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece131 } },
+    { "Black Soul Font", "Every 5 days an empty common soul gem forms in the Lair Storage.", 5, 500, std::span<const Count>{ kCount135 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount133 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece134 } }
+};
+inline constexpr QuestDef kQuestDef156[] = {
+    { "Bound in Service", 0, {}, nullptr, std::span<const Step>{ kStep137 }, "The pocket knows its master.", std::span<const Reward>{ kReward138 }, 0xDB3 },
+    { "The Sigil Thief", 1, {}, nullptr, std::span<const Step>{ kStep140 }, "The sigil is home.", std::span<const Reward>{ kReward141 }, 0xDB4 },
+    { "Azura's Twilight", 2, {}, nullptr, std::span<const Step>{ kStep145 }, "Twilight lingers in the pocket.", std::span<const Reward>{ kReward146 }, 0xDB5 },
+    { "The Necromancer's Grimoire", 3, {}, nullptr, std::span<const Step>{ kStep148 }, "You keep the grimoire.", std::span<const Reward>{ kReward149 }, 0xDB6 },
+    { "The Familiar", 4, {}, nullptr, std::span<const Step>{ kStep151 }, "A dremora now serves the pocket.", std::span<const Reward>{ kReward152 }, 0xDB7 }
+};
+inline constexpr Unique kUnique157[] = {
+    { { "Skyrim.esm", 0x016EF0 }, "The Sigil Thief", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xDA3 } },
+    { { "Skyrim.esm", 0x0E104F }, "The Grimoire-Keeper", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0xDA4 } }
+};
 
 inline constexpr TransmuteRow kTransmute[] = {
     { 0, { "Skyrim.esm", 0x071CF3 }, 1, { "Skyrim.esm", 0x05ACDF }, 1, 3 },
@@ -492,6 +709,14 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef103 },
       std::span<const Unique>{ kUnique104 },
       { { "Skyrim.esm", 0x1034F3 }, "Apprentice Corvin", -60.00f, 160.00f, 0.00f, false },
-      { "Transmutation Table", "Stargazer" }, 2 }
+      { "Transmutation Table", "Stargazer" }, 2 },
+    { "Conjuration", "Daedric Pocket Lair", "Pocket Lair", "Dominion", 0, 0x832, 0,
+      0xDA0, { { "Renzo-Hearthward.esp", 0xDA0 }, 150.00f, 10.00f, 0.00f, 270.00f, 0.70f, false }, { "Pocket of Oblivion", "Warded Circle", "Summoning Hall", "Sigil Sanctum", "Dark Bastion", "Throne of Dominion" }, { "Supplicant", "Binder", "Summoner", "Sigil-Keeper", "Daedra-Lord", "Master of the Pact" },
+      std::span<const Offer>{ kOffer153 }, std::span<const KillPts>{ kKillPts154 }, { 0xDB8, 0xDB9, 0 },
+      std::span<const Upgrade>{ kUpgrade155 },
+      std::span<const QuestDef>{ kQuestDef156 },
+      std::span<const Unique>{ kUnique157 },
+      { { "Skyrim.esm", 0x016EF0 }, "Bound Dremora", -60.00f, -60.00f, 0.00f, false },
+      { "Altar of Recharging", "Grimoire Stand" }, 2 }
 };
 }

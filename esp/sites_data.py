@@ -43,7 +43,7 @@ OFF = dict(board=0x00, chest=0x01, marker=0x02, misc=0x03,  # misc (trophies) 0x
            upbuff=0x18,   # 0x18-0x1A upgrade rested buffs
            mgef=0x1B)     # 0x1B-0x2F effects
 RANK_POINTS = (10, 35, 80, 150, 260)
-ENABLED = ["Restoration", "Alteration"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
+ENABLED = ["Restoration", "Alteration", "Conjuration"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
 
 # Actor value indices (CommonLibSSE-NG RE::ActorValue, checked in 0.9.0)
 AV = dict(Health=24, Magicka=25, Stamina=26, SpeedMult=30, CarryWeight=32, DamageResist=39, PoisonResist=40,
@@ -83,7 +83,9 @@ TRANSMUTE = {0: [('OreIron', 1, 'OreSilver', 1), ('OreSilver', 1, 'OreGold', 1)]
 TRANSMUTE_CAP = {0: 3, 1: 5}
 # Unique-trail marker per site (ACTI at OFF['marker']): editor ID whose model it borrows, name
 MARKER = {'Restoration': ('SovCandleStick03Static', 'Cold Votive Candle'),
-          'Alteration': ('RockPileS03VolcanicTundraRocks01', 'Storm-scorched Stones')}
+          'Alteration': ('RockPileS03VolcanicTundraRocks01', 'Storm-scorched Stones'),
+          'Conjuration': ('CandleHornTable01', 'Guttered Black Candles'),
+          'Dwemer': ('DwarvenScrapBent', 'Scattered Dwemer Scrap')}
 
 def P(edid, x, y, yaw=0, z=None, scale=1.0, yard=False):
     """A placed piece in the site's frame (units, yaw degrees). z None = the floor height at that spot (lairs) or
