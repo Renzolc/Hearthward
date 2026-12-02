@@ -1,7 +1,7 @@
 # Third-party notices
 
-Renzo-Hearthward as a whole is GPL-3.0-or-later since 0.5.0 (see `COPYRIGHT.md` and `LICENSE`);
-Hearthward's own files are also MIT (`LICENSE-MIT`).
+Renzo-Hearthward as a whole, Hearthward's own files included, is GPL-3.0-or-later only since 0.5.0
+(see `COPYRIGHT.md` and `LICENSE`). The notices below are for the third-party code it includes.
 
 - **SkyBuild** by Sokco (https://github.com/Sokco/SkyBuild, Nexus 196275, upstream commit 802b7a1),
   GPL-3.0-or-later. Copyright (C) 2026 sokco816. Its terrain subsystem (`src/terrain`) is included,
