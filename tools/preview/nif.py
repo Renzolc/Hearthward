@@ -62,6 +62,9 @@ def trishape(n,i,r):
         N=(a[:,no:no+3].astype(float)/255*2-1) if flags&0x8 else None
         C=(a[:,co:co+4].astype(float)/255) if flags&0x20 else np.ones((nv,4))
         T=np.frombuffer(n['b'][r.o:r.o+nt*6],'<u2').reshape(nt,3).astype(int); r.o+=nt*6
+    if n['bsver']==100 and n['blocks'][i][0]=='BSTriShape':
+        pds=r.u('I'); av['particle_size']=pds
+        av['end_ok']=(pds==0 and r.o==n['blocks'][i][1]+n['blocks'][i][2])
     return av,V,T,shader(n,sh),al,desc,UV,N,C
 def alphaprop(n,i):
     if i<0: return None
