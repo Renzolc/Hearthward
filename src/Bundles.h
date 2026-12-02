@@ -31,6 +31,18 @@ namespace HW::Bundles
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);
     void Revert();
 
+    // 0.14.0 Site Ledgers: the standing camp of a kind (1 War, 2 Roost, 3 Caravan) as a frame for the site's own pieces.
+    struct CampInfo
+    {
+        RE::FormID         worldspace{ 0 };
+        RE::NiPoint3       center{};
+        float              heading{ 0.0f };
+        float              groundZ{ 0.0f };
+        float              radius{ 0.0f };     // the levelled disk
+        RE::TESObjectREFR* anchor{ nullptr };  // a loaded camp piece (null while the camp's cell is not loaded)
+    };
+    bool CampFrame(std::int32_t a_kind, CampInfo& a_out);  // main thread; false unless that camp is standing
+
     bool        AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius);
     void        ClearSleepBuff();  // one Hearthward after-sleep buff at a time: a lair blessing replaces a camp buff
     std::string StatusText();      // main thread

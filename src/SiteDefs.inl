@@ -896,6 +896,209 @@ inline constexpr QuestDef kQuestDef208[] = {
 inline constexpr Unique kUnique209[] = {
     { { "Skyrim.esm", 0x10F9B9 }, "Rogue Centurion", 1.00f, 1.30f, { "Renzo-Hearthward.esp", 0xDD3 } }
 };
+inline constexpr Piece kPiece210[] = {
+    { { "Skyrim.esm", 0x060166 }, -462.00f, 156.00f, 0.00f, 90.00f, 0.60f, false },
+    { { "Skyrim.esm", 0x060166 }, 434.00f, 230.00f, 0.00f, 270.00f, 0.60f, false }
+};
+inline constexpr Count kCount211[] = {
+    { { "Skyrim.esm", 0x0DB5D2 }, 1 },
+    { { "Skyrim.esm", 0x06F993 }, 2 }
+};
+inline constexpr Piece kPiece212[] = {
+    { { "Skyrim.esm", 0x08AF5B }, -530.00f, 80.00f, 0.00f, 90.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x08AF5B }, -514.00f, 115.00f, 0.00f, 90.00f, 1.00f, false }
+};
+inline constexpr Count kCount213[] = {
+    { { "Skyrim.esm", 0x06F993 }, 3 },
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr Piece kPiece214[] = {
+    { { "Renzo-Hearthward.esp", 0x000E81 }, 430.00f, 150.00f, 0.00f, 270.00f, 1.00f, false }
+};
+inline constexpr Count kCount215[] = {
+    { { "Skyrim.esm", 0x06F993 }, 2 },
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr float kfloat216[] = {
+    10.00f,
+    0.00f
+};
+inline constexpr Piece kPiece217[] = {
+    { { "Skyrim.esm", 0x066AF6 }, 480.00f, -71.00f, 0.00f, 270.00f, 1.00f, false },
+    { { "Skyrim.esm", 0x066AF6 }, 482.00f, 26.00f, 0.00f, 270.00f, 1.00f, false }
+};
+inline constexpr Count kCount218[] = {
+    { { "Skyrim.esm", 0x06F993 }, 3 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 1 }
+};
+inline constexpr Count kCount219[] = {
+    { { "Skyrim.esm", 0x065C97 }, 1 },
+    { { "Skyrim.esm", 0x064B3B }, 1 }
+};
+inline constexpr Piece kPiece220[] = {
+    { { "Skyrim.esm", 0x02F239 }, -360.00f, -290.00f, 0.00f, 30.00f, 1.00f, false }
+};
+inline constexpr Count kCount221[] = {
+    { { "Skyrim.esm", 0x06F993 }, 4 },
+    { { "Skyrim.esm", 0x05ACE4 }, 1 }
+};
+inline constexpr float kfloat222[] = {
+    10.00f,
+    10.00f
+};
+inline constexpr Piece kPiece223[] = {
+    { { "Skyrim.esm", 0x019B13 }, 339.00f, -289.00f, 0.00f, 30.00f, 1.00f, false }
+};
+inline constexpr Count kCount224[] = {
+    { { "Skyrim.esm", 0x06F993 }, 4 }
+};
+inline constexpr Piece kPiece225[] = {
+    { { "Renzo-Hearthward.esp", 0x000E86 }, 0.00f, -490.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount226[] = {
+    { { "Skyrim.esm", 0x0DB5D2 }, 2 },
+    { { "Skyrim.esm", 0x05ACE5 }, 1 }
+};
+inline constexpr Piece kPiece227[] = {
+    { { "Skyrim.esm", 0x073265 }, -311.00f, -179.00f, 0.00f, 90.00f, 0.50f, false },
+    { { "Skyrim.esm", 0x073265 }, 378.00f, -57.00f, 0.00f, 270.00f, 0.50f, false }
+};
+inline constexpr Count kCount228[] = {
+    { { "Skyrim.esm", 0x06F993 }, 8 }
+};
+inline constexpr float kfloat229[] = {
+    10.00f,
+    10.00f
+};
+inline constexpr Piece kPiece230[] = {
+    { { "HearthFires.esm", 0x00B578 }, -436.00f, -250.00f, 0.00f, 40.00f, 1.00f, false }
+};
+inline constexpr Count kCount231[] = {
+    { { "Skyrim.esm", 0x05ACE5 }, 3 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 2 }
+};
+inline constexpr Piece kPiece232[] = {
+    { { "Skyrim.esm", 0x08278D }, 383.00f, 284.00f, 0.00f, 0.00f, 1.00f, false }
+};
+inline constexpr Count kCount233[] = {
+    { { "Skyrim.esm", 0x06F993 }, 6 },
+    { { "Skyrim.esm", 0x05ACE4 }, 2 }
+};
+inline constexpr float kfloat234[] = {
+    10.00f,
+    25.00f
+};
+inline constexpr Piece kPiece235[] = {
+    { { "Skyrim.esm", 0x060165 }, -420.00f, 88.00f, 0.00f, 0.00f, 0.70f, false }
+};
+inline constexpr Count kCount236[] = {
+    { { "Skyrim.esm", 0x05AD9D }, 1 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 3 }
+};
+inline constexpr Piece kPiece237[] = {
+    { { "Skyrim.esm", 0x08AF5B }, 440.00f, 260.00f, 0.00f, 270.00f, 1.00f, false }
+};
+inline constexpr Count kCount238[] = {
+    { { "Skyrim.esm", 0x0DB5D2 }, 4 },
+    { { "Skyrim.esm", 0x06F993 }, 8 }
+};
+inline constexpr Count kCount239[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 2 }
+};
+inline constexpr Step kStep240[] = {
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 bandits" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount239 }, {}, {}, false, 0, "Bring 2 iron ingots to the Muster Roll" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the War Camp" }
+};
+inline constexpr Reward kReward241[] = {
+    { RewT::kBuff, {}, 5, {}, 0, "Road Warden" },
+    { RewT::kPoints, {}, 10, {}, 0, "" }
+};
+inline constexpr Count kCount242[] = {
+    { { "Renzo-Hearthward.esp", 0x000E83 }, 1 }
+};
+inline constexpr Step kStep243[] = {
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 more bandits" },
+    { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Defeat the Bandit Warlord" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount242 }, {}, {}, false, 0, "Bring the Warlord's Banner to the Muster Roll" }
+};
+inline constexpr Reward kReward244[] = {
+    { RewT::kBuff, {}, 5, {}, 0, "Captured Banner" },
+    { RewT::kBuff, {}, 20, {}, 0, "Captured Banner" }
+};
+inline constexpr Count kCount245[] = {
+    { { "Skyrim.esm", 0x05ACE5 }, 2 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 1 }
+};
+inline constexpr Step kStep246[] = {
+    { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x0130E7 }, false, 0, "Scout 3 forts" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount245 }, {}, {}, false, 0, "Bring 2 steel ingots and a leather" },
+    { StepT::kBuild, 0, 0, {}, {}, {}, false, 6, "Build the Tactician's Table" }
+};
+inline constexpr Reward kReward247[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Campaigner" },
+    { RewT::kBuff, {}, 25, {}, 0, "Campaigner" }
+};
+inline constexpr Step kStep248[] = {
+    { StepT::kHits, 100, 0, {}, {}, {}, false, 0, "Land 100 hits on the training dummy" },
+    { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x043599 }, true, 0, "Defeat 5 Forsworn" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the War Camp" }
+};
+inline constexpr Reward kReward249[] = {
+    { RewT::kBuff, {}, 10, {}, 0, "Steel and Sinew" },
+    { RewT::kBuff, {}, 15, {}, 0, "Steel and Sinew" }
+};
+inline constexpr Count kCount250[] = {
+    { { "Skyrim.esm", 0x05ACE5 }, 2 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 2 }
+};
+inline constexpr Step kStep251[] = {
+    { StepT::kHits, 50, 0, {}, {}, {}, false, 0, "Land 50 hits on the training dummy" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount250 }, {}, {}, false, 0, "Bring 2 steel ingots and 2 leathers" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the War Camp" }
+};
+inline constexpr Reward kReward252[] = {
+    { RewT::kCompanion, {}, 0, {}, 0, "" },
+    { RewT::kBuff, {}, 20, {}, 0, "Shield-Sister" }
+};
+inline constexpr Offer kOffer253[] = {
+    { { "Skyrim.esm", 0x05ACE4 }, 1, 1 },
+    { { "Skyrim.esm", 0x05ACE5 }, 1, 2 },
+    { { "Skyrim.esm", 0x05AD93 }, 1, 2 },
+    { { "Skyrim.esm", 0x05AD99 }, 1, 3 },
+    { { "Skyrim.esm", 0x05AD9D }, 1, 5 },
+    { { "Skyrim.esm", 0x0DB5D2 }, 1, 1 },
+    { { "Skyrim.esm", 0x0800E4 }, 4, 1 },
+    { { "Skyrim.esm", 0x06F993 }, 5, 1 }
+};
+inline constexpr KillPts kKillPts254[] = {
+    { { "Skyrim.esm", 0x01BCC0 }, true, 1 },
+    { { "Skyrim.esm", 0x043599 }, true, 1 }
+};
+inline constexpr Upgrade kUpgrade255[] = {
+    { "War Banners", "Banners at the corners of the camp.", 1, 60, std::span<const Count>{ kCount211 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece210 } },
+    { "Weapon Racks", "Weapon racks by the forge.", 1, 60, std::span<const Count>{ kCount213 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece212 } },
+    { "War Chest", "A chest that packs up with the camp kit. Provisions go here.", 1, 50, std::span<const Count>{ kCount215 }, Eff::kChest, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece214 } },
+    { "Archery Butts", "Rested here, bows do 10% more damage.", 2, 100, std::span<const Count>{ kCount218 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat216 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece217 } },
+    { "Field Kitchen", "Every 2 days bread and a hot meal go to the war chest.", 2, 120, std::span<const Count>{ kCount221 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount219 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece220 } },
+    { "Sparring Ring", "A trampled ring of hay. Rested here, melee weapons do 10% more damage.", 2, 100, std::span<const Count>{ kCount224 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat222 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece223 } },
+    { "Tactician's Table", "Plan a campaign once a day for Block practice.", 3, 250, std::span<const Count>{ kCount226 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 9, 0, std::span<const Piece>{ kPiece225 } },
+    { "Palisade", "Sharpened stakes along the camp edge.", 3, 200, std::span<const Count>{ kCount228 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece227 } },
+    { "Armorer's Stand", "Rested here, armor protects 10% better.", 4, 300, std::span<const Count>{ kCount231 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat229 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece230 } },
+    { "Watch Fire", "A tall brazier keeps watch at night.", 4, 250, std::span<const Count>{ kCount233 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece232 } },
+    { "Warlord's Standard", "Rested here, +25 Health.", 5, 500, std::span<const Count>{ kCount236 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat234 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece235 } },
+    { "Veteran Barracks", "A rack of spare kit for your companions. Followers who sleep with you here wake healed.", 5, 500, std::span<const Count>{ kCount238 }, Eff::kHealFollowers, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece237 } }
+};
+inline constexpr QuestDef kQuestDef256[] = {
+    { "Clear the Roads", 0, {}, nullptr, std::span<const Step>{ kStep240 }, "The roads are safer.", std::span<const Reward>{ kReward241 }, 0xE93 },
+    { "The Warlord's Banner", 1, {}, nullptr, std::span<const Step>{ kStep243 }, "The banner flies over your camp now.", std::span<const Reward>{ kReward244 }, 0xE94 },
+    { "The Old Soldier's Map", 2, {}, nullptr, std::span<const Step>{ kStep246 }, "The map is pinned to the table.", std::span<const Reward>{ kReward247 }, 0xE95 },
+    { "Steel and Sinew", 3, {}, nullptr, std::span<const Step>{ kStep248 }, "You are harder than you were.", std::span<const Reward>{ kReward249 }, 0xE96 },
+    { "The Recruit", 4, {}, nullptr, std::span<const Step>{ kStep251 }, "The recruit joins your camp.", std::span<const Reward>{ kReward252 }, 0xE97 }
+};
+inline constexpr Unique kUnique257[] = {
+    { { "Skyrim.esm", 0x03DF16 }, "The Bandit Warlord", 1.05f, 1.60f, { "Renzo-Hearthward.esp", 0xE83 } }
+};
 
 inline constexpr TransmuteRow kTransmute[] = {
     { 0, { "Skyrim.esm", 0x071CF3 }, 1, { "Skyrim.esm", 0x05ACDF }, 1, 3 },
@@ -936,6 +1139,14 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef208 },
       std::span<const Unique>{ kUnique209 },
       { { "Skyrim.esm", 0x10EC86 }, "Spider Worker", 60.00f, -60.00f, 0.00f, false },
-      { "Smelting Crucible", "Lexicon Reader" }, 2 }
+      { "Smelting Crucible", "Lexicon Reader" }, 2 },
+    { "War", "War Camp", "War Camp", "Renown", 1, 0xE21, 1,
+      0xE80, { { "Renzo-Hearthward.esp", 0xE80 }, 400.00f, 40.00f, 0.00f, 270.00f, 1.00f, false }, { "Bivouac", "Picket Line", "Fortified Camp", "Stockade", "Garrison", "Warlord's Hold" }, { "Sellsword", "Sergeant", "Captain", "Commander", "Marshal", "Warlord" },
+      std::span<const Offer>{ kOffer253 }, std::span<const KillPts>{ kKillPts254 }, { 0xE98, 0xE99, 0xE9A },
+      std::span<const Upgrade>{ kUpgrade255 },
+      std::span<const QuestDef>{ kQuestDef256 },
+      std::span<const Unique>{ kUnique257 },
+      { { "Skyrim.esm", 0x103503 }, "Recruit Hilde", 250.00f, -330.00f, 0.00f, false },
+      { "Tactician's Table" }, 1 }
 };
 }

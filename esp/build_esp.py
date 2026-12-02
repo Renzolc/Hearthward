@@ -167,13 +167,19 @@ def refr(fid, edid, base, pos):
     return record('REFR', OWN | fid, [sub('EDID', z(edid)), sub('NAME', struct.pack('<I', base)),
                                       sub('DATA', struct.pack('<6f', *pos, 0.0, 0.0, 0.0))], flags=0x400)  # persistent
 
+def _site_chests():
+    import sites_records
+    return sites_records.chest_refs()
+
+
 def cell_group():
     cid = OWN | 0x804
     cell = record('CELL', cid, [sub('EDID', z('HW_HoldingCell')), sub('DATA', struct.pack('<H', 0x1)),
                                 sub('XCLL', bytes(92)), sub('FULL', z('Hearthward Holding'))])
     persistent = grup(cid, [refr(0x805, 'HW_LairStorageRef', OWN | 0x807, (0.0, 0.0, 0.0)),
                             refr(0x806, 'HW_HoldingMarker', 0x0000003B, (0.0, 0.0, 0.0)),
-                            refr(0xE19, 'HW_CaravanTrunkRef', OWN | 0xE18, (0.0, 300.0, 0.0))], gtype=8)  # 0.7.0 caravan trunk
+                            refr(0xE19, 'HW_CaravanTrunkRef', OWN | 0xE18, (0.0, 300.0, 0.0))]  # 0.7.0 caravan trunk
+                           + [refr(fid, edid, OWN | base, (300.0 * (i + 1), 0.0, 0.0)) for i, (fid, edid, base) in enumerate(_site_chests())], gtype=8)  # 0.14.0+ camp site chests
     children = grup(cid, [persistent], gtype=6)
     obj = 0x804
     sb = grup((obj // 10) % 10, [cell, children], gtype=3)

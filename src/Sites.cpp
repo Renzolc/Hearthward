@@ -22,6 +22,7 @@
 // unique foes at the end of marker trails, and a companion. Rested gating: the site's ranks/rewards/upgrade
 // spells ride on the host's own sleep buff (Lair/Bundles add and remove it), so they last exactly as long.
 #include "Sites.h"
+#include "Bundles.h"
 #include "Lair.h"
 #include "Settings.h"
 #include "SiteTypes.h"
@@ -41,6 +42,7 @@ namespace HW::Sites
         constexpr std::uint32_t kVersion = 1;
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
+        constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
         constexpr RE::FormID    kOffMarker = 0x02, kOffStation = 0x06, kOffQuest = 0x09, kOffRank = 0x0E;
         constexpr RE::FormID    kPlayerFaction = 0x00000DB1, kMarriedFaction = 0x000C6472, kLoversComfort = 0x000CDA1D, kGold = 0x0000000F;
         constexpr float         kUnitsPerM = 70.0f;
@@ -230,7 +232,12 @@ namespace HW::Sites
                 f = Frame{ lf.center, lf.heading, lf.zOrigin, lf.radius, lf.worldspace, lf.anchor };
                 return true;
             }
-            return false;  // camps join in later versions (Bundles frames)
+            Bundles::CampInfo ci;
+            if (!Bundles::CampFrame(d.host, ci)) {
+                return false;
+            }
+            f = Frame{ ci.center, ci.heading, ci.groundZ, ci.radius, ci.worldspace, ci.anchor };
+            return true;
         }
         bool PlayerAt(const SiteDef& d, float a_extra = 0.0f)
         {
@@ -263,7 +270,26 @@ namespace HW::Sites
             if (d.storage == 2) {
                 return Ref(dh->LookupFormID(kCaravanTrunkRef, kPlugin));
             }
-            return nullptr;  // site chests come with the camps
+            return Ref(dh->LookupFormID(d.block + kOffChestRef, kPlugin));  // the site chest (persistent; waits in the holding cell)
+        }
+        // ---- camp chests: one persistent ref per site, moved in with the camp and home again on pack-up (contents kept) ----
+        bool IsChestPiece(const SiteDef& d, const Piece& p)
+        {
+            return d.storage == 1 && p.base.plugin && std::string_view(p.base.plugin) == kPlugin && p.base.id == d.block + kOffChest;
+        }
+        void ChestHome(const SiteDef& d)
+        {
+            if (d.storage != 1) {
+                return;
+            }
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* chest = Storage(d);
+            auto* mark = Ref(dh->LookupFormID(kHoldingMarker, kPlugin));
+            if (!chest || !mark || chest->GetParentCell() == mark->GetParentCell()) {
+                return;
+            }
+            chest->MoveTo(mark);
+            logger::info("Sites: {} chest back in the holding cell", d.key);
         }
 
         // ---- journal mirror (the vanilla Quest natives through the VM, as in the Hunter's Ledger) ----
@@ -683,6 +709,19 @@ namespace HW::Sites
             }
             return ref->GetFormID();
         }
+        bool MoveChest(const SiteDef& d, const Frame& f, const Piece& p)
+        {
+            auto* chest = Storage(d);
+            if (!chest || !f.anchor) {
+                return false;
+            }
+            chest->MoveTo(f.anchor);
+            chest->SetPosition(SitePoint(f, p.x, p.y, p.z, p.yard));
+            chest->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, f.heading + p.yaw * std::numbers::pi_v<float> / 180.0f });
+            chest->Disable();
+            chest->Enable(false);
+            return true;
+        }
         RE::Actor* PlaceActor(const Frame& f, const Form& a_base, float a_x, float a_y, float a_z, const char* a_name)
         {
             auto* base = Bound(a_base);
@@ -745,6 +784,7 @@ namespace HW::Sites
                 return;
             }
             RemoveRefs(s);
+            bool chestPlaced = false;
             if (On()) {
                 if (const auto id = PlacePiece(f, d.board)) {
                     s.refs.push_back(id);
@@ -756,10 +796,17 @@ namespace HW::Sites
                     continue;
                 }
                 for (const auto& p : d.upgrades[b].pieces) {
+                    if (IsChestPiece(d, p)) {
+                        chestPlaced = MoveChest(d, f, p);
+                        continue;
+                    }
                     if (const auto id = PlacePiece(f, p)) {
                         s.refs.push_back(id);
                     }
                 }
+            }
+            if (!chestPlaced) {
+                ChestHome(d);
             }
             s.builtMask = s.mask;
             s.builtAt = f.center;
@@ -787,6 +834,7 @@ namespace HW::Sites
         void TearDown(std::size_t a_i)
         {
             auto& s = g_s[a_i];
+            ChestHome(kSites[a_i]);  // cheap: moves only when the chest is out
             if (s.refs.empty() && !s.companion && !s.npc) {
                 return;
             }
@@ -809,8 +857,8 @@ namespace HW::Sites
             }
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto* ws = player ? player->GetWorldspace() : nullptr;
-            if (!ws || ws->GetFormID() != f.worldspace || Dist2D(player->GetPosition(), f.center) > 8000.0f) {
-                return;  // build when the player is near (pieces go into the dome's cell)
+            if (!ws || ws->GetFormID() != f.worldspace || Dist2D(player->GetPosition(), f.center) > 8000.0f || !f.anchor) {
+                return;  // build when the player is near (pieces go into the dome's / camp's cell)
             }
             bool need = s.builtMask != s.mask || (s.builtBoard != 0) != On() || Dist2D(s.builtAt, f.center) > 1.0f;
             if (!need && s.verify) {
@@ -1239,7 +1287,47 @@ namespace HW::Sites
                 s.stationAt[a_idx] = static_cast<float>(day + 1);
                 Notify(std::format("{}: {}.", name, made));
             } else {
-                Notify(std::format("{}.", name));  // the market stall arrives with the Nomad's Caravan
+                // trade: once a day, sell loose loot (weapons, armour, gems and other misc goods) up to 500 gold at 60% of value
+                const auto day = DayNow();
+                if (static_cast<std::int32_t>(s.stationAt[a_idx]) == day + 1) {
+                    Notify(std::format("The {} has bought all it can today.", name));
+                    return;
+                }
+                constexpr std::int32_t kCap = 500;
+                auto inv = player->GetInventory([](RE::TESBoundObject& o) { return o.IsWeapon() || o.IsArmor() || o.Is(RE::FormType::Misc); });
+                std::int32_t paid = 0, sold = 0;
+                auto*        gold = RE::TESForm::LookupByID<RE::TESBoundObject>(kGold);
+                for (auto& [obj, data] : inv) {
+                    auto& [count, entry] = data;
+                    if (!obj || obj == gold || count <= 0 || !entry || entry->IsQuestObject() || entry->IsWorn() || entry->IsFavorited()) {
+                        continue;
+                    }
+                    if (const auto* file = obj->GetFile(0); file && std::string_view(file->GetFilename()) == kPlugin) {
+                        continue;  // Hearthward's own trophies and tokens
+                    }
+                    const auto each = static_cast<std::int32_t>(static_cast<float>(entry->GetValue()) * 0.6f);
+                    const auto spare = count - HeldBack(a_i, obj);
+                    if (each <= 0 || spare <= 0) {
+                        continue;
+                    }
+                    const auto n = std::min(spare, (kCap - paid) / each);
+                    if (n <= 0) {
+                        continue;
+                    }
+                    Take(player, obj, n);
+                    paid += n * each;
+                    sold += n;
+                    if (paid >= kCap) {
+                        break;
+                    }
+                }
+                if (!sold) {
+                    Notify(std::format("Nothing to sell at the {} (equipped, favourited and quest items are kept).", name));
+                    return;
+                }
+                s.stationAt[a_idx] = static_cast<float>(day + 1);
+                player->AddObjectToContainer(gold, nullptr, paid, nullptr);
+                Notify(std::format("{}: sold {} item(s) for {} gold.", name, sold, paid));
             }
         }
 
@@ -1347,6 +1435,22 @@ namespace HW::Sites
                     if (const auto* st = CurStep(i, q); st && st->t == StepT::kKill && Matches(a_dead, st->form, st->faction)) {
                         ++g_s[i].count[q];
                         Progress(i, q, *st);
+                    }
+                }
+            }
+        }
+        void CountStep(StepT a_t, std::int32_t a_every)
+        {
+            if (!On()) {
+                return;
+            }
+            for (std::size_t i = 0; i < kN; ++i) {
+                for (std::int32_t q = 0; q < static_cast<std::int32_t>(kSites[i].quests.size()); ++q) {
+                    if (const auto* st = CurStep(i, q); st && st->t == a_t) {
+                        const auto c = ++g_s[i].count[q];
+                        if (c >= st->n || c % a_every == 0) {
+                            Progress(i, q, *st);
+                        }
                     }
                 }
             }
@@ -1711,6 +1815,9 @@ namespace HW::Sites
         }
         return true;
     }
+
+    void OnDummyHit() { CountStep(StepT::kHits, 10); }
+    void OnCaravanTrip() { CountStep(StepT::kTrips, 1); }
 
     void Revert()
     {

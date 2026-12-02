@@ -25,6 +25,7 @@
 #include "Lair.h"
 #include "Settings.h"
 #include "SleepEvent.h"
+#include "Sites.h"
 #include "Warmth.h"
 #include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
 
@@ -945,6 +946,7 @@ namespace HW::Bundles
             if (av == RE::ActorValue::kNone) {
                 return;  // fists, bows, staffs and spells teach nothing here
             }
+            Sites::OnDummyHit();  // 0.14.0: War Camp quest drills count every weapon hit, even past the XP cap
             const auto hour = static_cast<std::int32_t>(HoursNow());
             if (hour != gp.dummyHour) {
                 gp.dummyHour = hour;
@@ -2174,6 +2176,7 @@ namespace HW::Bundles
                     tired = " You're Road-Weary for a few hours.";
                 }
                 Notify(std::format("You reach {} after {:.0f} hours on the road.{}", g_travel.dest, hours, tired));
+                Sites::OnCaravanTrip();
                 logger::info("Caravan: arrived at {} after {:.1f} h (survival {})", g_travel.dest, hours, SurvivalOn());
                 g_travel = Travel{};
                 return;
@@ -3145,6 +3148,22 @@ namespace HW::Bundles
         g_options.clear();
         std::scoped_lock l(g_queueLock);
         g_queue.clear();
+    }
+
+    bool CampFrame(std::int32_t a_kind, CampInfo& a_out)
+    {
+        if (a_kind < 0 || a_kind >= kKinds || !g_camps[a_kind].active) {
+            return false;
+        }
+        const auto& c = g_camps[a_kind];
+        a_out = CampInfo{ c.worldspace, c.center, c.heading, c.groundZ, kDefs[a_kind].flatRadius, nullptr };
+        for (const auto id : c.objects) {
+            if (auto* r = Ref(id); r && r->Is3DLoaded() && !r->IsDisabled()) {
+                a_out.anchor = r;
+                break;
+            }
+        }
+        return true;
     }
 
     bool AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius)

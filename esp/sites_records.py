@@ -54,13 +54,20 @@ def ident(s):
     return ''.join(c for c in s if c.isalnum())
 
 
+LITERAL_BOUNDS = (-40, -8, 0, 40, 8, 90)  # a model given as a path (War's Muster Roll counter hanger): generic bounds
+
+
 def model(ed):
+    if ed.lower().endswith('.nif'):
+        return ed  # a vanilla mesh path used directly (no form of its own to borrow from)
     m = IDS[ed]['m']
     assert m, ed
     return m
 
 
 def bounds(ed):
+    if ed.lower().endswith('.nif'):
+        return LITERAL_BOUNDS
     return tuple(int(v) for v in IDS[ed]['b'])
 
 
@@ -153,4 +160,16 @@ def records(B):
         for r in recs:
             fid = int.from_bytes(r[12:16], 'little') & 0xFFFFFF
             assert 0x800 <= fid <= 0xFFF, hex(fid)
+    return out
+
+
+def chest_refs():
+    """[(local id, edid, base local id)] persistent site chests for HW_HoldingCell (camps with storage='chest')."""
+    out = []
+    for key in SD.ENABLED:
+        site = SD.site(key)
+        if site['storage'] == 'chest':
+            b = SD.BLOCK[key]
+            assert len(site['_mgefs']) <= SD.OFF['chestref'] - SD.OFF['mgef'], key  # effects stop below the chest ref
+            out.append((b + SD.OFF['chestref'], f"{site['chest']['edid']}Ref", b + SD.OFF['chest']))
     return out

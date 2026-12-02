@@ -41,9 +41,10 @@ OFF = dict(board=0x00, chest=0x01, marker=0x02, misc=0x03,  # misc (trophies) 0x
            rank=0x0E,     # 0x0E-0x12 rank I..V
            reward=0x13,   # 0x13-0x17 quest 1..5 rewards
            upbuff=0x18,   # 0x18-0x1A upgrade rested buffs
-           mgef=0x1B)     # 0x1B-0x2F effects
+           mgef=0x1B,     # 0x1B-0x2E effects
+           chestref=0x2F)  # camps with a site chest: its persistent REFR in HW_HoldingCell
 RANK_POINTS = (10, 35, 80, 150, 260)
-ENABLED = ["Restoration", "Alteration", "Conjuration", "Dwemer"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
+ENABLED = ["Restoration", "Alteration", "Conjuration", "Dwemer", "War"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
 
 # Actor value indices (CommonLibSSE-NG RE::ActorValue, checked in 0.9.0)
 AV = dict(Health=24, Magicka=25, Stamina=26, SpeedMult=30, CarryWeight=32, DamageResist=39, PoisonResist=40,
@@ -85,7 +86,10 @@ TRANSMUTE_CAP = {0: 3, 1: 5}
 MARKER = {'Restoration': ('SovCandleStick03Static', 'Cold Votive Candle'),
           'Alteration': ('RockPileS03VolcanicTundraRocks01', 'Storm-scorched Stones'),
           'Conjuration': ('CandleHornTable01', 'Guttered Black Candles'),
-          'Dwemer': ('DwarvenScrapBent', 'Scattered Dwemer Scrap')}
+          'Dwemer': ('DwarvenScrapBent', 'Scattered Dwemer Scrap'),
+          'War': ('Campfire01LandOffDirt01', 'Cold Bandit Campfire'),
+          'Roost': ('BoneHumanSkullFull', 'Drained Skull'),
+          'Caravan': ('Spit01', 'Abandoned Cookspit')}
 
 def P(edid, x, y, yaw=0, z=None, scale=1.0, yard=False):
     """A placed piece in the site's frame (units, yaw degrees). z None = the floor height at that spot (lairs) or
@@ -769,8 +773,8 @@ def check():
                 if r[0] == 'buff':
                     labels.add((r[3], r[1]))
         s['_mgefs'] = sorted(labels)
-        if len(labels) > 0x30 - OFF['mgef']:
-            errs.append(f"{s['key']}: {len(labels)} effects > {0x30 - OFF['mgef']}")
+        if len(labels) > OFF['chestref'] - OFF['mgef']:
+            errs.append(f"{s['key']}: {len(labels)} effects > {OFF['chestref'] - OFF['mgef']}")
         slots = [u['effect'][1] for u in s['upgrades'] if u['effect'] and u['effect'][0] == 'upbuff']
         if any(x > 2 for x in slots):
             errs.append(f"{s['key']}: upbuff slot > 2")

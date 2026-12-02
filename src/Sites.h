@@ -31,5 +31,8 @@ namespace HW::Sites
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);
     void Revert();
 
+    void OnDummyHit();     // War Camp training dummy hit (Bundles)
+    void OnCaravanTrip();  // a caravan trip arrived (Bundles)
+
     std::string StatusText();  // main thread: one line per site
 }
