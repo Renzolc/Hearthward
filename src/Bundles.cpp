@@ -3175,6 +3175,7 @@ namespace HW::Bundles
             if (auto* qb = Own<RE::SpellItem>(kQuestBuffs); qb && player->HasSpell(qb)) {
                 player->RemoveSpell(qb);  // 0.9.0 quest rewards ride with the tier buff
             }
+            SyncCatsEyePower(player);  // drops Predator Vision's toggle when the rested buff ends
         }
         gp.buffSpell = 0;
         gp.buffExpires = 0.0f;

@@ -164,7 +164,7 @@ apply only while the rested buff is active.
 #### Q4. The Sabre Cat Pair
 - **Rank:** Rank 3 (the plaque upgrade needs Rank 4). **Trigger:** offering your first Sabre Cat Pelt opens "The mate is white".
 - **Steps:** (1) offer a **Sabre Cat Pelt**; (2) offer a **Snowy Sabre Cat Pelt** (any natural one, found in the cold highlands); (3) build the **Sabre-cat trophy plaque** with both pelts; (4) the pair is mounted on it.
-- **Reward perk "Cat's Eye" (rested):** while **sneaking** you get Night Eye, so dark areas and nights are readable (a Night Eye effect with condition `IsSneaking == 1`, so no key or hotkey is touched). Plus +10 sneak bow bonus.
+- **Reward perk "Cat's Eye" (rested):** while rested you can toggle Predator Vision (Gopher's *Predator Vision* mod, the human lesser power). If that mod is not loaded, Night Eye is the fallback. Plus +10 sneak bow bonus.
 - **Feasibility:** all vanilla forms and a COBJ; no actors to write. The condition is evaluated by the game each frame.
 
 #### Q5. The Hunter's Apprentice
@@ -253,6 +253,6 @@ Differences from the design above:
 - Wolf and apprentice interactions are on the Trophy Board menu (creatures can't be activated reliably); no player dialogue.
 - Feeding counts distinct game days (3 for trust, 5 to grow); there is no strict 7-day window.
 - The White Stag uses a pale tint on the vanilla elk, not a new texture. Ghost Step is Sneak +10 only.
-- Detect Animals and Cat's Eye are constant effects while their conditions hold (no cast, no duration).
+- Detect Animals is a constant effect while its conditions hold. Cat's Eye (0.9.1) grants Predator Vision's toggle power while rested; Night Eye is the fallback if that mod is not loaded.
 - Hunter's Mark (the optional repeatable hunt) is not implemented.
 - `bBundleDropFlow` stays 0; the wolf stays decorative unless `bWolfFollow=1`.

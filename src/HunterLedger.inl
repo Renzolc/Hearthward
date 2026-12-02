@@ -26,7 +26,11 @@
 // message boxes and event sinks: no keys, no dialogue, no player lines.
 
         constexpr RE::FormID kQuest0 = 0xF00;  // Q1..Q5 = 0xF00..0xF04
-        constexpr RE::FormID kSneakBowPerk = 0xF08, kQuestBuffs = 0xF20, kRewardGlob0 = 0xF30;
+        constexpr RE::FormID kSneakBowPerk = 0xF08, kQuestBuffs = 0xF20, kRewardGlob0 = 0xF30, kRewardCatsEye = 0xF33;
+        // Predator Vision (Gopher): human lesser-power toggle "Hunters Predator Vision". Soft dependency — not a master.
+        constexpr std::string_view kPredatorVisionPlugin = "Predator Vision.esp"sv;
+        constexpr RE::FormID kPVThermalToggle = 0x019928;  // SPEL HuntersThermalVision
+
         constexpr RE::FormID kGreymantlePelt = 0xF40, kWhiteStagPelt = 0xF41, kClawTree = 0xF48, kGreymantle = 0xF50, kWhiteStag = 0xF51;
         constexpr RE::FormID kIronArrow = 0x01397D, kHunterNordF = 0x0BFB48, kAnimalKw = 0x013798, kPlayerFaction = 0x000DB1;
         constexpr std::int8_t kTrophyGreymantle = 18, kTrophyStag = 19;  // HWK1 mask bits set by the quests (shown with the trophy wall)
@@ -866,6 +870,36 @@
             }
             return false;
         }
+        // Cat's Eye: if Predator Vision is loaded, grant its human toggle power while the reward is earned
+        // and the 24 h rested buff is up. Drop it again when the buff ends (or on uninstall). The power itself
+        // is the toggle (Favorites / Powers, or the mod's MCM hotkey once SetPowers sees it). If the plugin is
+        // missing, the quest-buff ability still applies vanilla Night Eye as a fallback (no sneak gate).
+        RE::SpellItem* PredatorToggle()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? dh->LookupForm<RE::SpellItem>(kPVThermalToggle, kPredatorVisionPlugin) : nullptr;
+        }
+        bool CatsEyeOn()
+        {
+            if (auto* g = Own<RE::TESGlobal>(kRewardCatsEye); g && g->value >= 1.0f) {
+                return Rested() && !Settings::Get().prepareUninstall;
+            }
+            return false;
+        }
+        void SyncCatsEyePower(RE::PlayerCharacter* a_player)
+        {
+            auto* power = PredatorToggle();
+            if (!power || !a_player) {
+                return;
+            }
+            const bool want = CatsEyeOn();
+            const bool has = a_player->HasSpell(power);
+            if (want && !has) {
+                a_player->AddSpell(power);
+            } else if (!want && has) {
+                a_player->RemoveSpell(power);
+            }
+        }
         void LedgerTick(RE::PlayerCharacter* a_player)
         {
             if (auto* perk = Own<RE::BGSPerk>(kSneakBowPerk); perk && g_hunter.learned && !Settings::Get().prepareUninstall && !a_player->HasPerk(perk)) {
@@ -874,6 +908,7 @@
             if (auto* qb = Own<RE::SpellItem>(kQuestBuffs); qb && Rested() && !a_player->HasSpell(qb)) {
                 a_player->AddSpell(qb);  // rides along with the tier buff (removed again in ClearSleepBuff)
             }
+            SyncCatsEyePower(a_player);
             PackBondUpkeep();
             if (!QuestsOn()) {
                 return;

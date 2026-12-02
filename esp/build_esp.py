@@ -464,7 +464,7 @@ def bundle_records():
 #   0xF00-0xF04 QUST HW_Q1..HW_Q5 (stages, log entries, objectives, aliases; no script, the DLL drives them)
 #   0xF08 PERK HW_Perk_HunterSneakBow (hidden; Mod Sneak Attack Mult entries gated on rank / rewards / rested)
 #   0xF10 MGEF HW_HunterDraw (WeaponSpeedMult), 0xF11 MGEF HW_DetectAnimals (Detect Life, animals only)
-#   0xF12-0xF15 MGEF Pack Bond carry, Ghost Step sneak, Stag's Blessing heal rate, Cat's Eye night eye
+#   0xF12-0xF15 MGEF Pack Bond carry, Ghost Step sneak, Stag's Blessing heal rate, Cat's Eye (Night Eye fallback)
 #   0xF20 SPEL HW_HunterQuestBuffs (the quest reward effects, each gated on its HW_Reward global)
 #   0xF30-0xF35 GLOB HW_RewardPackBond, HW_RewardGhostStep, HW_RewardStag (1 spared, 2 hunted), HW_RewardCatsEye,
 #               HW_RewardLore, HW_WolfMode
@@ -573,7 +573,7 @@ def hunter_mgefs():
     parse_vmad(NIGHTEYE_VMAD)
     mg.append(record('MGEF', OWN | 0xF15, [sub('EDID', z('HW_CatsEye_NightEye')), sub('VMAD', NIGHTEYE_VMAD), sub('FULL', z("Cat's Eye")),
                                            sub('KSIZ', struct.pack('<I', 1)), sub('KWDA', struct.pack('<I', 0x000AD7C6)),
-                                           sub('DATA', as_constant_self(NIGHTEYE_DATA)), sub('DNAM', z('While sneaking you can see in the dark.'))]))
+                                           sub('DATA', as_constant_self(NIGHTEYE_DATA)), sub('DNAM', z("Fallback if Predator Vision is not loaded: you can see in the dark while rested."))]))
     return mg
 
 def quest_buffs():
@@ -583,7 +583,7 @@ def quest_buffs():
         [(0xF12, 10, 0, [rested, ctda(REWARD['PackBond'], 0, 1)]),
          (0xF13, 10, 0, [rested, ctda(REWARD['GhostStep'], 0, 1), ctda_fn(FN_GETBASEAV, AV_SNEAK, 5, 90)]),
          (0xF14, 15, 0, [rested, ctda(REWARD['Stag'], 0, 1), ctda_fn(FN_INTERIOR, 0, 0, 0)]),
-         (0xF15, 0, 0, [rested, ctda(REWARD['CatsEye'], 0, 1), ctda_fn(FN_ISSNEAKING, 0, 0, 1)])])
+         (0xF15, 0, 0, [rested, ctda(REWARD['CatsEye'], 0, 1)])])  # Night Eye fallback; Predator Vision's toggle is granted from the DLL
 
 def qust(fid, edid, name, stages, objectives, aliases):
     """stages: (index, log text or None, complete?); objectives: (index, text, target alias or None); aliases: names (ids 0..)."""
@@ -641,7 +641,7 @@ QUESTS = [
     (0xF03, 'HW_Q4_SabreCatPair', 'The Sabre Cat Pair', [
         (10, "A sabre cat's pelt on the board. Hunters say they run in pairs, and that this one's mate is white.", False),
         (20, 'The pair is complete. A plaque at camp would do them justice.', False),
-        (100, "The sabre-cat pair is mounted at camp. Cat's Eye: while rested at a Hunter's Camp, I see in the dark when I sneak.", True)],
+        (100, "The sabre-cat pair is mounted at camp. Cat's Eye: while rested at a Hunter's Camp I can toggle Predator Vision (or Night Eye, if that mod is not loaded).", True)],
      [(10, 'Offer a Snowy Sabre Cat pelt at the Trophy Board', None), (20, 'Build the Sabre-cat plaque (camp rank 4; keep a pair of pelts for it)', None)], []),
     (0xF04, 'HW_Q5_Apprentice', "The Hunter's Apprentice", [
         (10, 'A young hunter has come to my camp and asks to learn the trade.', False),

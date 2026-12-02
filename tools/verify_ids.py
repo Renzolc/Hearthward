@@ -80,12 +80,19 @@ for _rec in (_b.ENCWOLF, _b.ENCELK):
     for _tag, _hex in _rec:
         if _tag in _T and _hex:
             EXTRA['Skyrim.esm'].setdefault(int.from_bytes(bytes.fromhex(_hex)[:4], 'little'), (_T[_tag], None))
+# 0.9.1 Cat's Eye soft dependency: Predator Vision (Gopher). Optional — skip if the plugin is not in Data.
+EXTRA.setdefault('Predator Vision.esp', {}).update({0x019928: (b'SPEL', 'HuntersThermalVision'),
+    0x019926: (b'MGEF', 'HuntersVisionThermalEffect')})
 for plug, ids in EXTRA.items():
     for i in ids:
         need.setdefault(plug, {}).setdefault(i, None)
 bad = 0
+OPTIONAL = {'Predator Vision.esp'}  # 0.9.1 soft dependency; checked when present
 for plug, ids in need.items():
     if not (D / plug).exists():
+        if plug in OPTIONAL:
+            print(f'SKIP optional plugin {plug} (not in Data)')
+            continue
         print(f'MISSING plugin {plug}'); bad += 1; continue
     b = (D / plug).read_bytes(); found = {}
     # a plugin's own records carry its master count as the load-order byte
