@@ -124,6 +124,8 @@ namespace HW
             else if (key == "bbundledropflow") bundleDropFlow = b;
             else if (key == "bwolffollow") wolfFollow = b;
             else if (key == "bhunterquests") hunterQuests = b;
+            else if (key == "bsiteledgers") siteLedgers = b;
+            else if (key == "bsitecompanionsfollow") siteCompanionsFollow = b;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
             else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')
@@ -228,6 +230,8 @@ namespace HW
             { "Bundles", "bBundleDropFlow", fb(bundleDropFlow) },
             { "Bundles", "bWolfFollow", fb(wolfFollow) },
             { "Bundles", "bHunterQuests", fb(hunterQuests) },
+            { "Bundles", "bSiteLedgers", fb(siteLedgers) },
+            { "Bundles", "bSiteCompanionsFollow", fb(siteCompanionsFollow) },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },
             { "Bundles", "iHunterRank2", fi(hunterRankPoints[2]) },

@@ -30,4 +30,16 @@ namespace HW::Lair
     // 0.7.0 (camp bundles): where the standing lair is, and taking back its blessing when a camp buff replaces it.
     bool StandingCenter(RE::NiPoint3& a_center, RE::FormID& a_worldspace, float& a_radius);
     void ClearSleepBuff();
+
+    // 0.10.0 Site Ledgers: the standing lair's frame (pieces are placed relative to it, into the dome's cell).
+    struct Frame
+    {
+        RE::NiPoint3       center{};
+        float              heading{ 0.0f };
+        float              zOrigin{ 0.0f };  // floor origin: layout z is relative to this
+        float              radius{ 0.0f };   // cleared footprint
+        RE::FormID         worldspace{ 0 };
+        RE::TESObjectREFR* anchor{ nullptr };  // the dome
+    };
+    bool StandingFrame(Frame& a_out);
 }

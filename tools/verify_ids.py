@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check every vanilla layout piece against the real masters: the record exists in that master,
 its EDID matches and it's a placeable bound object. Usage: verify_ids.py <Data dir>"""
+import json
 import re, struct, sys, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +84,26 @@ for _rec in (_b.ENCWOLF, _b.ENCELK):
 # 0.9.1 Cat's Eye soft dependency: Predator Vision (Gopher). Optional — skip if the plugin is not in Data.
 EXTRA.setdefault('Predator Vision.esp', {}).update({0x019928: (b'SPEL', 'HuntersThermalVision'),
     0x019926: (b'MGEF', 'HuntersVisionThermalEffect')})
+# 0.10.0+ Site Ledgers: every vanilla form the enabled sites use (esp/sites_ids.json), plus the DLL's own constants.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'esp'))
+import sites_data as _SD  # noqa: E402
+_SIDS = json.loads((Path(__file__).resolve().parents[1] / 'esp' / 'sites_ids.json').read_text())
+def _site_refs(x):
+    if isinstance(x, str):
+        if x in _SIDS and _SIDS[x]['p'] != 'Renzo-Hearthward.esp':
+            yield x
+    elif isinstance(x, dict):
+        for v in x.values():
+            yield from _site_refs(v)
+    elif isinstance(x, (list, tuple)):
+        for v in x:
+            yield from _site_refs(v)
+for _k in _SD.ENABLED:
+    for _ed in _site_refs(_SD.site(_k)):
+        _d = _SIDS[_ed]
+        EXTRA.setdefault(_d['p'], {})[_d['id']] = (_d['t'].encode(), _ed)
+EXTRA['Skyrim.esm'].update({0x000DB1: (b'FACT', 'PlayerFaction'), 0x0C6472: (b'FACT', 'PlayerMarriedFaction'),
+                            0x0CDA1D: (b'SPEL', 'MarriageRested'), 0x00000F: (b'MISC', 'Gold001')})
 for plug, ids in EXTRA.items():
     for i in ids:
         need.setdefault(plug, {}).setdefault(i, None)
@@ -114,7 +135,7 @@ for plug, ids in need.items():
     for i, e in sorted(ids.items()):
         t, ed = found.get(i, (None, None))
         if i in EXTRA.get(plug, {}):
-            et, e = EXTRA[plug][i]; ok = t == et and (e is None or ed == e)
+            et, e = EXTRA[plug][i]; ok = t == et and (e is None or (ed or '').lower() == e.lower())  # editor IDs are case-insensitive
         else:
             ok = t in BOUND and (e is None or ed == e) and (e is not None or t == b'ACTI')
         bad += not ok

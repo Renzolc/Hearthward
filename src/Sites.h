@@ -1,0 +1,35 @@
+// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Copyright (C) 2026 Renzo
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+#include <cstdint>
+// 0.10.0 Site Ledgers: the Hunter's Camp treatment (board, ranks, upgrades, quests, rested buffs, companion) for
+// the lairs and the other camps. Data in src/SiteDefs.inl; design in docs/plans/site-ledgers.md.
+
+namespace HW::Sites
+{
+    void Install();      // kDataLoaded (after Lair/Bundles): event sinks
+    void OnGameReady();  // kPostLoadGame / kNewGame
+    void Tick();         // every PlayerCharacter::Update (main thread), called by Lair::Tick
+
+    void Save(SKSE::SerializationInterface* a_intfc);
+    bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);
+    void Revert();
+
+    std::string StatusText();  // main thread: one line per site
+}

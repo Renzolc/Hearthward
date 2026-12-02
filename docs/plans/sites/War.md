@@ -66,7 +66,7 @@ Hunter's Camp rank V for comparison: bows +20% damage, +20% draw, +40% sneak bow
 | 8 | IV | **Armorer's Stand**: Rested here, armor protects 10% better. | 3x `IngotSteel` (Skyrim 05ACE5), 2x `Leather01` (Skyrim 0DB5D2), 300 gold | rested effect slot 2: Armorer's Care (HeavyArmorMod +10), Armorer's Care (LightArmorMod +10) | `BYOHBYOHMannequinBase01` @ (-436, -250) |
 | 9 | IV | **Watch Fire**: A tall brazier keeps watch at night. | 6x `Firewood01` (Skyrim 06F993), 2x `IngotIron` (Skyrim 05ACE4), 250 gold | decor | `WRBrazier01` @ (383, 284) |
 | 10 | V | **Warlord's Standard**: Rested here, +25 Health. | 1x `IngotEbony` (Skyrim 05AD9D), 3x `Leather01` (Skyrim 0DB5D2), 500 gold | rested effect slot 0: Range Drill (MarksmanMod +10), Warlord's Standard (Health +25) | `CivilWarBanner02` @ (-420, 88) |
-| 11 | V | **Veteran Barracks**: A rack of spare kit for your companions. Followers who sleep with you here wake healed. | 4x `Leather01` (Skyrim 0DB5D2), 8x `Firewood01` (Skyrim 06F993), 500 gold | followers healed and cured on waking | `WeaponRackMid` @ (440, 260) |
+| 11 | V | **Veteran Barracks**: A rack of spare kit for your companions. Followers who sleep with you here wake healed. | 4x `Leather01` (Skyrim 0DB5D2), 8x `Firewood01` (Skyrim 06F993), 500 gold | followers fully healed on waking | `WeaponRackMid` @ (440, 260) |
 
 ## Quests
 

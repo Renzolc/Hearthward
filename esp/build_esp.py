@@ -721,6 +721,9 @@ def main(out):
     h_qust, h_perk, h_mgef, h_spel, h_glob, h_misc, h_acti, h_npc = hunter_090_records()  # 0.9.0 Hunter's Ledger
     globs += h_glob; b_mgef += h_mgef; b_spel += h_spel; b_misc += h_misc; b_acti += h_acti
     globs += b_glob; mgefs += b_mgef; spels += b_spel; toks += b_misc; cobjs += b_cobj
+    import sites_records  # 0.10.0+ Site Ledgers (esp/sites_records.py; only the sites in sites_data.ENABLED)
+    sr = sites_records.records(sys.modules[__name__])
+    mgefs += sr['MGEF']; spels += sr['SPEL']; b_acti += sr['ACTI']; toks += sr['MISC']; b_cont += sr['CONT']; h_qust += sr['QUST']
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)

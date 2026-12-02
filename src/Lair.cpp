@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Lair.h"
+#include "Sites.h"
 #include "Blessings.h"
 #include "CampingXP.h"
 #include "Bundles.h"
@@ -1467,6 +1468,7 @@ namespace HW::Lair
             Blessings::Tick();
             CampfireUpkeep();
             Bundles::Tick();  // 0.7.0 camp bundles
+            Sites::Tick();    // 0.10.0 Site Ledgers (lairs and camps; before the no-lair return)
             if (!gp.pendingEnable.empty()) {
                 static clock::time_point lastPending{};
                 if (const auto t = clock::now(); t - lastPending >= 2s) {
@@ -1759,6 +1761,7 @@ namespace HW::Lair
             }
             SkyBuild::Terrain::SaveAll(a_intfc);
             Bundles::Save(a_intfc);
+            Sites::Save(a_intfc);  // 0.10.0 Site Ledgers
             Unlocks::Save(a_intfc);
             Blessings::Save(a_intfc);
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
@@ -1772,7 +1775,7 @@ namespace HW::Lair
         {
             std::uint32_t type, version, length;
             while (a_intfc->GetNextRecordInfo(type, version, length)) {
-                if (Bundles::LoadRecord(a_intfc, type, version)) {
+                if (Bundles::LoadRecord(a_intfc, type, version) || Sites::LoadRecord(a_intfc, type, version)) {
                     continue;
                 }
                 if (type == kRecordLair && (version == 1 || version == kLairVersion)) {
@@ -1917,6 +1920,7 @@ namespace HW::Lair
             Unlocks::Revert();
             Blessings::Revert();
             Bundles::Revert();
+            Sites::Revert();
         }
     }
 
@@ -1950,6 +1954,7 @@ namespace HW::Lair
         }
         Blessings::Install();
         Bundles::Install();
+        Sites::Install();  // 0.10.0 Site Ledgers
 
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
@@ -2004,6 +2009,7 @@ namespace HW::Lair
         Unlocks::OnGameReady(a_newGame);
         Blessings::OnGameReady();
         Bundles::OnGameReady();
+        Sites::OnGameReady();
         g_hasWintersun = RE::TESDataHandler::GetSingleton()->LookupModByName(kWintersun) != nullptr;
         g.locked.clear();
         g.tinted = nullptr;
@@ -2084,6 +2090,16 @@ namespace HW::Lair
         a_center = g.center;
         a_worldspace = g.worldspace;
         a_radius = std::max(g.radius, g.clearRadius);
+        return true;
+    }
+
+    bool StandingFrame(Frame& a_out)
+    {
+        auto* dome = g.active ? DomeRef() : nullptr;
+        if (!dome) {
+            return false;
+        }
+        a_out = Frame{ g.center, g.heading, g.zOrigin, std::max(g.radius, g.clearRadius), g.worldspace, dome };
         return true;
     }
 

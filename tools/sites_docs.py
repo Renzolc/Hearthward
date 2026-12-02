@@ -61,7 +61,7 @@ def effect(u):
     if t == 'station':
         arg = {v: k for k, v in SD.SKILL.items()}.get(e[2], e[2]) if e[1] == 'study' else e[2]
         return f"station `{e[1]}` ({arg})"
-    return {'chest': 'site chest (packs up with the kit)', 'heal_followers': 'followers healed and cured on waking',
+    return {'chest': 'site chest (packs up with the kit)', 'heal_followers': 'followers fully healed on waking',
             'lover': "Lover's Comfort when your spouse is near"}[t]
 
 

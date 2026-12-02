@@ -43,6 +43,7 @@ OFF = dict(board=0x00, chest=0x01, marker=0x02, misc=0x03,  # misc (trophies) 0x
            upbuff=0x18,   # 0x18-0x1A upgrade rested buffs
            mgef=0x1B)     # 0x1B-0x2F effects
 RANK_POINTS = (10, 35, 80, 150, 260)
+ENABLED = ["Restoration"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
 
 # Actor value indices (CommonLibSSE-NG RE::ActorValue, checked in 0.9.0)
 AV = dict(Health=24, Magicka=25, Stamina=26, SpeedMult=30, CarryWeight=32, DamageResist=39, PoisonResist=40,
@@ -132,7 +133,7 @@ SITES.append(dict(
              desc='A bronze bowl-bell on the north steps. Rested here, you regenerate Health 20% faster.',
              pieces=[P('RiftenTempleofMaraBowl01', 200, 400, 0, z=-32, scale=0.6)]),
         dict(bit=8, rank=4, name='Hospice Ward', cost=[('Leather01', 2), ('Firewood01', 4)], gold=300, effect=('heal_followers',),
-             desc='The follower beds get clean linens. Followers who sleep with you here wake fully healed and cured.',
+             desc='The follower beds get clean linens. Followers who sleep with you here wake fully healed (Health, Magicka, Stamina).',
              pieces=[]),
         dict(bit=9, rank=4, name='Lanterns of the Eight', cost=[('IngotSilver', 2)], gold=300, effect=None,
              desc='Braziers burn on the outer ring.',

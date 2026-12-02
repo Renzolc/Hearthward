@@ -288,3 +288,5 @@ IVirtualMachine::CreateObject
 IVirtualMachine::DispatchMethodCall
 IVirtualMachine::GetObjectHandlePolicy
 Calendar::GetHoursPassed
+ActorValueOwner::RestoreActorValue
+TESObjectREFR::GetDisplayFullName

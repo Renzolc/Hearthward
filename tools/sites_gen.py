@@ -1,0 +1,189 @@
+# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Copyright (C) 2026 Renzo
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Write src/SiteDefs.inl (C++ tables of the Site Ledgers) from esp/sites_data.py, esp/sites_ids.json and
+esp/sites_placed.json. Only the sites in sites_data.ENABLED are emitted. Run: python3 tools/sites_gen.py"""
+import json
+import math
+import sys
+from pathlib import Path
+
+R = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(R / 'esp'))
+import sites_data as SD  # noqa: E402
+import sites_records as SR  # noqa: E402
+
+IDS = json.loads((R / 'esp' / 'sites_ids.json').read_text())
+PLACED = json.loads((R / 'esp' / 'sites_placed.json').read_text())
+HOSTS = {'War': 1, 'Roost': 2, 'Caravan': 3}  # Bundles kinds
+STORAGE = {'lair': 0, 'chest': 1, 'trunk': 2}
+
+
+def floor_z(key, x, y):
+    if key != 'Restoration':
+        return 0.0
+    r = math.hypot(x, y)
+    return 18.0 if r < 150 else 0.0 if r < 385 else -32.0 if r < 440 else -64.0
+
+
+def cstr(s):
+    return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+BOARDS = {SD.site(k)['board']['edid']: SD.BLOCK[k] + SD.OFF['board'] for k in SD.BLOCK}
+
+
+def form(ed):
+    if ed is None:
+        return '{}'
+    if ed in BOARDS:
+        return f'{{ "Renzo-Hearthward.esp", 0x{BOARDS[ed]:03X} }}'
+    d = IDS[ed]
+    return f'{{ {cstr(d["p"])}, 0x{d["id"]:06X} }}'
+
+
+def fl(v):
+    return f'{float(v):.2f}f'
+
+
+class W:
+    def __init__(self):
+        self.lines = []
+        self.n = 0
+
+    def arr(self, typ, items):
+        if not items:
+            return '{}'
+        self.n += 1
+        name = f'k{typ}{self.n}'
+        self.lines.append(f'inline constexpr {typ} {name}[] = {{\n' + ',\n'.join('    ' + i for i in items) + '\n};')
+        return f'std::span<const {typ}>{{ {name} }}'
+
+
+def piece(s, p, key):
+    x, y = PLACED.get(key, (p['x'], p['y']))
+    z = p['z'] if p['z'] is not None else (0.0 if p['yard'] else floor_z(s['key'], x, y))
+    return f'{{ {form(p["ed"])}, {fl(x)}, {fl(y)}, {fl(z)}, {fl(p["yaw"])}, {fl(p["s"])}, {"true" if p["yard"] else "false"} }}'
+
+
+def counts(w, lst):
+    return w.arr('Count', [f'{{ {form(e)}, {n} }}' for e, n in lst])
+
+
+def site(w, s):
+    key = s['key']
+    b = SD.BLOCK[key]
+    o = SD.OFF
+    slots = SR.slot_entries(s)
+    upgrades = []
+    for u in s['upgrades']:
+        e = u['effect'] or ('none',)
+        eff, slot, mags, prov, days, station, arg, sidx = 'kNone', -1, '{}', '{}', 0, 'kNone', 0, -1
+        if e[0] == 'prov':
+            eff, prov, days = 'kProv', counts(w, e[1]), e[2]
+        elif e[0] == 'upbuff':
+            eff, slot = 'kUpbuff', e[1]
+            m = {(l, a): v for l, a, v in e[2]}
+            mags = w.arr('float', [fl(m.get(k, 0)) for k in slots[slot]])
+        elif e[0] == 'station':
+            eff, station, arg = 'kStation', 'k' + e[1].capitalize(), e[2]
+            eds = [p['ed'] for p in u['pieces']]
+            sidx = next(i for i, st in enumerate(s['stations']) if st['edid'] in eds)
+        elif e[0] == 'chest':
+            eff = 'kChest'
+        elif e[0] == 'heal_followers':
+            eff = 'kHealFollowers'
+        elif e[0] == 'lover':
+            eff = 'kLover'
+        pieces = w.arr('Piece', [piece(s, p, f"{key}/{u['name']}/{i}") for i, p in enumerate(u['pieces'])])
+        upgrades.append(f'{{ {cstr(u["name"])}, {cstr(u["desc"])}, {u["rank"]}, {u["gold"]}, {counts(w, u["cost"])}, Eff::{eff}, {slot}, {mags}, '
+                        f'{prov}, {days}, StationT::{station}, {arg}, {sidx}, {pieces} }}')
+    quests = []
+    ukeys = list(s['uniques'])
+    for qi, q in enumerate(s['quests']):
+        steps = []
+        for st in q['steps']:
+            t = st[0]
+            n, gold, items, forms, f1, fac, arg = 0, 0, '{}', '{}', '{}', 'false', 0
+            if t == 'offer':
+                items, gold = counts(w, st[1]), st[2]
+            elif t == 'kill':
+                fac, f1, n = ('true' if st[1] == 'fac' else 'false'), form(st[2]), st[3]
+            elif t == 'unique':
+                arg = ukeys.index(st[1])
+            elif t in ('visit', 'activate'):
+                forms, n = w.arr('Form', [form(e) for e in st[1]]), st[2]
+            elif t == 'visitkw':
+                f1, n = form(st[1]), st[2]
+            elif t in ('sleep', 'hits', 'trips', 'wait'):
+                n = st[1]
+            elif t == 'build':
+                arg = st[1]
+            elif t == 'cast':
+                arg, n = SD.SKILL[st[1]], st[2]
+            tn = {'visitkw': 'VisitKw'}.get(t, t.capitalize())
+            steps.append(f'{{ StepT::k{tn}, {n}, {gold}, {items}, {forms}, {f1}, {fac}, {arg}, {cstr(st[-1])} }}')
+        rewards = []
+        for r in q['reward']:
+            if r[0] == 'buff':
+                rewards.append(f'{{ RewT::kBuff, {{}}, {r[2]}, {{}}, 0, {cstr(r[3])} }}')
+            elif r[0] == 'prov':
+                rewards.append(f'{{ RewT::kProv, {{}}, 0, {counts(w, r[1])}, {r[2]}, "" }}')
+            elif r[0] == 'companion':
+                rewards.append('{ RewT::kCompanion, {}, 0, {}, 0, "" }')
+            elif r[0] == 'item':
+                rewards.append(f'{{ RewT::kItem, {form(r[1])}, {r[2]}, {{}}, 0, "" }}')
+            elif r[0] == 'points':
+                rewards.append(f'{{ RewT::kPoints, {{}}, {r[1]}, {{}}, 0, "" }}')
+        has_buff = any(r[0] == 'buff' for r in q['reward'])
+        npc = q.get('npc')
+        quests.append(f'{{ {cstr(q["name"])}, {q["start"]}, {form(npc[0]) if npc else "{}"}, {cstr(npc[1]) if npc else "nullptr"}, '
+                      f'{w.arr("Step", steps)}, {cstr(q["done"])}, {w.arr("Reward", rewards)}, 0x{(b + o["reward"] + qi) if has_buff else 0:03X} }}')
+    uniques = [f'{{ {form(u["base"])}, {cstr(u["name"])}, {fl(u["scale"])}, {fl(u["hp"])}, {{ "Renzo-Hearthward.esp", 0x{b + o["misc"] + u["trophy"]:03X} }} }}'
+               for u in s['uniques'].values()]
+    offers = [f'{{ {form(e)}, {n}, {p} }}' for e, n, p in s['offer']]
+    kills = [f'{{ {form(e)}, {"true" if t == "fac" else "false"}, {p} }}' for t, e, p in s['kill_points']]
+    c = s['companion']
+    bd = s['board']
+    board_piece = piece(s, bd['at'], f'{key}/board/0')
+    host = 0 if s['host'] == 'lair' else HOSTS[key]
+    upspell = ', '.join(f'0x{b + o["upbuff"] + i:03X}' if i in slots else '0' for i in range(3))
+    tiers = ', '.join(cstr(t) for t in s['tiers'])
+    ranks = ', '.join(cstr(t) for t in s['ranks'])
+    stations = ', '.join(cstr(st['name']) for st in s['stations'])
+    return (f'    {{ {cstr(key)}, {cstr(s["title"])}, {cstr(s["short"])}, {cstr(s["points"])}, {host}, 0x{s["base_buff"]:03X}, {STORAGE[s["storage"]]},\n'
+            f'      0x{b:03X}, {board_piece}, {{ {tiers} }}, {{ {ranks} }},\n'
+            f'      {w.arr("Offer", offers)}, {w.arr("KillPts", kills)}, {{ {upspell} }},\n'
+            f'      {w.arr("Upgrade", upgrades)},\n      {w.arr("QuestDef", quests)},\n      {w.arr("Unique", uniques)},\n'
+            f'      {{ {form(c["base"])}, {cstr(c["name"])}, {fl(c["home"][0])}, {fl(c["home"][1])}, {fl(floor_z(key, *c["home"]))}, {"true" if c.get("heals") else "false"} }},\n'
+            f'      {{ {stations} }}, {len(s["stations"])} }}')
+
+
+def main():
+    errs = SD.check()
+    assert not errs, errs
+    w = W()
+    sites = [site(w, SD.site(k)) for k in SD.ENABLED]
+    hdr = (R / 'esp' / 'sites_data.py').read_text().split('"""')[0].replace('# ', '// ').replace('#\n', '//\n')
+    out = hdr + '// Generated by tools/sites_gen.py from esp/sites_data.py. Do not edit.\n#pragma once\n\nnamespace HW::Sites::Data\n{\n'
+    out += '\n'.join(w.lines) + '\n\ninline constexpr SiteDef kSites[] = {\n' + ',\n'.join(sites) + '\n};\n}\n'
+    (R / 'src' / 'SiteDefs.inl').write_text(out)
+    print(f'wrote src/SiteDefs.inl ({len(sites)} sites, {w.n} tables)')
+
+
+if __name__ == '__main__':
+    main()

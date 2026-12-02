@@ -2,7 +2,9 @@
 
 Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
 
-**Status: 0.9.2 prototype (Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+**Status: 0.10.0 prototype (Site Ledgers: the Sanctuary of Mara's Mercy gets the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.10.0: Site Ledgers, Sanctuary of Mara's Mercy.** The Restoration lair now has a Votive Ledger: offer healing potions, herbs and Amulets of Mara (and lay undead to rest) for Mercy, climb ranks I–V (rested buffs on top of Mara's Mercy), build 12 upgrades placed in the lair (Healing Font, Scriptorium, Apothecary's Shelf, Bell of Mercy, Mara's Hearthstone, ...), and follow five journal quests (The Fevered Pilgrim, The Restless Dead with the Hollow Priest, A Knot of Two Hearts, The Garden of Mercy, The Acolyte, who then stays at the Sanctuary). Design for all seven sites: `docs/plans/site-ledgers.md`. The other lairs and camps follow one per version. `bSiteLedgers=0` turns the boards and new quest steps off.
 
 **0.9.2:** Tentapalooza is no longer a requirement in any way: no master (there never was one), not in the requirements list, and the conjured-shelter Camping XP hooks only register when `Tentapalooza.esp` is loaded (otherwise they do nothing; the Debug page hides its rows). Its dome mesh stays an optional visual.
 
