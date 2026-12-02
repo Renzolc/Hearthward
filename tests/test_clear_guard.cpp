@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Hearthward's own files are also available under the MIT license (LICENSE-MIT).
 
 // Host test for the 0.6.0 hard rule: zero lair-owned refs may ever be in the cleared list.
 // Build/run: tests/run_tests.sh

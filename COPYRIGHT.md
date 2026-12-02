@@ -21,10 +21,9 @@ along with this program (`LICENSE`). If not, see <https://www.gnu.org/licenses/>
 Since 0.5.0 Hearthward includes and links code from **SkyBuild** by Sokco
 (https://github.com/Sokco/SkyBuild, Nexus 196275), which is GPL-3.0-or-later.
 The combined work (the DLL and the repository as a whole) is therefore
-distributed under GPL-3.0-or-later. MIT is GPL-compatible, so nothing had to be
-relicensed: Hearthward's own files (everything outside `src/skybuild/` and
-`third_party/`) remain available under the MIT license as well (`LICENSE-MIT`),
-as they were up to 0.4.0.
+distributed under GPL-3.0-or-later, and that is the only license for this
+repository and its releases. Releases up to 0.4.0 were MIT-licensed; from 0.5.0 on, Hearthward is
+licensed under GPL-3.0-or-later only.
 
 The ported SkyBuild code lives in `src/skybuild/` (see `src/skybuild/README.md`
 for what came from where and what was changed). Third-party components and
