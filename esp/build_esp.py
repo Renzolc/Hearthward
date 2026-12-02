@@ -12,8 +12,8 @@ File-local IDs (index 01 = this plugin):
   0x820-0x823 SPEL  lesser powers, one per lair
   0x830-0x833 SPEL  sleep buffs (abilities; the DLL adds and removes them in game hours)
   0x840-      MGEF  sleep-buff value modifiers
-  0x850-0x853 STAT  HW_Dome<Lair>: the force-field barrier, one per lair (0.3.0: Tentapalooza's sphere
-                    Ruse\necrosphere.nif, the 0.1.x look, referenced by path; the DLL scales and tints it)
+  0x850-0x853 STAT  HW_Dome<Lair>: the force-field barrier, one per lair (0.16.1: Hearthward's own
+                    Renzo\\Hearthward\\HearthwardDome.nif from tools/art/dome.py; the DLL scales, tints and animates it)
   0x860-0x863 LIGH  HW_Light<Lair>: lair light in the lair's colour
   0x870-0x873 FURN  HW_Builder<Lair>: the lair builder, a Hearthfire-style crafting workbench disguised as
                     a theme object (Mara's Ledger, Runecarver's Table, Summoning Table, Engineer's Schematic Table)
@@ -142,7 +142,7 @@ def m0():
                                       sub('DATA', mgef_data(flags, 1, -1, 1, 0)), sub('DNAM', z('Retired M0 test effect.'))])
     sp = power(0x801, 'HW_M0_SummonTestDome', 'Hearthward: Test Lair (M0)', 'Retired M0 test power.', 0x800)
     st = record('STAT', OWN | 0x802, [sub('EDID', z('HW_M0_TestDome')), sub('OBND', struct.pack('<6h', -296, -296, -296, 296, 296, 296)),
-                                      sub('MODL', z('Ruse\\necrosphere.nif')), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
+                                      sub('MODL', z('Renzo\\Hearthward\\HearthwardDome.nif')), sub('DNAM', bytes.fromhex('0000b4420000000000000000'))])
     return mg, sp, st
 
 def stat(fid, edid, model, bounds):

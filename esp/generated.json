@@ -70,7 +70,7 @@
   {
    "id": 2128,
    "edid": "HW_DomeRestoration",
-   "model": "Ruse\\necrosphere.nif",
+   "model": "Renzo\\Hearthward\\HearthwardDome.nif",
    "bounds": [
     -574,
     -574,
@@ -83,7 +83,7 @@
   {
    "id": 2129,
    "edid": "HW_DomeAlteration",
-   "model": "Ruse\\necrosphere.nif",
+   "model": "Renzo\\Hearthward\\HearthwardDome.nif",
    "bounds": [
     -438,
     -438,
@@ -96,7 +96,7 @@
   {
    "id": 2130,
    "edid": "HW_DomeConjuration",
-   "model": "Ruse\\necrosphere.nif",
+   "model": "Renzo\\Hearthward\\HearthwardDome.nif",
    "bounds": [
     -424,
     -424,
@@ -109,7 +109,7 @@
   {
    "id": 2131,
    "edid": "HW_DomeDwemer",
-   "model": "Ruse\\necrosphere.nif",
+   "model": "Renzo\\Hearthward\\HearthwardDome.nif",
    "bounds": [
     -450,
     -450,

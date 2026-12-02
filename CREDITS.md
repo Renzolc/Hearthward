@@ -1,7 +1,7 @@
 # Credits
 
-Inspired by Tentapalooza. Since 0.3.0 the force-field dome uses Tentapalooza's sphere, `Ruse\necrosphere.nif`
-(by Ruse), referenced by path only. It is not included; Tentapalooza is optional: install its assets to see the dome (the barrier works without them).
+Inspired by Tentapalooza. From 0.3.0 to 0.16.0 the force-field dome referenced Tentapalooza's sphere `Ruse\necrosphere.nif` (by Ruse) by path;
+since 0.16.1 the dome is Hearthward's own mesh and textures (`tools/art/dome.py`, GPL-3.0-or-later) and nothing of Tentapalooza is used.
 
 **SkyBuild** by **Sokco** (Nexus 196275, https://github.com/Sokco/SkyBuild, GPL-3.0-or-later): since 0.5.0
 the ground levelling under a lair is SkyBuild's own terrain code, ported into `src/skybuild/` - native

@@ -45,7 +45,7 @@ for i, t in enumerate(LAIR_IDS):
     OWN[f'HW_Light{t}'] = 0x860 + i
     OWN[f'HW_Builder{t}'] = 0x870 + i
 BUILDER_MODEL = {}   # filled from the lair definitions
-NECRO = r'Ruse\necrosphere.nif'   # Tentapalooza's force-field sphere (the 0.1.x dome), referenced by path, not shipped
+NECRO = r'Renzo\Hearthward\HearthwardDome.nif'   # 0.16.1: Hearthward's own dome (tools/art/dome.py), same 296-unit radius as the old sphere
 NECRO_R = 296.0
 DECO = {}  # 'HW_Deco_<ed>' -> dict(id, model, bounds)
 def deco(src):
