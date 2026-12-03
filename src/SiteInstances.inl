@@ -459,7 +459,7 @@ void Migrate(RE::PlayerCharacter* a_player)
     g_instLoaded = true;
     logger::info("Sites: migrated to site instances: {} site(s), styles unlocked {:X}, Renown {}", g_inst.size(), g_unlocked, Renown());
     if (!g_inst.empty()) {
-        Notify(std::format("Hearthward 0.19.0: your {} site(s) are in the ledger (Renown {}).", g_inst.size(), Renown()));
+        Notify(std::format("Hearthward: your {} site(s) are in the ledger (Renown {}).", g_inst.size(), Renown()));
     }
 }
 
