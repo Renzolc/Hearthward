@@ -148,7 +148,7 @@ def records(B):
     """{group tag: [records]} for every enabled site (plus the shared Wayfarer's Rest once the Caravan is in)."""
     errs = SD.check()
     assert not errs, errs
-    out = dict(MGEF=[], SPEL=[], ACTI=[], MISC=[], CONT=[], QUST=[], GLOB=[], ALCH=[], COBJ=[])
+    out = dict(MGEF=[], SPEL=[], ACTI=[], MISC=[], CONT=[], QUST=[], GLOB=[], ALCH=[], COBJ=[], FURN=[])
     for key in SD.ENABLED:
         for tag, recs in site_records(B, SD.site(key)).items():
             out[tag] += recs
@@ -169,6 +169,7 @@ def records(B):
         objs = [(10 * (i + 1), step[-1], None) for i, step in enumerate(q['steps'])]
         out['QUST'].append(B.qust(pf['followup_quest'] + n, f'HW_{k}Q6_{ident(q["name"])}', q['name'], stage_list(q), objs, []))
     season_recipe_records(B, out)  # 0.18.1 #5 and #11
+    instance_records(B, out)       # 0.19.0 lair specialization core
     for tag, recs in out.items():
         for r in recs:
             fid = int.from_bytes(r[12:16], 'little') & 0xFFFFFF
@@ -220,6 +221,68 @@ def season_recipe_records(B, out):
                   B.sub('CNAM', B.struct.pack('<I', B.OWN | (sb['alch'] + i))), B.sub('BNAM', B.struct.pack('<I', vid('CraftingCookpot'))),
                   B.sub('NAM1', B.struct.pack('<H', count))]
         out['COBJ'].append(B.record('COBJ', B.OWN | (sb['cobj'] + i), csubs))
+
+
+ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V']
+OLD_KIT = {  # the old camp bundle materials (esp/build_esp.bundle_records), paid again to dedicate a neutral camp
+    'Hunter': [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)],
+    'War': [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)],
+    'Roost': [(0x000DB5D2, 4), (0x00034CD6, 6), (0x0005ACE4, 2), (0x00034CDD, 4), (0x0003AD76, 2), (0x0006F993, 4)],
+    'Caravan': [(0x000DB5D2, 6), (0x00034CD6, 8), (0x0005ACE4, 4), (0x0006F993, 10), (0x0004B0BA, 5)]}
+STYLE_NAME = {'Hunter': "Hunter's Camp", 'War': 'War Camp', 'Roost': 'Night Roost', 'Caravan': "Nomad's Caravan"}
+
+
+def instance_records(B, out):
+    """0.19.0: the camp builder workbench, upgrade and dedication recipes, bench GLOBs, unlock quests, the neutral camp."""
+    ib = SD.INST_BLOCK
+    src = json.loads((Path(__file__).resolve().parent / 'furniture_src.json').read_text())
+    out['FURN'].append(B.builder_furn(dict(id=ib['bench_furn'], edid='HW_BuilderCamp', name='Builder Workbench',
+                                           model='_BYOH\\Furniture\\CraftingWorkbench01.nif'), src))
+    G = lambda off: B.OWN | off
+    out['GLOB'] += [B.glob(ib['bench_site'], 'HW_BenchSite'), B.glob(ib['bench_rank'], 'HW_BenchRank'),
+                    B.glob(ib['free_slots'], 'HW_FreeSlots', 1.0), B.glob(ib['has_neutral'], 'HW_HasNeutral')]
+    out['GLOB'] += [B.glob(ib['bench_built'] + b, f'HW_BenchBuilt{b}') for b in range(12)]
+    out['GLOB'] += [B.glob(ib['unlocked'] + n, f'HW_Unlocked_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
+    out['GLOB'] += [B.glob(ib['owns'] + n, f'HW_Owns_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
+    out['GLOB'].append(B.glob(ib['neutral_glob'], 'HW_CampUp_Neutral'))
+    gold = vid('Gold001')
+    for i, key in enumerate(SD.ENABLED):
+        st = SD.site(key)
+        for b, u in enumerate(st['upgrades']):
+            n = i * 12 + b
+            mo = next((model(p['ed']) for p in u['pieces'] if p['ed'] in IDS and IDS[p['ed']]['m']), 'Clutter\\Containers\\MiscSackLarge.nif')
+            out['MISC'].append(B.token(ib['up_token'] + n, f'HW_Tok_Up_{ident(st["short"])}{b}', f"{u['name']} (rank {ROMAN[u['rank']]})", mo))
+            comps = [(vid(e), c) for e, c in u['cost']] + ([(gold, u['gold'])] if u.get('gold') else [])
+            subs = [B.sub('EDID', B.z(f'HW_Recipe_Up_{ident(st["short"])}{b}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
+            subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
+            subs += [B.ctda(G(ib['bench_site']), 0, i + 1), B.ctda(G(ib['bench_rank']), 3, u['rank']), B.ctda(G(ib['bench_built'] + b), 0, 0)]
+            subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['up_token'] + n))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
+                     B.sub('NAM1', B.struct.pack('<H', 1))]
+            out['COBJ'].append(B.record('COBJ', B.OWN | (ib['up_cobj'] + n), subs))
+    for n, t in enumerate(SD.CAMP_TYPES):
+        out['MISC'].append(B.token(ib['ded_token'] + n, f'HW_Tok_Dedicate_{t}', f'Dedicate this camp: {STYLE_NAME[t]}', 'Clutter\\Containers\\MiscSackLarge.nif'))
+        comps = OLD_KIT[t] + [(gold, SD.NEUTRAL_DEDICATE_GOLD)]
+        subs = [B.sub('EDID', B.z(f'HW_Recipe_Dedicate_{t}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
+        subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
+        subs += [B.ctda(G(ib['bench_site']), 0, SD.BENCH_NEUTRAL), B.ctda(G(ib['unlocked'] + n), 0, 1)]
+        if t == 'Hunter':
+            subs.append(B.ctda(G(ib['owns'] + n), 0, 0))  # the Hunter's Camp is a single site (its ledger lives with the camp)
+        subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['ded_token'] + n))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
+                 B.sub('NAM1', B.struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | (ib['ded_cobj'] + n), subs))
+    for n, (t, edid, name, obj, done) in enumerate(SD.UNLOCK_QUESTS):
+        out['QUST'].append(B.qust(ib['unlock_quest'] + n, edid, name, [(10, obj, False), (100, done, True)], [(10, obj, None)], []))
+    sack = 'Clutter\\Containers\\MiscSackLarge.nif'
+    out['MISC'].append(B.misc(ib['neutral_bundle'], 'HW_Bundle_Neutral', 'Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 60, 6.0))
+    nb = B.OWN | ib['neutral_bundle']
+    conds = [B.ctda(G(ib['free_slots']), 3, 1, or_next=True), B.ctda(G(ib['has_neutral']), 0, 1),
+             B.ctda_fn(47, nb, 4, 1), B.ctda(G(ib['neutral_glob']), 0, 0)]  # (a free slot OR a neutral camp to re-pitch), none carried, none standing
+    out['COBJ'].append(B.bundle_recipe(ib['neutral_recipe'], 'HW_Recipe_Bundle_Neutral', ib['neutral_bundle'],
+                                       [(vid(e), c) for e, c in SD.NEUTRAL_KIT], conds))
+    out['ACTI'].append(B.acti(ib['neutral_kit'], 'HW_CampKit_Neutral', 'Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'))
+    out['CONT'].append(B.record('CONT', B.OWN | ib['neutral_chest'], [
+        B.sub('EDID', B.z('HW_NeutralChest')), B.sub('OBND', B.struct.pack('<6h', -34, -22, 0, 34, 22, 36)), B.sub('FULL', B.z('Camp Chest')),
+        B.sub('MODL', B.z('Clutter\\Containers\\Chest01\\Chest01.nif')), B.sub('DATA', B.struct.pack('<Bf', 0, 0.0))]))
 
 
 def chest_refs():

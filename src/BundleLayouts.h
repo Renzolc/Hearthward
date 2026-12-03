@@ -87,6 +87,10 @@ namespace HW::BundleLayouts
     inline constexpr RE::FormID kCaravanTrunk = 0xE18;  // CONT base; the one persistent trunk REFR (0xE19) is moved in and out
     inline constexpr RE::FormID kHitchPost = 0xE1C;     // ACTI: the caravan hitching post (Travel)
     inline constexpr RE::FormID kCaravanLight = 0xE52;  // LIGH: warm lantern glow
+    // 0.19.0 neutral starter camp (esp/sites_data.INST_BLOCK)
+    inline constexpr RE::FormID kKitNeutral = 0xCA2;
+    inline constexpr RE::FormID kNeutralChest = 0xCA4;
+    inline constexpr RE::FormID kBuilderCamp = 0x874;  // FURN: the camp builder workbench
 
     // Hunter's Camp (0.8.0 compact layout). Origins span about 6.1 x 5.8 m (visual about 7.5 x 7.4 m);
     // later upgrade tiers grow only modestly, mostly upward or against the shelter, staying under 10 x 9 m.
@@ -246,5 +250,21 @@ namespace HW::BundleLayouts
         { { "Renzo-Hearthward.esp", kKitCaravan, -60.0f, -500.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Caravan" }, false },
         { { "Skyrim.esm", 0x036ED3, -300.0f, -230.0f, 2.0f, 60.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false },
         { { "Skyrim.esm", 0x036ED3, -150.0f, -390.0f, 2.0f, 15.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "Bedroll01" }, false },
+    };
+
+    // 0.19.0 neutral starter camp (about 6 x 6 m): every site starts here. A bedroll on a pelt under a hide lean-to,
+    // the fire, a chest (emptied into your pack when you pack up) and the builder workbench, where the camp is
+    // dedicated to a style once that style's unlock quest is done. No after-sleep buff, no ability.
+    inline constexpr Piece kNeutral[] = {
+        { { "Campfire.esm", 0x000A91, 0.0f, 170.0f, 0.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, true, "_Camp_Tent_SmallHideStatic" }, false },
+        { { "Skyrim.esm", 0x054623, 0.0f, 170.0f, 90.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "StockadeLeanTo01" }, true },
+        { { "Skyrim.esm", 0x05C016, 0.0f, 185.0f, 1.0f, 180.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor02" }, false },
+        { { "Skyrim.esm", 0x036ED3, 0.0f, 190.0f, 3.0f, 180.0f, 1.000f, Role::kBed, Opt::kCore, false, "Bedroll01" }, false },
+        { { "Skyrim.esm", 0x035F4C, 0.0f, -60.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
+        { { "Skyrim.esm", 0x0CD824, 0.0f, -60.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
+        { { "Renzo-Hearthward.esp", kNeutralChest, -190.0f, 110.0f, 0.0f, 90.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_NeutralChest" }, false },
+        { { "Renzo-Hearthward.esp", kBuilderCamp, 235.0f, 20.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BuilderCamp" }, false },
+        { { "Skyrim.esm", 0x02E6CF, 150.0f, -150.0f, 0.0f, 290.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonBench01" }, false },  // by the fire, facing it
+        { { "Renzo-Hearthward.esp", kKitNeutral, -80.0f, -280.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Neutral" }, false },
     };
 }

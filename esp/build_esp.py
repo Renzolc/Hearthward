@@ -27,6 +27,12 @@ File-local IDs (index 01 = this plugin):
   0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
   0xC40-0xC4F       0.18.0 planned features (esp/sites_data.PF_BLOCK): 0xC40 SPEL HW_TrophyWall (+ MGEF 0xC41; one shared
                     rested spell, the DLL sets its magnitude), 0xC42-0xC48 QUST HW_<Site>Q6_*: the follow-up ledger entries
+  0x874       FURN  HW_BuilderCamp (0.19.0): the camp builder workbench (the neutral camp and the ledger camps)
+  0xA40-0xAA3 MISC  0.19.0 builder tokens: site upgrades (ENABLED index * 12 + bit) and the four dedications (0xAA0-)
+  0xB40-0xBA3 COBJ  0.19.0 builder recipes for those tokens (materials + gold; HW_BenchSite/Rank/Built conditions)
+  0xC80-0xCAF       0.19.0 instances (esp/sites_data.INST_BLOCK): bench GLOBs 0xC80-0xC8D, HW_FreeSlots 0xC8E, HW_HasNeutral
+                    0xC8F, HW_Unlocked_* 0xC90-0xC93, HW_Owns_* 0xC94-0xC97, unlock QUSTs 0xC98-0xC9B, the neutral camp:
+                    0xCA0 MISC HW_Bundle_Neutral, 0xCA1 COBJ, 0xCA2 ACTI HW_CampKit_Neutral, 0xCA3 GLOB, 0xCA4 CONT HW_NeutralChest
   0xC50-0xC7F       0.18.1 seasons and site recipes (esp/sites_data.SEASON_BLOCK): 0xC50-0xC53 SPEL HW_Season<Name> (one rested
                     ability per season; the DLL adds only the current one), 0xC54-0xC57 their MGEFs, 0xC58 GLOB HW_SiteHere
                     (ENABLED index + 1 / 8 Hunter while you stand in a rank II+ site; the recipe condition), 0xC60- MGEF
@@ -258,6 +264,10 @@ OPTION_RECIPES = [  # (token edid, menu name, model, conditions)
     ('HW_Tok_BedRemove', 'Follower bed: remove one', 'Furniture\\Bedroll\\BedrollGround.nif', [('HW_OptBeds', 2, 0)]),
 ]
 
+# 0.19.0: every builder shares HW_LairBuilderKeyword; the lair options and shrines show only at a lair's builder
+# (HW_BenchSite 0xC80 is 1-4 there; esp/sites_data.INST_BLOCK).
+LAIR_BENCH = [ctda(OWN | 0xC80, 3, 1), ctda(OWN | 0xC80, 5, 4)]
+
 def builder_records(gen):
     src = json.loads((Path(__file__).resolve().parent / 'furniture_src.json').read_text())
     furns = [builder_furn(d, src) for d in gen['builders']]
@@ -265,7 +275,7 @@ def builder_records(gen):
     n = 0
     for e, name, model, conds in OPTION_RECIPES:
         toks.append(token(0xA00 + n, e, name, model))
-        cobjs.append(recipe(0xB00 + n, 'HW_Recipe_' + e[7:], 0xA00 + n, [ctda(G[g], op, v) for g, op, v in conds]))
+        cobjs.append(recipe(0xB00 + n, 'HW_Recipe_' + e[7:], 0xA00 + n, [ctda(G[g], op, v) for g, op, v in conds] + LAIR_BENCH))
         n += 1
     for i, d in enumerate(gen['deities']):
         e = 'HW_Tok_Shrine_' + ''.join(c for c in d['key'] if c.isalnum())
@@ -273,6 +283,7 @@ def builder_records(gen):
         if d['wsn']:
             conds.append(ctda(G['HW_HasWintersun'], 0, 1))
         conds.append(ctda(BLESSED + i, 0, 1))  # 0.6.0: only once this deity's blessing has been received (set by the DLL)
+        conds += LAIR_BENCH
         toks.append(token(0xA00 + n, e, f"Centre shrine: {d['key'][0].upper() + d['key'][1:]}", d['model']))
         cobjs.append(recipe(0xB00 + n, 'HW_Recipe_' + e[7:], 0xA00 + n, conds))
         n += 1
@@ -377,21 +388,21 @@ def bundle_records():
     sack = 'Clutter\\Containers\\MiscSackLarge.nif'
     miscs = [misc(0xE00, 'HW_Bundle_Hunter', "Hunter's Camp Field Manual", 'Clutter\\Containers\\MiscPouch.nif', (-12, -24, 0, 12, 22, 46), 250, 10.0),
              misc(0xE01, 'HW_Bundle_War', 'War Camp Bundle', sack, (-19, -26, -28, 18, 29, 41), 350, 12.0)]
-    war_conds = [ctda_fn(14, AV_SMITHING, 3, 30),                    # GetActorValue Smithing >= 30
-                 ctda_fn(448, PERK_STEEL_SMITHING, 0, 1),             # HasPerk Steel Smithing == 1
+    # 0.19.0: a style's kit is crafted only once you own a camp of that style (HW_Owns_<style>, set by the DLL: a neutral
+    # camp dedicated at its builder workbench, or a camp migrated from an older save). The old requirements became the
+    # type-unlock quests (esp/sites_data.UNLOCK_QUESTS).
+    war_conds = [ctda(OWN | 0xC95, 0, 1),                             # HW_Owns_War == 1
                  ctda_fn(47, OWN | 0xE01, 4, 1),                      # GetItemCount(bundle) < 1
                  ctda(OWN | 0xE41, 0, 0)]                             # HW_CampUp_War == 0
     miscs.append(misc(0xE02, 'HW_Bundle_Roost', 'Night Roost Bundle', sack, (-19, -26, -28, 18, 29, 41), 300, 10.0))
-    roost_conds = [ctda_fn(560, KW_VAMPIRE, 0, 1),                  # HasKeyword Vampire == 1 (vampires only)
-                   ctda_fn(14, AV_ALCHEMY, 3, 30),                  # GetActorValue Alchemy >= 30
+    roost_conds = [ctda(OWN | 0xC96, 0, 1),                         # HW_Owns_Roost == 1
                    ctda_fn(47, OWN | 0xE02, 4, 1),                  # GetItemCount(bundle) < 1
                    ctda(OWN | 0xE42, 0, 0)]                         # HW_CampUp_Roost == 0
     miscs.append(misc(0xE03, 'HW_Bundle_Caravan', "Nomad's Caravan Bundle", sack, (-19, -26, -28, 18, 29, 41), 400, 15.0))
-    caravan_conds = [ctda_fn(14, AV_SPEECH, 3, 25),                # GetActorValue Speech >= 25
-                     ctda(OWN | 0xE44, 0, 1),                       # HW_CaravanHorse == 1 (the DLL keeps it: you own a living horse)
+    caravan_conds = [ctda(OWN | 0xC97, 0, 1),                      # HW_Owns_Caravan == 1
                      ctda_fn(47, OWN | 0xE03, 4, 1),                # GetItemCount(bundle) < 1
                      ctda(OWN | 0xE43, 0, 0)]                       # HW_CampUp_Caravan == 0
-    hunter_conds = [ctda_fn(14, AV_ARCHERY, 3, 25),                 # GetActorValue Archery >= 25
+    hunter_conds = [ctda(OWN | 0xC94, 0, 1),                        # HW_Owns_Hunter == 1
                     ctda(OWN | 0xE62, 0, 0)]                         # HW_Learned_Camp == 0 (Field Manual teaches Set up Camp once)
     cobjs = [bundle_recipe(0xE04, 'HW_Recipe_Bundle_Hunter', 0xE00,
                            [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds),
@@ -737,6 +748,7 @@ def main(out):
     sr = sites_records.records(sys.modules[__name__])
     mgefs += sr['MGEF']; spels += sr['SPEL']; b_acti += sr['ACTI']; toks += sr['MISC']; b_cont += sr['CONT']; h_qust += sr['QUST']
     globs += sr['GLOB']; b_alch += sr['ALCH']; cobjs += sr['COBJ']  # 0.18.1 seasons + site recipes
+    furns += sr['FURN']  # 0.19.0 camp builder workbench
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)

@@ -90,6 +90,7 @@ namespace HW::Bundles
             kWar = 1,
             kRoost = 2,
             kCaravan = 3,
+            kNeutral = 4,  // 0.19.0: the neutral starter camp
             kKinds
         };
 
@@ -119,7 +120,15 @@ namespace HW::Bundles
                 0.0f, 150.0f, 215.0f, 300.0f },
             { "Caravan", "Nomad's Caravan", 0xE03, BundleLayouts::kKitCaravan, 0xE43, 0xFB0, "Wayfarer's Rest", BundleLayouts::kCaravan, std::size(BundleLayouts::kCaravan), 560.0f, 640.0f,
                 640.0f, -250.0f, 200.0f, 200.0f, 260.0f },
+            // 0.19.0: no after-sleep buff (rested buffs come with a dedicated style)
+            { "Neutral", "Camp", 0xCA0, BundleLayouts::kKitNeutral, 0xCA3, 0, "", BundleLayouts::kNeutral, std::size(BundleLayouts::kNeutral), 330.0f, 400.0f, 330.0f, 0.0f,
+                170.0f, 135.0f, 130.0f },
         };
+        // 0.19.0 site instances: Sites' type number of a camp kind (0 Neutral, 1 Hunter, 2 War, 3 Roost, 4 Caravan)
+        constexpr std::int32_t TypeOfKind(std::int32_t a_kind) { return a_kind == kNeutral ? 0 : a_kind + 1; }
+        bool g_claimed{ false };  // SetUp resumed after the site choice: don't ask again
+        bool g_resumed{ false };  //   and there is no dropped bundle to look for
+        bool g_noReturn{ false }; // PackUp keeps the bundle (the neutral camp was dedicated)
 
         struct Camp
         {
@@ -303,6 +312,7 @@ namespace HW::Bundles
             RE::BGSKeyword*                         animalHideKw{ nullptr };
             RE::TESNPC*                             encWolf{ nullptr };
             RE::TESBoundObject*                     archeryTarget{ nullptr };
+            RE::TESBoundObject*                     neutralChest{ nullptr };  // 0.19.0
         };
         Forms f;
         bool  g_ok = false;
@@ -1119,7 +1129,7 @@ namespace HW::Bundles
             if (g_fromPower) {
                 dropped.reset();
             }
-            if (!dropped && !g_fromPower) {
+            if (!dropped && !g_fromPower && !g_resumed) {
                 // No handle in the event: find the bundle that just landed near you (a run-time ref of its base).
                 if (auto* pc = player->GetParentCell(); pc && f.bundle[a_kind]) {
                     pc->ForEachReferenceInRange(player->GetPosition(), 700.0f, [&](RE::TESObjectREFR* a_ref) {
@@ -1221,6 +1231,35 @@ namespace HW::Bundles
             if (s.refuseUnevenGround && earth > s.maxEarthworkUnits) {
                 return refuse(std::format("The ground here is too steep for the {}. Find flatter ground.", d.name));
             }
+            if (!g_claimed) {  // 0.19.0: which of your sites of this type stands here (slots, unlocks, the choice)
+                std::string msg;
+                const bool  fromPower = g_fromPower;
+                const auto  claim = Sites::ClaimHost(
+                    TypeOfKind(a_kind),
+                    [a_kind, fromPower] {
+                        g_claimed = g_resumed = true;
+                        g_fromPower = fromPower;
+                        SetUp(a_kind, {});
+                        g_claimed = g_resumed = g_fromPower = false;
+                    },
+                    [a_kind, fromPower] {
+                        if (!fromPower && (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned)) {
+                            GiveBundle(a_kind);
+                        }
+                        Notify(std::format("You leave the {} packed.", kDefs[a_kind].name));
+                    },
+                    msg);
+                if (claim == Sites::Claim::kRefuse) {
+                    return refuse(msg);
+                }
+                if (claim == Sites::Claim::kAsk) {
+                    if (dropped) {  // the choice hands the bundle back on Cancel
+                        dropped->Disable();
+                        dropped->SetDelete(true);
+                    }
+                    return;
+                }
+            }
             if (dropped) {
                 dropped->Disable();
                 dropped->SetDelete(true);
@@ -1294,6 +1333,7 @@ namespace HW::Bundles
             if (a_kind == kHunter) {
                 LedgerOnSetUp();
             }
+            Sites::OnHostUp(TypeOfKind(a_kind));
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
                 d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
             Notify(std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
@@ -1330,6 +1370,15 @@ namespace HW::Bundles
             if (a_kind == kCaravan) {
                 StowTrunk(Settings::Get().prepareUninstall);
             }
+            if (a_kind == kNeutral) {  // 0.19.0: the camp chest empties into your pack
+                if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.neutralChest) {
+                    if (auto* ref = Ref(PieceRef(kNeutral, f.neutralChest->GetFormID()))) {
+                        if (const auto n = MoveAllItems(ref, player); n > 0) {
+                            Notify(std::format("You take {} item{} back from the camp chest.", n, n == 1 ? "" : "s"));
+                        }
+                    }
+                }
+            }
             RemovePlaced(c.objects);
             for (const auto id : Ground::RestoreFlora(c.flora)) {
                 gp.pending.push_back(id);
@@ -1343,7 +1392,7 @@ namespace HW::Bundles
                 c.stroke);
             c = Camp{};
             SetGlob(a_kind, 0.0f);
-            if (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned) {
+            if (!g_noReturn && (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned)) {
                 GiveBundle(a_kind);
             }
             if (!a_quiet) {
@@ -2618,7 +2667,7 @@ namespace HW::Bundles
             f.bundle[k] = Bound(d.bundle, kPlugin);
             f.kit[k] = Bound(d.kit, kPlugin);
             f.glob[k] = dh->LookupForm<RE::TESGlobal>(d.glob, kPlugin);
-            f.buff[k] = dh->LookupForm<RE::SpellItem>(d.buff, kPlugin);
+            f.buff[k] = d.buff ? dh->LookupForm<RE::SpellItem>(d.buff, kPlugin) : nullptr;
             // 0.16.0: the caravan's after-sleep buff is Wayfarer's Rest (0xFB0, Site Ledgers); a kind with d.buff 0 would not be counted
             ok += (f.bundle[k] != nullptr) + (f.kit[k] != nullptr) + (f.glob[k] != nullptr) + (d.buff ? (f.buff[k] != nullptr) : 0);
             total += d.buff ? 4 : 3;
@@ -2640,6 +2689,7 @@ namespace HW::Bundles
             logger::info("Bundle {}: bundle {} kit {} glob {} buff {}; pieces {}/{}{}", d.id, f.bundle[k] != nullptr, f.kit[k] != nullptr, f.glob[k] != nullptr,
                 d.buff ? (f.buff[k] != nullptr ? "true" : "false") : "n/a", pOk, pReq, missing.empty() ? " - OK" : " - MISSING:" + missing);
         }
+        f.neutralChest = Bound(BundleLayouts::kNeutralChest, kPlugin);
         f.rack = Bound(BundleLayouts::kDryingRack, kPlugin);
         f.warRack = Bound(BundleLayouts::kWarRack, kPlugin);
         if (auto* d = RE::TESForm::LookupByID(kCombatDummy); d && d->IsBoundObject()) {
@@ -3359,4 +3409,29 @@ namespace HW::Bundles
 
     std::int32_t  DebugHunterRank() { return HunterRank(); }
     std::uint32_t DebugHunterMask() { return g_hunter.mask; }
+
+    bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
+    std::int32_t HunterPoints() { return g_hunter.points; }
+    bool         HunterLearned() { return g_hunter.learned; }
+    void         DedicateNeutral(std::int32_t a_kind)
+    {
+        if (a_kind < 0 || a_kind >= kNeutral) {
+            return;
+        }
+        if (g_camps[kNeutral].active) {
+            g_noReturn = true;
+            PackUp(kNeutral, true);
+            g_noReturn = false;
+        }
+        if (a_kind == kHunter) {
+            TeachSetUpCamp("dedication");  // the Hunter's Camp is set up with the power
+            if (Settings::Get().bundleDropFlow) {
+                GiveBundle(kHunter);
+            }
+        } else {
+            GiveBundle(a_kind);
+        }
+        Notify(std::format("Your camp is now a {}. {}", kDefs[a_kind].name,
+            a_kind == kHunter && !Settings::Get().bundleDropFlow ? "Use the Set up Camp power to pitch it." : "Drop its bundle to pitch it."));
+    }
 }

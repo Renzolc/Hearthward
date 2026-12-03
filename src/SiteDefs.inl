@@ -1797,6 +1797,15 @@ inline constexpr std::int32_t kRecipeHunter = 8, kRecipeRank = 2;
 inline constexpr const char* const kRecipeNames[] = { "Blessed Bandages", "Rune-Etched Plate", "Bound Weapon Tuning", "Dwemer Gear Repair Kit", "Rations of the Line", "Nightwatch Draught", "Trail Bread", "Tracker's Tea" };
 inline constexpr const char* const kRecipeSites[] = { "Restoration", "Alteration", "Conjuration", "Dwemer", "War", "Roost", "Caravan", "Hunter" };
 
+inline constexpr std::uint32_t kGlobBenchSite = 0xC80, kGlobBenchRank = 0xC81, kGlobBenchBuilt = 0xC82;
+inline constexpr std::uint32_t kGlobFreeSlots = 0xC8E, kGlobHasNeutral = 0xC8F, kGlobUnlocked = 0xC90, kGlobOwns = 0xC94;
+inline constexpr std::uint32_t kUnlockQuest = 0xC98, kUpToken = 0xA40, kDedToken = 0xAA0;
+inline constexpr std::int32_t kBenchNeutral = 9;
+inline constexpr const char* const kUnlockNames[] = { "The Hunter's Way", "Muster", "Blood Tithe", "The Long Road" };
+inline constexpr std::int32_t kSlotRenown[] = { 0, 100, 300, 700, 1300 };
+inline constexpr std::int32_t kSlotSites[] = { 1, 2, 3, 5, 7 };
+inline constexpr std::int32_t kSlotLairs[] = { 0, 1, 2, 3, 5 };
+
 inline constexpr SiteDef kSites[] = {
     { "Restoration", "Sanctuary of Mara's Mercy", "Sanctuary", "Mercy", 0, 0x830, 0,
       0xD40, { { "Renzo-Hearthward.esp", 0xD40 }, 300.00f, -235.00f, 0.00f, 235.00f, 1.00f, false }, { "Wayside Shrine", "Pilgrim's Rest", "Hospice", "Sanctuary", "Temple of Mercy", "Mara's Own Hearth" }, { "Novice of Mercy", "Almsgiver", "Caretaker", "Healer", "Matron of Mercy", "Hand of Mara" },
@@ -1810,7 +1819,8 @@ inline constexpr SiteDef kSites[] = {
       "Vampire raiders", std::span<const Form>{ kForm63 }, "Cold figures gather at the edge of the light. Vampires!",
       { std::span<const char* const>{ kLine57 }, std::span<const char* const>{ kLine58 }, std::span<const char* const>{ kLine59 }, std::span<const char* const>{ kLine60 }, std::span<const char* const>{ kLine61 } }, 0xC42,
       { { {}, 166.00f, -261.00f, 0.00f, 235.00f, 1.00f, false }, { {}, 476.00f, -90.00f, -64.00f, 235.00f, 1.00f, false }, { {}, 247.00f, -247.00f, 0.00f, 235.00f, 1.00f, false }, { {}, 510.00f, -20.00f, -64.00f, 235.00f, 1.00f, false }, { {}, 206.00f, -27.00f, 0.00f, 235.00f, 1.00f, false } }, { 0.85f, 0.70f, 0.70f, 0.70f, 0.70f },
-      std::span<const Dream>{ kDream62 }, { "Skyrim.esm", 0x020670 } },
+      std::span<const Dream>{ kDream62 }, { "Skyrim.esm", 0x020670 },
+      { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Alteration", "Bastion of Stone", "Bastion", "Resonance", 0, 0x831, 0,
       0xD70, { { "Renzo-Hearthward.esp", 0xD70 }, 0.00f, -500.00f, 0.00f, 0.00f, 0.60f, true }, { "Standing Ring", "Stone Circle", "Henge", "Observatory", "Bastion", "Crown of Stone" }, { "Stone-Listener", "Shaper", "Mason of Kynareth", "Stoneward", "Warden of the Ring", "Keeper of the Thirteen" },
       std::span<const Offer>{ kOffer115 }, {}, { 0xD88, 0xD89, 0xD8A },
@@ -1823,7 +1833,8 @@ inline constexpr SiteDef kSites[] = {
       "Rogue mages", std::span<const Form>{ kForm125 }, "The stones hum a warning. Mages come for the Bastion.",
       { std::span<const char* const>{ kLine119 }, std::span<const char* const>{ kLine120 }, std::span<const char* const>{ kLine121 }, std::span<const char* const>{ kLine122 }, std::span<const char* const>{ kLine123 } }, 0xC43,
       { { {}, -99.00f, -230.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -138.00f, 45.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -99.00f, -142.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -133.00f, -52.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 260.00f, -231.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 0.85f, 0.85f, 0.60f },
-      std::span<const Dream>{ kDream124 }, { "Skyrim.esm", 0x05418E } },
+      std::span<const Dream>{ kDream124 }, { "Skyrim.esm", 0x05418E },
+      { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Conjuration", "Daedric Pocket Lair", "Pocket Lair", "Dominion", 0, 0x832, 0,
       0xDA0, { { "Renzo-Hearthward.esp", 0xDA0 }, 150.00f, 10.00f, 0.00f, 270.00f, 0.70f, false }, { "Pocket of Oblivion", "Warded Circle", "Summoning Hall", "Sigil Sanctum", "Dark Bastion", "Throne of Dominion" }, { "Supplicant", "Binder", "Summoner", "Sigil-Keeper", "Daedra-Lord", "Master of the Pact" },
       std::span<const Offer>{ kOffer177 }, std::span<const KillPts>{ kKillPts178 }, { 0xDB8, 0xDB9, 0 },
@@ -1836,7 +1847,8 @@ inline constexpr SiteDef kSites[] = {
       "Daedric hunters", std::span<const Form>{ kForm188 }, "Something has followed your sigils back. Daedra!",
       { std::span<const char* const>{ kLine182 }, std::span<const char* const>{ kLine183 }, std::span<const char* const>{ kLine184 }, std::span<const char* const>{ kLine185 }, std::span<const char* const>{ kLine186 } }, 0xC44,
       { { {}, 49.00f, 168.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 66.00f, -7.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -64.00f, 53.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -226.00f, 43.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -228.00f, -29.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
-      std::span<const Dream>{ kDream187 }, { "Skyrim.esm", 0x05418E } },
+      std::span<const Dream>{ kDream187 }, { "Skyrim.esm", 0x05418E },
+      { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Dwemer", "Dwemer Field Station", "Field Station", "Salvage", 0, 0x833, 0,
       0xDD0, { { "Renzo-Hearthward.esp", 0xDD0 }, 4.00f, -460.00f, 0.00f, 0.00f, 1.00f, true }, { "Field Camp", "Survey Post", "Workshop", "Tonal Lab", "Field Station", "Lost City Outpost" }, { "Scavenger", "Tinker", "Artificer", "Tonal Scholar", "Arch-Artificer", "Heir of the Deep Folk" },
       std::span<const Offer>{ kOffer240 }, std::span<const KillPts>{ kKillPts241 }, { 0xDE8, 0xDE9, 0xDEA },
@@ -1849,7 +1861,8 @@ inline constexpr SiteDef kSites[] = {
       "Rogue automatons", std::span<const Form>{ kForm251 }, "Gears grind in the dark. The old machines have found the station.",
       { std::span<const char* const>{ kLine245 }, std::span<const char* const>{ kLine246 }, std::span<const char* const>{ kLine247 }, std::span<const char* const>{ kLine248 }, std::span<const char* const>{ kLine249 } }, 0xC45,
       { { {}, 209.00f, -201.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 161.00f, -48.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -58.00f, -178.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -57.00f, -63.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -212.00f, -9.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
-      std::span<const Dream>{ kDream250 }, { "Skyrim.esm", 0x020659 } },
+      std::span<const Dream>{ kDream250 }, { "Skyrim.esm", 0x020659 },
+      { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "War", "War Camp", "War Camp", "Renown", 1, 0xE21, 1,
       0xE80, { { "Renzo-Hearthward.esp", 0xE80 }, 400.00f, 40.00f, 0.00f, 270.00f, 1.00f, false }, { "Bivouac", "Picket Line", "Fortified Camp", "Stockade", "Garrison", "Warlord's Hold" }, { "Sellsword", "Sergeant", "Captain", "Commander", "Marshal", "Warlord" },
       std::span<const Offer>{ kOffer298 }, std::span<const KillPts>{ kKillPts299 }, { 0xE98, 0xE99, 0xE9A },
@@ -1861,8 +1874,9 @@ inline constexpr SiteDef kSites[] = {
       true, 1.00f, { {}, 191.00f, -230.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 48.00f, -158.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f,
       "Bandit reprisal", std::span<const Form>{ kForm309 }, "Torches on the ridge. The bandits want their revenge.",
       { std::span<const char* const>{ kLine303 }, std::span<const char* const>{ kLine304 }, std::span<const char* const>{ kLine305 }, std::span<const char* const>{ kLine306 }, std::span<const char* const>{ kLine307 } }, 0xC46,
-      { { {}, 334.00f, -170.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 433.00f, -151.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 267.00f, -91.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 130.00f, -252.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 17.00f, -392.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
-      std::span<const Dream>{ kDream308 }, { "Skyrim.esm", 0x03AC21 } },
+      { { {}, 334.00f, -170.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 433.00f, -151.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 130.00f, -252.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 17.00f, -392.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -68.00f, -163.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+      std::span<const Dream>{ kDream308 }, { "Skyrim.esm", 0x03AC21 },
+      { { "Renzo-Hearthward.esp", 0x874 }, -409.00f, -31.00f, 0.0f, 90.00f, 0.85f, false }, true },
     { "Roost", "Night Roost", "Roost", "Blood Tithe", 2, 0xE22, 1,
       0xEB0, { { "Renzo-Hearthward.esp", 0xEB0 }, 0.00f, -330.00f, 0.00f, 0.00f, 0.50f, false }, { "Hidden Roost", "Shadowed Den", "Crypt Hollow", "Blood Court", "Night Manor", "Court of the Old Blood" }, { "Fledgling", "Stalker", "Night-Blooded", "Shadow Courtier", "Elder of the Roost", "Lord of the Night" },
       std::span<const Offer>{ kOffer360 }, std::span<const KillPts>{ kKillPts361 }, { 0xEC8, 0xEC9, 0xECA },
@@ -1874,8 +1888,9 @@ inline constexpr SiteDef kSites[] = {
       false, 1.25f, { {}, 160.00f, -420.00f, 0.00f, 180.00f, 1.00f, false }, 1.00f, { {}, 20.00f, -200.00f, 0.00f, 0.00f, 1.00f, false }, 1.00f,
       "The Hunt", std::span<const Form>{ kForm371 }, "Howls answer the night. The hunt has come to the Roost.",
       { std::span<const char* const>{ kLine365 }, std::span<const char* const>{ kLine366 }, std::span<const char* const>{ kLine367 }, std::span<const char* const>{ kLine368 }, std::span<const char* const>{ kLine369 } }, 0xC47,
-      { { {}, 231.00f, -260.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 305.00f, -247.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 159.00f, -256.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 376.00f, -242.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 144.00f, -358.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
-      std::span<const Dream>{ kDream370 }, { "Skyrim.esm", 0x020662 } },
+      { { {}, 231.00f, -260.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 305.00f, -247.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 376.00f, -242.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 133.00f, -241.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 298.00f, -155.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+      std::span<const Dream>{ kDream370 }, { "Skyrim.esm", 0x020662 },
+      { { "Renzo-Hearthward.esp", 0x874 }, -195.00f, -62.00f, 0.0f, 90.00f, 1.00f, false }, true },
     { "Caravan", "Nomad's Caravan", "Caravan", "Fortune", 3, 0xFB0, 2,
       0xF80, { { "Renzo-Hearthward.esp", 0xF80 }, 430.00f, 50.00f, 0.00f, 270.00f, 1.00f, false }, { "Peddler's Cart", "Trade Caravan", "Merchant Train", "Market Caravan", "Grand Caravan", "Caravan of the Sands" }, { "Peddler", "Trader", "Merchant", "Caravan Master", "Merchant Prince", "Lord of the Roads" },
       std::span<const Offer>{ kOffer420 }, {}, { 0xF98, 0xF99, 0xF9A },
@@ -1884,10 +1899,11 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Unique>{ kUnique423 },
       { { "Skyrim.esm", 0x0B5D5A }, "Factor Saadia", 120.00f, 60.00f, 0.00f, false },
       { "Market Stall", "Haggler's Table" }, 2,
-      false, 1.00f, { {}, 504.00f, -56.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 251.00f, 5.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f,
+      false, 1.00f, { {}, 504.00f, -46.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 251.00f, 5.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f,
       "Road bandits", std::span<const Form>{ kForm430 }, "Raiders on the road, after the caravan goods!",
       { std::span<const char* const>{ kLine424 }, std::span<const char* const>{ kLine425 }, std::span<const char* const>{ kLine426 }, std::span<const char* const>{ kLine427 }, std::span<const char* const>{ kLine428 } }, 0xC48,
       { { {}, 320.00f, -268.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 369.00f, -339.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 304.00f, -401.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 276.00f, -101.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 161.00f, -86.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
-      std::span<const Dream>{ kDream429 }, { "Skyrim.esm", 0x03AC21 } }
+      std::span<const Dream>{ kDream429 }, { "Skyrim.esm", 0x03AC21 },
+      { { "Renzo-Hearthward.esp", 0x874 }, 20.00f, -292.00f, 0.0f, 270.00f, 1.00f, false }, true }
 };
 }

@@ -616,6 +616,7 @@ namespace HW::Lair
         RE::FormID   PlacePiece(std::uint32_t a_item);
         void         PlaceShrine();
 
+        bool g_lairClaimed{ false };  // 0.19.0: Summon resumed after the site choice
         void Summon(std::int32_t a_idx)
         {
             auto& s = Settings::Get();
@@ -659,6 +660,24 @@ namespace HW::Lair
             if (Bundles::AnyCampWithin(player->GetWorldspace()->GetFormID(), player->GetPosition(), holdR + 2100.0f)) {
                 Notify("Your camp is standing too close. Pack it up or move away to raise a lair.");
                 return;
+            }
+            if (!g_lairClaimed) {  // 0.19.0 site instances: lair slots, and which of your lairs of this school
+                std::string msg;
+                const auto  claim = Sites::ClaimHost(
+                    5 + a_idx,
+                    [a_idx] {
+                        g_lairClaimed = true;
+                        Summon(a_idx);
+                        g_lairClaimed = false;
+                    },
+                    [] { Notify("The hearth-ward stays quiet."); }, msg);
+                if (claim == Sites::Claim::kRefuse) {
+                    Notify(msg);
+                    return;
+                }
+                if (claim == Sites::Claim::kAsk) {
+                    return;
+                }
             }
 
             // You stand at the entrance; the lair is built in front of you.

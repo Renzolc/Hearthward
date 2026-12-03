@@ -977,6 +977,39 @@ EXTRA_EDIDS += [r[3] for r in RECIPES] + [c for r in RECIPES for c, n in r[7]] +
 EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
 
 
+# ===== 0.19.0 lair specialization core (docs/plans/lair-specialization.md rev 2) =====
+# Site instances, the neutral starter camp, the builder workbench, type-unlock quests, slots. FormIDs:
+#   0x874 FURN HW_BuilderCamp (the camp builder workbench, same Hearthfire workbench as the lair builders)
+#   0xA40-0xA93 MISC HW_Tok_Up_<Site><bit> (upgrade tokens, ENABLED index * 12 + bit), 0xAA0-0xAA3 MISC dedication tokens
+#   0xB40-0xB93 COBJ the upgrade recipes, 0xBA0-0xBA3 COBJ the dedication recipes (all under HW_LairBuilderKeyword)
+#   0xC80-0xCAF INST_BLOCK (GLOBs, unlock QUSTs, the neutral camp's kit records)
+INST_BLOCK = dict(bench_site=0xC80, bench_rank=0xC81, bench_built=0xC82,  # 0xC82-0xC8D HW_BenchBuilt0..11
+                  free_slots=0xC8E, has_neutral=0xC8F, unlocked=0xC90, owns=0xC94,  # 0xC90-0xC93 / 0xC94-0xC97: Hunter, War, Roost, Caravan
+                  unlock_quest=0xC98,  # 0xC98-0xC9B
+                  neutral_bundle=0xCA0, neutral_recipe=0xCA1, neutral_kit=0xCA2, neutral_glob=0xCA3, neutral_chest=0xCA4,
+                  bench_furn=0x874, up_token=0xA40, up_cobj=0xB40, ded_token=0xAA0, ded_cobj=0xBA0)
+BENCH_NEUTRAL = 9  # HW_BenchSite while you stand in the neutral camp (1-7: ENABLED index + 1 for the ledger sites)
+CAMP_TYPES = ['Hunter', 'War', 'Roost', 'Caravan']  # the camp styles a neutral camp can be dedicated to (unlocked/owns GLOB order)
+# Type-unlock quests (account-wide, once). The requirements are the ones the old camp bundles had, so nothing a
+# player already earned is lost; finishing one rewards the dedication recipe at the builder workbench.
+#   type, edid, name, objective, done text
+UNLOCK_QUESTS = [
+    ('Hunter', 'HW_Unlock_HuntersWay', "The Hunter's Way", 'Reach Archery 25', 'You can dedicate a camp as a Hunter\'s Camp at its builder workbench.'),
+    ('War', 'HW_Unlock_Muster', 'Muster', 'Reach Smithing 30 and learn Steel Smithing', 'You can dedicate a camp as a War Camp at its builder workbench.'),
+    ('Roost', 'HW_Unlock_BloodTithe', 'Blood Tithe', 'Be a vampire with Alchemy 30', 'You can dedicate a camp as a Night Roost at its builder workbench.'),
+    ('Caravan', 'HW_Unlock_LongRoad', 'The Long Road', 'Reach Speech 25 and own a horse', "You can dedicate a camp as a Nomad's Caravan at its builder workbench."),
+]
+# Site slots from Hearth Renown (the sum of every instance's points): (renown, sites, of which lairs)
+SLOTS = [(0, 1, 0), (100, 2, 1), (300, 3, 2), (700, 5, 3), (1300, 7, 5)]
+# Neutral starter camp kit, crafted at any tanning rack: leather, linen wrap, firewood
+NEUTRAL_KIT = [('Leather01', 2), ('RuinsLinenPile01', 2), ('Firewood01', 2)]
+NEUTRAL_DEDICATE_GOLD = 100  # dedicating a neutral camp to a style costs this much gold (+ the style's old kit materials)
+# The camp builder workbench at the ledger camps: one slot per camp, placed by tools/cosmetic_place.py (key <Site>/bench/0)
+BENCH_AT = {'War': P('HW_BuilderCamp', -150, 120, 90), 'Roost': P('HW_BuilderCamp', -300, -120, 90), 'Caravan': P('HW_BuilderCamp', 330, -300, 270)}
+EXTRA_EDIDS += [e for e, n in NEUTRAL_KIT] + ['Gold001']
+EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
+
+
 def site(key):
     return next(s for s in SITES if s['key'] == key)
 
@@ -1041,6 +1074,11 @@ def check():
         for e, m, d in r[8]:
             if e not in VANILLA_MGEFS and e not in AV:
                 errs.append(f'recipe {r[1]}: unknown effect {e}')
+    ib = INST_BLOCK  # 0.19.0
+    if ib['up_token'] + 12 * len(ENABLED) > ib['ded_token'] or ib['up_cobj'] + 12 * len(ENABLED) > ib['ded_cobj'] or ib['unlock_quest'] + len(UNLOCK_QUESTS) > ib['neutral_bundle']:
+        errs.append('instance block layout')
+    if any(len(s['upgrades']) != 12 for s in SITES) or [q[0] for q in UNLOCK_QUESTS] != CAMP_TYPES:
+        errs.append('0.19.0: twelve upgrades per site, unlock quests in CAMP_TYPES order')
     for name, label, (av, mag), extra in SEASONS:
         if av not in AV:
             errs.append(f'season {name}: {av}')

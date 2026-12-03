@@ -52,4 +52,33 @@ namespace HW::Sites
         std::vector<std::string> extra;   // bounty, cosmetics
     };
     std::vector<LedgerView> CachedLedger();
+
+    // 0.19.0 site instances (docs/plans/lair-specialization.md). Types: 0 neutral camp, 1 Hunter, 2 War, 3 Roost,
+    // 4 Caravan, 5 Restoration, 6 Alteration, 7 Conjuration, 8 Dwemer (lairs).
+    enum class Claim
+    {
+        kGo,      // set up / raise now (the type's site is ready in the ledger)
+        kAsk,     // a choice is on screen: a_resume runs after a pick, a_cancel on Cancel
+        kRefuse,  // a_msg says why (no slot, style not unlocked)
+    };
+    // Main thread, before a camp is set up or a lair raised (its other checks passed).
+    Claim ClaimHost(std::int32_t a_type, std::function<void()> a_resume, std::function<void()> a_cancel, std::string& a_msg);
+    void  OnHostUp(std::int32_t a_type);
+
+    struct InstanceView
+    {
+        std::uint32_t id{ 0 };
+        std::string   name;
+        std::string   kind;   // "Night Roost (camp)", "Bastion of Stone (lair)", ...
+        std::string   state;  // standing / packed, founded day, where
+    };
+    struct InstancesView
+    {
+        bool                      on{ false };
+        std::string               header;  // Renown, slots used / open, next slot
+        std::vector<std::string>  unlocks;
+        std::vector<InstanceView> list;
+    };
+    InstancesView CachedInstances();
+    void          Rename(std::uint32_t a_id, std::string a_name);  // any thread (queued)
 }

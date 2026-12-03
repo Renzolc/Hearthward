@@ -142,6 +142,9 @@ namespace HW::Menu
             Check("Rested dreams", s.siteDreams, "Sleeping 6+ hours at a site may bring a dream of its past; some point to a cache or an ingredient spot nearby.");
             ImGui::SeparatorText("Site Ledgers (0.18.1)");
             Check("Seasons", s.siteSeasons, "One seasonal effect while rested at a site: winter Resist Frost and warmer fires, spring health regen, summer stamina regen and fuller provisions, autumn carry weight. Uses Seasons of Skyrim's month map when installed.");
+            Check("Site instances", s.siteInstances, "0.19.0: every camp and lair you own is a site with its own ledger. Slots open with Renown, every site starts as a neutral camp (a Camp Kit at any tanning rack) and is dedicated to a style at its builder workbench once that style's unlock quest is done. Off: the camps and lairs work as in 0.18.");
+            SliderI("Most site slots", s.maxSites, 1, 20, "0.19.0: the most site slots Renown can open (1, 2, 3, 5, 7 at Renown 0, 100, 300, 700, 1300).");
+            SliderI("Most lair slots", s.maxLairs, 0, 20, "0.19.0: the most lair slots Renown can open (0, 1, 2, 3, 5 at Renown 0, 100, 300, 700, 1300).");
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea).");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
@@ -552,6 +555,31 @@ namespace HW::Menu
             if (view.empty()) {
                 ImGui::TextDisabled("Load a save to see the ledgers.");
                 return;
+            }
+            if (const auto inst = Sites::CachedInstances(); inst.on) {  // 0.19.0 site instances
+                ImGui::SeparatorText("Your sites");
+                ImGui::TextWrapped("%s", inst.header.c_str());
+                for (const auto& u : inst.unlocks) {
+                    ImGui::BulletText("%s", u.c_str());
+                }
+                static std::unordered_map<std::uint32_t, std::array<char, 48>> names;
+                for (const auto& in : inst.list) {
+                    ImGui::PushID(static_cast<int>(in.id) + 10000);
+                    auto [it, added] = names.try_emplace(in.id);
+                    if (added) {
+                        std::snprintf(it->second.data(), it->second.size(), "%s", in.name.c_str());
+                    }
+                    ImGui::SetNextItemWidth(220.0f);
+                    ImGui::InputText("##name", it->second.data(), it->second.size());
+                    ImGui::SameLine();
+                    if (ImGui::Button("Rename")) {
+                        Sites::Rename(in.id, it->second.data());
+                    }
+                    ImGui::SameLine();
+                    ImGui::TextWrapped("%s - %s", in.kind.c_str(), in.state.c_str());
+                    ImGui::PopID();
+                }
+                ImGui::Separator();
             }
             ImGui::TextWrapped("Rank, rested buffs, quests and upgrades of every Hearthward site. Read-only: build, hand in and tend at each site's board.");
             for (std::size_t i = 0; i < view.size(); ++i) {

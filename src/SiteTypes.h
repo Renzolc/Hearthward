@@ -172,6 +172,9 @@ namespace HW::Sites::Data
         float                     trophyMul[5];
         std::span<const Dream>    dreams;      // 12
         Form                      dreamCache;   //    the cache chest (leveled loot)
+        // 0.19.0 lair specialization core
+        Piece                     benchSlot;    // the camp builder workbench (camps; lairs use their own builder)
+        bool                      hasBench;
     };
     struct TrophyKind
     {

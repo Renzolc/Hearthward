@@ -42,7 +42,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 3;  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams
+        constexpr std::uint32_t kVersion = 4;  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -248,6 +248,7 @@ namespace HW::Sites
             return player && buff && player->HasSpell(buff);
         }
         bool On() { return Settings::Get().siteLedgers; }
+        bool InstOn();  // 0.19.0 (SiteInstances.inl)
 
         // ---- 0.18.1 #5 seasons: Seasons of Skyrim's own month map when it is installed, else the calendar ----
         struct SeasonSource
@@ -341,6 +342,9 @@ namespace HW::Sites
                 for (std::size_t n = 0; n < s.trophies.size(); ++n) {
                     k |= (static_cast<std::uint32_t>(s.trophies[n]) & 3u) << (16 + 2 * n);
                 }
+            }
+            if (Settings::Get().siteInstances) {  // 0.19.0: the builder workbench comes and goes with the setting
+                k |= 1u << 30;
             }
             return k;
         }
@@ -1015,6 +1019,11 @@ namespace HW::Sites
                     }
                 }
             }
+            if (d.hasBench && InstOn()) {  // 0.19.0: the camp's builder workbench (its upgrade recipes)
+                if (const auto id = PlacePiece(f, d.benchSlot)) {
+                    s.refs.push_back(id);
+                }
+            }
             s.builtCos = CosKey(s);
             s.builtMask = s.mask;
             s.builtAt = f.center;
@@ -1292,6 +1301,7 @@ namespace HW::Sites
             return out;
         }
         void OpenBuild(std::size_t a_i, std::size_t a_page);
+        void Built(std::size_t a_i, std::size_t a_b);
         void Build(std::size_t a_i, std::size_t a_b)
         {
             const auto& u = kSites[a_i].upgrades[a_b];
@@ -1309,6 +1319,13 @@ namespace HW::Sites
                 return;
             }
             Pay(player, u.cost, u.gold);
+            Built(a_i, a_b);
+        }
+        // 0.19.0: also from a builder workbench recipe (the recipe took the cost)
+        void Built(std::size_t a_i, std::size_t a_b)
+        {
+            const auto& u = kSites[a_i].upgrades[a_b];
+            auto&       s = g_s[a_i];
             s.mask |= 1u << a_b;
             s.refreshSpells = true;
             if (u.eff == Eff::kProv) {
@@ -1399,7 +1416,9 @@ namespace HW::Sites
             while (s.decayDay < day) {
                 ++s.decayDay;
                 if (established && s.decayDay - s.visitDay > kGraceDays) {
-                    s.comfort = std::max(kComfortFloor, s.comfort - kDecayPerDay);
+                    // 0.19.0: a bigger site needs more keeping (+0.5 a day per 5 upgrades built)
+                    const float more = InstOn() ? 0.5f * static_cast<float>(std::popcount(s.mask) / 5) : 0.0f;
+                    s.comfort = std::max(kComfortFloor, s.comfort - kDecayPerDay - more);
                 }
             }
             if (PlayerAt(kSites[a_i], 200.0f)) {
@@ -2794,12 +2813,15 @@ namespace HW::Sites
             g_view.swap(out);
         }
 
+#include "SiteInstances.inl"
+
         class Sinks :
             public RE::BSTEventSink<RE::TESActivateEvent>,
             public RE::BSTEventSink<RE::TESDeathEvent>,
             public RE::BSTEventSink<RE::TESSpellCastEvent>,
             public RE::BSTEventSink<RE::TESSleepStartEvent>,
-            public RE::BSTEventSink<RE::TESSleepStopEvent>
+            public RE::BSTEventSink<RE::TESSleepStopEvent>,
+            public RE::BSTEventSink<RE::TESContainerChangedEvent>
         {
         public:
             static Sinks* Get()
@@ -2833,6 +2855,28 @@ namespace HW::Sites
                     const auto spell = a_event->spell;
                     QueueMain([spell] { OnCast(RE::TESForm::LookupByID<RE::MagicItem>(spell)); });
                 }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            // 0.19.0: an upgrade or dedication token crafted at a builder workbench
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_event, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
+            {
+                if (!a_event || a_event->newContainer != 0x14 || a_event->itemCount <= 0) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                static const RE::FormID first = [] {
+                    auto* dh = RE::TESDataHandler::GetSingleton();
+                    return dh ? dh->LookupFormID(kUpToken, kPlugin) : 0;
+                }();
+                if (!first || a_event->baseObj < first || a_event->baseObj >= first + (kDedToken + 4 - kUpToken)) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const RE::FormID local = kUpToken + (a_event->baseObj - first);
+                if (local >= kUpToken + 12 * kN && local < kDedToken) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const auto count = a_event->itemCount;
+                logger::info("Sites: workbench token {:03X} x{} crafted", local, count);
+                QueueMain([local, count] { OnBenchToken(local, count); });
                 return RE::BSEventNotifyControl::kContinue;
             }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent*, RE::BSTEventSource<RE::TESSleepStartEvent>*) override
@@ -2890,6 +2934,82 @@ namespace HW::Sites
             RE::FormID n = 0;
             return (a_id && a_intfc->ResolveFormID(a_id, n)) ? n : 0;
         }
+        void WState(SKSE::SerializationInterface* a_intfc, const State& s)
+        {
+            W(a_intfc, s.points), W(a_intfc, s.mask);
+            for (std::size_t q = 0; q < kQ; ++q) {  // v3: six quests
+                W(a_intfc, s.stage[q]), W(a_intfc, s.count[q]), W(a_intfc, s.since[q]);
+                WIds(a_intfc, s.seen[q]);
+            }
+            const auto& t = s.trail;
+            W(a_intfc, t.world);
+            for (const auto& p : t.pos) {
+                W(a_intfc, p);
+            }
+            W(a_intfc, t.marker), W(a_intfc, t.foe), W(a_intfc, t.quest), W(a_intfc, t.found), W(a_intfc, t.boosted), W(a_intfc, t.planned);
+            for (const auto v : s.provDay) {
+                W(a_intfc, v);
+            }
+            for (const auto v : s.stationAt) {
+                W(a_intfc, v);
+            }
+            W(a_intfc, s.healDay), W(a_intfc, s.loverUntil);
+            WIds(a_intfc, s.refs);
+            W(a_intfc, s.builtMask), W(a_intfc, s.builtBoard), W(a_intfc, s.builtAt);
+            W(a_intfc, s.companion), W(a_intfc, s.npc), W(a_intfc, s.npcQuest), W(a_intfc, s.follow);
+            // v2 (0.17.0)
+            W(a_intfc, s.comfort), W(a_intfc, s.visitDay), W(a_intfc, s.decayDay), W(a_intfc, s.tidyDay);
+            W(a_intfc, s.bountyLoc), W(a_intfc, s.bountyFort), W(a_intfc, s.bountyDay), W(a_intfc, s.bountiesDone);
+            W(a_intfc, s.banner), W(a_intfc, s.rug), W(a_intfc, s.dome), W(a_intfc, s.builtCos);
+            // v3 (0.18.0)
+            W(a_intfc, s.raidDay), W(a_intfc, s.raidOn), W(a_intfc, s.raidWon);
+            WIds(a_intfc, s.raiders);
+            W(a_intfc, s.trophies);
+            W(a_intfc, s.dreamDay), W(a_intfc, s.dreamUntil);
+            WIds(a_intfc, s.dreamRefs);
+        }
+        void RState(SKSE::SerializationInterface* a_intfc, State& s, std::uint32_t a_version)
+        {
+            R(a_intfc, s.points), R(a_intfc, s.mask);
+            const std::size_t nq = a_version >= 3 ? kQ : 5;
+            for (std::size_t q = 0; q < nq; ++q) {
+                R(a_intfc, s.stage[q]), R(a_intfc, s.count[q]), R(a_intfc, s.since[q]);
+                RIds(a_intfc, s.seen[q]);
+            }
+            auto& t = s.trail;
+            R(a_intfc, t.world);
+            for (auto& p : t.pos) {
+                R(a_intfc, p);
+            }
+            R(a_intfc, t.marker), R(a_intfc, t.foe), R(a_intfc, t.quest), R(a_intfc, t.found), R(a_intfc, t.boosted), R(a_intfc, t.planned);
+            const std::size_t np = a_version >= 3 ? kProvSlots : 17;
+            for (std::size_t k = 0; k < np; ++k) {
+                R(a_intfc, s.provDay[k]);
+            }
+            for (auto& v : s.stationAt) {
+                R(a_intfc, v);
+            }
+            R(a_intfc, s.healDay), R(a_intfc, s.loverUntil);
+            RIds(a_intfc, s.refs);
+            R(a_intfc, s.builtMask), R(a_intfc, s.builtBoard), R(a_intfc, s.builtAt);
+            R(a_intfc, s.companion), R(a_intfc, s.npc), R(a_intfc, s.npcQuest), R(a_intfc, s.follow);
+            if (a_version >= 2) {
+                R(a_intfc, s.comfort), R(a_intfc, s.visitDay), R(a_intfc, s.decayDay), R(a_intfc, s.tidyDay);
+                R(a_intfc, s.bountyLoc), R(a_intfc, s.bountyFort), R(a_intfc, s.bountyDay), R(a_intfc, s.bountiesDone);
+                R(a_intfc, s.banner), R(a_intfc, s.rug), R(a_intfc, s.dome), R(a_intfc, s.builtCos);
+                s.comfort = std::clamp(s.comfort, kComfortFloor, 100.0f);
+                s.bountyLoc = Fix(a_intfc, s.bountyLoc);
+            }
+            if (a_version >= 3) {
+                R(a_intfc, s.raidDay), R(a_intfc, s.raidOn), R(a_intfc, s.raidWon);
+                RIds(a_intfc, s.raiders);
+                R(a_intfc, s.trophies);
+                R(a_intfc, s.dreamDay), R(a_intfc, s.dreamUntil);
+                RIds(a_intfc, s.dreamRefs);
+            }
+            t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
+            s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
+        }
     }
 
     void Install()
@@ -2900,6 +3020,7 @@ namespace HW::Sites
         holder->AddEventSink<RE::TESSpellCastEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESContainerChangedEvent>(Sinks::Get());
         std::size_t missing = 0;
         for (const auto& d : kSites) {
             missing += Bound(d.board.base) == nullptr;
@@ -2915,6 +3036,23 @@ namespace HW::Sites
             missing += Own<RE::SpellItem>(kSeasonSpell + k) == nullptr;  // 0.18.1
         }
         missing += Own<RE::TESGlobal>(kSiteHereGlob) == nullptr;
+        // 0.19.0: the workbench, its GLOBs and tokens, the unlock quests
+        missing += Bound(Form{ kPlugin, 0x874 }) == nullptr;
+        for (const RE::FormID g : { kGlobBenchSite, kGlobBenchRank, kGlobFreeSlots, kGlobHasNeutral }) {
+            missing += Own<RE::TESGlobal>(g) == nullptr;
+        }
+        for (RE::FormID k = 0; k < 12; ++k) {
+            missing += Own<RE::TESGlobal>(kGlobBenchBuilt + k) == nullptr;
+        }
+        for (RE::FormID k = 0; k < 4; ++k) {
+            missing += (Own<RE::TESGlobal>(kGlobUnlocked + k) == nullptr) + (Own<RE::TESGlobal>(kGlobOwns + k) == nullptr) +
+                       (Own<RE::TESQuest>(kUnlockQuest + k) == nullptr) + (Bound(Form{ kPlugin, kDedToken + k }) == nullptr);
+        }
+        for (std::size_t i = 0; i < kN; ++i) {
+            for (std::size_t b = 0; b < kSites[i].upgrades.size(); ++b) {
+                missing += Bound(Form{ kPlugin, static_cast<RE::FormID>(kUpToken + 12 * i + b) }) == nullptr;
+            }
+        }
         DetectSeasons();
         logger::info("Sites: {} site ledger(s) installed ({} records missing)", kN, missing);
     }
@@ -2942,6 +3080,9 @@ namespace HW::Sites
         g_seasonApplied = -1;
         g_siteHere = -1;
         g_lastLocation = 0;
+        g_needMigrate = !g_instLoaded;  // 0.19.0: a save from before site instances (or a new game)
+        g_questAsked = 0;
+        g_lastUnlock = {};
     }
 
     void Tick()
@@ -2987,6 +3128,7 @@ namespace HW::Sites
         SyncTrophySpell(player);  // 0.18.0 #7
         SyncSeasonSpell(player);  // 0.18.1 #5
         SyncSiteHere(player);     // 0.18.1 #11
+        InstTick(player);         // 0.19.0
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -2994,11 +3136,17 @@ namespace HW::Sites
         if (now - g_lastView >= 1s) {
             g_lastView = now;
             BuildView();  // 0.17.0 #8
+            BuildInstView();
         }
     }
 
     void Save(SKSE::SerializationInterface* a_intfc)
     {
+        if (g_needMigrate) {  // saved before the first tick after loading an old save: migrate now, so nothing is lost
+            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                Migrate(player);
+            }
+        }
         if (!a_intfc->OpenRecord(kRecord, kVersion)) {
             return;
         }
@@ -3008,41 +3156,25 @@ namespace HW::Sites
             const std::string_view key = kSites[i].key;
             W(a_intfc, static_cast<std::uint32_t>(key.size()));
             a_intfc->WriteRecordData(key.data(), static_cast<std::uint32_t>(key.size()));
-            W(a_intfc, s.points), W(a_intfc, s.mask);
-            for (std::size_t q = 0; q < kQ; ++q) {  // v3: six quests
-                W(a_intfc, s.stage[q]), W(a_intfc, s.count[q]), W(a_intfc, s.since[q]);
-                WIds(a_intfc, s.seen[q]);
-            }
-            const auto& t = s.trail;
-            W(a_intfc, t.world);
-            for (const auto& p : t.pos) {
-                W(a_intfc, p);
-            }
-            W(a_intfc, t.marker), W(a_intfc, t.foe), W(a_intfc, t.quest), W(a_intfc, t.found), W(a_intfc, t.boosted), W(a_intfc, t.planned);
-            for (const auto v : s.provDay) {
-                W(a_intfc, v);
-            }
-            for (const auto v : s.stationAt) {
-                W(a_intfc, v);
-            }
-            W(a_intfc, s.healDay), W(a_intfc, s.loverUntil);
-            WIds(a_intfc, s.refs);
-            W(a_intfc, s.builtMask), W(a_intfc, s.builtBoard), W(a_intfc, s.builtAt);
-            W(a_intfc, s.companion), W(a_intfc, s.npc), W(a_intfc, s.npcQuest), W(a_intfc, s.follow);
-            // v2 (0.17.0)
-            W(a_intfc, s.comfort), W(a_intfc, s.visitDay), W(a_intfc, s.decayDay), W(a_intfc, s.tidyDay);
-            W(a_intfc, s.bountyLoc), W(a_intfc, s.bountyFort), W(a_intfc, s.bountyDay), W(a_intfc, s.bountiesDone);
-            W(a_intfc, s.banner), W(a_intfc, s.rug), W(a_intfc, s.dome), W(a_intfc, s.builtCos);
-            // v3 (0.18.0)
-            W(a_intfc, s.raidDay), W(a_intfc, s.raidOn), W(a_intfc, s.raidWon);
-            WIds(a_intfc, s.raiders);
-            W(a_intfc, s.trophies);
-            W(a_intfc, s.dreamDay), W(a_intfc, s.dreamUntil);
-            WIds(a_intfc, s.dreamRefs);
+            WState(a_intfc, s);
         }
         W(a_intfc, static_cast<std::uint32_t>(g_trophyPending.size()));  // v3: trophies not yet mounted
         for (const auto v : g_trophyPending) {
             W(a_intfc, v);
+        }
+        // v4 (0.19.0): site instances; the active instance of a type keeps its State in the sites above
+        W(a_intfc, static_cast<std::uint32_t>(g_inst.size()));
+        W(a_intfc, g_nextId), W(a_intfc, g_unlocked);
+        for (const auto& in : g_inst) {
+            W(a_intfc, in.id), W(a_intfc, in.type), W(a_intfc, in.tier), W(a_intfc, in.mode);
+            W(a_intfc, static_cast<std::uint32_t>(in.name.size()));
+            a_intfc->WriteRecordData(in.name.data(), static_cast<std::uint32_t>(in.name.size()));
+            W(a_intfc, in.ws), W(a_intfc, in.pos), W(a_intfc, in.founded);
+            const std::uint8_t active = g_active[in.type] == in.id, hasState = in.hasState;
+            W(a_intfc, active), W(a_intfc, hasState);
+            if (in.hasState) {
+                WState(a_intfc, in.st);
+            }
         }
     }
 
@@ -3067,45 +3199,7 @@ namespace HW::Sites
             std::string key(len, '\0');
             a_intfc->ReadRecordData(key.data(), len);
             State s;
-            R(a_intfc, s.points), R(a_intfc, s.mask);
-            const std::size_t nq = a_version >= 3 ? kQ : 5;
-            for (std::size_t q = 0; q < nq; ++q) {
-                R(a_intfc, s.stage[q]), R(a_intfc, s.count[q]), R(a_intfc, s.since[q]);
-                RIds(a_intfc, s.seen[q]);
-            }
-            auto& t = s.trail;
-            R(a_intfc, t.world);
-            for (auto& p : t.pos) {
-                R(a_intfc, p);
-            }
-            R(a_intfc, t.marker), R(a_intfc, t.foe), R(a_intfc, t.quest), R(a_intfc, t.found), R(a_intfc, t.boosted), R(a_intfc, t.planned);
-            const std::size_t np = a_version >= 3 ? kProvSlots : 17;
-            for (std::size_t k = 0; k < np; ++k) {
-                R(a_intfc, s.provDay[k]);
-            }
-            for (auto& v : s.stationAt) {
-                R(a_intfc, v);
-            }
-            R(a_intfc, s.healDay), R(a_intfc, s.loverUntil);
-            RIds(a_intfc, s.refs);
-            R(a_intfc, s.builtMask), R(a_intfc, s.builtBoard), R(a_intfc, s.builtAt);
-            R(a_intfc, s.companion), R(a_intfc, s.npc), R(a_intfc, s.npcQuest), R(a_intfc, s.follow);
-            if (a_version >= 2) {
-                R(a_intfc, s.comfort), R(a_intfc, s.visitDay), R(a_intfc, s.decayDay), R(a_intfc, s.tidyDay);
-                R(a_intfc, s.bountyLoc), R(a_intfc, s.bountyFort), R(a_intfc, s.bountyDay), R(a_intfc, s.bountiesDone);
-                R(a_intfc, s.banner), R(a_intfc, s.rug), R(a_intfc, s.dome), R(a_intfc, s.builtCos);
-                s.comfort = std::clamp(s.comfort, kComfortFloor, 100.0f);
-                s.bountyLoc = Fix(a_intfc, s.bountyLoc);
-            }
-            if (a_version >= 3) {
-                R(a_intfc, s.raidDay), R(a_intfc, s.raidOn), R(a_intfc, s.raidWon);
-                RIds(a_intfc, s.raiders);
-                R(a_intfc, s.trophies);
-                R(a_intfc, s.dreamDay), R(a_intfc, s.dreamUntil);
-                RIds(a_intfc, s.dreamRefs);
-            }
-            t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
-            s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
+            RState(a_intfc, s, a_version);
             bool used = false;
             for (std::size_t i = 0; i < kN; ++i) {
                 if (key == kSites[i].key) {
@@ -3131,6 +3225,45 @@ namespace HW::Sites
                 }
             }
         }
+        if (a_version >= 4) {  // 0.19.0 site instances
+            std::uint32_t ni = 0;
+            R(a_intfc, ni);
+            R(a_intfc, g_nextId), R(a_intfc, g_unlocked);
+            g_inst.clear();
+            g_active = {};
+            for (std::uint32_t k = 0; k < ni && k < 256; ++k) {
+                Inst          in;
+                std::uint32_t len = 0;
+                R(a_intfc, in.id), R(a_intfc, in.type), R(a_intfc, in.tier), R(a_intfc, in.mode);
+                R(a_intfc, len);
+                if (len > 256) {
+                    logger::warn("Co-save: HWS1 site name of {} bytes; instances skipped", len);
+                    g_inst.clear();
+                    break;
+                }
+                in.name.assign(len, '\0');
+                a_intfc->ReadRecordData(in.name.data(), len);
+                R(a_intfc, in.ws), R(a_intfc, in.pos), R(a_intfc, in.founded);
+                std::uint8_t active = 0, hasState = 0;
+                R(a_intfc, active), R(a_intfc, hasState);
+                if (hasState) {
+                    RState(a_intfc, in.st, a_version);
+                }
+                in.hasState = hasState != 0;
+                in.ws = Fix(a_intfc, in.ws);
+                if (in.type < 0 || in.type >= kTypes) {
+                    logger::warn("Co-save: HWS1 site {} of unknown type {} dropped", in.name, in.type);
+                    continue;
+                }
+                if (active) {
+                    g_active[in.type] = in.id;
+                }
+                g_nextId = std::max(g_nextId, in.id + 1);
+                g_inst.push_back(std::move(in));
+            }
+            g_instLoaded = true;
+            logger::info("Co-save: HWS1 {} site instance(s), styles unlocked {:X}", g_inst.size(), g_unlocked);
+        }
         return true;
     }
 
@@ -3139,6 +3272,11 @@ namespace HW::Sites
 
     void Revert()
     {
+        g_inst.clear();
+        g_nextId = 1;
+        g_unlocked = 0;
+        g_active = {};
+        g_instLoaded = false;
         g_s = {};
         g_trophyPending = {};
         g_trophyApplied = -1;
@@ -3160,5 +3298,100 @@ namespace HW::Sites
                 kSites[i].points, g_s[i].mask);
         }
         return out;
+    }
+
+    // ---- 0.19.0 site instances ----
+    Claim ClaimHost(std::int32_t a_type, std::function<void()> a_resume, std::function<void()> a_cancel, std::string& a_msg)
+    {
+        if (!InstOn() || a_type < 0 || a_type >= kTypes) {
+            return Claim::kGo;
+        }
+        if (g_needMigrate) {
+            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                Migrate(player);
+            }
+        }
+        const auto t = a_type;
+        std::vector<std::uint32_t> owned;
+        for (const auto& in : g_inst) {
+            if (in.type == t) {
+                owned.push_back(in.id);
+            }
+        }
+        const bool lair = IsLairType(t);
+        const bool slot = FreeSites() > 0 && (!lair || FreeLairs() > 0);
+        bool       canNew = slot;
+        if (t >= 1 && t <= 4) {
+            canNew = slot && owned.empty() && ((g_unlocked >> (t - 1)) & 1u);  // camps of a style come from dedication
+        }
+        if (owned.empty()) {
+            if (canNew) {
+                Create(t, lair ? 2 : (t == 0 ? 0 : 1), {});
+                return Claim::kGo;
+            }
+            if (t >= 1 && t <= 4 && !((g_unlocked >> (t - 1)) & 1u)) {
+                a_msg = std::format("The {} style is not unlocked yet. Finish \"{}\" (see your journal), then dedicate a camp to it at its builder workbench.",
+                    kStyleName[t - 1], kUnlockNames[t - 1]);
+            } else {
+                a_msg = NoSlotText(lair);
+            }
+            return Claim::kRefuse;
+        }
+        const bool offerNew = canNew && (t == 0 || lair);
+        if (owned.size() == 1 && !offerNew) {
+            Activate(owned.front());
+            return Claim::kGo;
+        }
+        auto resume = std::make_shared<std::function<void()>>(std::move(a_resume));
+        auto cancel = std::make_shared<std::function<void()>>(std::move(a_cancel));
+        g_acts.clear();
+        std::vector<std::string> labels;
+        for (std::size_t k = 0; k < owned.size() && labels.size() < (offerNew ? 4u : 5u); ++k) {
+            const auto id = owned[k];
+            labels.push_back(FindInst(id)->name);
+            g_acts.push_back([id, resume] {
+                Activate(id);
+                (*resume)();
+            });
+        }
+        if (offerNew) {
+            labels.push_back(lair ? std::format("New {}", TypeName(t)) : std::string("New camp"));
+            g_acts.push_back([t, lair, resume] {
+                if (FreeSites() <= 0 || (lair && FreeLairs() <= 0)) {
+                    Notify(NoSlotText(lair));
+                    return;
+                }
+                Activate(Create(t, lair ? 2 : 0, {}));
+                (*resume)();
+            });
+        }
+        labels.emplace_back("Cancel");
+        g_acts.push_back([cancel] { (*cancel)(); });
+        if (!ShowButtons(std::format("Which {}?", lair ? "lair" : "camp"), labels)) {
+            Activate(owned.front());
+            return Claim::kGo;
+        }
+        return Claim::kAsk;
+    }
+    void OnHostUp(std::int32_t) { InstPositions(); }
+
+    InstancesView CachedInstances()
+    {
+        std::scoped_lock l(g_instLock);
+        return g_instView;
+    }
+    void Rename(std::uint32_t a_id, std::string a_name)
+    {
+        QueueMain([a_id, name = std::move(a_name)] {
+            auto n = Trim(name);
+            if (n.size() > 40) {
+                n.resize(40);
+            }
+            if (auto* in = FindInst(a_id); in && !n.empty()) {
+                logger::info("Sites: '{}' renamed '{}'", in->name, n);
+                in->name = n;
+                BuildInstView();
+            }
+        });
     }
 }

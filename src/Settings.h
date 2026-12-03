@@ -104,6 +104,9 @@ namespace HW
         bool  siteDreams{ true };            // 0.18.0: dreams when you sleep at a site, some with a cache nearby
         bool  siteSeasons{ true };           // 0.18.1: one seasonal rested effect (Seasons of Skyrim month map, else the calendar); winter warmth, summer yields
         bool  siteRecipes{ true };           // 0.18.1: each site's own recipe at its cooking fire (rank II+)
+        bool  siteInstances{ true };         // 0.19.0: site instances, slots from Renown, the neutral camp, unlock quests, the builder workbench
+        int   maxSites{ 7 };                 // 0.19.0: cap on site slots (1-20)
+        int   maxLairs{ 5 };                 // 0.19.0: cap on lair slots (0-20)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
         int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };

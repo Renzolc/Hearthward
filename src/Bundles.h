@@ -62,4 +62,10 @@ namespace HW::Bundles
     std::string   DebugBuffReport();
     std::int32_t  DebugHunterRank();
     std::uint32_t DebugHunterMask();
+
+    // 0.19.0 site instances (main thread). Kinds 0 Hunter, 1 War, 2 Roost, 3 Caravan, 4 the neutral camp.
+    bool         CampStanding(std::int32_t a_kind);
+    std::int32_t HunterPoints();
+    bool         HunterLearned();
+    void         DedicateNeutral(std::int32_t a_kind);  // pack the standing neutral camp away (no Camp Kit back) and hand over a_kind's bundle
 }

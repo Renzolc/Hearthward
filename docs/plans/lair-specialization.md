@@ -388,3 +388,42 @@ Batch 3 is #5 seasons, #6 rank V portal stones, #10 hired staff, #11 site recipe
 
 Recommendation: hold batch 3 and do step A first (the instance core and migration). Then build #6, #10, #13 and #14
 on instances, with #5 and #11 alongside if Alex wants them sooner.
+
+## 10. As built in 0.19.0 (the core)
+What 0.19.0 ships, and where it differs from the plan above (the rest follows in 0.20.0-0.22.0):
+- **Instances.** Every camp and lair you own is an instance with an id, a type (neutral, Hunter, War, Roost,
+  Caravan, and the four existing lairs), a tier (0 neutral, 1 camp, 2 lair), a name and its own ledger State. The
+  active instance of a type keeps its State in the fixed site slot, so all the ledger code is unchanged; the others
+  keep theirs stashed and are swapped in when you pick them as you set up a camp or raise a lair (only while that
+  type's site is down). The journal follows the swapped-in State: one QUST per type entry (no pool yet, 3.3).
+- **Hunter's Camp:** a single instance. Its ledger stays in Bundles (`HWK1`), so a second Hunter's Camp is not offered.
+- **Unlock quests (2.2):** four journal quests (stage 10 shown, 100 done). They reuse the old bundle recipe
+  conditions instead of the new objectives in the table: Hunter "The Hunter's Way" Archery 25; War "Muster" Smithing 30
+  and Steel Smithing; Roost "Blood Tithe" a vampire with Alchemy 30; Caravan "The Long Road" Speech 25 and a horse you
+  own. The richer objectives (kills, offerings, inns) can replace these later without a save change.
+- **Arcane path:** not in 0.19.0. Lairs are still raised with their powers (and those are still earned as before);
+  raising one now needs a lair slot, and a second lair of a school can be founded from the choice when a slot is free.
+  The Arcane camp, lair hearts and the two new schools come in 0.20.0.
+- **Slots (2.3):** as the table (Renown 0/100/300/700/1300: 1/2/3/5/7 sites, 0/1/2/3/5 lairs), `iMaxSites`,
+  `iMaxLairs`. Renown is the sum of every instance's points (the Hunter's Hunt Points for the Hunter's Camp).
+  Permanent slots come with 0.21.0.
+- **Builder workbench (2.4):** FURN `HW_BuilderCamp` (0x874, the Hearthfire workbench model) in the neutral camp and
+  in the War Camp, Night Roost and Caravan (placed clear of every piece by `tools/cosmetic_place.py`); the lairs use
+  their lair builder. It shares `HW_LairBuilderKeyword`; the DLL mirrors `HW_BenchSite` (1-7 the site you are at,
+  9 the neutral camp), `HW_BenchRank` and `HW_BenchBuilt0-11`. Each site's 12 ledger upgrades are recipes there (same
+  materials and gold as the board; tokens 0xA40-0xA93, COBJ 0xB40-0xB93). The board's "Build" stays as well. Only the
+  ledger upgrades are recipes in 0.19.0; the structure/furniture categories come with the compound stages.
+- **Dedication:** at the neutral camp's workbench, "Dedicate this camp: <style>" (the style's old bundle materials
+  plus 100 gold; tokens 0xAA0-0xAA3) turns the neutral instance into that style (its slot is kept), packs the neutral
+  camp away (the chest empties into your pack, no Camp Kit back) and hands over that style's bundle (the Hunter's Camp:
+  the Set up Camp power).
+- **Bundle recipes:** a style's bundle is crafted at a tanning rack only while you own a camp of that style
+  (`HW_Owns_*`, to replace a lost bundle). The Camp Kit needs a free slot or a neutral camp to re-pitch.
+- **Upkeep (2.4):** +0.5 daily comfort decay per 5 upgrades built. "Leave supplies" is still at the board.
+- **Co-save:** HWS1 version 4 (the v3 body, then the instance block), not a new HWS2 record. HWC1, HWO1 and the ground
+  records stay keyed by camp kind and lair index (one standing camp per kind, one standing lair).
+- **Migration (3.5):** a save without the instance block gets one instance per site with ledger progress or standing,
+  per lair whose power you know, per camp whose bundle you carry or that stands, and the Hunter's Camp if learned or
+  used. Owned styles count as unlocked (their quests are completed). Over-cap instances are kept.
+- **Names:** the type name, numbered when taken ("War Camp 2"); rename on the SKSE Menu Framework Site Ledgers page.
+- `bSiteInstances=0` turns the layer off: camps and lairs work as in 0.18 (bundle recipes on the old conditions).

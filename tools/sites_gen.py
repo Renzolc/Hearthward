@@ -172,7 +172,17 @@ def site(w, s):
             f'      {{ {form(c["base"])}, {cstr(c["name"])}, {fl(c["home"][0])}, {fl(c["home"][1])}, {fl(floor_z(key, *c["home"]))}, {"true" if c.get("heals") else "false"} }},\n'
             f'      {{ {stations} }}, {len(s["stations"])},\n'
             f'      {"true" if key in SD.BOUNTY_SITES else "false"}, {fl(SD.NIGHT_BOOST.get(key, 1.0))}, {cosmetic(s, "banner")}, {cosmetic(s, "rug")},\n'
-            f'      {batch2(w, s)} }}')
+            f'      {batch2(w, s)},\n'
+            f'      {bench(s)} }}')
+
+
+def bench(s):
+    """0.19.0: the camp builder workbench slot (tools/cosmetic_place.py key <Site>/bench/0); lairs: none (own builder)."""
+    key = s['key']
+    if key not in SD.BENCH_AT:
+        return '{ {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false'
+    x, y, mul = PLACED[f'{key}/bench/0']
+    return f'{{ {{ "Renzo-Hearthward.esp", 0x{SD.INST_BLOCK["bench_furn"]:03X} }}, {fl(x)}, {fl(y)}, 0.0f, {fl(SD.BENCH_AT[key]["yaw"])}, {fl(mul)}, false }}, true'
 
 
 def cosmetic(s, slot):
@@ -240,6 +250,15 @@ def main():
             f'inline constexpr std::uint32_t kSiteHereGlob = 0x{sb["site_here"]:03X};\ninline constexpr std::int32_t kRecipeHunter = {SD.RECIPE_HUNTER}, kRecipeRank = {SD.RECIPE_RANK};\n'
             f'inline constexpr const char* const kRecipeNames[] = {{ ' + ', '.join(cstr(r[2]) for r in SD.RECIPES) + ' };\n'
             f'inline constexpr const char* const kRecipeSites[] = {{ ' + ', '.join(cstr(r[0]) for r in SD.RECIPES) + ' };\n')
+    ib = SD.INST_BLOCK  # 0.19.0 lair specialization core
+    out += (f'\ninline constexpr std::uint32_t kGlobBenchSite = 0x{ib["bench_site"]:03X}, kGlobBenchRank = 0x{ib["bench_rank"]:03X}, kGlobBenchBuilt = 0x{ib["bench_built"]:03X};\n'
+            f'inline constexpr std::uint32_t kGlobFreeSlots = 0x{ib["free_slots"]:03X}, kGlobHasNeutral = 0x{ib["has_neutral"]:03X}, kGlobUnlocked = 0x{ib["unlocked"]:03X}, kGlobOwns = 0x{ib["owns"]:03X};\n'
+            f'inline constexpr std::uint32_t kUnlockQuest = 0x{ib["unlock_quest"]:03X}, kUpToken = 0x{ib["up_token"]:03X}, kDedToken = 0x{ib["ded_token"]:03X};\n'
+            f'inline constexpr std::int32_t kBenchNeutral = {SD.BENCH_NEUTRAL};\n'
+            f'inline constexpr const char* const kUnlockNames[] = {{ ' + ', '.join(cstr(q[2]) for q in SD.UNLOCK_QUESTS) + ' };\n'
+            f'inline constexpr std::int32_t kSlotRenown[] = {{ ' + ', '.join(str(r) for r, a, l in SD.SLOTS) + ' };\n'
+            f'inline constexpr std::int32_t kSlotSites[] = {{ ' + ', '.join(str(a) for r, a, l in SD.SLOTS) + ' };\n'
+            f'inline constexpr std::int32_t kSlotLairs[] = {{ ' + ', '.join(str(l) for r, a, l in SD.SLOTS) + ' };\n')
     out += '\ninline constexpr SiteDef kSites[] = {\n' + ',\n'.join(sites) + '\n};\n}\n'
     (R / 'src' / 'SiteDefs.inl').write_text(out)
     print(f'wrote src/SiteDefs.inl ({len(sites)} sites, {w.n} tables)')

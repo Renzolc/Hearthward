@@ -35,7 +35,10 @@ Co-save HWS1 version 3: six quests, 18 provision slots, raid (day, out, won, att
 | 5 | Seasons | `SEASONS`, SPEL 0xC50-0xC53 (MGEF 0xC54-0xC57). Source: Seasons of Skyrim (`po3_SeasonsOfSkyrim.dll`; its INI `Season Type` 1-4 = permanent, 5 = the month map; 0 = off, then the calendar), else the calendar (`SEASON_MONTHS`). Seasonal Landscapes.esp is detected and logged. While rested at any site exactly one season ability is on: winter Resist Frost +20 (+ warming at a site x1.5), spring HealRate +15, summer StaminaRate +15 (+ provisions +1 of each item), autumn carry weight +20. `bSiteSeasons`. |
 | 11 | Site recipes | `RECIPES`: one per site plus the Hunter's Camp, COBJ 0xC78-0xC7F at the vanilla CraftingCookpot keyword (every site has a cooking fire or pot), condition GetGlobalValue HW_SiteHere (GLOB 0xC58) == site (ENABLED index + 1, 8 = Hunter). The DLL writes HW_SiteHere while you stand in a site of rank II+ (Hunter: HW_HunterRank 2+), else 0. Outputs ALCH 0xC70-0xC77, own timed MGEFs 0xC60-0xC6A plus vanilla restore/cure effects; ingredients all Skyrim.esm. `bSiteRecipes`. |
 
-## 0.19.0+ (batch 3, held for the lair specialization redesign)
+## 0.19.0 (lair specialization core, ahead of batch 3)
+Site instances, slots from Renown, the neutral starter camp, the builder workbench, the four style unlock quests and the save migration: see `docs/plans/lair-specialization.md` section 10. Co-save HWS1 version 4. Batch 3 now builds on instances: 0.20.0 the Arcane path (Destruction and Illusion lairs), 0.21.0 permanent bases with residents, then 0.22.0+ walls and keep and the held features below.
+
+## 0.22.0+ (batch 3, on top of site instances)
 6 rank V portal stones between fully upgraded sites (cooldown), 10 hired staff at rank III+ (cook, guard, smith via
 Factor Saadia; goods into storage), 13 pets and mounts (horse stamina rest at camps, an idle pet per lair),
 14 visitors (pilgrim, scholar, trader with trades or rumours).

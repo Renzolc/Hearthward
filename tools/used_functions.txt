@@ -429,3 +429,8 @@ TESDataHandler::LookupLoadedModByName
 TESDataHandler::GetLoadedMods
 TESDataHandler::GetLoadedModCount
 Calendar::GetMonth
+# 0.19.0 site instances
+Actor::HasPerk
+TESQuest::GetCurrentStageID
+Actor::GetRace
+TESDataHandler::LookupFormID

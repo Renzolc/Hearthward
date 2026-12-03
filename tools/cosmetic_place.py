@@ -83,6 +83,8 @@ def main():
         jobs = [('rug', SD.RUGS, True, slots['rug'], f'{key}/cosmetic-rug/0'), ('banner', SD.BANNERS, False, slots['banner'], f'{key}/cosmetic-banner/0')]
         jobs += [('trophy', [(st, lbl, sc) for k3, st, sc, lbl in trophies], 'level', SD.P(trophies[0][1], tx, ty, tyaw), f'{key}/trophy/{n}')
                  for n in range(SD.TROPHY_SLOTS)]  # 0.18.0 #7: five trophy displays, every kind must fit each
+        if key in SD.BENCH_AT:  # 0.19.0: the builder workbench at the ledger camps (the lairs have their own builder)
+            jobs.append(('bench', [('HW_BuilderCamp', 'Builder workbench', 1.0)], False, SD.BENCH_AT[key], f'{key}/bench/0'))
         for slot, styles, rug, p, k in jobs:
             if check:
                 x, y, mul = placed_all.get(k, (None, None, 1.0))
