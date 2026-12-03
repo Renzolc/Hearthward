@@ -137,11 +137,11 @@ def restoration():
     I += [piece('RugRound01', 0, -275, 0, scale=0.8, solid=False, label='Rug'),  # 0.6.1: wholly on the entrance level (r 190..360)
           piece('ImpCandelabraCandle02', *at(6, 340), 0, scale=0.8, label='Candelabra'),
           piece('ImpCandelabraCandle02', *at(343, 342), 0, scale=0.8, label='Candelabra'),
-          piece('ImpBrazier01', *at(172, 462), 0, scale=0.7, label='Brazier'),
-          piece('FXfireWithEmbers01_Cheap', *at(172, 462), 0, dz=24, scale=0.6, solid=False),  # 0.6.1: flames above the bowl
-          piece('ImpBrazier01', *at(188, 462), 0, scale=0.7, label='Brazier'),
-          piece('FXfireWithEmbers01_Cheap', *at(188, 462), 0, dz=24, scale=0.6, solid=False),
-          light('Restoration', *at(172, 462), 70), light('Restoration', *at(188, 462), 70),
+          piece('ImpBrazier01', *at(164, 476), 0, scale=0.7, label='Brazier'),
+          piece('FXfireWithEmbers01_Cheap', *at(164, 476), 0, dz=24, scale=0.6, solid=False),  # 0.6.1: flames above the bowl
+          piece('ImpBrazier01', *at(196, 476), 0, scale=0.7, label='Brazier'),
+          piece('FXfireWithEmbers01_Cheap', *at(196, 476), 0, dz=24, scale=0.6, solid=False),
+          light('Restoration', *at(164, 476), 70), light('Restoration', *at(196, 476), 70),
           piece('HHBigPlanter01', *at(164, 410), 0, scale=0.5, label='Flower planter'),
           piece('HHBigPlanter01', *at(196, 410), 0, scale=0.5, label='Flower planter'),
           light('Restoration', 0, -300, 120),
@@ -159,7 +159,10 @@ def restoration():
     I += [piece('HHFurnitureBedSingle01', *at(307, 272), out_yaw(*at(307)) + 90, role='bed2', label='Follower bed', opt='bed1'),
           piece('HHFurnitureBedSingle01', *at(31, 285), out_yaw(*at(31)) - 90, role='bed2', label='Follower bed', opt='bed2'),
           piece('HHFurnitureBedSingle01', *at(215, 275), out_yaw(*at(215)) + 90, role='bed2', label='Follower bed', opt='bed3')]
-    return dict(id='Restoration', lift=4.0, name="Sanctuary of Mara's Mercy", spell=0x820, buff=0x830, buffName="Mara's Mercy",
+    # 0.16.3: the outer tiers are 32-unit ledges (a jump, not a step); a Snow Elf stair runs from the ground up the
+    # front tiers to the main ring (rise 64, ~6-unit steps). Top tread 1 unit under the ring so nothing z-fights.
+    ST = [dict(ed='SERuinsStairsFree01', x=0, y=-424, z=-37.0, yaw=0, scale=0.45)]
+    return dict(id='Restoration', lift=4.0, stairs=ST, contact=-64.0, name="Sanctuary of Mara's Mercy", spell=0x820, buff=0x830, buffName="Mara's Mercy",
                 floor=F, items=I, outline=('hex', 2.0), chest=r'Furniture\Noble\NobleChest01.nif', light=(255, 214, 150),
                 dome_rgb=(1.0, 0.66, 0.0), shrine_default='Mara', shrine_room=55.0, builder_model=BENCH,
                 builder_name="Mara's Ledger")
@@ -199,7 +202,15 @@ def alteration():
     for k, a in enumerate((0, 45, 90, 135, 225, 270, 315)):
         I.append(piece('TG08StandingStone' if k % 2 else 'GiantObeliskBlue01', *polar(a, 470), a + 180, scale=0.9 if k % 2 else 0.55,
                        solid=True, role='stone', opt='extra'))
-    return dict(id='Alteration', lift=12.0, name='Bastion of Stone', spell=0x821, buff=0x831, buffName='Stoneward Repose',
+    # 0.16.3: raised to the Sanctuary's height (floor 64 above the ground it meets, like Mara's main ring). The
+    # Nordic platform is 635 units deep, so its own flared stone sides reach the ground. The Nordic platform's own
+    # stair set (cap, middle, cap) down the front at 0.35: 8-unit risers, top landing 1 unit under the floor edge;
+    # the run carries on under the levelled ground (only the part above the ground counts as footprint).
+    S2 = 0.35; w = 256 * S2
+    ST = [dict(ed='NorPlatBgStairCapL01', x=-w, y=-307, z=-1.7, yaw=0, scale=S2),
+          dict(ed='NorPlatBgStairMid02', x=0, y=-307, z=-1.7, yaw=0, scale=S2),
+          dict(ed='NorPlatBgStairCapR01', x=w, y=-307, z=-1.7, yaw=0, scale=S2)]
+    return dict(id='Alteration', lift=4.0, stairs=ST, contact=-64.0, raised=True, name='Bastion of Stone', spell=0x821, buff=0x831, buffName='Stoneward Repose',
                 floor=F, items=I, outline=('square', 300.0), chest=r'Clutter\Ruins\Ruins_LargeChest.nif', light=(140, 185, 255),
                 dome_rgb=(0.55, 0.95, 1.0), shrine_default='Kynareth', shrine_room=85.0, builder_model=BENCH,
                 builder_name="Runecarver's Table")
@@ -236,7 +247,10 @@ def conjuration():
     I += [piece('HHFurnitureBedSingle01', *at(316, 280), out_yaw(*at(316)) + 90, role='bed2', label='Follower bed', opt='bed1'),
           piece('HHFurnitureBedSingle01', *at(48, 290), out_yaw(*at(48)) - 90, role='bed2', label='Follower bed', opt='bed2'),
           piece('HHFurnitureBedSingle01', *at(122, 300), out_yaw(*at(122)) - 90, role='bed2', label='Follower bed', opt='bed3')]
-    return dict(id='Conjuration', lift=10.0, name='Daedric Pocket Lair', spell=0x822, buff=0x832, buffName="Oblivion's Pact",
+    # 0.16.3: raised to the Sanctuary's height; the Apocrypha slab is 819 deep, so its sides reach the ground.
+    # Apocrypha stepped stair block at the front (8-unit steps); its top landing tucks 1 unit under the slab edge.
+    ST = [dict(ed='ApoPlatBStair01', x=0, y=-456.6, z=-77.2, yaw=0, scale=0.3)]
+    return dict(id='Conjuration', lift=4.0, stairs=ST, contact=-64.0, raised=True, name='Daedric Pocket Lair', spell=0x822, buff=0x832, buffName="Oblivion's Pact",
                 floor=F, items=I, outline=('circle', 512.0 * S), chest=r'DLC01\SoulCairn\sc_chest02.nif', light=(175, 105, 255),
                 dome_rgb=(0.50, 0.05, 1.0), shrine_default='Azura', shrine_room=80.0, builder_model=BENCH,
                 builder_name='Summoning Table')
@@ -272,7 +286,14 @@ def dwemer():
     I += builder('Dwemer', -165, -120, 180)
     I += [piece('DweFloorLanternOn', 335, 215, 0, scale=0.4, opt='extra'),
           piece('DweShelf01', -320, 200, 0, label='Shelf', opt='extra'), piece('DweClutterIncenseBrnr01', -320, 200, 0, scale=0.6, on='DweShelf01', solid=False, opt='extra')]
-    return dict(id='Dwemer', lift=12.0, name='Dwemer Field Station', spell=0x823, buff=0x833, buffName='Tonal Attunement',
+    # 0.16.3: raised to the Sanctuary's height; the Dwemer platform pieces are 512 deep. The Dwemer platform's own
+    # stair set (cap, middle, cap) down the front at 0.3: 7-unit risers, top landing 1 unit under the floor edge;
+    # the run carries on under the levelled ground (only the part above the ground counts as footprint).
+    S2 = 0.3; w = 256 * S2
+    ST = [dict(ed='DLC2DwePlatBgStairCapL01', x=-w, y=-249.6, z=1.4, yaw=0, scale=S2),
+          dict(ed='DLC2DwePlatBgStairMid02', x=0, y=-249.6, z=1.4, yaw=0, scale=S2),
+          dict(ed='DLC2DwePlatBgStairCapR01', x=w, y=-249.6, z=1.4, yaw=0, scale=S2)]
+    return dict(id='Dwemer', lift=4.0, stairs=ST, contact=-64.0, raised=True, name='Dwemer Field Station', spell=0x823, buff=0x833, buffName='Tonal Attunement',
                 floor=F, items=I, outline=('rect', 372.0, 250.0), chest=r'Clutter\Dwemer\DweChest01.nif', light=(255, 170, 80),
                 dome_rgb=(0.95, 0.36, 0.04), shrine_default='Zenithar', shrine_room=78.0, builder_model=BENCH,
                 builder_name="Engineer's Schematic Table")
@@ -381,15 +402,37 @@ def overlap(P1, P2):
     return True
 
 def floor_scene(L):
-    return [dict(model=model_of(f['ed']), pos=(f['x'], f['y'], 0), yaw=f['yaw'], scale=f['scale']) for f in L['floor']]
+    return [dict(model=model_of(f['ed']), pos=(f['x'], f['y'], f['z']), yaw=f['yaw'], scale=f['scale']) for f in floor_parts(L)]
+
+def floor_parts(L):
+    """Floor pieces and (0.16.3) the access stairs, each with its own z (floor pieces at 0)."""
+    return [dict(f, z=f.get('z', 0.0)) for f in L['floor']] + [dict(f) for f in L.get('stairs', [])]
 
 def floor_heights(L):
     n = int(2 * HALF / GRID); Z = np.full((n, n), np.nan)
-    for f in L['floor']:
-        z = hmap.heightmap(model_of(f['ed']), f['scale'], f['yaw'], half=HALF, res=GRID)
+    for f in floor_parts(L):
+        z = hmap.heightmap(model_of(f['ed']), f['scale'], f['yaw'], half=HALF, res=GRID) + f['z']
         if f['x'] or f['y']:
             z = np.roll(np.roll(z, int(round(f['y'] / GRID)), 0), int(round(f['x'] / GRID)), 1)
         Z = np.fmax(Z, z)
+    return fill_cracks(Z)
+
+def fill_cracks(Z, deep=30.0):
+    """0.16.3: the height-map rays drop through the hairline seams between a stair's separate tread meshes (a few
+    units wide; the havok collision has no such holes). Fill any cell lying far below both of its neighbours, 1-2
+    cells away on the same axis, with the lower neighbour, so the walk check sees the treads as they are."""
+    Z = Z.copy()
+    for _ in range(2):
+        best = np.full(Z.shape, -np.inf)
+        for k in (1, 2):
+            for ax in (0, 1):
+                a = np.roll(Z, k, ax); b = np.roll(Z, -k, ax)
+                m = np.fmin(a, b)
+                m[np.isnan(a) | np.isnan(b)] = -np.inf
+                best = np.maximum(best, m)
+        hole = (np.isnan(Z) | (Z < best - deep)) & np.isfinite(best)
+        # only fill cracks inside the floor, never extend the floor past its edge (both neighbours exist)
+        Z[hole] = best[hole]
     return Z
 
 def cell(x, y):
@@ -445,6 +488,25 @@ def settle(L, Z):
         byname[p['ed']] = p
     return probs
 
+def check_stairs(L):
+    """0.16.3: nothing solid (furniture, standing stones, braziers) on the part of the access stairs outside the
+    floor (their top landing tucks under the floor edge, where furniture standing on the floor is fine)."""
+    from matplotlib.path import Path as MP
+    probs = []
+    for poly in stair_polys(L):
+        sp = MP(poly)
+        for p in L['items']:
+            if not p['solid'] or p['role'] == 'light' or not overlap(poly, rect(p, pad=4.0)):
+                continue
+            r = rect(p, pad=4.0); (x0, y0), (x1, y1) = r.min(0), r.max(0)
+            pts = [(x, y) for x in np.arange(x0, x1 + 1, 4.0) for y in np.arange(y0, y1 + 1, 4.0)]
+            rp = MP(r)
+            hit = [q for q in pts if rp.contains_point(q) and sp.contains_point(q)
+                   and math.hypot(*q) > base_outline_radius(L, math.degrees(math.atan2(q[0], q[1])) % 360) - 2]
+            if hit:
+                probs.append(f"STAIRS blocked by {p['label'] or p['ed']} ({p['x']:.0f},{p['y']:.0f})")
+    return probs
+
 def check_overlaps(L):
     probs = []
     solids = [p for p in L['items'] if p['solid'] and p['role'] not in ('light', 'stone')]
@@ -455,7 +517,48 @@ def check_overlaps(L):
             probs.append(f"OVERLAP {a['ed']} ({a['x']:.0f},{a['y']:.0f}) x {b['ed']} ({b['x']:.0f},{b['y']:.0f})")
     return probs
 
+_SP = {}
+def stair_polys(L):
+    """Footprints of the access stairs above the levelled ground (contact - 6): a stair run that carries on below
+    the ground is cut where its surface meets the ground."""
+    key = id(L)
+    if key not in _SP:
+        out = []
+        ground = L.get('contact', 0.0) - 6.0
+        for f in L.get('stairs', []):
+            lo, hi = local_bounds(f['ed']); s = f['scale']
+            z = hmap.heightmap(model_of(f['ed']), s, 0.0, half=HALF, res=GRID) + f['z']
+            cols = z[:, int(HALF / GRID) - 2:int(HALF / GRID) + 3]
+            vis = np.where(np.nanmax(np.where(np.isnan(cols), -1e9, cols), axis=1) >= ground)[0]
+            ylo = max(lo[1], ((vis.min() * GRID - HALF) - GRID) / s) if len(vis) else lo[1]
+            pts = np.array([[lo[0], ylo], [hi[0], ylo], [hi[0], hi[1]], [lo[0], hi[1]]]) * s
+            out.append(pts @ rot(f['yaw']).T + np.array([f['x'], f['y']]))
+        _SP[key] = out
+    return _SP[key]
+
+def ray_extent(poly, deg):
+    """Furthest distance along the ray from the lair centre at deg (clockwise from +Y) inside a convex polygon."""
+    dx, dy = polar(deg, 1.0); best = 0.0
+    for i in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % len(poly)]
+        ex, ey = x2 - x1, y2 - y1
+        den = dx * ey - dy * ex
+        if abs(den) < 1e-9:
+            continue
+        t = (x1 * ey - y1 * ex) / den
+        u = (x1 * dy - y1 * dx) / den
+        if t > 0 and -1e-9 <= u <= 1 + 1e-9:
+            best = max(best, t)
+    return best
+
 def outline_radius(L, deg):
+    """Floor outline radius at deg; 0.16.3: widened over the access stairs (the ground under them is levelled too)."""
+    r = base_outline_radius(L, deg)
+    for poly in stair_polys(L):
+        r = max(r, ray_extent(poly, deg))
+    return r
+
+def base_outline_radius(L, deg):
     kind, s = L['outline'][:2]
     if kind == 'rect':
         dx, dy = polar(deg, 1.0)
@@ -518,7 +621,7 @@ def use_points(p):
 
 def check_reach(L, Z):
     free = walk_grid(L, Z)
-    ent = L['entrance']
+    ent = L.get('_walk_from', L['entrance'])
     r, c = cell(*ent)
     reach = bfs(free, Z, (r, c))
     probs = [] if reach[r, c] else [f'entrance ({ent[0]:.0f},{ent[1]:.0f}) is blocked']
@@ -577,8 +680,22 @@ def finish(L):
     L['_Z'] = Z
     R = max(outline_radius(L, d) for d in range(0, 360, 5))
     L['radius'] = R
-    L['entrance'] = (0.0, -outline_radius(L, 180) + 45)
-    probs = settle(L, Z) + check_overlaps(L) + check_reach(L, Z) + check_facing(L) + check_shrine_room(L)
+    if L.get('stairs'):
+        # 0.16.3: you stand on the ground just in front of the stairs; the walk check starts on their first tread
+        foot = outline_radius(L, 180)
+        L['entrance'] = (0.0, -foot - 32.0)
+        y = -foot
+        while np.isnan(Z[cell(0.0, y)]) and y < 0:
+            y += GRID
+        L['_walk_from'] = (0.0, y + GRID)
+        top = max(f['y'] + local_bounds(f['ed'])[1][1] * f['scale'] for f in L['stairs'])
+        L['landing'] = (0.0, top + 40.0)   # on the floor at the top of the stairs (follower assist target)
+        # the barrier and the dome take in the spot you stand on when you cast (as the Sanctuary always did)
+        L['radius'] = max(L['radius'], abs(L['entrance'][1]) + 16.0)
+    else:
+        L['entrance'] = (0.0, -outline_radius(L, 180) + 45)
+        L['landing'] = L['entrance']
+    probs = settle(L, Z) + check_overlaps(L) + check_stairs(L) + check_reach(L, Z) + check_facing(L) + check_shrine_room(L)
     # level of the floor's outer edge (the dome sits there) and of the entrance
     ring = []
     for d in range(0, 360, 5):
@@ -586,7 +703,9 @@ def finish(L):
         x, y = polar(d, r); rr, cc = cell(x, y)
         if not np.isnan(Z[rr, cc]): ring.append(Z[rr, cc])
     L['edge_z'] = float(np.median(ring))
-    rr, cc = cell(*L['entrance']); L['entrance_z'] = float(Z[rr, cc])
+    if 'contact' in L:
+        L['edge_z'] = L['contact']   # 0.16.3: the level where the platform meets the ground (dome equator)
+    rr, cc = cell(*L.get('_walk_from', L['entrance'])); L['entrance_z'] = float(Z[rr, cc])
     return probs
 
 
@@ -598,6 +717,8 @@ def scene_of(L, with_dome=True, ground=True):
     sc = []
     for f in L['floor']:
         sc.append(dict(model=model_of(f['ed']), pos=(f['x'], f['y'], 0.0), yaw=f['yaw'], scale=f['scale']))
+    for f in L.get('stairs', []):
+        sc.append(dict(model=model_of(f['ed']), pos=(f['x'], f['y'], f['z']), yaw=f['yaw'], scale=f['scale']))
     for p in L['items']:
         m = model_of(p['ed'])
         if p['ed'] == 'HW_LairStorageRef':
@@ -689,10 +810,11 @@ def resolve(ed):
 def samples(L):
     """Land-height probes for the slope rule: the outer edge ring and an interior grid, with the floor height there."""
     Z = L['_Z']; out = []
+    low = L['contact'] if L.get('raised') else None   # 0.16.3: a raised floor's body reaches the ground everywhere
     for d in range(0, 360, 10):
         r = outline_radius(L, d) - 12; x, y = polar(d, r); rr, cc = cell(x, y)
         if not np.isnan(Z[rr, cc]):
-            out.append((x, y, float(Z[rr, cc]), 1))
+            out.append((x, y, float(Z[rr, cc]) if low is None else low, 1))
     for y in np.arange(-HALF, HALF, 110.0):
         for x in np.arange(-HALF, HALF, 110.0):
             if math.hypot(x, y) > L['radius']:
@@ -702,7 +824,7 @@ def samples(L):
                 continue
             rr, cc = cell(x, y)
             if not np.isnan(Z[rr, cc]):
-                out.append((float(x), float(y), float(Z[rr, cc]), 0))
+                out.append((float(x), float(y), float(Z[rr, cc]) if low is None else low, 0))
     return out
 
 def clear_radius(L):
@@ -755,6 +877,9 @@ def write_outputs():
         for p in L['items']:
             pl, fid, opt = resolve(p['ed'])
             rows.append((pl, fid, p['x'], p['y'], p['z'] if p['role'] != 'stone' else p['dz'], p['yaw'], p['scale'], p['role'], p['opt'], opt, p['ed']))
+        for f in L.get('stairs', []):   # 0.16.3: last, so the item indices saved with a standing lair stay valid
+            pl, fid, opt = resolve(f['ed'])
+            rows.append((pl, fid, f['x'], f['y'], f['z'], f['yaw'], f['scale'], 'floor', 'core', opt, f['ed']))
         h.append(f"    inline constexpr Item k{L['id']}[] = {{")
         for pl, fid, x, y, z, yaw, sc, role, o, opt, ed in rows:
             h.append(f'        {{ "{pl}", 0x{fid:06X}, {x:.1f}f, {y:.1f}f, {z:.1f}f, {yaw % 360:.1f}f, {sc:.3f}f, Role::{ROLE[role]}, Opt::{OPT[o]}, {"true" if opt else "false"}, "{ed}" }},')
@@ -773,6 +898,10 @@ def write_outputs():
         gen['domes'].append(dict(id=DOME_BASE + i, edid=f"HW_Dome{L['id']}", model=NECRO, bounds=[-R, -R, -R, R, R, R]))
         gen['lights'].append(dict(id=OWN[f"HW_Light{L['id']}"], edid=f"HW_Light{L['id']}", rgb=list(L['light'])))
         gen['builders'].append(dict(id=OWN[f"HW_Builder{L['id']}"], edid=f"HW_Builder{L['id']}", model=L['builder_model'], name=L['builder_name'], lair=L['id']))
+    h.append('    // 0.16.3: top of each lair\'s access stairs, on the floor (lair-local x, y; z = floor origin). Followers left')
+    h.append('    // on the ground below a raised floor are brought up here (there is no navmesh on a summoned lair).')
+    h.append('    inline constexpr float kLairLanding[][2] = { ' + ', '.join(f'{{ {L["landing"][0]:.1f}f, {L["landing"][1]:.1f}f }}' for L in LAIRS) + ' };')
+    h.append('')
     h.append('    inline constexpr Lair kLairs[] = {')
     for i, L in enumerate(LAIRS):
         chest = L['chest'].replace('\\', '\\\\')

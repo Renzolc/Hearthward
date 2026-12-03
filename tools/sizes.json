@@ -4,39 +4,39 @@
   "clear": 580.0,
   "edge_z": -64.0,
   "lift": 4.0,
-  "entrance": -440.0,
-  "pieces": 46,
+  "entrance": -528.1,
+  "pieces": 47,
   "probes": 100,
   "dome_scale": 1.939
  },
  "Alteration": {
-  "rim": 424.3,
+  "rim": 459.0,
   "clear": 545.8,
-  "edge_z": -0.2,
-  "lift": 12.0,
-  "entrance": -255.0,
-  "pieces": 35,
-  "probes": 61,
-  "dome_scale": 1.481
+  "edge_z": -64.0,
+  "lift": 4.0,
+  "entrance": -443.0,
+  "pieces": 38,
+  "probes": 64,
+  "dome_scale": 1.598
  },
  "Conjuration": {
-  "rim": 409.6,
-  "clear": 429.6,
-  "edge_z": -0.0,
-  "lift": 10.0,
-  "entrance": -364.6,
-  "pieces": 26,
-  "probes": 49,
-  "dome_scale": 1.431
+  "rim": 540.6,
+  "clear": 560.6,
+  "edge_z": -64.0,
+  "lift": 4.0,
+  "entrance": -524.6,
+  "pieces": 27,
+  "probes": 50,
+  "dome_scale": 1.874
  },
  "Dwemer": {
   "rim": 435.9,
   "clear": 455.9,
-  "edge_z": -0.0,
-  "lift": 12.0,
-  "entrance": -205.0,
-  "pieces": 28,
-  "probes": 66,
+  "edge_z": -64.0,
+  "lift": 4.0,
+  "entrance": -385.6,
+  "pieces": 31,
+  "probes": 67,
   "dome_scale": 1.52
  }
 }

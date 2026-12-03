@@ -113,7 +113,7 @@ inline constexpr float kfloat25[] = {
     25.00f
 };
 inline constexpr Piece kPiece26[] = {
-    { { "Renzo-Hearthward.esp", 0x000900 }, 0.00f, -395.00f, -32.00f, 0.00f, 1.00f, false }
+    { { "Renzo-Hearthward.esp", 0x000900 }, -158.00f, -373.00f, -32.00f, 0.00f, 1.00f, false }
 };
 inline constexpr Count kCount27[] = {
     { { "Skyrim.esm", 0x05AD9E }, 2 },
@@ -314,7 +314,7 @@ inline constexpr float kfloat73[] = {
     25.00f
 };
 inline constexpr Piece kPiece74[] = {
-    { { "Skyrim.esm", 0x068762 }, 223.00f, -403.00f, 0.00f, 300.00f, 0.60f, true }
+    { { "Skyrim.esm", 0x068762 }, 240.00f, -416.00f, 0.00f, 300.00f, 0.60f, true }
 };
 inline constexpr Count kCount75[] = {
     { { "Skyrim.esm", 0x02E4F3 }, 1 },

@@ -85,12 +85,12 @@
    "edid": "HW_DomeAlteration",
    "model": "Renzo\\Hearthward\\HearthwardDome.nif",
    "bounds": [
-    -438,
-    -438,
-    -438,
-    438,
-    438,
-    438
+    -473,
+    -473,
+    -473,
+    473,
+    473,
+    473
    ]
   },
   {
@@ -98,12 +98,12 @@
    "edid": "HW_DomeConjuration",
    "model": "Renzo\\Hearthward\\HearthwardDome.nif",
    "bounds": [
-    -424,
-    -424,
-    -424,
-    424,
-    424,
-    424
+    -555,
+    -555,
+    -555,
+    555,
+    555,
+    555
    ]
   },
   {

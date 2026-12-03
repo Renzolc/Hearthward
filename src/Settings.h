@@ -77,7 +77,8 @@ namespace HW
         bool  shapeTerrain{ true };          // 0.3.0: cut/fill the ground under the floor and blend a ramp around it (restored on pack-up)
         float maxEarthworkUnits{ 450.0f };   // with terrain shaping: refuse where more than this much ground would have to be cut or filled
         float terrainRampUnits{ 384.0f };    // width of the blended ring around the floor
-        bool  lockObjects{ true };           // keyframe every placed piece so nothing can be pushed, knocked over or picked up
+        bool  lockObjects{ true };
+        bool  lairFollowerAssist{ true };    // 0.16.3: bring followers stuck on the ground below a raised lair floor up to the top of its stairs           // keyframe every placed piece so nothing can be pushed, knocked over or picked up
 
         // 0.7.0 [Bundles]: item camp bundles (crafted at any tanning rack, dropped to set up, packed up at the camp kit)
         bool  bundlesEnabled{ true };        // 0 = dropped bundles stay ordinary items

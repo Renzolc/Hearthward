@@ -157,6 +157,8 @@ def site_ok(s, ol, p, fp, solid_base, placed):
         probs.append("beyond the camp clear radius")
     if z < 100:
         for bp, bfp in solid_base:
+            if p.get('yard') and 'Stair' in bp['ed']:
+                continue  # 0.16.3: stair runs carry on under the ground; yard pieces already keep off the (stair-widened) outline
             if poly_overlap(fp, bfp):
                 probs.append(f"overlaps {bp['ed']}")
         for q, qfp in placed:
@@ -170,7 +172,7 @@ def solve(s):
     for non-yard lair pieces (step heights). Returns {key: (x, y)} and the unsolved problems."""
     base = parse_block(LAYOUTS if s['host'] == 'lair' else BL, LAIR_BLOCK[s['key']])
     ol = outline(s['key']) if s['host'] == 'lair' else None
-    solid_base = [(p, footprint(p, p['b'])) for p in base if p['b'] and p['role'] not in ('kFloor', 'kLight') and p['z'] < 100]
+    solid_base = [(p, footprint(p, p['b'])) for p in base if p['b'] and (p['role'] not in ('kFloor', 'kLight') or 'Stair' in p['ed']) and p['z'] < 100]
     placed, out, probs = [], {}, []
     pieces = [(('board', 0), dict(s['board']['at'], tag='board'))]
     for u in s['upgrades']:
@@ -211,7 +213,7 @@ def check(s):
     """Problems with the solved positions (esp/sites_placed.json)."""
     base = parse_block(LAYOUTS if s['host'] == 'lair' else BL, LAIR_BLOCK[s['key']])
     ol = outline(s['key']) if s['host'] == 'lair' else None
-    solid_base = [(p, footprint(p, p['b'])) for p in base if p['b'] and p['role'] not in ('kFloor', 'kLight') and p['z'] < 100]
+    solid_base = [(p, footprint(p, p['b'])) for p in base if p['b'] and (p['role'] not in ('kFloor', 'kLight') or 'Stair' in p['ed']) and p['z'] < 100]
     probs, placed = [], []
     for p in site_pieces(s, 5):
         b = piece_bounds(p['ed'])

@@ -112,6 +112,7 @@ namespace HW
             else if (key == "fmaxearthworkunits") maxEarthworkUnits = std::clamp(f, 50.0f, 1500.0f);
             else if (key == "fterrainrampunits") terrainRampUnits = std::clamp(f, 128.0f, 1024.0f);
             else if (key == "blockobjects") lockObjects = b;
+            else if (key == "blairfollowerassist") lairFollowerAssist = b;
             else if (key == "brelockunearnedpowers") relockUnearnedPowers = b;
             else if (key == "bunlockdwemerwithoutdawnguard") unlockDwemerWithoutDawnguard = b;
             else if (key == "ftomedropchance") tomeDropChance = std::clamp(f, 0.0f, 100.0f);
@@ -174,7 +175,7 @@ namespace HW
         logger::info("Settings: relock unearned {} tome drop {}% vendors at Conjuration {} force unlocks {} Dwemer without Dawnguard {}", relockUnearnedPowers, tomeDropChance,
             tomeVendorSkill, forceUnlock.size(), unlockDwemerWithoutDawnguard);
         logger::info("Settings: clearLooseItems {} domeBlocksWeather {} gateShrinesByBlessing {}", clearLooseItems, domeBlocksWeather, gateShrinesByBlessing);
-        logger::info("Settings: clearObjects {} margin {:.0f} max size {:.0f} prepareUninstall {}", clearObjects, objectClearMarginUnits, maxClearObjectUnits, prepareUninstall);
+        logger::info("Settings: clearObjects {} margin {:.0f} max size {:.0f} prepareUninstall {} lairFollowerAssist {}", clearObjects, objectClearMarginUnits, maxClearObjectUnits, prepareUninstall, lairFollowerAssist);
         logger::info("Settings: bundles {} ramp {:.0f} follower bedrolls {} camp radius {}m skin x{} jerky {}h rack {} camp buff {}h", bundlesEnabled, bundleRampUnits,
             followerBedrolls, campRadiusMeters, hunterSkinTimeMult, jerkyHours, dryingRackCapacity, bundleCampBuffHours);
         logger::info("Settings: lean-to turn {} war tent style {} turn {} rack display {} dummy xp {} max skill {} hits/hour {}", hunterLeanToYaw, warTentStyle, warTentYaw,
@@ -213,6 +214,7 @@ namespace HW
             { "Ground", "bShapeTerrain", fb(shapeTerrain) },
             { "Ground", "fTerrainRampUnits", ff(terrainRampUnits) },
             { "Ground", "bLockObjects", fb(lockObjects) },
+            { "Ground", "bLairFollowerAssist", fb(lairFollowerAssist) },
             { "Ground", "bPrepareUninstall", fb(prepareUninstall) },
             { "Survival", "bInstantWarmth", fb(instantWarmth) },
             { "Survival", "bCampingXP", fb(campingXP) },

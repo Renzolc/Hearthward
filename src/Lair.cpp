@@ -1539,6 +1539,59 @@ namespace HW::Lair
             g_legacy.reset();
         }
 
+        // 0.16.3: lair floors are raised 64 units with access stairs, but a summoned lair has no navmesh (Skyrim cannot
+        // build one at runtime, and a pre-made one cannot follow a lair placed anywhere). Followers path on the world's
+        // navmesh under the floor, so one can end up pressed against the floor's side instead of taking the stairs.
+        // While you stand up on the floor, an ally (teammate or your summon, not a mount) that has stayed on the ground
+        // below it, inside the barrier and out of combat, for 6 seconds is moved to the top of the stairs: the same kind
+        // of catch-up move the game makes for followers left behind. Hostiles never need it (the barrier holds them out).
+        void FollowerAssist(RE::PlayerCharacter* a_player, clock::time_point a_now)
+        {
+            static std::unordered_map<RE::FormID, std::pair<clock::time_point, float>> stuck;
+            const auto* def = Current();
+            if (!def || !def->layout || !Settings::Get().lairFollowerAssist) {
+                stuck.clear();
+                return;
+            }
+            const auto& L = *def->layout;
+            const auto  idx = static_cast<std::size_t>(&L - Layouts::kLairs);
+            if (idx >= std::size(Layouts::kLairLanding)) {
+                return;
+            }
+            const auto  pp = a_player->GetPosition();
+            const float floorTop = g.zOrigin;  // the main floor level (lair-local z 0)
+            if (Dist2D(pp, g.center) >= g.radius || pp.z < floorTop - 40.0f) {
+                stuck.clear();
+                return;
+            }
+            const auto landing = Local(g.center, g.heading, Layouts::kLairLanding[idx][0], Layouts::kLairLanding[idx][1]);
+            std::unordered_map<RE::FormID, std::pair<clock::time_point, float>> next;
+            if (auto* pl = RE::ProcessLists::GetSingleton()) {
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (!a || a == a_player || a->IsDead() || a->IsInCombat() || a->IsAMount() || !IsAlly(a, a_player)) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    const auto ap = a->GetPosition();
+                    if (Dist2D(ap, g.center) >= g.radius || ap.z > floorTop - 48.0f || ap.z < floorTop - 600.0f || Dist2D(ap, pp) < 150.0f) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    const auto id = a->GetFormID();
+                    const auto it = stuck.find(id);
+                    if (it == stuck.end() || std::abs(ap.z - it->second.second) > 24.0f) {
+                        next[id] = { a_now, ap.z };  // just arrived below, or climbing: start (again)
+                    } else if (a_now - it->second.first >= 6s) {
+                        a->SetPosition(RE::NiPoint3{ landing.x, landing.y, floorTop + 8.0f }, true);
+                        logger::info("Lair {}: follower {:08X} '{}' was stuck {:.0f} below the floor for 6 s; moved to the top of the stairs", L.id, id,
+                            a->GetDisplayFullName(), floorTop - ap.z);
+                    } else {
+                        next[id] = it->second;
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+            stuck = std::move(next);
+        }
+
         void Tick()
         {
             DrainQueue();
@@ -1605,6 +1658,7 @@ namespace HW::Lair
                 g.lastSlow = now;
                 KeepPiecesEnabled();
                 LockPieces();
+                FollowerAssist(player, now);
                 (void)dPlayer;  // 0.5.0: SkyBuild's terrain update rebuilds edited cells as they stream in
             }
 
