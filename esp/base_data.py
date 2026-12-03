@@ -44,7 +44,26 @@ BLOCK2 = dict(glob=0xC24,         # 0xC24-0xC25 GLOB (GLOBS2 order)
 BLOCK2_END = 0xC2B
 BLOCK3 = dict(horse_mgef=0xC2B,   # 0.23.0 #13: 0xC2B-0xC2C MGEF Horse's Rest (stamina, stamina regeneration)
               horse_spell=0xC2D)  # SPEL HW_HorseRest (an ability on your horse, the DLL removes it after 12 game hours)
-BLOCK3_END = 0xC2E
+MAIN_QUEST = 0xC2E     # 0.24.0 QUST HW_MainQuest "The Hearthward Road" (linear progression)
+BLOCK3_END = 0xC2F
+# 0.24.0: the main line. Stage/objective index = 10 * (step + 1); the DLL (Chain.inl) derives the step from what you own.
+CHAIN = [
+    ('Pitch camp', 'Craft a Camp Kit at a tanning rack, then pitch your neutral camp.'),
+    ("The Hunter's Way", "Reach Archery 25 (The Hunter's Way), then dedicate a camp to the Hunter's Camp at your camp's workbench."),
+    ('Muster', 'Reach Smithing 30 with the Steel Smithing perk (Muster), then dedicate a War Camp.'),
+    ('The Long Road', 'Reach Speech 25 and own a pack horse (The Long Road), then dedicate a Nomad\'s Caravan.'),
+    ('Blood Tithe', 'Reach Alchemy 30 as a vampire, or Alchemy 30 and Sneak 40 if you are not (Blood Tithe), then dedicate a Night Roost.'),
+    ('First Ward', 'Cast spells while standing at your camps (First Ward), then dedicate an Arcane Camp.'),
+    ('Attunement', 'Raise your Arcane Camp to rank III and reach a school\'s attunement skill.'),
+    ('First lair', 'Craft a lair heart at your Arcane Camp\'s workbench to raise your first lair.'),
+    ('Permanent base', 'Raise a camp to rank III and found it as a permanent base (Site care > Home).'),
+    ('The Hall', 'Raise the base to rank III and build its Hall.'),
+    ('The Wings', 'Build the Wings of your base.'),
+    ('The Walls', 'Build the Walls of your base.'),
+    ('The Keep', 'Build the Keep of your base. Portal stones stand at rank V.'),
+    ('Portal stone', 'Bring a site to rank V to raise its portal stone.'),
+    ('The Factor and your staff', "Finish the Caravan Factor's quest, then hire a cook, a guard or a smith at a rank III site (Site care > Tend the site)."),
+]
 HORSE_REST = [  # (edid, name, ActorValue index, magnitude, description)
     ('HW_HorseRest_Stamina', "Horse's Rest: Wind", 26, 50, 'Stamina +50.'),
     ('HW_HorseRest_Regen', "Horse's Rest: Second Wind", 157, 50, 'Stamina regenerates 50% faster.'),

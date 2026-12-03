@@ -3114,6 +3114,7 @@ namespace HW::Sites
         }
 #include "Compound.inl"
 #include "Folk.inl"
+#include "Chain.inl"
     }
 
     void Install()
@@ -3260,6 +3261,7 @@ namespace HW::Sites
             PortalTick(player);   // 0.22.0 #6
         }
         FolkTick(player);         // 0.23.0 #10 #13 #14
+        ChainTick(player);        // 0.24.0 linear progression
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -3493,6 +3495,9 @@ namespace HW::Sites
             if (style >= 0 && !((g_unlocked >> style) & 1u)) {
                 a_msg = std::format("The {} style is not unlocked yet. Finish \"{}\" (see your journal), then dedicate a camp to it at its builder workbench.",
                     kStyleName[style], kUnlockNames[style]);
+                if (Linear() && !StylePrereq(style)) {
+                    a_msg += " " + NextStepText();  // 0.24.0: it comes after the style before it on the road
+                }
             } else if (t == 9 || t == 10) {
                 a_msg = std::format("You hold no {}. Raise one from an Arcane Camp at rank III with a lair heart.", TypeName(t));
             } else {

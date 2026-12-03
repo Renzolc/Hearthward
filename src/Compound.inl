@@ -1116,7 +1116,7 @@ void BaseSyncGlobs(RE::PlayerCharacter* a_player)
     set(BD::kGFollowerBeds, b ? static_cast<float>(std::max(0, FollowerRoom(*b))) : 0.0f);
     std::int32_t ok = -1;  // the next stage, when it can go up here
     const auto   next = b ? static_cast<std::size_t>(b->stage) + 1 : 0;
-    if (b && next <= kLastStage && RankNow(SiteOfBase(*b)) >= BD::kStageRank[next] && Renown() >= BD::kStageRenown[next]) {
+    if (b && next <= kLastStage && RankNow(SiteOfBase(*b)) >= BD::kStageRank[next] && (Linear() || Renown() >= BD::kStageRenown[next])) {
         const auto idx = static_cast<std::int32_t>(b - g_bases.data());
         const auto now = clock::now();
         if (g_spotBase != idx || now - g_spotAt > 10s) {  // the check reads ~400 land heights and the nearby refs: at most every 10 s
@@ -1184,7 +1184,7 @@ void OpenHome(std::size_t a_i)
         const auto r = BD::kStageRank[b->stage + 1];
         const auto rn = BD::kStageRenown[b->stage + 1];
         next = RankNow(a_i) < r ? std::format(" The {} needs rank {}.", BD::kStageName[b->stage + 1], Roman(r)) :
-               Renown() < rn    ? std::format(" The {} needs Renown {} (you have {}).", BD::kStageName[b->stage + 1], rn, Renown()) :
+               !Linear() && Renown() < rn ? std::format(" The {} needs Renown {} (you have {}).", BD::kStageName[b->stage + 1], rn, Renown()) :
                (g_spotBase >= 0 && !g_spotOk && !g_spotWhy.empty()) ? std::format(" The {} can't go up here: {}.", BD::kStageName[b->stage + 1], g_spotWhy) :
                                                                        std::format(" Craft the {} at the workbench.", BD::kStageName[b->stage + 1]);
     }

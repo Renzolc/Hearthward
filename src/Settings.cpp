@@ -148,6 +148,7 @@ namespace HW
             else if (key == "fbasetickmeters") baseTickMeters = std::clamp(f, 100.0f, 1000.0f);
             else if (key == "bportalstones") portalStones = b;
             else if (key == "fportalcooldownhours") portalCooldownHours = std::clamp(f, 0.0f, 168.0f);
+            else if (key == "blinearprogression") linearProgression = b;
             else if (key == "bsitestaff") siteStaff = b;
             else if (key == "bsitepets") sitePets = b;
             else if (key == "bhorserest") horseRest = b;
@@ -283,6 +284,7 @@ namespace HW
             { "Bundles", "fBaseTickMeters", ff(baseTickMeters) },
             { "Bundles", "bPortalStones", fb(portalStones) },
             { "Bundles", "fPortalCooldownHours", ff(portalCooldownHours) },
+            { "Bundles", "bLinearProgression", fb(linearProgression) },
             { "Bundles", "bSiteStaff", fb(siteStaff) },
             { "Bundles", "bSitePets", fb(sitePets) },
             { "Bundles", "bHorseRest", fb(horseRest) },

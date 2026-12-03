@@ -74,8 +74,15 @@ def residents_quest(B):
     return B.record('QUST', B.OWN | BD.BLOCK['quest'], subs)
 
 
+def main_quest(B):
+    stages = [((i + 1) * 10, f'{t}: {x}', False) for i, (t, x) in enumerate(BD.CHAIN)]
+    stages.append(((len(BD.CHAIN) + 1) * 10, 'The road is walked: every site of mine stands and my staff keep it.', True))
+    objs = [((i + 1) * 10, x, None) for i, (t, x) in enumerate(BD.CHAIN)]
+    return B.qust(BD.MAIN_QUEST, 'HW_MainQuest', 'The Hearthward Road', stages, objs, [])
+
+
 def records(B):
-    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[], MGEF=[], SPEL=[])
+    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B), main_quest(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[], MGEF=[], SPEL=[])
     for kind in ('sleep', 'eat', 'sandbox'):
         out['PACK'] += [pack(B, kind, n) for n in range(BD.SLOTS)]
     G = {e: BD.glob_id(i) for i, e in enumerate(BD.ALL_GLOBS)}

@@ -118,6 +118,22 @@ std::int32_t Renown()
     }
     return r;
 }
+bool Linear() { return Settings::Get().linearProgression; }
+std::string NextStepText();  // Chain.inl: the next step of The Hearthward Road
+// 0.24.0: the unlock order: Hunter, War, Caravan, Night Roost, Arcane. A style may unlock once the one before it has.
+constexpr std::int32_t kChainStyle[5] = { 0, 1, 3, 2, 4 };
+bool StylePrereq(std::int32_t a_t)
+{
+    if (!Linear()) {
+        return true;
+    }
+    for (std::size_t k = 1; k < 5; ++k) {
+        if (kChainStyle[k] == a_t) {
+            return (g_unlocked >> kChainStyle[k - 1]) & 1u;
+        }
+    }
+    return true;
+}
 struct Slots
 {
     std::int32_t sites{ 1 }, lairs{ 0 }, next{ -1 };  // next: Renown for the next slot (-1 none)
@@ -131,6 +147,11 @@ Slots SlotsNow()
     }
     const auto& s = Settings::Get();
     Slots       out{ std::min(kSlotSites[k], s.maxSites), std::min(kSlotLairs[k], s.maxLairs), -1 };
+    if (Linear()) {  // 0.24.0: the chain opens slots too: one per unlocked style, and one per school you are attuned to
+        const auto styles = static_cast<std::int32_t>(std::popcount(g_unlocked & 0x1Fu)), schools = static_cast<std::int32_t>(std::popcount(g_attuned & 0x3Fu));
+        out.sites = std::max(out.sites, std::min(1 + styles + schools, s.maxSites));
+        out.lairs = std::max(out.lairs, std::min(schools, s.maxLairs));
+    }
     for (auto j = k + 1; j < std::size(kSlotRenown); ++j) {
         if (std::min(kSlotSites[j], s.maxSites) > out.sites || std::min(kSlotLairs[j], s.maxLairs) > out.lairs) {
             out.next = kSlotRenown[j];
@@ -232,6 +253,9 @@ std::string NoSlotText(bool a_lair)
     const auto renown = Renown();
     std::string out = a_lair && FreeSites() > 0 ? std::format("Your lair slots are full ({} of {}).", UsedLairs(), sl.lairs) :
                                                   std::format("Your site slots are full ({} of {}).", g_inst.size(), sl.sites);
+    if (Linear()) {
+        return out + std::format(" {}", NextStepText());  // 0.24.0: a slot opens at each step of the road
+    }
     out += sl.next > 0 ? std::format(" Renown {}: the next slot opens at {}.", renown, sl.next) : std::string(" No more slots open.");
     return out;
 }
@@ -361,7 +385,8 @@ bool StyleMet(std::int32_t a_t, RE::PlayerCharacter* a_player)
             auto* kw = RE::TESForm::LookupByID<RE::BGSKeyword>(kVampireRaceKw);
             auto* race = a_player->GetRace();
             const bool vamp = kw && ((race && race->HasKeyword(kw)) || a_player->HasKeyword(kw));
-            return vamp && av->GetBaseActorValue(RE::ActorValue::kAlchemy) >= 30.0f;
+            const bool alt = Linear() && av->GetBaseActorValue(RE::ActorValue::kSneak) >= 40.0f;  // 0.24.0: a way for non-vampires
+            return (vamp || alt) && av->GetBaseActorValue(RE::ActorValue::kAlchemy) >= 30.0f;
         }
     case 3:
         {
@@ -378,7 +403,7 @@ void UnlockTick(RE::PlayerCharacter* a_player)
 {
     g_met = 0;
     for (std::int32_t t = 0; t < kStyles; ++t) {
-        g_met |= StyleMet(t, a_player) ? 1u << t : 0u;
+        g_met |= (StylePrereq(t) && StyleMet(t, a_player)) ? 1u << t : 0u;
     }
     if (!InstOn()) {
         return;
@@ -392,7 +417,7 @@ void UnlockTick(RE::PlayerCharacter* a_player)
             Notify(std::format("Style unlocked: {}. Dedicate a camp to it at the builder workbench of your camp.", kStyleName[t]));
             logger::info("Sites: style {} unlocked", kStyleName[t]);
         }
-        if (!q || (g_questAsked & bit)) {
+        if (!q || (g_questAsked & bit) || (!(g_unlocked & bit) && !StylePrereq(t))) {  // 0.24.0: only the current step's quest shows
             continue;
         }
         const auto stage = q->GetCurrentStageID();

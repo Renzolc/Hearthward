@@ -151,6 +151,7 @@ namespace HW::Menu
             SliderF("Base tick range (m)", s.baseTickMeters, 100.0f, 1000.0f, "%.0f", "0.21.0: only the base you are this close to runs its checks; the others only keep their books.");
             Check("Portal stones", s.portalStones, "0.22.0: every standing rank V site gets a portal stone. Touch it to link it; a linked stone sends you to any other linked stone that stands right now.");
             SliderF("Portal rest (game hours)", s.portalCooldownHours, 0.0f, 168.0f, "%.0f", "0.22.0: after a trip the stones rest this long before the next one.");
+            Check("Linear progression", s.linearProgression, "0.24.0: one guided quest line (The Hearthward Road): each stage unlocks the next, slots follow the chain, refusals name the next step. Off = the old open mode.");
             Check("Hired staff", s.siteStaff, "0.23.0: once the Caravan's Factor works for you, hire a cook, a guard and a smith at any rank III+ site (Site care > Tend the site). They work while you are away and leave their goods in the site's storage.");
             Check("Lair pets", s.sitePets, "0.23.0: a pet idles at each lair, the Night Roost and the Arcane Camp, and comes to greet you.");
             Check("Horse's Rest", s.horseRest, "0.23.0: sleep at a camp or base with your horse within 40 m and it wakes rested: more stamina, faster stamina regeneration for 12 game hours.");

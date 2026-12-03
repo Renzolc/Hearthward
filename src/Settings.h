@@ -113,6 +113,7 @@ namespace HW
         float baseTickMeters{ 300.0f };      // 0.21.0: only the base you are within this far of runs its ticks (100-1000)
         bool  portalStones{ true };          // 0.22.0 #6: rank V sites get a portal stone; linked stones teleport between each other
         float portalCooldownHours{ 24.0f };  // 0.22.0 #6: game hours the stones rest after a trip (0-168)
+        bool  linearProgression{ true };     // 0.24.0: one guided main quest line (The Hearthward Road); off = the old open mode
         bool  siteStaff{ true };             // 0.23.0 #10: hire a cook, a guard and a smith (the Caravan Factor, rank III+)
         bool  sitePets{ true };              // 0.23.0 #13: a lair pet at the lairs, the Night Roost and the Arcane Camp
         bool  horseRest{ true };             // 0.23.0 #13: sleep at a camp with your horse close: Horse's Rest (stamina)
