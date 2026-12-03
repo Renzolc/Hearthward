@@ -1,0 +1,694 @@
+[
+ {
+  "key": "tables",
+  "label": "Table",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "CommonTableSquare01",
+    "label": "Common",
+    "p": "Skyrim.esm",
+    "id": 193081,
+    "t": "STAT",
+    "b": [
+     -45,
+     -45,
+     0,
+     45,
+     45,
+     63
+    ]
+   },
+   {
+    "ed": "UpperTableSquare01",
+    "label": "Upper",
+    "p": "Skyrim.esm",
+    "id": 136044,
+    "t": "STAT",
+    "b": [
+     -45,
+     -45,
+     0,
+     45,
+     45,
+     63
+    ]
+   },
+   {
+    "ed": "OrcTableSquare01",
+    "label": "Orc",
+    "p": "Skyrim.esm",
+    "id": 273714,
+    "t": "STAT",
+    "b": [
+     -46,
+     -45,
+     0,
+     46,
+     46,
+     63
+    ]
+   },
+   {
+    "ed": "NobleTableSquare01",
+    "label": "Noble",
+    "p": "Skyrim.esm",
+    "id": 870956,
+    "t": "STAT",
+    "b": [
+     -47,
+     -47,
+     0,
+     47,
+     47,
+     63
+    ]
+   },
+   {
+    "ed": "DweFurnitureTableSqA01",
+    "label": "Dwemer",
+    "p": "Skyrim.esm",
+    "id": 559536,
+    "t": "STAT",
+    "b": [
+     -66,
+     -68,
+     0,
+     66,
+     68,
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "key": "shelves",
+  "label": "Shelf",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "UpperShelf02",
+    "label": "Upper",
+    "p": "Skyrim.esm",
+    "id": 1029148,
+    "t": "STAT",
+    "b": [
+     -67,
+     -27,
+     0,
+     67,
+     27,
+     77
+    ]
+   },
+   {
+    "ed": "CommonShelf04Open",
+    "label": "Open",
+    "p": "Skyrim.esm",
+    "id": 914555,
+    "t": "STAT",
+    "b": [
+     -67,
+     -27,
+     0,
+     67,
+     27,
+     63
+    ]
+   },
+   {
+    "ed": "OrcShelf01",
+    "label": "Orc tall",
+    "p": "Skyrim.esm",
+    "id": 273732,
+    "t": "STAT",
+    "b": [
+     -69,
+     -29,
+     0,
+     69,
+     29,
+     155
+    ]
+   },
+   {
+    "ed": "DweShelf01",
+    "label": "Dwemer",
+    "p": "Skyrim.esm",
+    "id": 126424,
+    "t": "STAT",
+    "b": [
+     -36,
+     -35,
+     -9,
+     35,
+     29,
+     104
+    ]
+   }
+  ]
+ },
+ {
+  "key": "storage",
+  "label": "Storage",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "Barrel02Static",
+    "label": "Barrel",
+    "p": "Skyrim.esm",
+    "id": 1097955,
+    "t": "STAT",
+    "b": [
+     -27,
+     -27,
+     0,
+     27,
+     27,
+     80
+    ]
+   },
+   {
+    "ed": "CommonCrate01",
+    "label": "Long crate",
+    "p": "Skyrim.esm",
+    "id": 896640,
+    "t": "STAT",
+    "b": [
+     -64,
+     -19,
+     0,
+     64,
+     26,
+     31
+    ]
+   },
+   {
+    "ed": "CommonCrate02",
+    "label": "Crate",
+    "p": "Skyrim.esm",
+    "id": 896642,
+    "t": "STAT",
+    "b": [
+     -36,
+     -19,
+     0,
+     36,
+     26,
+     31
+    ]
+   },
+   {
+    "ed": "NobleCrate01",
+    "label": "Noble crate",
+    "p": "Skyrim.esm",
+    "id": 814266,
+    "t": "STAT",
+    "b": [
+     -68,
+     -24,
+     0,
+     68,
+     24,
+     26
+    ]
+   },
+   {
+    "ed": "CrateSmall01Weathered",
+    "label": "Small crate",
+    "p": "Skyrim.esm",
+    "id": 797717,
+    "t": "STAT",
+    "b": [
+     -25,
+     -37,
+     -24,
+     25,
+     39,
+     24
+    ]
+   }
+  ]
+ },
+ {
+  "key": "braziers",
+  "label": "Brazier",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "ImpBrazier01",
+    "label": "Imperial",
+    "p": "Skyrim.esm",
+    "id": 389671,
+    "t": "STAT",
+    "b": [
+     -37,
+     -37,
+     0,
+     37,
+     37,
+     33
+    ]
+   },
+   {
+    "ed": "WRBrazier01",
+    "label": "Nordic",
+    "p": "Skyrim.esm",
+    "id": 534413,
+    "t": "STAT",
+    "b": [
+     -41,
+     -40,
+     -80,
+     41,
+     40,
+     41
+    ]
+   },
+   {
+    "ed": "SOVBrazier01",
+    "label": "Gilded",
+    "p": "Skyrim.esm",
+    "id": 774244,
+    "t": "STAT",
+    "b": [
+     -71,
+     -71,
+     0,
+     71,
+     71,
+     109
+    ]
+   },
+   {
+    "ed": "WRBrazierBowl01",
+    "label": "Bowl",
+    "p": "Skyrim.esm",
+    "id": 534412,
+    "t": "STAT",
+    "b": [
+     -41,
+     -40,
+     0,
+     41,
+     40,
+     41
+    ]
+   }
+  ]
+ },
+ {
+  "key": "candles",
+  "label": "Candle",
+  "fit": "z",
+  "members": [
+   {
+    "ed": "CandleHornFloor01",
+    "label": "Horn",
+    "p": "Skyrim.esm",
+    "id": 127561,
+    "t": "STAT",
+    "b": [
+     -26,
+     -26,
+     0,
+     26,
+     26,
+     127
+    ]
+   },
+   {
+    "ed": "SovCandleStick03Static",
+    "label": "Gilded stick",
+    "p": "Skyrim.esm",
+    "id": 895881,
+    "t": "STAT",
+    "b": [
+     -10,
+     -9,
+     0,
+     10,
+     9,
+     37
+    ]
+   },
+   {
+    "ed": "GlazedCandlesStatic02",
+    "label": "Glazed",
+    "p": "Skyrim.esm",
+    "id": 820267,
+    "t": "STAT",
+    "b": [
+     -15,
+     -15,
+     0,
+     15,
+     15,
+     14
+    ]
+   },
+   {
+    "ed": "CandleLanternwithCandle01",
+    "label": "Lantern",
+    "p": "Skyrim.esm",
+    "id": 186439,
+    "t": "STAT",
+    "b": [
+     -9,
+     -8,
+     -1,
+     9,
+     8,
+     41
+    ]
+   }
+  ]
+ },
+ {
+  "key": "seats",
+  "label": "Seat",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "NorThroneSTATIC",
+    "label": "Nord throne",
+    "p": "Skyrim.esm",
+    "id": 157653,
+    "t": "STAT",
+    "b": [
+     -45,
+     -30,
+     0,
+     45,
+     29,
+     139
+    ]
+   },
+   {
+    "ed": "WRThrone01Static",
+    "label": "Jarl chair",
+    "p": "Skyrim.esm",
+    "id": 730184,
+    "t": "STAT",
+    "b": [
+     -36,
+     -34,
+     0,
+     36,
+     34,
+     139
+    ]
+   },
+   {
+    "ed": "NobleChair01Static",
+    "label": "Noble chair",
+    "p": "Skyrim.esm",
+    "id": 818356,
+    "t": "STAT",
+    "b": [
+     -31,
+     -32,
+     0,
+     31,
+     32,
+     69
+    ]
+   },
+   {
+    "ed": "OrcChair01Static",
+    "label": "Orc chair",
+    "p": "Skyrim.esm",
+    "id": 953131,
+    "t": "STAT",
+    "b": [
+     -25,
+     -21,
+     0,
+     25,
+     21,
+     72
+    ]
+   },
+   {
+    "ed": "DweFurnitureHighChair01Static",
+    "label": "Dwemer chair",
+    "p": "Skyrim.esm",
+    "id": 856716,
+    "t": "STAT",
+    "b": [
+     -41,
+     -35,
+     -9,
+     39,
+     29,
+     68
+    ]
+   }
+  ]
+ },
+ {
+  "key": "banners",
+  "label": "Banner",
+  "fit": "z",
+  "members": [
+   {
+    "ed": "CivilWarBanner01",
+    "label": "War standard",
+    "p": "Skyrim.esm",
+    "id": 393574,
+    "t": "STAT",
+    "b": [
+     -9,
+     -80,
+     0,
+     17,
+     80,
+     420
+    ]
+   },
+   {
+    "ed": "CivilWarBanner02",
+    "label": "Old standard",
+    "p": "Skyrim.esm",
+    "id": 393573,
+    "t": "STAT",
+    "b": [
+     -9,
+     -80,
+     0,
+     17,
+     80,
+     420
+    ]
+   },
+   {
+    "ed": "FarmBannerPost01",
+    "label": "Pennants",
+    "p": "Skyrim.esm",
+    "id": 1082327,
+    "t": "STAT",
+    "b": [
+     -80,
+     -16,
+     0,
+     79,
+     16,
+     422
+    ]
+   }
+  ]
+ },
+ {
+  "key": "pelts",
+  "label": "Floor cover",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "PeltFloor01",
+    "label": "Pelt",
+    "p": "Skyrim.esm",
+    "id": 376853,
+    "t": "STAT",
+    "b": [
+     -96,
+     -96,
+     0,
+     96,
+     96,
+     0
+    ]
+   },
+   {
+    "ed": "PeltFloor03",
+    "label": "Dark pelt",
+    "p": "Skyrim.esm",
+    "id": 376855,
+    "t": "STAT",
+    "b": [
+     -96,
+     -96,
+     0,
+     96,
+     96,
+     0
+    ]
+   },
+   {
+    "ed": "Rug01",
+    "label": "Rug",
+    "p": "Skyrim.esm",
+    "id": 605497,
+    "t": "STAT",
+    "b": [
+     -64,
+     -73,
+     0,
+     64,
+     73,
+     0
+    ]
+   },
+   {
+    "ed": "RugRound03",
+    "label": "Round rug",
+    "p": "Skyrim.esm",
+    "id": 611492,
+    "t": "STAT",
+    "b": [
+     -85,
+     -88,
+     0,
+     85,
+     88,
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "key": "beds",
+  "label": "Bed",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "CommonBed01",
+    "label": "Common",
+    "p": "Skyrim.esm",
+    "id": 196753,
+    "t": "FURN",
+    "b": [
+     -84,
+     -88,
+     0,
+     87,
+     88,
+     72
+    ]
+   },
+   {
+    "ed": "OrcBedSingle01",
+    "label": "Orc",
+    "p": "Skyrim.esm",
+    "id": 273096,
+    "t": "FURN",
+    "b": [
+     -84,
+     -89,
+     0,
+     87,
+     89,
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "key": "childbeds",
+  "label": "Child bed",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "CommonBedChild01",
+    "label": "Common",
+    "p": "Skyrim.esm",
+    "id": 1043897,
+    "t": "FURN",
+    "b": [
+     -84,
+     -88,
+     0,
+     87,
+     88,
+     72
+    ]
+   },
+   {
+    "ed": "OrcBedSingle01",
+    "label": "Orc",
+    "p": "Skyrim.esm",
+    "id": 273096,
+    "t": "FURN",
+    "b": [
+     -84,
+     -89,
+     0,
+     87,
+     89,
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "key": "doublebeds",
+  "label": "Double bed",
+  "fit": "h",
+  "members": [
+   {
+    "ed": "CommonBedDouble01",
+    "label": "Common",
+    "p": "Skyrim.esm",
+    "id": 243432,
+    "t": "FURN",
+    "b": [
+     -116,
+     -88,
+     0,
+     119,
+     88,
+     72
+    ]
+   },
+   {
+    "ed": "OrcBedDouble01",
+    "label": "Orc",
+    "p": "Skyrim.esm",
+    "id": 273095,
+    "t": "FURN",
+    "b": [
+     -116,
+     -89,
+     0,
+     119,
+     89,
+     72
+    ]
+   },
+   {
+    "ed": "NobleBedChildDouble01",
+    "label": "Noble",
+    "p": "Skyrim.esm",
+    "id": 1043903,
+    "t": "FURN",
+    "b": [
+     -118,
+     -100,
+     0,
+     117,
+     100,
+     109
+    ]
+   }
+  ]
+ }
+]

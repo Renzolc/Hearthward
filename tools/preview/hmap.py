@@ -1,4 +1,5 @@
-import numpy as np, moderngl, render
+import numpy as np, render
+moderngl = render.moderngl  # None when the GL package is absent (drawing needs it, collision does not)
 def heightmap(model, scale=1.0, yaw=0.0, half=700, res=5.0):
     """Top surface height (z) of a mesh on a grid [-half,half]^2 with cell res; NaN where no geometry."""
     c = render.ctx(); n = int(2 * half / res)

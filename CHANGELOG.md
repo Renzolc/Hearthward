@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.24.1 (per-piece furniture variants, gate tooling)
+- **Furniture, piece by piece.** Site care > Customize > Furniture lists every built upgrade that has swappable pieces; each cycles through its variants (tables: Common, Upper, Orc, Noble, Dwemer; shelves; storage: barrels and crates; braziers; candles; seats and thrones: Nord, Jarl, Noble, Orc, Dwemer; banners; floor covers). A swapped piece keeps its place and is rescaled to the original's footprint. Variants are saved per site instance and never touch what you built or the upgrade's effect.
+- **Permanent bases (Home > Furnishings):** bed style (Common or Orc beds; the double bed also Noble) and each stage's banners. Tents, walls, workbenches and stations follow the base style.
+- **Only variants that fit are offered:** `tools/sites_layout.py --variants` checks every look set and every per-upgrade variant with the same overlap and area rules as the layouts (one change at a time), `--gen-safe` writes `src/VariantSafe.inl` from the result, and `tools/basecheck.py --variants` does the same for bed styles and stage banners (`src/VariantSafeBase.inl`). Variants that would hang off a floor, leave a camp, or overlap a neighbour are simply not offered at that site.
+- **Linear mode:** variant n opens with the (n-1)th style you unlock; once open it stays swappable.
+- **Menus:** Customize and Furnishings are paged (a message box holds six buttons; the earlier Customize list had nine, so Done was out of reach). Fixed.
+- **Not swappable, by design:** the plugin's own pieces (stations, chests, boards: their function is bound to the form), workbenches, thrones that are real furniture (the Dominion throne), vampire coffins, the tents, palisades and towers (these are the base style), the Hall's long table bench (no like-for-like alternate), and anything with no like-for-like vanilla alternate (obelisks, Dwemer pipes, crystals, the weapon rack, the mannequin, handcart and market stalls).
+- **Saves:** HWS1 version 9 (extends the 0.24.0 fields: per-upgrade variants; per base: bed style and stage banners). 0.24.0 was never released, so there is no v9 to migrate.
+- **Tooling:** `sites_layout.py` takes an optional output folder; `walkcheck.py` and `navcheck` run with `pip install numpy matplotlib pillow moderngl` (EGL software rendering is enough); `verify_ids.py` reads the variant forms.
+- **Gates:** basecheck BASECHECK_OK (and every bed/banner variant), sites_layout 0 problems (variants: see the safe tables), walkcheck WALK_OK, navcheck NAVCHECK_OK, nifcheck OK, strict Address Library check passed, verify_ids BAD 0.
+
 ## 0.24.0 (linear progression, customization, calmer dome)
 Design: `docs/plans/linear-progression.md`. ESP: 1 new record (QUST `HW_MainQuest` "The Hearthward Road", 0xC2E); still ESL.
 - **The Hearthward Road.** One main quest line with 15 objectives: pitch the camp; Hunter's Camp; War Camp (Muster); Nomad's Caravan (The Long Road); Night Roost (Blood Tithe); Arcane Camp (First Ward); attune to a school; first lair; permanent base; Hall; Wings; Walls; Keep; a rank V portal stone; the Factor and your staff. The step is derived from what you own (no new save data): saves land on the right step by themselves, and a step counts as done when any later step is.

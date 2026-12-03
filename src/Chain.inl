@@ -113,3 +113,6 @@ void ChainTick(RE::PlayerCharacter* a_player)
 }
 
 bool OptionOpen(std::uint8_t a_need) { return !Linear() || a_need == 0xFF || ((g_unlocked >> a_need) & 1u); }
+
+// 0.24.1: in linear mode variant n of a piece opens with the n-1th style you unlock (variant 1 is free)
+bool VariantOpen(std::uint8_t a_v) { return a_v == 0 || !Linear() || a_v <= 1 + std::popcount(g_unlocked & 0x1Fu); }

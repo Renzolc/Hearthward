@@ -47,6 +47,8 @@ struct Base
     std::int32_t                          slot{ -1 };
     std::int32_t                          type{ 0 };
     std::uint8_t                          theme{ 0 };
+    std::uint8_t                          bedStyle{ 0 };            // 0.24.1: bed variant (0 as built)
+    std::array<std::uint8_t, 5>           stageVar{};               // 0.24.1: each stage's decor variant (tables, shelves, storage, braziers...)
     std::uint8_t                          stage{ 0 };  // 0 Hearth, 1 Hall, 2 Wings, 3 Walls, 4 Keep (0.22.0)
     RE::FormID                            ws{ 0 };
     RE::NiPoint3                          center{};
@@ -270,7 +272,7 @@ void BuildCompound(std::uint32_t a_inst, bool a_beds)
     std::vector<Piece> list;
     for (std::size_t s = 0; s <= StageOf(*b); ++s) {
         for (const auto& p : BD::kStagePieces[t][s][variant]) {
-            list.push_back(p);
+            list.push_back(ApplyV(p, b->stageVar[s]));  // 0.24.1: this stage's decor variant
         }
     }
     for (const auto& p : BD::kRings[t][StageOf(*b)]) {
@@ -305,7 +307,7 @@ void BuildCompound(std::uint32_t a_inst, bool a_beds)
         for (std::size_t k = 0; k < kBedSlots; ++k) {
             if (bb->bedWanted[k] && !Ref(bb->bed[k])) {
                 if (const auto* p = BedSlotPiece(*bb, k)) {
-                    if (auto* r = PlaceBasePiece(*bb, *p)) {
+                    if (auto* r = PlaceBasePiece(*bb, ApplyV(*p, bb->bedStyle))) {
                         bb->bed[k] = r->GetFormID();
                     }
                 }
@@ -1026,7 +1028,7 @@ void AddBed(Base& b, std::size_t a_k)
         if (!p) {
             return;
         }
-        if (auto* r = PlaceBasePiece(*bb, *p)) {
+        if (auto* r = PlaceBasePiece(*bb, ApplyV(*p, bb->bedStyle))) {
             bb->bed[a_k] = r->GetFormID();
             OwnBed(*bb, a_k);
             bb->nav = false;
@@ -1171,6 +1173,7 @@ void OpenHome(std::size_t a_i)
         }
         OpenHome(a_i);
     });
+    add("Furnishings...", [inst, a_i] { g_furnPage = 0; OpenFurnishings(inst, a_i); });
     add("Abandon this base", [inst, a_i] {
         g_acts.clear();
         g_acts.push_back([inst] { Abandon(inst); });
@@ -1455,6 +1458,52 @@ void BaseTick(RE::PlayerCharacter* a_player)
     }
 }
 
+// ---- 0.24.1 furnishings: bed style and each stage's decor, saved with the base ----
+void OpenFurnishings(std::uint32_t a_inst, std::size_t a_i)
+{
+    auto*                              b = BaseOfInst(a_inst);
+    std::vector<std::string>           labels;
+    std::vector<std::function<void()>> acts;
+    if (!b) {
+        OpenHome(a_i);
+        return;
+    }
+    auto cycle = [](std::uint8_t a_v, std::uint8_t a_n, std::uint8_t a_safe) {  // next variant you have unlocked and that fits, then back to as built
+        for (int n = 0; n <= a_n + 1; ++n) {
+            a_v = static_cast<std::uint8_t>(a_v >= a_n ? 0 : a_v + 1);
+            if (a_v == 0 || (VariantOpen(a_v) && ((a_safe >> a_v) & 1u))) {
+                break;
+            }
+        }
+        return a_v;
+    };
+    const auto th = std::min<std::size_t>(b->theme, 2);
+    labels.push_back(std::format("Beds: {}", VLabel(BD::kChildBeds[0].empty() ? BD::kDoubleBed[0][0].base : BD::kChildBeds[0][0].base, b->bedStyle)));
+    acts.push_back([a_inst, a_i, cycle] {
+        if (auto* bb = BaseOfInst(a_inst)) {
+            bb->bedStyle = cycle(bb->bedStyle, 2, kSafeBedVar[std::min<std::size_t>(bb->theme, 2)]);
+            BuildCompound(a_inst, true);
+        }
+        OpenFurnishings(a_inst, a_i);
+    });
+    for (std::size_t s = 0; s <= StageOf(*b); ++s) {
+        const auto& sp = BD::kStagePieces[th][s][BD::kForgeType[b->type] ? 1 : 0];
+        if (std::ranges::none_of(sp, [](const Piece& p) { return VCount(p.base) > 0; })) {
+            continue;  // this stage has no swappable decor (its tents, stations and workbenches keep their form)
+        }
+        labels.push_back(std::format("{} banners: {}", BD::kStageName[s], b->stageVar[s] == 0 ? std::string("as built") : std::format("style {}", b->stageVar[s])));
+        acts.push_back([a_inst, a_i, s, cycle] {
+            if (auto* bb = BaseOfInst(a_inst)) {
+                bb->stageVar[s] = cycle(bb->stageVar[s], 2, kSafeStageVar[std::min<std::size_t>(bb->theme, 2)]);
+                BuildCompound(a_inst, false);
+            }
+            OpenFurnishings(a_inst, a_i);
+        });
+    }
+    ShowPaged(std::format("Furnishings of {}: bed style and the decor of each stage (tables, shelves, storage, braziers, candles, seats). Walls and tents follow the base style.", BaseName(*b)),
+        labels, acts, g_furnPage, [a_inst, a_i] { OpenFurnishings(a_inst, a_i); }, [a_i] { OpenHome(a_i); });
+}
+
 // ---- co-save (HWS1 v6) ----
 void BaseSave(SKSE::SerializationInterface* a_intfc)
 {
@@ -1471,9 +1520,10 @@ void BaseSave(SKSE::SerializationInterface* a_intfc)
             W(a_intfc, id);
         }
         W(a_intfc, b.fedDay);
+        W(a_intfc, b.bedStyle), W(a_intfc, b.stageVar);  // v9 (0.24.1)
     }
 }
-void BaseLoad(SKSE::SerializationInterface* a_intfc)
+void BaseLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
 {
     std::uint32_t n = 0;
     R(a_intfc, n);
@@ -1493,6 +1543,9 @@ void BaseLoad(SKSE::SerializationInterface* a_intfc)
             id = Fix(a_intfc, id);
         }
         R(a_intfc, b.fedDay);
+        if (a_version >= 9) {
+            R(a_intfc, b.bedStyle), R(a_intfc, b.stageVar);
+        }
         b.ws = Fix(a_intfc, b.ws);
         b.chest = Fix(a_intfc, b.chest);
         if (b.slot < 0 || b.slot >= BD::kSlots || b.type < 2 || b.type >= kTypes || std::ranges::any_of(g_bases, [&b](const Base& o) { return o.slot == b.slot; })) {

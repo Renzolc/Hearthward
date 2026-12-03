@@ -1,5 +1,9 @@
 """Headless textured preview renderer for Skyrim NIF scenes (moderngl / EGL)."""
-import os, math, numpy as np, moderngl
+import os, math, numpy as np
+try:
+    import moderngl  # only needed to draw; bounds/collision tools (walkcheck, navcheck) run without it
+except ImportError:
+    moderngl = None
 from PIL import Image
 import nif
 ROOT = os.environ.get('HW_ASSETS', '/workspace/hw-art/cat')  # extracted meshes + png textures (not in repo)

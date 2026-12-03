@@ -127,6 +127,7 @@ namespace HW::Sites
             std::uint8_t                           lightSet{ 0 };    //      0 as built, 1.. braziers and candles
             std::uint8_t                           boxSet{ 0 };      //      0 as built, 1.. barrels and crates
             std::uint8_t                           lookSet{ 0 };     //      the last style preset applied (display)
+            std::array<std::uint8_t, 12>           pieceVar{};       //      per upgrade: the variant of its pieces (0 as built)
             // not saved (0.18.0)
             bool                                   wasAt{ false };
             clock::time_point                      raidAt{};         // the attackers come at this time (0: none pending)
@@ -357,6 +358,8 @@ namespace HW::Sites
         constexpr std::int32_t kGraceDays = 5;
         constexpr float        kDecayPerDay = 4.0f, kComfortFloor = 25.0f, kComfortLow = 50.0f;
         bool                   UpkeepOn() { return Settings::Get().siteUpkeep; }
+        // 0.24.1: per-piece variant groups
+#include "Variants.inl"
         // 0.24.0 look sets: braziers and candles ("light set"), barrels and crates ("container set"). Each set swaps the base of
         // the crafted pieces of its kind and rescales it to roughly the original's footprint; 0 leaves the site as built.
         constexpr const char* kLightSetName[] = { "as built", "Imperial", "Nordic", "Gilded" };
@@ -372,8 +375,11 @@ namespace HW::Sites
         constexpr Form  kBoxes[3] = { { "Skyrim.esm", 0x10C0E3 }, { "Skyrim.esm", 0x0DAE80 }, { "Skyrim.esm", 0x0DAE82 } };
         constexpr float kBoxScale[3] = { 1.0f, 0.8f, 1.0f };
         bool SameForm(const Form& a, const Form& b) { return a.id == b.id && a.plugin && b.plugin && std::string_view(a.plugin) == b.plugin; }
-        Piece Variant(const State& s, Piece p)
+        Piece Variant(const State& s, Piece p, std::size_t a_up = 99)
         {
+            if (a_up < s.pieceVar.size() && s.pieceVar[a_up] > 0) {  // 0.24.1: this upgrade's own variant wins
+                return ApplyV(p, s.pieceVar[a_up]);
+            }
             auto swap = [&p](const Form* a_group, const float* a_scale, std::uint8_t a_set) {
                 if (a_set == 0 || a_set > 3) {
                     return;
@@ -394,7 +400,7 @@ namespace HW::Sites
         std::uint32_t          CosKey(const State& s)
         {
             std::uint32_t k = Settings::Get().siteCosmetics ? (static_cast<std::uint32_t>(s.banner) | (static_cast<std::uint32_t>(s.rug) << 8)) : 0u;
-            k ^= (static_cast<std::uint32_t>(s.lightSet) << 24) | (static_cast<std::uint32_t>(s.boxSet) << 28);  // 0.24.0: look sets
+            k ^= (static_cast<std::uint32_t>(s.lightSet) << 24) | (static_cast<std::uint32_t>(s.boxSet) << 28);
             if (Settings::Get().siteTrophies) {  // 0.18.0 #7: the mounted trophies rebuild the site too
                 for (std::size_t n = 0; n < s.trophies.size(); ++n) {
                     k |= (static_cast<std::uint32_t>(s.trophies[n]) & 3u) << (16 + 2 * n);
@@ -402,6 +408,9 @@ namespace HW::Sites
             }
             if (Settings::Get().siteInstances) {  // 0.19.0: the builder workbench comes and goes with the setting
                 k |= 1u << 30;
+            }
+            for (std::size_t n = 0; n < s.pieceVar.size(); ++n) {  // 0.24.1: per-piece variants (hashed last so every change shows)
+                k = k * 16777619u + s.pieceVar[n] + 1u;
             }
             return k;
         }
@@ -449,6 +458,9 @@ namespace HW::Sites
         std::string FolkText();
         std::string PetLabel(std::size_t a_i);  // 0.24.0
         bool        Linear();
+        bool        VariantOpen(std::uint8_t a_v);  // Chain.inl
+        void        OpenCustomize(std::size_t a_i);
+        void        OpenFurnishings(std::uint32_t a_inst, std::size_t a_i);  // Compound.inl
         bool        OptionOpen(std::uint8_t a_need);  // Chain.inl
         void        PetCycle(std::size_t a_i);
         void  OpenHome(std::size_t a_i);
@@ -1064,7 +1076,7 @@ namespace HW::Sites
                         chestPlaced = MoveChest(d, f, piece);
                         continue;
                     }
-                    const Piece p = Variant(s, piece);  // 0.24.0: the chosen light and container sets
+                    const Piece p = Variant(s, piece, b);  // 0.24.0: the chosen light and container sets
                     if (const auto id = PlacePiece(f, p)) {
                         s.refs.push_back(id);
                     }
@@ -1731,6 +1743,89 @@ namespace HW::Sites
         }
 
         // ---- 0.17.0 #16: customization ----
+        std::size_t g_custPage{ 0 }, g_furnPage{ 0 };
+        // 0.24.1: a list longer than the six buttons a message box has: four entries, "More...", "Back"
+        void ShowPaged(const std::string& a_title, const std::vector<std::string>& a_labels, const std::vector<std::function<void()>>& a_acts, std::size_t& a_page,
+            std::function<void()> a_reopen, std::function<void()> a_back)
+        {
+            constexpr std::size_t per = 4;
+            const auto pages = std::max<std::size_t>(1, (a_labels.size() + per - 1) / per);
+            a_page = std::min(a_page, pages - 1);
+            std::vector<std::string>           labels;
+            std::vector<std::function<void()>> acts;
+            for (std::size_t k = a_page * per; k < std::min(a_labels.size(), (a_page + 1) * per); ++k) {
+                labels.push_back(a_labels[k]);
+                acts.push_back(a_acts[k]);
+            }
+            std::size_t* page = &a_page;
+            if (pages > 1) {
+                labels.push_back(std::format("More ({}/{})...", a_page + 1, pages));
+                acts.push_back([page, pages, a_reopen] {
+                    *page = (*page + 1) % pages;
+                    a_reopen();
+                });
+            }
+            labels.emplace_back("Back");
+            acts.push_back([page, a_back] {
+                *page = 0;
+                a_back();
+            });
+            g_acts = std::move(acts);
+            ShowButtons(a_title, labels);
+        }
+        // 0.24.1: every built upgrade whose pieces have a variant group (tables, shelves, storage, braziers, candles, seats, banners, floor covers)
+        struct FurnSlot
+        {
+            std::size_t  up;
+            std::uint8_t nv;
+            Form         sample;
+        };
+        std::vector<FurnSlot> FurnitureSlots(std::size_t a_i)
+        {
+            std::vector<FurnSlot> out;
+            const auto&           d = kSites[a_i];
+            const auto&           s = g_s[a_i];
+            for (std::size_t b = 0; b < d.upgrades.size() && b < s.pieceVar.size(); ++b) {
+                if (!((s.mask >> b) & 1u)) {
+                    continue;
+                }
+                std::uint8_t nv = 0;
+                Form         sample{};
+                for (const auto& p : d.upgrades[b].pieces) {
+                    if (const auto c = VCount(p.base); c > nv) {
+                        nv = c, sample = p.base;
+                    }
+                }
+                if (nv > 0) {
+                    out.push_back({ b, nv, sample });
+                }
+            }
+            return out;
+        }
+        void OpenFurniture(std::size_t a_i)
+        {
+            const auto&                        d = kSites[a_i];
+            std::vector<std::string>           labels;
+            std::vector<std::function<void()>> acts;
+            for (const auto& f : FurnitureSlots(a_i)) {
+                const auto up = f.up;
+                labels.push_back(std::format("{}: {}", d.upgrades[up].name, VLabel(f.sample, g_s[a_i].pieceVar[up])));
+                acts.push_back([a_i, up, nv = f.nv] {
+                    auto& st = g_s[a_i];
+                    for (int n = 0; n <= nv + 1; ++n) {  // next variant you have unlocked, then back to as built
+                        st.pieceVar[up] = static_cast<std::uint8_t>(st.pieceVar[up] >= nv ? 0 : st.pieceVar[up] + 1);
+                        if (VariantOpen(st.pieceVar[up]) && SafeUp(kSites[a_i].key, up, st.pieceVar[up])) {
+                            break;
+                        }
+                    }
+                    Rebuild(a_i);
+                    OpenFurniture(a_i);
+                });
+            }
+            ShowPaged(std::format("Furniture of the {}: each piece swaps for another of its kind, scaled to fit. Nothing you built is lost.{}", d.shortName,
+                          Linear() ? " More kinds open with each style you unlock." : ""),
+                labels, acts, g_furnPage, [a_i] { OpenFurniture(a_i); }, [a_i] { g_custPage = 0; OpenCustomize(a_i); });
+        }
         struct Look
         {
             const char*  label;
@@ -1788,7 +1883,9 @@ namespace HW::Sites
                     }
                 }
                 const auto& lk = kLooks[st.lookSet - 1];
-                st.banner = lk.banner, st.rug = lk.rug, st.lightSet = lk.light, st.boxSet = lk.box;
+                st.banner = lk.banner, st.rug = lk.rug;
+                st.lightSet = SafeLight(kSites[a_i].key, lk.light) ? lk.light : 0;  // only what fits this site
+                st.boxSet = SafeBox(kSites[a_i].key, lk.box) ? lk.box : 0;
                 if (kSites[a_i].host == 0) {
                     st.dome = lk.dome;
                 }
@@ -1800,7 +1897,7 @@ namespace HW::Sites
                 auto& st = g_s[a_i];
                 for (int n = 0; n < 4; ++n) {
                     st.lightSet = static_cast<std::uint8_t>((st.lightSet + 1) % (kLightSets + 1));
-                    if (st.lightSet == 0 || OptionOpen(kLightNeed[st.lightSet - 1])) {
+                    if (st.lightSet == 0 || (OptionOpen(kLightNeed[st.lightSet - 1]) && SafeLight(kSites[a_i].key, st.lightSet))) {
                         break;
                     }
                 }
@@ -1812,7 +1909,7 @@ namespace HW::Sites
                 auto& st = g_s[a_i];
                 for (int n = 0; n < 4; ++n) {
                     st.boxSet = static_cast<std::uint8_t>((st.boxSet + 1) % (kBoxSets + 1));
-                    if (st.boxSet == 0 || OptionOpen(kBoxNeed[st.boxSet - 1])) {
+                    if (st.boxSet == 0 || (OptionOpen(kBoxNeed[st.boxSet - 1]) && SafeBox(kSites[a_i].key, st.boxSet))) {
                         break;
                     }
                 }
@@ -1830,9 +1927,13 @@ namespace HW::Sites
                 labels.push_back(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots));
                 g_acts.push_back([a_i] { OpenTrophies(a_i); });
             }
-            labels.emplace_back("Done");
-            g_acts.push_back([a_i] { OpenCare(a_i); });
-            ShowButtons(std::format("Customize the {} (cosmetic only, saved with this site). Each choice cycles to the next style you have unlocked.{}", d.shortName, Linear() ? " More options open as you walk The Hearthward Road." : ""), labels);
+            if (!FurnitureSlots(a_i).empty()) {
+                labels.push_back(std::format("Furniture ({} pieces)...", FurnitureSlots(a_i).size()));
+                g_acts.push_back([a_i] { g_furnPage = 0; OpenFurniture(a_i); });
+            }
+            ShowPaged(std::format("Customize the {} (cosmetic only, saved with this site). Each choice cycles to the next style you have unlocked.{}", d.shortName,
+                          Linear() ? " More options open as you walk The Hearthward Road." : ""),
+                labels, g_acts, g_custPage, [a_i] { OpenCustomize(a_i); }, [a_i] { OpenCare(a_i); });
         }
         void SyncDome(std::size_t a_i)
         {
@@ -3170,7 +3271,7 @@ namespace HW::Sites
             W(a_intfc, s.pet), W(a_intfc, s.petDay);
             W(a_intfc, s.guest), W(a_intfc, s.guestKind), W(a_intfc, s.guestDone), W(a_intfc, s.guestDay), W(a_intfc, s.guestUntil);
             // v9 (0.24.0)
-            W(a_intfc, s.petKind), W(a_intfc, s.petName), W(a_intfc, s.lightSet), W(a_intfc, s.boxSet), W(a_intfc, s.lookSet);
+            W(a_intfc, s.petKind), W(a_intfc, s.petName), W(a_intfc, s.lightSet), W(a_intfc, s.boxSet), W(a_intfc, s.lookSet), W(a_intfc, s.pieceVar);
         }
         void RState(SKSE::SerializationInterface* a_intfc, State& s, std::uint32_t a_version)
         {
@@ -3221,7 +3322,7 @@ namespace HW::Sites
                 s.pet = Fix(a_intfc, s.pet), s.guest = Fix(a_intfc, s.guest);
             }
             if (a_version >= 9) {
-                R(a_intfc, s.petKind), R(a_intfc, s.petName), R(a_intfc, s.lightSet), R(a_intfc, s.boxSet), R(a_intfc, s.lookSet);
+                R(a_intfc, s.petKind), R(a_intfc, s.petName), R(a_intfc, s.lightSet), R(a_intfc, s.boxSet), R(a_intfc, s.lookSet), R(a_intfc, s.pieceVar);
                 s.petName[s.petName.size() - 1] = '\0';
             }
             t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
@@ -3521,7 +3622,7 @@ namespace HW::Sites
             logger::info("Co-save: HWS1 First Ward {} casts, attuned {:X}", g_firstWard, g_attuned);
         }
         if (a_version >= 6) {  // 0.21.0
-            BaseLoad(a_intfc);
+            BaseLoad(a_intfc, a_version);
         }
         if (a_version >= 7) {  // 0.22.0
             PortalLoad(a_intfc);
