@@ -78,6 +78,7 @@ namespace HW
         float maxEarthworkUnits{ 450.0f };   // with terrain shaping: refuse where more than this much ground would have to be cut or filled
         float terrainRampUnits{ 384.0f };    // width of the blended ring around the floor
         bool  lockObjects{ true };
+        bool  lairNavmesh{ true };           // 0.16.4: generate real navmesh for a summoned lair (SkyBuild runtime navmesh port)
         bool  lairFollowerAssist{ true };    // 0.16.3: bring followers stuck on the ground below a raised lair floor up to the top of its stairs           // keyframe every placed piece so nothing can be pushed, knocked over or picked up
 
         // 0.7.0 [Bundles]: item camp bundles (crafted at any tanning rack, dropped to set up, packed up at the camp kit)

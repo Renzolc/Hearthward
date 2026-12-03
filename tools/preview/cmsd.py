@@ -52,7 +52,7 @@ def tris(path):
             p=0
             for s in S:
                 for j in range(s-2):
-                    out.append(V[[I[p+j],I[p+j+1],I[p+j+2]]])
+                    out.append(V[[I[p+j+1],I[p+j],I[p+j+2]]] if j&1 else V[[I[p+j],I[p+j+1],I[p+j+2]]])
                 p+=s
             for j in range(p,len(I)-2,3):
                 out.append(V[[I[j],I[j+1],I[j+2]]])

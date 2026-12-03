@@ -23,6 +23,7 @@
 #include "Bundles.h"
 #include "ClearGuard.h"
 #include "Ground.h"
+#include "NavmeshBridge.h"  // 0.16.4: lair navmesh (SkyBuild runtime navmesh port)
 #include "Layouts.h"
 #include "Settings.h"
 #include "Terrain.h"
@@ -794,6 +795,7 @@ namespace HW::Lair
             }
             PlaceShrine();
             PublishGlobals();
+            HW::Navmesh::LairRaised(g.objects, g.domeRef, g.center, g.radius, false);  // 0.16.4: navmesh once the pieces have loaded
             logger::info("Summon {}: centre ({:.0f},{:.0f}) floor origin z {:.0f}, dome {:08X} rim z {:.0f} scale {:.3f} (edge {:.0f} above lowest ground, earthwork {:.0f}, {} probes), heading {:.0f}, barrier {:.0f} hold {:.0f} clear {:.0f}; placed {} missing {} not chosen/optional {} flora {}; ground level queued {} grass cleared {} (stroke {})",
                 L.id, center.x, center.y, zOrigin, g.domeRef, g.center.z, L.domeScale, exposed, earth, probes, heading * 180.0f / std::numbers::pi_v<float>, g.radius, g.hold,
                 g.clearRadius, placed, missing, skipped, g.flora.size(), quads, grassGroups, g.terrainStroke);
@@ -1333,6 +1335,7 @@ namespace HW::Lair
                 SkyBuild::Terrain::QueueRestore(g.terrainStroke);
                 grass = SkyBuild::Terrain::PaintGrass(g.worldspace, g.center.x, g.center.y, g.clearRadius, g.terrainStroke, true);
             }
+            HW::Navmesh::LairDismissed();  // 0.16.4: put the cell's own navmesh back once the ground is restored
             logger::info("Dismiss {}: removed {} pieces, restored {} flora, grass {}, ground restore queued for stroke {} ({})", def ? def->layout->id : "?", g.objects.size(),
                 g.flora.size(), grass, g.terrainStroke, SkyBuild::Terrain::Summary());
             const auto broken = g.brokenUntil;
@@ -1579,10 +1582,11 @@ namespace HW::Lair
                     const auto it = stuck.find(id);
                     if (it == stuck.end() || std::abs(ap.z - it->second.second) > 24.0f) {
                         next[id] = { a_now, ap.z };  // just arrived below, or climbing: start (again)
-                    } else if (a_now - it->second.first >= 6s) {
+                    } else if (a_now - it->second.first >= (HW::Navmesh::Installed() ? 15s : 6s)) {
+                        // 0.16.4: with the lair's navmesh in place followers walk up on their own; this stays as the fallback
                         a->SetPosition(RE::NiPoint3{ landing.x, landing.y, floorTop + 8.0f }, true);
-                        logger::info("Lair {}: follower {:08X} '{}' was stuck {:.0f} below the floor for 6 s; moved to the top of the stairs", L.id, id,
-                            a->GetDisplayFullName(), floorTop - ap.z);
+                        logger::info("Lair {}: follower {:08X} '{}' was stuck {:.0f} below the floor for {} s (navmesh {}); moved to the top of the stairs", L.id, id,
+                            a->GetDisplayFullName(), floorTop - ap.z, HW::Navmesh::Installed() ? 15 : 6, HW::Navmesh::Installed() ? "installed" : "not installed");
                     } else {
                         next[id] = it->second;
                     }
@@ -1674,6 +1678,7 @@ namespace HW::Lair
             {
                 func(a_this, a_delta);
                 SkyBuild::Terrain::Update(a_this);
+                HW::Navmesh::Update();  // 0.16.4
                 Tick();
             }
             static inline REL::Relocation<decltype(thunk)> func;
@@ -2219,6 +2224,9 @@ namespace HW::Lair
                     DressChest(chest, *def->layout, true);
                     logger::info("Lair Storage model restored for the standing {}", def->layout->id);
                 }
+            }
+            if (Current() && g.active) {
+                HW::Navmesh::LairRaised(g.objects, g.domeRef, g.center, g.radius, true);  // 0.16.4: navmesh is not saved; rebuilt for a standing lair
             }
         });
         g.lastGrass = {};

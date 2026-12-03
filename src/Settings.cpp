@@ -214,6 +214,7 @@ namespace HW
             { "Ground", "bShapeTerrain", fb(shapeTerrain) },
             { "Ground", "fTerrainRampUnits", ff(terrainRampUnits) },
             { "Ground", "bLockObjects", fb(lockObjects) },
+            { "Ground", "bLairNavmesh", fb(lairNavmesh) },
             { "Ground", "bLairFollowerAssist", fb(lairFollowerAssist) },
             { "Ground", "bPrepareUninstall", fb(prepareUninstall) },
             { "Survival", "bInstantWarmth", fb(instantWarmth) },

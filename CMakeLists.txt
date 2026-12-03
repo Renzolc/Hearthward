@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.16.3 LANGUAGES C CXX)
+project(RenzoHearthward VERSION 0.16.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/CampingXP.cpp
         src/DevShots.cpp
         src/Menu.cpp
+        src/NavmeshBridge.cpp
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Renzo-Hearthward")
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h")
@@ -64,3 +65,19 @@ target_precompile_headers(HWSkyBuildTerrain PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}
 target_compile_definitions(HWSkyBuildTerrain PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(HWSkyBuildTerrain PRIVATE /EHsc)
 target_link_libraries(${PROJECT_NAME} PRIVATE HWSkyBuildTerrain d3d11 dxgi)
+# Recast 1.6.0 (zlib), as SkyBuild uses via vcpkg; vendored in third_party/recast.
+file(GLOB HW_RECAST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/recast/Source/*.cpp")
+add_library(HWRecast STATIC ${HW_RECAST_SOURCES})
+target_include_directories(HWRecast PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/recast/Include")
+target_compile_options(HWRecast PRIVATE /EHsc -Wno-everything)
+
+# SkyBuild's runtime navmesh (src/navmesh at upstream 802b7a1), vendored in src/skybuild/navmesh.
+file(GLOB_RECURSE HW_NAVMESH_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/skybuild/navmesh/*.cpp")
+add_library(HWSkyBuildNavmesh STATIC ${HW_NAVMESH_SOURCES})
+target_link_libraries(HWSkyBuildNavmesh PUBLIC CommonLibSSE::CommonLibSSE HWRecast HWSkyBuildTerrain)
+target_include_directories(HWSkyBuildNavmesh PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/skybuild")
+target_precompile_headers(HWSkyBuildNavmesh PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/skybuild/PCH.h")
+target_compile_definitions(HWSkyBuildNavmesh PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(HWSkyBuildNavmesh PRIVATE /EHsc)
+target_link_libraries(${PROJECT_NAME} PRIVATE HWSkyBuildNavmesh)
+

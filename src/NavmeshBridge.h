@@ -1,0 +1,38 @@
+// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Copyright (C) 2026 Renzo
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// 0.16.4: real navmesh for summoned lairs.
+// Hearthward vendors SkyBuild's runtime navmesh (src/skybuild/navmesh, GPL-3.0-or-later, by Sokco):
+// it captures the lair's havok collision (floor, stairs, furniture), builds a Recast navmesh for the
+// footprint, stitches it into the host cell's own navmesh and publishes it in the engine, so followers
+// path up the stairs and onto the platform. This file feeds it the lair's references and drives it
+// from the lair's lifecycle (raise, standing after a load, dismiss).
+#pragma once
+#include <vector>
+
+namespace HW::Navmesh
+{
+    void Install();                 // SKSEPluginLoad: navmesh load observer (before forms load)
+    void OnDataLoaded();            // kDataLoaded
+    void SetSceneLoaded(bool a_loaded);
+    void Update();                  // every player update
+    void LairRaised(const std::vector<RE::FormID>& a_objects, RE::FormID a_dome, const RE::NiPoint3& a_centre, float a_radius, bool a_afterLoad);
+    void LairDismissed();
+    [[nodiscard]] bool Enabled();
+    [[nodiscard]] bool Installed();  // the lair's navmesh is published in the engine
+}

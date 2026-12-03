@@ -21,6 +21,7 @@
 #include "DevShots.h"
 #include "Lair.h"
 #include "Menu.h"
+#include "NavmeshBridge.h"
 #include "Settings.h"
 #include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
 
@@ -53,15 +54,18 @@ namespace
                 HW::CampingXP::Install();  // 0.7.2: Tentapalooza conjured shelters
                 SKSE::AllocTrampoline(64);
                 SkyBuild::Terrain::Initialize();
+                HW::Navmesh::OnDataLoaded();  // 0.16.4
                 HW::Dev::Start();  // 0.8.0 dev-only, does nothing unless [Dev] bDevAutoShots=1
             }
             break;
         case SKSE::MessagingInterface::kPreLoadGame:
             SkyBuild::Terrain::SetSceneLoaded(false);
+            HW::Navmesh::SetSceneLoaded(false);
             break;
         case SKSE::MessagingInterface::kPostLoadGame:
         case SKSE::MessagingInterface::kNewGame:
             SkyBuild::Terrain::SetSceneLoaded(true);
+            HW::Navmesh::SetSceneLoaded(true);
             HW::Dev::OnPostLoad();
             if (g_ok) {
                 HW::Lair::OnGameReady(a_msg->type == SKSE::MessagingInterface::kNewGame);
@@ -80,6 +84,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
     logger::info("Renzo-Hearthward " HW_VERSION_STRING " lairs (Address Library, Skyrim 1.7.104)");
     HW::Settings::Get().Load();
     HW::Lair::InstallSerialization();
+    HW::Navmesh::Install();  // 0.16.4: navmesh load observer (SkyBuild runtime navmesh port), before forms load
     // 0.5.0: grass under a lair is handled by the SkyBuild terrain port (its own AddGroup hook).
     if (auto* messaging = SKSE::GetMessagingInterface()) {
         messaging->RegisterListener(OnMessage);

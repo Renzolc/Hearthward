@@ -25,6 +25,7 @@
 // grass) was added so Hearthward's lairs can drive the same native terrain
 // conversion. This file is distributed under GPL-3.0-or-later.
 #include "terrain/TerrainTool.h"
+#include "terrain/TerrainNavigation.h"
 #include "RE/C/CellMopp.h"
 #include "RE/E/ExtraHavok.h"
 #include "terrain/NativeTerrainChunk.h"
@@ -1183,5 +1184,29 @@ void Load(SKSE::SerializationInterface *s, std::uint32_t version,
       nextStroke.store(std::max(nextStroke.load(), brush.stroke + 1));
   spdlog::info("Terrain: loaded {} edited cell(s) from the co-save.",
                cells.size());
+}
+// Hearthward 0.16.4: navigation capture restored from SkyBuild (upstream
+// TerrainTool.cpp, CaptureNavigation/NavigationBusy) for the vendored runtime
+// navmesh, so lair navmesh generation sees the levelled ground.
+std::vector<NavigationCell> CaptureNavigation(std::uint32_t worldspaceID) {
+  std::vector<NavigationCell> result;
+  for (const auto &[id, entry] : cells) {
+    const auto cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(id);
+    const auto world = cell ? cell->GetRuntimeData().worldSpace : nullptr;
+    if (entry.live && cell && cell->IsAttached() && world &&
+        world->GetFormID() == worldspaceID && HasTerrainChanges(entry.volume))
+      result.push_back({id, entry.volume, entry.live->surfaces});
+  }
+  return result;
+}
+bool NavigationBusy() {
+  if (pending)
+    return true;
+  for (const auto &[id, entry] : cells) {
+    const auto cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(id);
+    if (!entry.live && !entry.failed && Parent(cell) && Land(cell))
+      return true;
+  }
+  return false;
 }
 } // namespace SkyBuild::Terrain

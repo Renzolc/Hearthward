@@ -9,6 +9,12 @@ That is the only license for this repository and its releases.
   meshes and collision (MOPP), landscape sampling, the density field and level edits, the
   edited-terrain load-recovery hook, grass clearing and grass re-heighting. Modified files carry a
   notice; changes are listed in `src/skybuild/README.md`.
+  0.16.4: its runtime navmesh (`src/navmesh`: Recast generation from collision, stitching into the
+  cell's own navmesh, native publication, the per-cell cache) is included, lightly modified, in
+  `src/skybuild/navmesh` and linked into `Renzo-Hearthward.dll`.
+- **Recast** (recastnavigation 1.6.0, https://github.com/recastnavigation/recastnavigation, tag v1.6.0,
+  commit 6dc1667) by Mikko Mononen, zlib license, in `third_party/recast` (unmodified; the `Recast`
+  library only, as SkyBuild uses it through vcpkg). License: `third_party/recast/License.txt`.
 - **MC33++ 5.4** by David E. Vega M. (https://github.com/dvega68/MC33_cpp_library, commit 252dabd), MIT,
   in `third_party/mc33` (unmodified, as vendored by SkyBuild). License: `third_party/mc33/LICENSE.txt`.
 - **MinHook** by Tsuda Kageyu (https://github.com/TsudaKageyu/minhook, commit 8af6b4a), BSD-2-Clause,

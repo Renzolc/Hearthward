@@ -16,6 +16,7 @@ cp "$ROOT/LICENSE" "$LIC/LICENSE-GPL-3.0.txt"
 cp "$ROOT/COPYRIGHT.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/CREDITS.md" "$LIC/"
 cp "$ROOT/third_party/mc33/LICENSE.txt" "$LIC/LICENSE-MC33.txt"
 cp "$ROOT/third_party/minhook/LICENSE.txt" "$LIC/LICENSE-MinHook.txt"
+cp "$ROOT/third_party/recast/License.txt" "$LIC/LICENSE-Recast.txt"  # 0.16.4: Recast (zlib), used by the navmesh port
 cp "$ROOT/third_party/skse-menu-framework/LICENSE" "$LIC/LICENSE-SKSEMenuFramework-header-LGPL-2.1.txt"
 cp "$ROOT/SOURCE.txt" "$LIC/SOURCE.txt"
 # Nexus/GPL: the license text, a README with the copyright notice, and the complete source at the zip root.
