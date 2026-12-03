@@ -166,7 +166,7 @@ def shapes():
     shell = sphere(R, 72, 30, 1.0, -0.35, 9, 4, lambda z: (0.35 + 0.65 * sm(-0.35, -0.05, z)) * (1 - 0.75 * sm(0.80, 0.995, z)))
     aur = sphere(R * 0.975, 72, 18, 0.85, -0.05, 3, 1, lambda z: sm(-0.05, 0.08, z) * (1 - sm(0.6, 0.85, z)))
     runes = sphere(R * 1.006, 96, 4, 0.13, -0.03, 10, 1, lambda z: 1.0 - 0.8 * sm(0.07, 0.13, z))
-    ring = annulus(R * 0.93, R * 1.04, 1.5, 96, 12)
+    ring = annulus(R * 0.93, R * 1.04, 9.0, 96, 12)  # 0.24.0: 9 units up (1.5 sat in the ground and z-fought it)
     lair = (0.55, 0.80, 1.00, 1.0)
     return [
         NW.Shape('HW_DomeShell', *shell, TEXDIR + 'DomeHex.dds', ZTEST | FALLOFF | VALPHA, VCOLS | DOUBLE,

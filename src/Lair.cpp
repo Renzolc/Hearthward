@@ -1150,7 +1150,8 @@ namespace HW::Lair
         std::unordered_map<std::string, DomeColour> g_domeColour;  // 0.17.0 customization, by lair id
         DomeFx            g_fx;                 // the standing dome
         std::vector<DomeFx> g_fxOut;            // dismissed domes fading out before they are deleted
-        float             g_fxFlash{ 0.0f };    // 0..1, decays: the barrier held something back
+        float             g_fxFlash{ 0.0f };    // 0..1 target, decays: the barrier held something back
+        float             g_fxShown{ 0.0f };    // 0.24.0: the eased value the layers use (no per-tick strobe)
         clock::time_point g_fxLast{};
         constexpr float   kFadeIn = 2.2f, kFadeOut = 1.4f;
 
@@ -1176,13 +1177,13 @@ namespace HW::Lair
                 const std::string name = a_geom->name.c_str();
                 FxLayer           l{ mat, mat->baseColorScale, 0.0f, 1.0f };
                 if (name == "HW_DomeShell") {
-                    l.scroll = 0.004f, l.flashGain = 2.5f;
+                    l.scroll = 0.004f, l.flashGain = 1.0f;
                 } else if (name == "HW_DomeAurora") {
-                    l.scroll = -0.012f, l.flashGain = 1.5f;
+                    l.scroll = -0.012f, l.flashGain = 0.7f;
                 } else if (name == "HW_DomeRunes") {
-                    l.scroll = 0.003f, l.flashGain = 1.2f;
+                    l.scroll = 0.003f, l.flashGain = 0.5f;
                 } else if (name == "HW_DomeRing") {
-                    l.scroll = -0.003f, l.flashGain = 0.8f;
+                    l.scroll = -0.003f, l.flashGain = 0.35f;
                 }
                 mat->baseColor.red = L.domeR;
                 mat->baseColor.green = L.domeG;
@@ -1198,7 +1199,7 @@ namespace HW::Lair
 
         void AnimateFx(DomeFx& a_fx, float a_alpha, float a_flash, float a_t, float a_glow = 1.0f)
         {
-            const float breathe = 0.92f + 0.08f * std::sin(a_t * 1.3f);
+            const float breathe = 0.96f + 0.04f * std::sin(a_t * 0.7f);  // 0.24.0: slower, shallower
             for (auto& l : a_fx.layers) {
                 l.mat->texCoordOffset[0].x = std::fmod(l.scroll * a_t, 1.0f);
                 l.mat->baseColor.red = a_fx.r;  // 0.17.0: customised colour
@@ -1215,7 +1216,8 @@ namespace HW::Lair
             const auto  now = clock::now();
             const float dt = g_fxLast.time_since_epoch().count() ? std::min(std::chrono::duration<float>(now - g_fxLast).count(), 0.25f) : 0.0f;
             g_fxLast = now;
-            g_fxFlash = std::max(0.0f, g_fxFlash - dt * 2.0f);
+            g_fxFlash = std::max(0.0f, g_fxFlash - dt * 0.8f);
+            g_fxShown += (g_fxFlash - g_fxShown) * std::min(1.0f, dt * 5.0f);  // 0.24.0: ease in and out
             static const auto t0 = now;
             const float       t = std::chrono::duration<float>(now - t0).count();
             const auto*       def = Current();
@@ -1233,7 +1235,7 @@ namespace HW::Lair
                     g_fx.r = own ? L.domeR : it->second.r;
                     g_fx.gr = own ? L.domeG : it->second.g;
                     g_fx.b = own ? L.domeB : it->second.b;
-                    AnimateFx(g_fx, in * in * (3.0f - 2.0f * in), g_fxFlash, t, DayNight::DomeGain());
+                    AnimateFx(g_fx, in * in * (3.0f - 2.0f * in), g_fxShown, t, DayNight::DomeGain());
                 } else {
                     g_fx.obj = nullptr;     // disabled (ward broken) or not loaded: fade in again when it comes back
                     g_fx.born = now;
@@ -1271,7 +1273,7 @@ namespace HW::Lair
             a_dome->SetDelete(true);
         }
 
-        void FlashDome() { g_fxFlash = 1.0f; }
+        void FlashDome() { g_fxFlash = std::max(g_fxFlash, 0.6f); }  // 0.24.0: was 1.0 reset every push tick = strobe
 
         void RemovePlaced(const std::vector<RE::FormID>& a_objects)
         {
