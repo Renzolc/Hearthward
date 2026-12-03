@@ -600,7 +600,7 @@ SITES.append(dict(
              pieces=[P('WerewolfHeadSpike1', -440, 250, 0, scale=0.8)]),
         dict(bit=4, rank=2, name='Blood Font', cost=[('IngotSilver', 1), ('HumanHeart', 1)], gold=200, effect=('station', 'cure', 1),
              desc='Drink to restore Health and Magicka (once an hour).',
-             pieces=[P('HW_TitheFont', 200, -330, 0)]),
+             pieces=[P('HW_TitheFont', 215, -330, 0)]),  # 0.23.0: x 200 touched the camp kit
         dict(bit=5, rank=2, name='Shrouded Tapestry', cost=[('Leather01', 2)], gold=120, effect=('upbuff', 1, [('Shroud', 'SneakMod', 10)]),
              desc='A tapestry over the back of the tent. Rested here, you sneak 10% better.',
              pieces=[P('SOVTapestry01', 0, 430, 0, z=270, scale=0.8)]),

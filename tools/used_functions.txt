@@ -448,3 +448,4 @@ TESObjectREFR::GetParentCell
 ExtraDataList::GetOwner
 ExtraDataList::GetEncounterZone
 # 0.22.0: no new ID-resolving functions (walls, keep, portal stones reuse PlaceObjectAtMe, MoveTo, SetPosition, SetAngle, IsInCombat, Is3DLoaded)
+# 0.23.0: no new ID-resolving functions (staff, pets, wanderers and Horse's Rest reuse PlaceObjectAtMe, SetPosition, AddSpell, RemoveSpell, HasSpell, IsInFaction, GetItemCount, RemoveItem, AddObjectToContainer, UI::IsMenuOpen, UI::GameIsPaused)

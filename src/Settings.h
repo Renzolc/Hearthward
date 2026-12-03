@@ -113,6 +113,11 @@ namespace HW
         float baseTickMeters{ 300.0f };      // 0.21.0: only the base you are within this far of runs its ticks (100-1000)
         bool  portalStones{ true };          // 0.22.0 #6: rank V sites get a portal stone; linked stones teleport between each other
         float portalCooldownHours{ 24.0f };  // 0.22.0 #6: game hours the stones rest after a trip (0-168)
+        bool  siteStaff{ true };             // 0.23.0 #10: hire a cook, a guard and a smith (the Caravan Factor, rank III+)
+        bool  sitePets{ true };              // 0.23.0 #13: a lair pet at the lairs, the Night Roost and the Arcane Camp
+        bool  horseRest{ true };             // 0.23.0 #13: sleep at a camp with your horse close: Horse's Rest (stamina)
+        bool  siteWanderers{ true };         // 0.23.0 #14: themed wanderers stop by your sites (small trades, rumors)
+        float wandererDays{ 2.0f };          // 0.23.0 #14: game days between wanderers at a site (1-14)
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again

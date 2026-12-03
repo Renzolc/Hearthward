@@ -72,6 +72,8 @@ def main():
     L.append(f'inline constexpr std::int32_t kSlots = {BD.SLOTS}, kKids = {BD.KIDS}, kFollowers = {BD.FOLLOWERS}, kAliasesPerSlot = {BD.ALIASES_PER_SLOT}, '
              f'kTokens = {len(BD.RECIPES)}, kTokens2 = {len(BD.RECIPES2)}, kQuestPriority = {BD.QUEST_PRIORITY};')
     L.append(f'inline constexpr RE::FormID kGlob2 = 0x{BD.BLOCK2["glob"]:03X}, kToken2 = 0x{BD.BLOCK2["token"]:03X}, kPortalStone = 0x{BD.BLOCK2["portal"]:03X};')
+    L.append(f'inline constexpr RE::FormID kHorseRest = 0x{BD.BLOCK3["horse_spell"]:03X};  // 0.23.0 #13')
+    L.append('inline constexpr float      kStaffSpot[3][2] = { ' + ', '.join(f'{{ {x:.1f}f, {y:.1f}f }}' for x, y in BD.staff_spots()) + ' };  // 0.23.0 #10: cook, guard, smith at the Keep')
     L.append('enum Glob : std::int32_t { ' + ', '.join(f'kG{g[7:]} = {i}' for i, g in enumerate(BD.ALL_GLOBS)) + ' };')
     L.append('enum Tok : std::int32_t { ' + ', '.join(f'kT{r[0][11:]} = {i}' for i, r in enumerate(BD.ALL_RECIPES)) + ' };')
     L.append(f'inline constexpr std::int32_t kGlobs = {len(BD.ALL_GLOBS)}, kAllTokens = {len(BD.ALL_RECIPES)};')

@@ -118,6 +118,10 @@ EXTRA['Skyrim.esm'].update({0x021382: (b'QUST', 'RelationshipMarriageFIN'), 0x07
                             0x01C254: (b'PACK', None), 0x019714: (b'PACK', None), 0x019717: (b'PACK', None),
                             0x05ACE4: (b'MISC', 'IngotIron'), 0x05ACE5: (b'MISC', 'IngotSteel'), 0x06F993: (b'MISC', 'Firewood01')})
 EXTRA.setdefault('HearthFires.esm', {})[0x0042B4] = (b'QUST', 'BYOHRelationshipAdoption')
+# 0.23.0 staff, pets, wanderers and their goods: every '{ "Plugin", 0xID }  // EDID (TYPE)' line of src/Folk.inl
+import re as _re  # noqa: E402
+for _m in _re.finditer(r'\{ "([^"]+)", 0x([0-9A-Fa-f]{6}) \}.*?// (\w+) \((\w{4})\)', (Path(__file__).resolve().parents[1] / 'src' / 'Folk.inl').read_text()):
+    EXTRA.setdefault(_m.group(1), {})[int(_m.group(2), 16)] = (_m.group(4).encode(), _m.group(3))
 for plug, ids in EXTRA.items():
     for i in ids:
         need.setdefault(plug, {}).setdefault(i, None)

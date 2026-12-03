@@ -1,4 +1,4 @@
-# Planned features (0.17.0 - 0.22.0)
+# Planned features (0.17.0 - 0.23.0)
 
 Addendum to `site-ledgers.md`. Sixteen features on top of the Site Ledgers, built in three batches. Same rules as the
 ledgers: data-driven (`esp/sites_data.py` -> `tools/sites_gen.py` -> `src/SiteDefs.inl`), Skyrim.esm the only master
@@ -51,9 +51,14 @@ The Walls and Keep stages of the permanent bases and #6 portal stones (rank V si
 see `docs/plans/lair-specialization.md` section 13. Co-save HWS1 version 7.
 
 ## 0.23.0 (batch 3, the rest)
-10 hired staff at rank III+ (cook, guard, smith via Factor Saadia; goods into storage; they live in the Keep's staff
-quarters at a permanent base), 13 pets and mounts (horse stamina rest at camps, an idle pet per lair),
-14 visitors (pilgrim, scholar, trader with trades or rumours).
+
+| # | Feature | How |
+|---|---------|-----|
+| 10 | Hired staff | Unlocked by the Caravan's companion quest ("The Factor", in the active or a stashed caravan ledger). Site care > Tend the site > Staff at rank III+: hire a cook (250), a guard (400), a smith (400), or let one go. Vanilla bases (WEFarmerFemale, WEAdventurerBerserkerRedguardF, WEAdventurerWarriorNordF) placed while the site stands and you are within 114 m; at the companion's home, or at a Keep-stage base by the staff quarters (`STAFF_HOME`/`STAFF_OFF` in `esp/base_data.py`, checked by navcheck). By day a matching station within 21 m (by furniture name), by night the nearest free bed, re-picked every 2 game hours (the companion-life code). Goods into the site's storage once a day, away or not (7 days caught up): cook 2 meals (3 at rank V), guard 1 leather + 10 gold (15), smith 1 iron/steel ingot + 5 steel arrows (8). The guard is aggressive and brave. `bSiteStaff`. |
+| 13 | Pets and mounts | `kPets` by site type: Roost wolf, Sanctuary fox, Bastion goat, Pocket Lair and Arcane familiar, Field Station small frostbite spider, Forgecamp hound, Hollow pale fox (no raven or bat actor exists in vanilla). Placed next to the companion's home (calmed, brave), held within 21 m; within 5.7 m it keeps close for 8 s with a line, once per visit; a dead pet comes back the next day. Horse's Rest (SPEL 0xC2D, MGEF 0xC2B-0xC2C): after 1+ hour of sleep at any standing camp or a base with your own horse (PlayerHorseFaction) within 40 m, +50 Stamina and +50% stamina regeneration on the horse for 12 game hours; refreshed, never stacked. `bSitePets`, `bHorseRest`. |
+| 14 | Wanderers | `kWanderers` (pilgrim, scholar, peddler, hunter, sellsword), two kinds per site style. On arrival at a rank II+ site, 60% if the last one came `fWandererDays` (2) or more ago; placed by the board for 8 game hours or until you leave. Within 4 m they greet you once (a message box, not while another menu is open): one trade (2 potions / 6 lockpicks / 2 leather for 40-60 gold) and one rumor (a random one of the three nearest uncleared outlaw holds, with direction and distance), also under Tend the site. `bSiteWanderers`, `fWandererDays`. |
+
+Co-save HWS1 version 8. Details and deviations: `docs/plans/lair-specialization.md` section 14.
 
 ## Co-save
 HWS1 version 3 (0.18.0) is described under 0.18.0. Version 2 appends per site: comfort, last visit day, decay day, tidy day, bounty (location, kind, day, done

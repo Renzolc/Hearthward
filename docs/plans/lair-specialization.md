@@ -531,3 +531,25 @@ What 0.19.0 ships, and where it differs from the plan above (the rest follows in
 - **Gates:** basecheck over 30 layouts plus the portal spot and the towers; navcheck compounds: eleven reachable
   (beds, staff beds, chest, portal mark) and six with the gate shut.
 - **Co-save:** HWS1 version 7 (v6 plus the portal stones: site, stone and mark refs, linked, where; the cooldown end).
+
+## 14. As built in 0.23.0 (hired staff, pets and mounts, wanderers)
+- **Records (0xC2B-0xC2D):** MGEFs `HW_HorseRest_Stamina` (Stamina +50) and `HW_HorseRest_Regen` (StaminaRateMult +50),
+  the ability `HW_HorseRest`. Staff, pets and wanderers are vanilla actor bases placed at run time (`src/Folk.inl`,
+  every form checked by `tools/verify_ids.py`); no new NPC, package or quest records.
+- **#10 staff:** per instance, in the ledger State (so they swap with the active instance like the companion). They
+  stand only while the site stands; their goods go to the type's storage once a day and are caught up (7 days at
+  most) when a stashed instance becomes active again. At a Keep-stage base they stand by the staff quarters and use
+  its beds by sandbox-free activation (no alias or package), the same way the site companion uses beds and stations.
+- **#13:** the plan's "raven at the Roost" is a wolf (no raven or bat actor in Skyrim.esm or the DLCs). Horse's Rest is
+  on the horse, not the player (the player's rested buffs stay one per slot). Any standing camp counts, including the
+  neutral camp and the Hunter's Camp, and every permanent base.
+- **#14:** wanderers have no dialogue of their own: they greet you with a message box when you walk up (and from Tend
+  the site); one trade and one rumor per visit. The rumor reuses the bounty finder (the three nearest uncleared bandit
+  camps, forts and Forsworn camps).
+- **Night Roost:** the Blood Font moved from x 200 to 215 (it touched the camp kit; `sites_layout.py` now reports no
+  problem for any site).
+- **Still open from the plan:** the Far Keep LOD proxy, the keep's roof terrace, interior and trophy slots, a cached
+  (co-saved) navmesh for bases, the plan's 45/60 m Walls/Keep radii (both 50 m), and raids that take walls into
+  account (raids still skip bases with children).
+- **Co-save:** HWS1 version 8 (v7 plus, per site State: staff mask, goods days, staff refs, pet and its day, the
+  wanderer and its kind, trade/rumor flags, day and leave time; then Horse's Rest: horse and end hour).

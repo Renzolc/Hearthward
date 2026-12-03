@@ -46,7 +46,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 7;  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 8;  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -110,6 +110,17 @@ namespace HW::Sites
             std::int32_t                           dreamDay{ -100 }; // 12
             std::int32_t                           dreamUntil{ 0 };
             std::vector<RE::FormID>                dreamRefs;        //    the cache chest / ingredient spot
+            // 0.23.0 (saved, HWS1 v8)
+            std::uint8_t                           staff{ 0 };       // #10: bit r hired (0 cook, 1 guard, 2 smith)
+            std::array<std::int32_t, 3>            staffDay{};       //      the day their goods were last left
+            std::array<RE::FormID, 3>              staffRef{};       //      the placed staff
+            RE::FormID                             pet{ 0 };         // #13: the lair pet
+            std::int32_t                           petDay{ -100 };   //      the day it died (a new one comes the next day)
+            RE::FormID                             guest{ 0 };       // #14: the wanderer here now
+            std::int8_t                            guestKind{ -1 };
+            std::uint8_t                           guestDone{ 0 };   //      bit 0 traded, bit 1 rumor told
+            std::int32_t                           guestDay{ -100 }; //      the day the last one came
+            float                                  guestUntil{ 0.0f };
             // not saved (0.18.0)
             bool                                   wasAt{ false };
             clock::time_point                      raidAt{};         // the attackers come at this time (0: none pending)
@@ -388,6 +399,13 @@ namespace HW::Sites
         void  OnBaseToken(std::int32_t a_tok, std::int32_t a_count);
         bool  PortalActivated(RE::FormID a_ref);  // 0.22.0 (Compound.inl)
         void  PortalTick(RE::PlayerCharacter* a_player);
+        // 0.23.0 (Folk.inl)
+        void  FolkTick(RE::PlayerCharacter* a_player);
+        void  FolkSlept(float a_slept);
+        void  FolkTearDown(std::size_t a_i);
+        bool  FolkTendShown(std::size_t a_i);
+        void  FolkTend(std::size_t a_i, std::vector<std::string>& a_labels);
+        std::string FolkText();
         void  OpenHome(std::size_t a_i);
         bool  BaseMenuShown(std::size_t a_i);
         void  OpenTrophies(std::size_t a_i);
@@ -1072,6 +1090,7 @@ namespace HW::Sites
         {
             auto& s = g_s[a_i];
             ChestHome(kSites[a_i]);  // cheap: moves only when the chest is out
+            FolkTearDown(a_i);  // 0.23.0: staff, pet and wanderer go with the site
             if (s.refs.empty() && !s.companion && !s.npc) {
                 return;
             }
@@ -1748,6 +1767,7 @@ namespace HW::Sites
                     ApplyFollow(a_i);
                 });
             }
+            FolkTend(a_i, labels);  // 0.23.0: staff, the wanderer (pushes its own actions)
             add("Back", [a_i] { OpenCare(a_i); });
             std::string season;
             if (const auto sn = SeasonNow(); sn > 0) {
@@ -1778,7 +1798,7 @@ namespace HW::Sites
                 add(s.bountyLoc ? std::string("Bounty board (contract taken)") : std::string("Bounty board"), [a_i] { OpenBounties(a_i); });
             }
             const bool companion = Settings::Get().siteCompanionsFollow && LiveActor(s.companion);
-            if (UpkeepOn() || companion) {
+            if (UpkeepOn() || companion || FolkTendShown(a_i)) {
                 add("Tend the site", [a_i] { OpenTend(a_i); });  // 0.18.0: tidy, supplies and the companion (six buttons at most)
             }
             if (Settings::Get().siteCosmetics || Settings::Get().siteTrophies) {
@@ -2961,6 +2981,7 @@ namespace HW::Sites
                         }
                     }
                     BaseSlept(slept);  // 0.21.0: a base keeps its host's blessing or camp buff
+                    FolkSlept(slept);  // 0.23.0 #13: Horse's Rest
                 });
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -3035,6 +3056,10 @@ namespace HW::Sites
             W(a_intfc, s.trophies);
             W(a_intfc, s.dreamDay), W(a_intfc, s.dreamUntil);
             WIds(a_intfc, s.dreamRefs);
+            // v8 (0.23.0)
+            W(a_intfc, s.staff), W(a_intfc, s.staffDay), W(a_intfc, s.staffRef);
+            W(a_intfc, s.pet), W(a_intfc, s.petDay);
+            W(a_intfc, s.guest), W(a_intfc, s.guestKind), W(a_intfc, s.guestDone), W(a_intfc, s.guestDay), W(a_intfc, s.guestUntil);
         }
         void RState(SKSE::SerializationInterface* a_intfc, State& s, std::uint32_t a_version)
         {
@@ -3075,10 +3100,20 @@ namespace HW::Sites
                 R(a_intfc, s.dreamDay), R(a_intfc, s.dreamUntil);
                 RIds(a_intfc, s.dreamRefs);
             }
+            if (a_version >= 8) {
+                R(a_intfc, s.staff), R(a_intfc, s.staffDay), R(a_intfc, s.staffRef);
+                R(a_intfc, s.pet), R(a_intfc, s.petDay);
+                R(a_intfc, s.guest), R(a_intfc, s.guestKind), R(a_intfc, s.guestDone), R(a_intfc, s.guestDay), R(a_intfc, s.guestUntil);
+                for (auto& id : s.staffRef) {
+                    id = Fix(a_intfc, id);
+                }
+                s.pet = Fix(a_intfc, s.pet), s.guest = Fix(a_intfc, s.guest);
+            }
             t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
             s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
         }
 #include "Compound.inl"
+#include "Folk.inl"
     }
 
     void Install()
@@ -3224,6 +3259,7 @@ namespace HW::Sites
         if (InstOn() || !g_portals.empty()) {
             PortalTick(player);   // 0.22.0 #6
         }
+        FolkTick(player);         // 0.23.0 #10 #13 #14
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -3274,6 +3310,7 @@ namespace HW::Sites
         W(a_intfc, g_firstWard), W(a_intfc, g_attuned);  // v5 (0.20.0)
         BaseSave(a_intfc);                                // v6 (0.21.0)
         PortalSave(a_intfc);                              // v7 (0.22.0)
+        FolkSave(a_intfc);                                // v8 (0.23.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3372,6 +3409,9 @@ namespace HW::Sites
         if (a_version >= 7) {  // 0.22.0
             PortalLoad(a_intfc);
         }
+        if (a_version >= 8) {  // 0.23.0
+            FolkLoad(a_intfc);
+        }
         return true;
     }
 
@@ -3382,6 +3422,7 @@ namespace HW::Sites
     {
         BaseRevert();  // 0.21.0: before the instances (untie the base cells)
         PortalRevert();
+        FolkRevert();
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -3509,7 +3550,7 @@ namespace HW::Sites
     {
         return std::ranges::any_of(g_bases, [&](const Base& b) { return b.ws == a_worldspace && Dist2D(b.center, a_pos) < RingOf(b) + a_extra; });
     }
-    std::string BasesText() { return BasesTextImpl() + "\n" + PortalsText(); }
+    std::string BasesText() { return BasesTextImpl() + "\n" + PortalsText() + "\n" + FolkText(); }
 
     void Rename(std::uint32_t a_id, std::string a_name)
     {

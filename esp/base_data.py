@@ -42,6 +42,20 @@ BLOCK2 = dict(glob=0xC24,         # 0xC24-0xC25 GLOB (GLOBS2 order)
               cobj=0xC28,         # 0xC28-0xC29 COBJ
               portal=0xC2A)       # ACTI HW_PortalStone
 BLOCK2_END = 0xC2B
+BLOCK3 = dict(horse_mgef=0xC2B,   # 0.23.0 #13: 0xC2B-0xC2C MGEF Horse's Rest (stamina, stamina regeneration)
+              horse_spell=0xC2D)  # SPEL HW_HorseRest (an ability on your horse, the DLL removes it after 12 game hours)
+BLOCK3_END = 0xC2E
+HORSE_REST = [  # (edid, name, ActorValue index, magnitude, description)
+    ('HW_HorseRest_Stamina', "Horse's Rest: Wind", 26, 50, 'Stamina +50.'),
+    ('HW_HorseRest_Regen', "Horse's Rest: Second Wind", 157, 50, 'Stamina regenerates 50% faster.'),
+]
+STAFF_HOME = (330.0, 2400.0)  # 0.23.0 #10: hired staff stand here at the Keep stage (theta, r: just inside the staff quarters)
+STAFF_OFF = [(-90.0, -45.0), (90.0, -45.0), (0.0, -85.0)]  # cook, guard, smith (local x, y from STAFF_HOME)
+
+
+def staff_spots():
+    hx, hy = polar(STAFF_HOME[1], STAFF_HOME[0])
+    return [(hx + dx, hy + dy) for dx, dy in STAFF_OFF]
 SLOTS = 3
 KIDS = 6
 FOLLOWERS = 3
@@ -333,6 +347,7 @@ def check():
     assert BLOCK['token'] + len(RECIPES) <= BLOCK['cobj']
     assert BLOCK2['glob'] + len(GLOBS2) <= BLOCK2['token'] and BLOCK2['token'] + len(RECIPES2) <= BLOCK2['cobj']
     assert BLOCK2['cobj'] + len(RECIPES2) <= BLOCK2['portal'] < BLOCK2_END <= 0xC40 and BLOCK2['glob'] >= BLOCK_END
+    assert BLOCK3['horse_mgef'] >= BLOCK2_END and BLOCK3['horse_mgef'] + len(HORSE_REST) <= BLOCK3['horse_spell'] < BLOCK3_END <= 0xC40
     for t in range(len(THEMES)):
         for st in range(NSTAGES):
             p, b = compound(t, st, 2)

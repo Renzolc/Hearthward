@@ -25,6 +25,8 @@ using HW::Sites::Data::Piece;
 inline constexpr RE::FormID kAnchor = 0xC03, kLocation = 0xC06, kQuest = 0xC12, kGlob = 0xC13, kToken = 0xC1A;
 inline constexpr std::int32_t kSlots = 3, kKids = 6, kFollowers = 3, kAliasesPerSlot = 10, kTokens = 5, kTokens2 = 2, kQuestPriority = 95;
 inline constexpr RE::FormID kGlob2 = 0xC24, kToken2 = 0xC26, kPortalStone = 0xC2A;
+inline constexpr RE::FormID kHorseRest = 0xC2D;  // 0.23.0 #13
+inline constexpr float      kStaffSpot[3][2] = { { 1988.5f, -1245.0f }, { 2168.5f, -1245.0f }, { 2078.5f, -1285.0f } };  // 0.23.0 #10: cook, guard, smith at the Keep
 enum Glob : std::int32_t { kGHere = 0, kGStage = 1, kGHallOK = 2, kGWingsOK = 3, kGDouble = 4, kGChildBeds = 5, kGFollowerBeds = 6, kGWallsOK = 7, kGKeepOK = 8 };
 enum Tok : std::int32_t { kTHall = 0, kTWings = 1, kTDoubleBed = 2, kTChildBed = 3, kTFollowerBed = 4, kTWalls = 5, kTKeep = 6 };
 inline constexpr std::int32_t kGlobs = 9, kAllTokens = 7;

@@ -75,7 +75,7 @@ def residents_quest(B):
 
 
 def records(B):
-    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[])
+    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[], MGEF=[], SPEL=[])
     for kind in ('sleep', 'eat', 'sandbox'):
         out['PACK'] += [pack(B, kind, n) for n in range(BD.SLOTS)]
     G = {e: BD.glob_id(i) for i, e in enumerate(BD.ALL_GLOBS)}
@@ -93,4 +93,9 @@ def records(B):
     pt = BD.PORTAL  # 0.22.0 #6: the portal stone (no script: the DLL handles its activation)
     ids = json.loads((Path(__file__).resolve().parent / 'base_ids.json').read_text())
     out['ACTI'].append(B.acti(BD.BLOCK2['portal'], pt['edid'], pt['name'], pt['model'], tuple(ids[pt['model_of']]['b']), pt['verb']))
+    # 0.23.0 #13 Horse's Rest: two buff effects and the ability the DLL puts on your horse
+    hr = BD.BLOCK3['horse_mgef']
+    out['MGEF'] = [B.buff_mgef(hr + k, e, n, av, d) for k, (e, n, av, _, d) in enumerate(BD.HORSE_REST)]
+    out['SPEL'] = [B.ability(BD.BLOCK3['horse_spell'], 'HW_HorseRest', "Horse's Rest", 'Rested at camp: more stamina, faster stamina regeneration.',
+                             [(hr + k, m) for k, (_, _, _, m, _) in enumerate(BD.HORSE_REST)])]
     return out

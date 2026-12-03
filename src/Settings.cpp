@@ -148,6 +148,11 @@ namespace HW
             else if (key == "fbasetickmeters") baseTickMeters = std::clamp(f, 100.0f, 1000.0f);
             else if (key == "bportalstones") portalStones = b;
             else if (key == "fportalcooldownhours") portalCooldownHours = std::clamp(f, 0.0f, 168.0f);
+            else if (key == "bsitestaff") siteStaff = b;
+            else if (key == "bsitepets") sitePets = b;
+            else if (key == "bhorserest") horseRest = b;
+            else if (key == "bsitewanderers") siteWanderers = b;
+            else if (key == "fwandererdays") wandererDays = std::clamp(f, 1.0f, 14.0f);
             else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
@@ -278,6 +283,11 @@ namespace HW
             { "Bundles", "fBaseTickMeters", ff(baseTickMeters) },
             { "Bundles", "bPortalStones", fb(portalStones) },
             { "Bundles", "fPortalCooldownHours", ff(portalCooldownHours) },
+            { "Bundles", "bSiteStaff", fb(siteStaff) },
+            { "Bundles", "bSitePets", fb(sitePets) },
+            { "Bundles", "bHorseRest", fb(horseRest) },
+            { "Bundles", "bSiteWanderers", fb(siteWanderers) },
+            { "Bundles", "fWandererDays", ff(wandererDays) },
             { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },

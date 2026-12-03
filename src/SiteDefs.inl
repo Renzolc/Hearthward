@@ -1282,7 +1282,7 @@ inline constexpr Count kCount319[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 }
 };
 inline constexpr Piece kPiece320[] = {
-    { { "Renzo-Hearthward.esp", 0x000EB6 }, 200.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
+    { { "Renzo-Hearthward.esp", 0x000EB6 }, 215.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
 };
 inline constexpr Count kCount321[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 1 },

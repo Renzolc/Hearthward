@@ -141,6 +141,9 @@ for name, theme, stage, typ in CASES:
             lines.append(f"bed{i}_{b['ed']} {b['x']} {b['y']} -10 30 150")
         for i, b in enumerate(p for p in pieces if p['role'] == 'bed' and p['ed'] == 'CommonBed01'):
             lines.append(f"staff_bed{i} {b['x']} {b['y']} -10 30 150")
+        if stage >= 4:  # 0.23.0: where the hired staff stand at the Keep
+            for i, (x, y) in enumerate(BD.staff_spots()):
+                lines.append(f"staff_spot{i} {x:.1f} {y:.1f} -10 30 120")
         c = pieces[0]
         lines.append(f"chest {c['x']} {c['y']} -10 30 120")
         mx, my = portal_mark(stone)
