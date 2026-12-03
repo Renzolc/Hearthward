@@ -33,7 +33,8 @@ Per site (balanced against the Hunter's Camp, docs/plans/hunters-camp-upgrades.m
 
 # FormID blocks (ESL 0x800-0xFFF, no compaction). One 0x30 block per site; offsets in OFF.
 BLOCK = {'Restoration': 0xD40, 'Alteration': 0xD70, 'Conjuration': 0xDA0, 'Dwemer': 0xDD0,
-         'War': 0xE80, 'Roost': 0xEB0, 'Caravan': 0xF80}
+         'War': 0xE80, 'Roost': 0xEB0, 'Caravan': 0xF80,
+         'Destruction': 0x940, 'Illusion': 0x970, 'Arcane': 0x9A0}  # 0.20.0
 SHARED = 0xFB0  # 0xFB0 SPEL HW_CampBuff_WayfarersRest (Caravan sleep buff), 0xFB1-0xFB2 its MGEFs
 OFF = dict(board=0x00, chest=0x01, marker=0x02, misc=0x03,  # misc (trophies) 0x03-0x05
            station=0x06,  # 0x06-0x08
@@ -44,7 +45,7 @@ OFF = dict(board=0x00, chest=0x01, marker=0x02, misc=0x03,  # misc (trophies) 0x
            mgef=0x1B,     # 0x1B-0x2E effects
            chestref=0x2F)  # camps with a site chest: its persistent REFR in HW_HoldingCell
 RANK_POINTS = (10, 35, 80, 150, 260)
-ENABLED = ["Restoration", "Alteration", "Conjuration", "Dwemer", "War", "Roost", "Caravan"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
+ENABLED = ["Restoration", "Alteration", "Conjuration", "Dwemer", "War", "Roost", "Caravan", "Destruction", "Illusion", "Arcane"]  # sites built into the ESP and the DLL (one more per version: 0.10.0 Restoration, ...)
 
 # Actor value indices (CommonLibSSE-NG RE::ActorValue, checked in 0.9.0)
 AV = dict(Health=24, Magicka=25, Stamina=26, SpeedMult=30, CarryWeight=32, DamageResist=39, PoisonResist=40,
@@ -52,7 +53,7 @@ AV = dict(Health=24, Magicka=25, Stamina=26, SpeedMult=30, CarryWeight=32, Damag
           TwoHandedMod=97, MarksmanMod=98, BlockMod=99, SmithingMod=100, HeavyArmorMod=101, LightArmorMod=102,
           PickpocketMod=103, LockpickingMod=104, SneakMod=105, AlchemyMod=106, SpeechcraftMod=107, AlterationMod=108,
           ConjurationMod=109, DestructionMod=110, IllusionMod=111, RestorationMod=112, EnchantingMod=113,
-          SmithingPM=139, AlterationPM=147, ConjurationPM=148, RestorationPM=151, AttackDamageMult=154,
+          SmithingPM=139, AlterationPM=147, ConjurationPM=148, DestructionPM=149, IllusionPM=150, RestorationPM=151, AttackDamageMult=154,
           HealRateMult=155, MagickaRateMult=156, StaminaRateMult=157)
 SKILL = dict(OneHanded=6, TwoHanded=7, Archery=8, Block=9, Smithing=10, HeavyArmor=11, LightArmor=12, Pickpocket=13,
              Lockpicking=14, Sneak=15, Alchemy=16, Speech=17, Alteration=18, Conjuration=19, Destruction=20,
@@ -89,7 +90,10 @@ MARKER = {'Restoration': ('SovCandleStick03Static', 'Cold Votive Candle'),
           'Dwemer': ('DwarvenScrapBent', 'Scattered Dwemer Scrap'),
           'War': ('Campfire01LandOffDirt01', 'Cold Bandit Campfire'),
           'Roost': ('BoneHumanSkullFull', 'Drained Skull'),
-          'Caravan': ('Spit01', 'Abandoned Cookspit')}
+          'Caravan': ('Spit01', 'Abandoned Cookspit'),
+          'Destruction': ('FireSalts', 'Scorched Salt'),
+          'Illusion': ('MothWingBlue', 'Fallen Moth Wing'),
+          'Arcane': ('SoulGemPetty', 'Cracked Soul Gem')}
 
 def P(edid, x, y, yaw=0, z=None, scale=1.0, yard=False):
     """A placed piece in the site's frame (units, yaw degrees). z None = the floor height at that spot (lairs) or
@@ -741,6 +745,272 @@ SITES.append(dict(
               dict(edid='HW_FortuneTable', name="Haggler's Table", model_of='CommonTableSquare01', verb='Rehearse')],
 ))
 
+# ===== 8. Elemental Forgecamp (Destruction lair, 0.20.0: from a lair heart at an Arcane Camp) =====
+SITES.append(dict(
+    key='Destruction', host='lair', host_index=4, title='Elemental Forgecamp', short='Forgecamp', points='Embers',
+    base_buff=0x834, storage='lair',
+    board=dict(edid='HW_EmberBoard', name='Ember Ledger', model_of='WRBrazierBowl01', verb='Feed the Embers', at=P('HW_EmberBoard', 330, -480, 0, yard=True)),
+    tiers=['Cinder Ring', 'Kindling Post', 'Ember Hall', 'Forgecamp', 'Crucible of Storms', 'Heart of the Three Flames'],
+    ranks=['Kindler', 'Flamecaller', 'Frostbinder', 'Stormcaller', 'Elementalist', 'Master of the Three Flames'],
+    offer=[('FireSalts', 1, 3), ('FrostSalts', 1, 3), ('VoidSalts', 1, 4), ('SoulGemPettyFilled', 1, 1), ('SoulGemLesserFilled', 1, 2),
+           ('DragonsTongue', 2, 1), ('Firewood01', 5, 1)],
+    kill_points=[('fac', 'WarlockFaction', 1), ('kw', 'ActorTypeDaedra', 1)],
+    rank_buffs=[
+        [('Kindled Focus', 'DestructionMod', 5)],
+        [('Kindled Focus', 'DestructionMod', 8), ('Ember Skin', 'ResistFire', 10)],
+        [('Kindled Focus', 'DestructionMod', 10), ('Ember Skin', 'ResistFire', 15), ('Rime Skin', 'ResistFrost', 15)],
+        [('Kindled Focus', 'DestructionMod', 12), ('Ember Skin', 'ResistFire', 20), ('Rime Skin', 'ResistFrost', 20), ('Storm Skin', 'ResistShock', 15)],
+        [('Kindled Focus', 'DestructionMod', 15), ('Ember Skin', 'ResistFire', 25), ('Rime Skin', 'ResistFrost', 25), ('Storm Skin', 'ResistShock', 25)]],
+    upgrades=[
+        dict(bit=0, rank=1, name='Ember Braziers', cost=[('IngotIron', 1), ('Firewood01', 2)], gold=50, effect=None,
+             desc='Two braziers burn in the yard.',
+             pieces=[P('ImpBrazier01', -480, -230, 0, yard=True, scale=0.6), P('ImpBrazier01', 480, -230, 0, yard=True, scale=0.6)]),
+        dict(bit=1, rank=1, name='Salt Cellar', cost=[('Firewood01', 2)], gold=60, effect=('prov', [('FireSalts', 1)], 3),
+             desc='Every 3 days a little fire salt goes to the Lair Storage.',
+             pieces=[P('Barrel02Static', -500, 100, 0, yard=True)]),
+        dict(bit=2, rank=1, name='Frost Trough', cost=[('IngotIron', 2)], gold=60, effect=('upbuff', 0, [('Frost Trough', 'ResistFrost', 15)]),
+             desc='A basin of meltwater. Rested here, you resist frost 15%.',
+             pieces=[P('NobleWashBasin01', 500, 100, 270, yard=True)]),
+        dict(bit=3, rank=2, name='Elemental Crucible', cost=[('IngotIron', 2), ('FireSalts', 1)], gold=200, effect=('station', 'transmute', 0),
+             desc='Once a day, refine up to 3 ores in elemental fire (iron to silver, silver to gold).',
+             pieces=[P('HW_EmberCrucible', 500, -20, 270, yard=True)]),
+        dict(bit=4, rank=2, name='Kindling Rack', cost=[('Firewood01', 4), ('FireSalts', 1)], gold=150,
+             effect=('upbuff', 1, [('Kindled Hands', 'DestructionPM', 10)]), desc='Rested here, Destruction spells are 10% stronger.',
+             pieces=[P('FirewoodPileSmall01', -500, -40, 90, yard=True)]),
+        dict(bit=5, rank=2, name='Ash Garden', cost=[('Firewood01', 2), ('SaltPile', 2)], gold=120, effect=('prov', [('DragonsTongue', 1), ('FireSalts', 1)], 4),
+             desc="Planters of dragon's tongue in warm ash. Every 4 days a flower and fire salt go to the Lair Storage.",
+             pieces=[P('HHBigPlanter01', -300, 500, 0, yard=True)]),
+        dict(bit=6, rank=3, name='Ember Codex', cost=[('IngotIron', 2), ('Leather01', 1)], gold=250, effect=('station', 'study', SKILL['Destruction']),
+             desc='Read the Ember Codex once a day for Destruction practice.',
+             pieces=[P('HW_EmberCodex', 300, 500, 180, yard=True)]),
+        dict(bit=7, rank=3, name='Stormrod', cost=[('ingotSilver', 2), ('VoidSalts', 1)], gold=250,
+             effect=('upbuff', 2, [('Stormrod', 'ResistShock', 20)]), desc='A tall stone that draws the lightning. Rested here, you resist shock 20%.',
+             pieces=[P('GiantObeliskBlue01', 0, 560, 0, yard=True, scale=0.35)]),
+        dict(bit=8, rank=4, name='Cooling Cots', cost=[('Leather01', 3), ('Firewood01', 4)], gold=300, effect=('heal_followers',),
+             desc='Spare bedding by the trough. Followers who sleep with you here wake healed.',
+             pieces=[P('PeltFloor03', -470, 320, 30, yard=True, scale=0.8)]),
+        dict(bit=9, rank=4, name='Storm Lanterns', cost=[('IngotIron', 3), ('VoidSalts', 1)], gold=300, effect=None,
+             desc='Tall braziers mark the way up the stairs.',
+             pieces=[P('SOVBrazier01', -246, -452, 0, yard=True, scale=0.45), P('SOVBrazier01', 246, -452, 0, yard=True, scale=0.45)]),
+        dict(bit=10, rank=5, name='Heart of the Three Flames', cost=[('FireSalts', 2), ('FrostSalts', 2), ('VoidSalts', 2)], gold=600,
+             effect=('upbuff', 0, [('Frost Trough', 'ResistFrost', 25), ('Three Flames', 'Magicka', 30)]),
+             desc='Three flames burn in one bowl. Rested here, you resist frost 25% and have 30 more Magicka.',
+             pieces=[P('WRBrazierBowl01', -480, -420, 0, yard=True, scale=0.8)]),
+        dict(bit=11, rank=5, name='Salt Vault', cost=[('IngotGold', 2), ('IngotEbony', 1)], gold=500,
+             effect=('prov', [('FireSalts', 1), ('FrostSalts', 1), ('VoidSalts', 1)], 5), desc='Every 5 days fire, frost and void salts go to the Lair Storage.',
+             pieces=[P('UpperShelf02', 480, 380, 270, yard=True)]),
+    ],
+    quests=[
+        dict(name='Kindling', start=0, steps=[
+            ('offer', [('FireSalts', 1)], 0, 'The forge wants a spark. Bring it fire salts.', 'Bring a fire salt to the Ember Ledger'),
+            ('cast', 'Destruction', 15, 'Feed it with your own fire.', 'Cast 15 Destruction spells'),
+            ('sleep', 1, 'Sleep by the coals.', 'Sleep at the Forgecamp')],
+            done='The forge burns steady.', reward=[('buff', 'ResistFire', 15, 'Kindled'), ('points', 10)]),
+        dict(name='The Ashen Pyromancer', start=1, steps=[
+            ('kill', 'kw', 'ActorTypeDaedra', 5, 'Atronachs gather where an ash-mage walks. Banish them.', 'Banish 5 Daedra'),
+            ('unique', 'Pyromancer', 'The ash trail leads to the mage herself.', 'Defeat the Ashen Pyromancer'),
+            ('offer', [('HW_TrophyDestruction', 1)], 0, 'Set her brand in the ledger fire.', 'Bring the Ashen Brand to the Ember Ledger')],
+            done='Her brand burns in your forge now.', reward=[('buff', 'DestructionMod', 5, 'Captured Flame'), ('buff', 'Magicka', 20, 'Captured Flame')]),
+        dict(name='Three Flames', start=2, steps=[
+            ('offer', [('FireSalts', 1), ('FrostSalts', 1), ('VoidSalts', 1)], 0, 'Fire, frost and storm: one salt of each.', 'Bring a fire, a frost and a void salt'),
+            ('build', 3, 'Build the crucible to hold them.', 'Build the Elemental Crucible'),
+            ('sleep', 1, 'Sleep while the three flames settle.', 'Sleep at the Forgecamp')],
+            done='The three flames burn as one.', reward=[('buff', 'ResistShock', 15, 'Three Flames'), ('buff', 'ResistFrost', 10, 'Three Flames')]),
+        dict(name='Storm Season', start=3, steps=[
+            ('visitkw', 'LocTypeWarlockLair', 2, 'Mages hoard elemental lore. Search two of their lairs.', 'Enter 2 warlock lairs'),
+            ('cast', 'Destruction', 40, 'Practise what you found.', 'Cast 40 Destruction spells'),
+            ('wait', 2, 'Let the storm-lore settle.', 'Let the lessons settle (2 days)')],
+            done='You call the storm more easily now.', reward=[('buff', 'MagickaRateMult', 15, 'Stormborn'), ('buff', 'DestructionPM', 5, 'Stormborn')]),
+        dict(name='The Kindler', start=4, steps=[
+            ('cast', 'Destruction', 25, 'A battlemage watches you work the forge. Show her your fire.', 'Cast 25 Destruction spells'),
+            ('offer', [('SoulGemLesserFilled', 2)], 0, 'She asks for filled gems to charge her staff.', 'Bring 2 filled lesser soul gems'),
+            ('sleep', 2, 'Rest while she decides.', 'Sleep twice at the Forgecamp')],
+            done='Varro tends the forge now.', reward=[('companion', 'Kindler'), ('buff', 'DestructionMod', 5, 'Shared Flame')]),
+    ],
+    uniques=dict(Pyromancer=dict(base='LCharWarlockBossFire', name='The Ashen Pyromancer', scale=1.05, hp=1.5, trophy=0)),
+    trophies=[dict(edid='HW_TrophyDestruction', name='Ashen Brand', model_of='FireSalts', value=200)],
+    companion=dict(key='Kindler', base='WEAdventurerBattlemageBretonMFire', name='Kindler Varro', home=(90, -140), heals=False),
+    stations=[dict(edid='HW_EmberCrucible', name='Elemental Crucible', model_of='WRBrazierBowl01', verb='Refine'),
+              dict(edid='HW_EmberCodex', name='Ember Codex', model_of='NobleLectern01', verb='Read')],
+))
+
+# ===== 9. Veiled Hollow (Illusion lair, 0.20.0: from a lair heart at an Arcane Camp) =====
+SITES.append(dict(
+    key='Illusion', host='lair', host_index=5, title='Veiled Hollow', short='Hollow', points='Whispers',
+    base_buff=0x835, storage='lair',
+    board=dict(edid='HW_VeilBoard', name='Whispering Ledger', model_of='NobleLectern01', verb='Whisper a Secret', at=P('HW_VeilBoard', 330, -420, 0, yard=True)),
+    tiers=['Hidden Hollow', 'Shadowed Rest', 'Veiled Hall', 'Hollow of Whispers', 'Mirror Court', 'Unseen Sanctum'],
+    ranks=['Whisperer', 'Shade', 'Veilwalker', 'Mirrorwright', 'Master of Veils', 'The Unseen'],
+    offer=[('Nightshade', 1, 1), ('deathBell', 1, 1), ('MothWingBlue', 2, 1), ('SoulGemPettyFilled', 1, 1), ('SoulGemLesserFilled', 1, 2),
+           ('GemAmethyst', 1, 3), ('GemAmethystFlawless', 1, 5)],
+    kill_points=[('fac', 'BanditFaction', 1), ('fac', 'WarlockFaction', 1)],
+    rank_buffs=[
+        [('Quiet Step', 'SneakMod', 10)],
+        [('Quiet Step', 'SneakMod', 15), ('Veil Focus', 'IllusionMod', 8)],
+        [('Quiet Step', 'SneakMod', 20), ('Veil Focus', 'IllusionMod', 10), ('Light Fingers', 'PickpocketMod', 10)],
+        [('Quiet Step', 'SneakMod', 25), ('Veil Focus', 'IllusionMod', 12), ('Light Fingers', 'PickpocketMod', 15), ('Mirror Mind', 'IllusionPM', 10)],
+        [('Quiet Step', 'SneakMod', 30), ('Veil Focus', 'IllusionMod', 15), ('Light Fingers', 'PickpocketMod', 20), ('Mirror Mind', 'IllusionPM', 15)]],
+    upgrades=[
+        dict(bit=0, rank=1, name='Veil Lanterns', cost=[('IngotIron', 1)], gold=50, effect=None,
+             desc='Shuttered lanterns at the foot of the stairs.',
+             pieces=[P('CandleLanternwithCandle01', -200, -460, 0, yard=True), P('CandleLanternwithCandle01', 200, -460, 0, yard=True)]),
+        dict(bit=1, rank=1, name='Shade Garden', cost=[('Firewood01', 2)], gold=60, effect=('prov', [('Nightshade', 1), ('deathBell', 1)], 3),
+             desc='Planters in the shadow of the hall. Every 3 days nightshade and deathbell go to the Lair Storage.',
+             pieces=[P('HHBigPlanter01', -560, 120, 90, yard=True)]),
+        dict(bit=2, rank=1, name='Muffled Steps', cost=[('Leather01', 2)], gold=60, effect=('upbuff', 0, [('Muffled Steps', 'SneakMod', 10)]),
+             desc='Thick pelts muffle every step. Rested here, you sneak 10% better.',
+             pieces=[P('PeltFloor03', 560, 120, 90, yard=True, scale=0.8)]),
+        dict(bit=3, rank=2, name='Mirror of Veils', cost=[('ingotSilver', 2), ('GemAmethyst', 1)], gold=250, effect=('station', 'study', SKILL['Illusion']),
+             desc='Study your reflection in the Mirror of Veils once a day for Illusion practice.',
+             pieces=[P('HW_VeilMirror', 560, -100, 270, yard=True)]),
+        dict(bit=4, rank=2, name="Thieves' Cache", cost=[('Firewood01', 3), ('IngotIron', 1)], gold=150, effect=('prov', [('Lockpick', 3)], 3),
+             desc='Every 3 days a few lockpicks go to the Lair Storage.',
+             pieces=[P('Barrel02Static', -560, -100, 0, yard=True)]),
+        dict(bit=5, rank=2, name='Silent Bells', cost=[('ingotSilver', 1), ('deathBell', 2)], gold=150,
+             effect=('upbuff', 1, [('Silent Bells', 'IllusionPM', 10)]), desc='Bells that never ring. Rested here, Illusion spells are 10% stronger.',
+             pieces=[P('RiftenTempleofMaraBowl01', -330, -420, 0, yard=True, scale=0.6)]),
+        dict(bit=6, rank=3, name='Moth Lights', cost=[('MothWingBlue', 3), ('IngotIron', 1)], gold=200, effect=None,
+             desc='Pale crystals draw blue moths around the hollow.',
+             pieces=[P('BlackreachCrystalS03', -460, 380, 0, yard=True), P('BlackreachCrystalS03', 460, 380, 0, yard=True)]),
+        dict(bit=7, rank=3, name='Hidden Paths', cost=[('Leather01', 2), ('Nightshade', 2)], gold=250,
+             effect=('upbuff', 2, [('Hidden Paths', 'SpeedMult', 10)]), desc='Paths only you can see. Rested here, you move 10% faster.',
+             pieces=[P('BlackreachCrystalS02', 0, 520, 0, yard=True)]),
+        dict(bit=8, rank=4, name='Veiled Cots', cost=[('Leather01', 3), ('RuinsLinenPile01', 2)], gold=300, effect=('heal_followers',),
+             desc='Curtained cots behind the hall. Followers who sleep with you here wake healed.',
+             pieces=[P('PeltFloor01', -300, 520, 0, yard=True, scale=0.8)]),
+        dict(bit=9, rank=4, name='Nightshade Hedge', cost=[('Nightshade', 4), ('Firewood01', 4)], gold=250, effect=None,
+             desc='A hedge of nightshade hides the hollow from the road.',
+             pieces=[P('HHBigPlanter01', 300, 520, 0, yard=True), P('HHBigPlanter01', 560, 320, 90, yard=True)]),
+        dict(bit=10, rank=5, name='Heart of Shadows', cost=[('GemAmethystFlawless', 1), ('SoulGemCommonFilled', 1)], gold=600,
+             effect=('upbuff', 0, [('Muffled Steps', 'SneakMod', 20), ('Heart of Shadows', 'Magicka', 25)]),
+             desc='A dark crystal drinks the light. Rested here, you sneak 20% better and have 25 more Magicka.',
+             pieces=[P('BlackreachCrystalM02', -560, 320, 0, yard=True, scale=0.5)]),
+        dict(bit=11, rank=5, name='Mirror Vault', cost=[('IngotGold', 2), ('GemAmethyst', 2)], gold=500,
+             effect=('prov', [('GemAmethyst', 1), ('SoulGemLesserFilled', 1)], 5), desc='Every 5 days an amethyst and a filled soul gem go to the Lair Storage.',
+             pieces=[P('UpperShelf02', 560, -300, 270, yard=True)]),
+    ],
+    quests=[
+        dict(name='The Quiet Guest', start=0, steps=[
+            ('offer', [('Nightshade', 2)], 0, 'The hollow keeps its secrets. Bring it nightshade.', 'Bring 2 nightshade to the Whispering Ledger'),
+            ('cast', 'Illusion', 10, 'Learn to move as the hollow does.', 'Cast 10 Illusion spells'),
+            ('sleep', 1, 'Sleep unseen.', 'Sleep at the Hollow')],
+            done='The hollow knows you.', reward=[('buff', 'SneakMod', 10, 'Quiet Guest'), ('points', 10)]),
+        dict(name='The Faceless Thief', start=1, steps=[
+            ('kill', 'fac', 'BanditFaction', 8, 'A thief wearing borrowed faces runs with the bandits. Thin their ranks.', 'Defeat 8 bandits'),
+            ('unique', 'Faceless', 'Follow the trail of masks.', 'Defeat the Faceless Thief'),
+            ('offer', [('HW_TrophyIllusion', 1)], 0, 'Hang the mask by the ledger.', 'Bring the Faceless Mask to the Whispering Ledger')],
+            done='The mask watches the hollow now.', reward=[('buff', 'IllusionMod', 5, 'Stolen Face'), ('buff', 'PickpocketMod', 10, 'Stolen Face')]),
+        dict(name='Unseen', start=2, steps=[
+            ('visitkw', 'LocTypeBanditCamp', 2, 'Walk into two bandit camps and out again.', 'Enter 2 bandit camps'),
+            ('cast', 'Illusion', 30, 'Keep the veil about you.', 'Cast 30 Illusion spells'),
+            ('sleep', 1, 'Rest where no one can find you.', 'Sleep at the Hollow')],
+            done='No one saw you come or go.', reward=[('buff', 'SneakMod', 10, 'Unseen'), ('buff', 'LockpickingMod', 10, 'Unseen')]),
+        dict(name='Moths and Mirrors', start=3, steps=[
+            ('build', 3, 'Raise the Mirror of Veils.', 'Build the Mirror of Veils'),
+            ('offer', [('GemAmethyst', 2), ('deathBell', 2)], 0, 'Polish it with amethyst dust and deathbell oil.', 'Bring 2 amethysts and 2 deathbell'),
+            ('wait', 2, 'Let the mirror cloud and clear.', 'Let the mirror settle (2 days)')],
+            done='The mirror shows only what you wish.', reward=[('buff', 'IllusionPM', 5, 'Mirror Sight'), ('buff', 'MagickaRateMult', 10, 'Mirror Sight')]),
+        dict(name='The Silent Apprentice', start=4, steps=[
+            ('cast', 'Illusion', 25, 'A quiet archer watches you weave the veil. Show her how.', 'Cast 25 Illusion spells'),
+            ('offer', [('SoulGemLesserFilled', 1), ('Nightshade', 3)], 0, 'She asks for a filled gem and nightshade.', 'Bring a filled lesser soul gem and 3 nightshade'),
+            ('sleep', 2, 'Rest while she decides.', 'Sleep twice at the Hollow')],
+            done='Sela keeps watch from the shadows now.', reward=[('companion', 'Shade'), ('buff', 'IllusionMod', 5, 'Silent Partner')]),
+    ],
+    uniques=dict(Faceless=dict(base='LCharBanditBoss', name='The Faceless Thief', scale=1.0, hp=1.5, trophy=0)),
+    trophies=[dict(edid='HW_TrophyIllusion', name='Faceless Mask', model_of='GemAmethystFlawless', value=250)],
+    companion=dict(key='Shade', base='WEAdventurerRangedConjurerWoodElfF', name='Sela the Quiet', home=(60, -150), heals=False),
+    stations=[dict(edid='HW_VeilMirror', name='Mirror of Veils', model_of='NobleLectern01', verb='Study')],
+))
+
+# ===== 10. Arcane Camp (0.20.0: the sixth camp style; rank III converts into a lair) =====
+SITES.append(dict(
+    key='Arcane', host='camp', host_index=5, title='Arcane Camp', short='Arcane Camp', points='Insight',
+    base_buff=0xCD0, storage='chest',
+    board=dict(edid='HW_InsightBoard', name='Insight Ledger', model_of='NobleLectern01', verb='Record Insight', at=P('HW_InsightBoard', 300, -120, 270)),
+    chest=dict(edid='HW_ArcaneChest', name='Arcane Coffer', model_of='NobleChest01'),
+    tiers=['Wayside Circle', "Scribe's Tent", 'Warded Camp', 'Arcane Camp', 'Circle of Wards', 'Seat of the Schools'],
+    ranks=['Apprentice', 'Adept', 'Journeyman', 'Scholar', 'Master', 'Arch-Mage of the Road'],
+    offer=[('SoulGemPetty', 1, 1), ('SoulGemPettyFilled', 1, 2), ('SoulGemLesserFilled', 1, 3), ('SoulGemCommonFilled', 1, 4),
+           ('FireSalts', 1, 2), ('FrostSalts', 1, 2), ('VoidSalts', 1, 3), ('GemAmethyst', 1, 3)],
+    kill_points=[('fac', 'WarlockFaction', 1)],
+    rank_buffs=[
+        [('Clear Mind', 'MagickaRateMult', 10)],
+        [('Clear Mind', 'MagickaRateMult', 15), ('Deep Well', 'Magicka', 20)],
+        [('Clear Mind', 'MagickaRateMult', 20), ('Deep Well', 'Magicka', 30), ('Warded', 'ResistMagic', 5)],
+        [('Clear Mind', 'MagickaRateMult', 20), ('Deep Well', 'Magicka', 40), ('Warded', 'ResistMagic', 10), ('Steady Hands', 'EnchantingMod', 5)],
+        [('Clear Mind', 'MagickaRateMult', 25), ('Deep Well', 'Magicka', 50), ('Warded', 'ResistMagic', 15), ('Steady Hands', 'EnchantingMod', 10)]],
+    upgrades=[
+        dict(bit=0, rank=1, name='Ward Candles', cost=[('IngotIron', 1)], gold=50, effect=None,
+             desc='Horn candles mark the circle.',
+             pieces=[P('CandleHornFloor01', -320, 260, 0), P('CandleHornFloor01', 320, 260, 0)]),
+        dict(bit=1, rank=1, name='Herb Satchel', cost=[('Leather01', 1)], gold=50, effect=('prov', [('MountainFlower01Blue', 1), ('Lavender', 1)], 2),
+             desc='Every 2 days a few herbs go to the Arcane Coffer.',
+             pieces=[P('HHBigPlanter01', -420, -200, 0)]),
+        dict(bit=2, rank=1, name='Arcane Coffer', cost=[('Firewood01', 2), ('IngotIron', 1)], gold=50, effect=('chest',),
+             desc='A coffer that packs up with the camp kit. Provisions go here.',
+             pieces=[P('HW_ArcaneChest', 420, 140, 270)]),
+        dict(bit=3, rank=2, name='Soul Font', cost=[('SoulGemLesser', 1), ('ingotSilver', 1)], gold=200, effect=('station', 'recharge', 0),
+             desc='Recharge your enchanted weapons at the font.',
+             pieces=[P('HW_InsightFont', -380, 40, 90)]),
+        dict(bit=4, rank=2, name="Scribe's Desk", cost=[('Firewood01', 3), ('Leather01', 1)], gold=150,
+             effect=('upbuff', 0, [('Scribe', 'EnchantingMod', 10)]), desc='Rested here, enchantments you make are 10% stronger.',
+             pieces=[P('CommonTableSquare01', 380, -300, 0)]),
+        dict(bit=5, rank=2, name='Reagent Shelf', cost=[('Firewood01', 3)], gold=120, effect=('prov', [('SoulGemPetty', 1), ('SaltPile', 1)], 3),
+             desc='Every 3 days a petty soul gem and some salt go to the Arcane Coffer.',
+             pieces=[P('UpperShelf02', -460, 120, 90)]),
+        dict(bit=6, rank=3, name='School Lectern', cost=[('IngotIron', 2), ('Leather01', 2)], gold=250, effect=('station', 'study', SKILL['Enchanting']),
+             desc='Study the schools once a day for Enchanting practice.',
+             pieces=[P('HW_InsightLectern', 0, -460, 0)]),
+        dict(bit=7, rank=3, name='Ward Stones', cost=[('SoulGemCommon', 1), ('IngotIron', 2)], gold=250,
+             effect=('upbuff', 1, [('Ward Stones', 'ResistMagic', 10)]), desc='Rested here, you resist magic 10%.',
+             pieces=[P('TG08StandingStone', -480, -360, 0, scale=0.3), P('TG08StandingStone', 480, -360, 0, scale=0.3)]),
+        dict(bit=8, rank=4, name='Star Charts', cost=[('Leather01', 2), ('GemAmethyst', 1)], gold=300, effect=None,
+             desc='A table of star charts and loose notes.',
+             pieces=[P('CommonTableSquare01', -300, -420, 30)]),
+        dict(bit=9, rank=4, name='Apprentice Cots', cost=[('Leather01', 3), ('RuinsLinenPile01', 2)], gold=300, effect=('heal_followers',),
+             desc='Spare bedrolls for your companions. Followers who sleep with you here wake healed.',
+             pieces=[P('PeltFloor03', 460, 380, 300, scale=0.8)]),
+        dict(bit=10, rank=5, name='Circle of the Schools', cost=[('SoulGemGreater', 1), ('IngotEbony', 1)], gold=600,
+             effect=('upbuff', 2, [('Circle of the Schools', 'MagickaRateMult', 20)]), desc='Rested here, Magicka regenerates 20% faster.',
+             pieces=[P('GiantObeliskBlue01', 0, 520, 0, scale=0.3)]),
+        dict(bit=11, rank=5, name='Grand Soul Vault', cost=[('IngotGold', 2), ('SoulGemCommon', 2)], gold=500,
+             effect=('prov', [('SoulGemCommonFilled', 1)], 5), desc='Every 5 days a filled soul gem goes to the Arcane Coffer.',
+             pieces=[P('DweShelf01', -460, 360, 60)]),
+    ],
+    quests=[
+        dict(name='First Lessons', start=0, steps=[
+            ('offer', [('SoulGemPetty', 2)], 0, 'Every circle starts with gems. Bring two petty soul gems.', 'Bring 2 petty soul gems to the Insight Ledger'),
+            ('cast', 'Alteration', 10, 'Practise the shaping words.', 'Cast 10 Alteration spells'),
+            ('sleep', 1, 'Sleep inside the circle.', 'Sleep at the Arcane Camp')],
+            done='The circle holds.', reward=[('buff', 'Magicka', 15, 'First Lessons'), ('points', 10)]),
+        dict(name='The Rogue Scholar', start=1, steps=[
+            ('kill', 'fac', 'WarlockFaction', 5, 'A scholar who stole from the College hides among hedge mages. Thin them out.', 'Defeat 5 hedge mages'),
+            ('unique', 'Scholar', 'His notes left a trail.', 'Defeat the Rogue Scholar'),
+            ('offer', [('HW_TrophyArcane', 1)], 0, 'Keep his grimoire by the ledger.', 'Bring the Stolen Grimoire to the Insight Ledger')],
+            done='His notes are yours now.', reward=[('buff', 'ResistMagic', 5, 'Stolen Notes'), ('buff', 'MagickaRateMult', 10, 'Stolen Notes')]),
+        dict(name='The College Road', start=2, steps=[
+            ('visit', ['WinterholdCollegeLocation'], 1, 'The College keeps the oldest wards. Visit it.', 'Visit the College of Winterhold'),
+            ('offer', [('SoulGemCommon', 1), ('GemAmethyst', 1)], 0, 'Set a common gem and an amethyst into the lectern.', 'Bring a common soul gem and an amethyst'),
+            ('build', 6, 'Build the School Lectern.', 'Build the School Lectern')],
+            done='The lectern hums with the College\'s wards.', reward=[('buff', 'EnchantingMod', 5, 'College Road'), ('buff', 'Magicka', 20, 'College Road')]),
+        dict(name='Six Schools', start=3, steps=[
+            ('cast', 'Conjuration', 20, 'Call something, and send it back.', 'Cast 20 Conjuration spells'),
+            ('cast', 'Illusion', 20, 'Bend a mind, gently.', 'Cast 20 Illusion spells'),
+            ('cast', 'Restoration', 20, 'Mend what you broke.', 'Cast 20 Restoration spells')],
+            done='You know the shape of every school.', reward=[('buff', 'AlterationMod', 5, 'Six Schools'), ('buff', 'ConjurationMod', 5, 'Six Schools')]),
+        dict(name='The Wandering Apprentice', start=4, steps=[
+            ('cast', 'Destruction', 25, 'A young mage asks to learn on the road. Show her a little fire.', 'Cast 25 Destruction spells'),
+            ('offer', [('SoulGemLesserFilled', 2)], 0, 'She needs gems for her staff.', 'Bring 2 filled lesser soul gems'),
+            ('sleep', 2, 'Rest while she decides.', 'Sleep twice at the Arcane Camp')],
+            done='Mirel studies at your camp now.', reward=[('companion', 'Apprentice'), ('buff', 'MagickaRateMult', 5, 'Apprentice')]),
+    ],
+    uniques=dict(Scholar=dict(base='LCharWarlockBossConjurer', name='The Rogue Scholar', scale=1.0, hp=1.5, trophy=0)),
+    trophies=[dict(edid='HW_TrophyArcane', name='Stolen Grimoire', model_of='SpellTomeFirebolt', value=200)],
+    companion=dict(key='Apprentice', base='WEAdventurerMageShieldStaffHighElfF', name='Apprentice Mirel', home=(-250, -150), heals=False),
+    stations=[dict(edid='HW_InsightFont', name='Soul Font', model_of='NobleWashBasin01', verb='Recharge'),
+              dict(edid='HW_InsightLectern', name='School Lectern', model_of='NobleLectern01', verb='Study')],
+))
+
 # Caravan sleep buff (new in 0.16.0; the caravan had none): "Wayfarer's Rest"
 WAYFARER = dict(spell=SHARED, name="Wayfarer's Rest", desc="Slept at the Nomad's Caravan: carry 25 more, Stamina regenerates 10% faster. 24 game hours.",
                 effects=[(SHARED + 1, "Wayfarer's Rest: Pack", 'CarryWeight', 25), (SHARED + 2, "Wayfarer's Rest: Road Legs", 'StaminaRateMult', 10)])
@@ -772,13 +1042,16 @@ COSMETIC = {
     'War': dict(banner=P('CivilWarBanner01', 470, -120, 90), rug=P('Rug03', 260, 40, 90)),
     'Roost': dict(banner=P('CivilWarBanner01', 160, -420, 180), rug=P('Rug03', 0, -200, 0)),
     'Caravan': dict(banner=P('CivilWarBanner01', 470, -140, 90), rug=P('Rug03', 300, 40, 90)),
+    'Destruction': dict(banner=P('CivilWarBanner01', -160, -580, 180, yard=True), rug=P('Rug03', 0, -150, 0)),
+    'Illusion': dict(banner=P('CivilWarBanner01', -160, -520, 180, yard=True), rug=P('Rug03', 0, -170, 0)),
+    'Arcane': dict(banner=P('CivilWarBanner01', -470, -40, 90), rug=P('Rug03', -200, -250, 90)),
 }
 EXTRA_EDIDS = [e for e, l, f in BOUNTY_KW] + [UPKEEP_FIREWOOD[0]] + [e for e, l, sc in BANNERS] + [e for e, l, sc in RUGS]
 
 
 # ===== 0.18.0 planned features, batch 2 (docs/plans/planned-features.md) =====
 # Shared planned-features FormID block (free ESL range 0xC40-0xC4F; 0xC00-0xC02 are the tome records)
-PF_BLOCK = dict(trophy_spell=0xC40, trophy_mgef=0xC41, followup_quest=0xC42)  # 0xC42-0xC48: one follow-up QUST per site (ENABLED order)
+PF_BLOCK = dict(trophy_spell=0xC40, trophy_mgef=0xC41, followup_quest=0xC42)  # 0xC42-0xC4B: one follow-up QUST per site (ENABLED order)
 # 3. raids: themed attackers (leveled lists) that come to an established site (rank I+) while you are there.
 #    label, attackers (cycled), arrival line. The DLL: at most one raid per site every RAID_COOLDOWN days, a chance
 #    per arrival (fSiteRaidChance), 2 + rank/2 attackers (max 4) at the site's edge; at the lairs they meet the dome first.
@@ -790,6 +1063,9 @@ RAIDS = {
     'War': ('Bandit reprisal', ['LCharBanditMelee1H', 'LCharBanditMissile', 'LCharBanditMelee2H'], 'Torches on the ridge. The bandits want their revenge.'),
     'Roost': ('The Hunt', ['LCharWerewolf'], 'Howls answer the night. The hunt has come to the Roost.'),
     'Caravan': ('Road bandits', ['LCharBanditMelee1H', 'LCharBanditMissile', 'LCharWolf'], 'Raiders on the road, after the caravan goods!'),
+    'Destruction': ('Elemental storm', ['LCharAtronach', 'LCharWarlockFire'], 'The braziers flare. Something answers the forge fire!'),
+    'Illusion': ('Seekers of the veil', ['LCharVampire', 'LCharBanditMissile'], 'Someone has found the hollow. Shadows move at the edge of the veil.'),
+    'Arcane': ('Rival mages', ['LCharWarlockStorm', 'LCharWarlockFire'], 'Wards flicker at the edge of camp. Rival mages want your notes.'),
 }
 RAID_COOLDOWN = 5   # game days between raids at one site
 RAID_REWARD = (6, 3)  # points = 6 + 3 x rank; comfort +10
@@ -818,6 +1094,15 @@ COMPANION_LINES = {
     'Caravan': dict(day=["Good weather for the road. Good weather for coin.", "I traded a ribbon for news. Worth it."],
                     night=["Lock the trunk. Always lock the trunk."], low=["The wagons need care, or the road will eat them."],
                     raid=["Bandits. Bad for business, good for loot."], high=["Every market from here to Elsweyr knows our banner."]),
+    'Destruction': dict(day=["I banked the coals. They'll hold till dusk.", "Frost salt in the trough again. Don't drink it."],
+                        night=["The forge glows prettier at night."], low=["Ash everywhere. A forge this dirty burns cold."],
+                        raid=["They wanted fire? They got it."], high=["Mages in Winterhold ask about our forge now."]),
+    'Illusion': dict(day=["Nobody followed you. I checked.", "The moths came back to the crystals."],
+                     night=["Quiet. Just how I like it."], low=["The veil is thin. The hollow needs care."],
+                     raid=["They never even saw me."], high=["Even the Guild couldn't find this place."]),
+    'Arcane': dict(day=["I copied your notes. Neater, this time.", "The ward candles burned all night. That's good, I think?"],
+                   night=["Can I read by the fire a little longer?"], low=["The circle is fraying. We should tend it."],
+                   raid=["Did you see my ward hold? It held!"], high=["Tolfdir would be proud of this camp."]),
 }
 # 4. follow-up quests: a sixth ledger entry per site that opens when its companion has joined (quest 5 done).
 #    Same step engine and record shape as the five (QUST at PF_BLOCK['followup_quest'] + site index).
@@ -857,6 +1142,21 @@ FOLLOWUP = {
         ('trips', 3, 'Then take the caravan on the road.', 'Travel with the caravan 3 times'),
         ('offer', [('GemAmethyst', 1), ('GemGarnet', 1)], 0, 'Two gems to open a new trade line.', 'Bring an amethyst and a garnet')],
         done="Saadia's ledger runs from here to Elsweyr.", reward=[('points', 15), ('prov', [('Gold001', 60)], 3)]),
+    'Destruction': dict(name="Varro's Kiln", start=4, steps=[
+        ('visitkw', 'LocTypeDragonLair', 1, 'Varro wants dragonfire ash for the kiln. Find a dragon lair.', 'Enter a dragon lair'),
+        ('kill', 'kw', 'ActorTypeDaedra', 8, 'Bring the atronachs down for their salts.', 'Banish 8 Daedra'),
+        ('offer', [('FireSalts', 2), ('FrostSalts', 2)], 0, 'Fire and frost to temper the kiln.', 'Bring 2 fire salts and 2 frost salts')],
+        done='The kiln burns with three colours now.', reward=[('points', 15), ('prov', [('FireSalts', 1)], 3)]),
+    'Illusion': dict(name="Sela's Shadow", start=4, steps=[
+        ('visitkw', 'LocTypeFalmerHive', 1, 'Sela wants to walk a Falmer hive unseen. Find one.', 'Enter a Falmer hive'),
+        ('cast', 'Illusion', 30, 'Keep the veil up the whole way.', 'Cast 30 Illusion spells'),
+        ('offer', [('GemAmethyst', 1), ('Nightshade', 2)], 0, 'An amethyst and nightshade, to mark it done.', 'Bring an amethyst and 2 nightshade')],
+        done='Sela walked out of the hive without a sound.', reward=[('points', 15), ('item', 'SoulGemCommonFilled', 1)]),
+    'Arcane': dict(name="Mirel's Thesis", start=4, steps=[
+        ('visitkw', 'LocTypeWarlockLair', 2, 'Mirel needs field notes from two warlock lairs.', 'Enter 2 warlock lairs'),
+        ('cast', 'Alteration', 20, 'Then a demonstration of the shaping words.', 'Cast 20 Alteration spells'),
+        ('offer', [('SoulGemGreater', 1), ('GemAmethyst', 1)], 0, 'A greater gem and an amethyst for her proof.', 'Bring a greater soul gem and an amethyst')],
+        done="Mirel's thesis is done. She dedicated it to you.", reward=[('points', 15), ('item', 'SoulGemGreater', 1)]),
 }
 # 7. trophy wall: named foes (unique actors, the sites' trail foes, dragons, giants) leave a trophy credit; mount
 #    up to TROPHY_SLOTS at any site's board. Kinds: (key, match 'kw' keyword / 'named', edid, display STAT, scale, label)
@@ -869,6 +1169,7 @@ TROPHY_BONUS = ('Health', 5)  # per trophy mounted at the site you are rested at
 TROPHY_AT = {
     'Restoration': (360, -120, 235), 'Alteration': (220, -260, 0), 'Conjuration': (180, 260, 90), 'Dwemer': (220, -260, 0),
     'War': (330, -260, 90), 'Roost': (260, -300, 0), 'Caravan': (380, -260, 90),
+    'Destruction': (200, -230, 0), 'Illusion': (230, -200, 0), 'Arcane': (330, -260, 90),
 }
 # 12. rested dreams: on waking at a site (6+ hours, comfort 50+), a chance of a dream; some reveal a cache (a chest
 #     with leveled loot) or an ingredient spot 40-80 m out, told by direction. (text, kind None|'cache'|'herbs')
@@ -894,9 +1195,19 @@ DREAMS = {
     'Caravan': [("You dream of the long road, and of every market on it.", None),
                 ("A trader in the dream buries a strongbox to hide it from bandits. Not far.", 'cache'),
                 ("You dream of a forager filling a basket by the road.", 'herbs')],
+    'Destruction': [("You dream of three flames, red, white and blue, burning in one bowl.", None),
+                    ("A pyromancer in the dream buries a strongbox before the fire takes her tower. Close by.", 'cache'),
+                    ("You dream of caps growing in warm ash.", 'herbs')],
+    'Illusion': [("You dream of a hall of mirrors, and none of them show you.", None),
+                 ("In the dream a thief hides a purse where no one would look. Not far.", 'cache'),
+                 ("Pale moths lead you to mushrooms in the dark.", 'herbs')],
+    'Arcane': [("You dream of a lecture hall, and every seat is you.", None),
+               ("A scholar in the dream hides her notes in a chest by the road. Nearby.", 'cache'),
+               ("You dream of an apprentice gathering mushrooms for a lesson.", 'herbs')],
 }
 DREAM_CACHE = {'Restoration': 'TreasDraugrChest', 'Alteration': 'TreasWarlockChest', 'Conjuration': 'TreasWarlockChest',
-               'Dwemer': 'TreasFalmerChest', 'War': 'TreasBanditChest', 'Roost': 'TreasVampireChest', 'Caravan': 'TreasBanditChest'}
+               'Dwemer': 'TreasFalmerChest', 'War': 'TreasBanditChest', 'Roost': 'TreasVampireChest', 'Caravan': 'TreasBanditChest',
+               'Destruction': 'TreasWarlockChest', 'Illusion': 'TreasBanditChest', 'Arcane': 'TreasWarlockChest'}
 DREAM_HERBS = ['FloraMushroom01', 'FloraMushroom02', 'FloraMushroom03', 'FloraMushroom04', 'FloraMushroom05', 'FloraMushroom06']
 DREAM_CHANCE, DREAM_DAYS = 0.35, 2  # chance per qualifying sleep; at most one dream per site every 2 days
 EXTRA_EDIDS += sorted({e for v in RAIDS.values() for e in v[1]}) + [k[2] for k in TROPHY_KINDS if k[2]] + [k[3] for k in TROPHY_KINDS] \
@@ -932,7 +1243,7 @@ SEASON_MONTHS = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 1]  # calendar fallback, Morni
 #    RECIPE_HUNTER for the Hunter's Camp (Hunter rank II+), else 0.
 #    site, edid, name, model (EDID of a vanilla form), food, yield, value, components [(edid, n)],
 #    effects [(vanilla MGEF edid, mag, dur) or (own av, mag, dur)]
-RECIPE_HUNTER = 8
+RECIPE_HUNTER = 20  # 0.20.0: was 8 (ENABLED index + 1 now reaches 10)
 RECIPE_RANK = 2
 RECIPES = [
     ('Restoration', 'HW_BlessedBandages', 'Blessed Bandages', 'RuinsLinenPile01', False, 2, 40,
@@ -959,7 +1270,24 @@ RECIPES = [
     ('Hunter', 'HW_TrackersTea', "Tracker's Tea", 'FoodMead', True, 2, 20,
      [('Snowberry', 1), ('JuniperBerries', 1), ('CanisRoot01', 1)],
      [('MarksmanMod', 15, 600), ('SneakMod', 10, 600)]),
+    # 0.20.0 (index 8+: ALCH/COBJ in RECIPE_BLOCK2; the Hunter's entry stays at index 7 so the old FormIDs keep their recipe)
+    ('Destruction', 'HW_EmberTea', 'Ember Tea', 'FoodMead', True, 2, 30,
+     [('FireSalts', 1), ('JuniperBerries', 1), ('SaltPile', 1)],
+     [('DestructionMod', 10, 600), ('ResistFrost', 20, 600)]),
+    ('Illusion', 'HW_ShadeWine', 'Shade Wine', 'FoodWineAlto', True, 2, 30,
+     [('FoodWineAlto', 1), ('MothWingBlue', 1), ('deathBell', 1)],
+     [('IllusionMod', 15, 600), ('SneakMod', 10, 600)]),
+    ('Arcane', 'HW_ScholarsTea', "Scholar's Tea", 'FoodMead', True, 2, 25,
+     [('MountainFlower01Blue', 1), ('Lavender', 1), ('SaltPile', 1)],
+     [('MagickaRateMult', 25, 600)]),
 ]
+RECIPE_BLOCK2 = dict(alch=0xF58, cobj=0xF68)  # 0.20.0: recipes 8+ (0xC70-0xC7F is full)
+
+
+def recipe_ids(i):
+    """(ALCH, COBJ) local FormIDs of RECIPES[i]."""
+    sb = SEASON_BLOCK
+    return (sb['alch'] + i, sb['cobj'] + i) if i < 8 else (RECIPE_BLOCK2['alch'] + i - 8, RECIPE_BLOCK2['cobj'] + i - 8)
 VANILLA_MGEFS = {'AlchRestoreHealth', 'AlchCureDisease', 'FoodRestoreStamina', 'FoodRestoreHealth'}
 
 
@@ -987,9 +1315,26 @@ INST_BLOCK = dict(bench_site=0xC80, bench_rank=0xC81, bench_built=0xC82,  # 0xC8
                   free_slots=0xC8E, has_neutral=0xC8F, unlocked=0xC90, owns=0xC94,  # 0xC90-0xC93 / 0xC94-0xC97: Hunter, War, Roost, Caravan
                   unlock_quest=0xC98,  # 0xC98-0xC9B
                   neutral_bundle=0xCA0, neutral_recipe=0xCA1, neutral_kit=0xCA2, neutral_glob=0xCA3, neutral_chest=0xCA4,
-                  bench_furn=0x874, up_token=0xA40, up_cobj=0xB40, ded_token=0xAA0, ded_cobj=0xBA0)
-BENCH_NEUTRAL = 9  # HW_BenchSite while you stand in the neutral camp (1-7: ENABLED index + 1 for the ledger sites)
-CAMP_TYPES = ['Hunter', 'War', 'Roost', 'Caravan']  # the camp styles a neutral camp can be dedicated to (unlocked/owns GLOB order)
+                  bench_furn=0x874, up_token=0xA40, up_cobj=0xB40,
+                  ded_token=0xAC0, ded_cobj=0xBC0,  # 0.20.0: moved from 0xAA0/0xBA0 (ten sites of upgrade tokens reach 0xAB7)
+                  unlocked5=0xCA5, owns5=0xCA6,  # 0.20.0: the fifth style (Arcane)
+                  attuned=0xCB0, attune_quest=0xCB6, free_lairs=0xCBC, bench_lair=0xCBD,  # 0.20.0, 6 each (Layouts kLairs order)
+                  heart_token=0xCC0, heart_cobj=0xCC6,  # 0.20.0, 6 each
+                  arcane_bundle=0xCCC, arcane_recipe=0xCCD, arcane_kit=0xCCE, arcane_glob=0xCCF, arcane_buff=0xCD0, arcane_mgef=0xCD1)
+BENCH_NEUTRAL = 20  # HW_BenchSite while you stand in the neutral camp (1-10: ENABLED index + 1 for the ledger sites; 9 before 0.20.0)
+CAMP_TYPES = ['Hunter', 'War', 'Roost', 'Caravan', 'Arcane']  # the camp styles a neutral camp can be dedicated to (unlocked/owns GLOB order)
+
+
+def unlocked_id(n):
+    return INST_BLOCK['unlocked'] + n if n < 4 else INST_BLOCK['unlocked5'] + 2 * (n - 4)
+
+
+def owns_id(n):
+    return INST_BLOCK['owns'] + n if n < 4 else INST_BLOCK['owns5'] + 2 * (n - 4)
+
+
+def unlock_quest_id(n):
+    return INST_BLOCK['unlock_quest'] + n if n < 4 else 0xC9C + (n - 4)
 # Type-unlock quests (account-wide, once). The requirements are the ones the old camp bundles had, so nothing a
 # player already earned is lost; finishing one rewards the dedication recipe at the builder workbench.
 #   type, edid, name, objective, done text
@@ -998,15 +1343,50 @@ UNLOCK_QUESTS = [
     ('War', 'HW_Unlock_Muster', 'Muster', 'Reach Smithing 30 and learn Steel Smithing', 'You can dedicate a camp as a War Camp at its builder workbench.'),
     ('Roost', 'HW_Unlock_BloodTithe', 'Blood Tithe', 'Be a vampire with Alchemy 30', 'You can dedicate a camp as a Night Roost at its builder workbench.'),
     ('Caravan', 'HW_Unlock_LongRoad', 'The Long Road', 'Reach Speech 25 and own a horse', "You can dedicate a camp as a Nomad's Caravan at its builder workbench."),
+    ('Arcane', 'HW_Unlock_FirstWard', 'First Ward', 'Cast 50 spells at one of your standing camps or lairs',
+     'You can dedicate a camp as an Arcane Camp at its builder workbench. The dedication takes a common soul gem.'),
 ]
+FIRST_WARD_CASTS = 50
+# ---- 0.20.0 Arcane Camp: school attunement, lair hearts, conversion (docs/plans/lair-specialization.md) ----
+# Arcane Camp kit (crafted at any tanning rack once you own an Arcane Camp) and dedication materials
+ARCANE_KIT = [('Leather01', 4), ('RuinsLinenPile01', 4), ('SoulGemPetty', 2), ('Firewood01', 4)]
+ARCANE_DEDICATE = [('SoulGemCommon', 1), ('Leather01', 2), ('RuinsLinenPile01', 2)]
+ARCANE_BUFF = dict(name='Arcane Rest', desc='Slept in an Arcane Camp: Magicka +25, Magicka regenerates 10% faster.',
+                   effects=[('Arcane Rest: Deep Well', 'Magicka', 25), ('Arcane Rest: Clear Mind', 'MagickaRateMult', 10)])
+# One attunement quest per lair school (Layouts kLairs order). Started when you own an Arcane Camp at rank III;
+# done when its rule is met (src/SiteInstances.inl AttuneMet). Each sets HW_Attuned_<lair>.
+#   lair, edid, name, objective, done text
+ATTUNE = [
+    ('Restoration', 'HW_Attune_MarasVigil', "Mara's Vigil", 'Reach Restoration 30', "You are attuned to Restoration. Craft a Heart of Mercy at your Arcane Camp's workbench."),
+    ('Alteration', 'HW_Attune_StoneAnswers', 'Stone Answers', 'Reach Alteration 30', "You are attuned to Alteration. Craft a Heart of Stone at your Arcane Camp's workbench."),
+    ('Conjuration', 'HW_Attune_SigilOath', 'Sigil Oath', 'Reach Conjuration 50', "You are attuned to Conjuration. Craft a Heart of Sigils at your Arcane Camp's workbench."),
+    ('Dwemer', 'HW_Attune_TonalKey', 'The Tonal Key', 'Finish "Lost to the Ages"', "You are attuned to the Tonal Arts. Craft a Tonal Heart at your Arcane Camp's workbench."),
+    ('Destruction', 'HW_Attune_ThreeFlames', 'Three Flames', 'Reach Destruction 30', "You are attuned to Destruction. Craft a Heart of Flame at your Arcane Camp's workbench."),
+    ('Illusion', 'HW_Attune_Unseen', 'Unseen', 'Reach Illusion 30 or Sneak 40', "You are attuned to Illusion. Craft a Heart of Veils at your Arcane Camp's workbench."),
+]
+# Lair hearts: crafted at the Arcane Camp's builder workbench (rank III, attuned, a free lair slot). The token turns
+# the Arcane Camp into a lair of that school. (lair, heart name, reagents [(edid, n)])
+HEART_RANK = 3
+HEART_GOLD = 500
+HEARTS = [
+    ('Restoration', 'Heart of Mercy', [('SaltPile', 5)]),
+    ('Alteration', 'Heart of Stone', [('IngotCorundum', 5)]),
+    ('Conjuration', 'Heart of Sigils', [('VoidSalts', 5)]),
+    ('Dwemer', 'Tonal Heart', [('DwarvenGear', 5)]),
+    ('Destruction', 'Heart of Flame', [('FireSalts', 2), ('FrostSalts', 2), ('VoidSalts', 1)]),
+    ('Illusion', 'Heart of Veils', [('Nightshade', 5)]),
+]
+HEART_COMMON = [('SoulGemGrand', 1)]
 # Site slots from Hearth Renown (the sum of every instance's points): (renown, sites, of which lairs)
 SLOTS = [(0, 1, 0), (100, 2, 1), (300, 3, 2), (700, 5, 3), (1300, 7, 5)]
 # Neutral starter camp kit, crafted at any tanning rack: leather, linen wrap, firewood
 NEUTRAL_KIT = [('Leather01', 2), ('RuinsLinenPile01', 2), ('Firewood01', 2)]
 NEUTRAL_DEDICATE_GOLD = 100  # dedicating a neutral camp to a style costs this much gold (+ the style's old kit materials)
 # The camp builder workbench at the ledger camps: one slot per camp, placed by tools/cosmetic_place.py (key <Site>/bench/0)
-BENCH_AT = {'War': P('HW_BuilderCamp', -150, 120, 90), 'Roost': P('HW_BuilderCamp', -300, -120, 90), 'Caravan': P('HW_BuilderCamp', 330, -300, 270)}
+BENCH_AT = {'War': P('HW_BuilderCamp', -150, 120, 90), 'Roost': P('HW_BuilderCamp', -300, -120, 90), 'Caravan': P('HW_BuilderCamp', 330, -300, 270),
+            'Arcane': P('HW_BuilderCamp', -150, -330, 0)}
 EXTRA_EDIDS += [e for e, n in NEUTRAL_KIT] + ['Gold001']
+EXTRA_EDIDS += [e for e, n in ARCANE_KIT + ARCANE_DEDICATE + HEART_COMMON] + [e for h in HEARTS for e, n in h[2]]
 EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
 
 
@@ -1066,17 +1446,20 @@ def check():
     sb = SEASON_BLOCK  # 0.18.1
     if len(SEASONS) != 4 or sb['spell'] + 4 > sb['mgef'] or sb['mgef'] + 4 > sb['site_here'] or len(SEASON_MONTHS) != 12:
         errs.append('season block layout')
-    if sb['recipe_mgef'] + len(recipe_mgefs()) > sb['alch'] or sb['alch'] + len(RECIPES) > sb['cobj'] or sb['cobj'] + len(RECIPES) > 0xC80:
+    if sb['recipe_mgef'] + len(recipe_mgefs()) > sb['alch'] or len(RECIPES) > 8 + 16:
         errs.append('recipe block overflow')
-    if [r[0] for r in RECIPES] != ENABLED + ['Hunter']:
+    if [r[0] for r in RECIPES] != ENABLED[:7] + ['Hunter'] + ENABLED[7:]:
         errs.append('one site recipe per site (plus the Hunter)')
     for r in RECIPES:
         for e, m, d in r[8]:
             if e not in VANILLA_MGEFS and e not in AV:
                 errs.append(f'recipe {r[1]}: unknown effect {e}')
     ib = INST_BLOCK  # 0.19.0
-    if ib['up_token'] + 12 * len(ENABLED) > ib['ded_token'] or ib['up_cobj'] + 12 * len(ENABLED) > ib['ded_cobj'] or ib['unlock_quest'] + len(UNLOCK_QUESTS) > ib['neutral_bundle']:
+    if ib['up_token'] + 12 * len(ENABLED) > ib['ded_token'] or ib['up_cobj'] + 12 * len(ENABLED) > ib['ded_cobj'] or unlock_quest_id(len(UNLOCK_QUESTS) - 1) >= ib['neutral_bundle'] \
+            or ib['ded_token'] + len(CAMP_TYPES) > 0xB00 or ib['ded_cobj'] + len(CAMP_TYPES) > 0xC00 or ib['arcane_mgef'] + 2 > 0xD00:
         errs.append('instance block layout')
+    if [a[0] for a in ATTUNE] != [h[0] for h in HEARTS] or len(ATTUNE) != 6:
+        errs.append('0.20.0: one attunement quest and one heart per lair, in kLairs order')
     if any(len(s['upgrades']) != 12 for s in SITES) or [q[0] for q in UNLOCK_QUESTS] != CAMP_TYPES:
         errs.append('0.19.0: twelve upgrades per site, unlock quests in CAMP_TYPES order')
     for name, label, (av, mag), extra in SEASONS:

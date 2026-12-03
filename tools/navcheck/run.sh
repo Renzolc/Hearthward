@@ -32,7 +32,7 @@ for f in $SRCS; do "$CXX" -std=c++23 -O2 -include "$OUT/pch.h" -I"$SB" -I"$RC/In
 "$CXX" -std=c++23 -O2 -include "$OUT/pch.h" -I"$SB" -I"$RC/Include" "$ROOT/tools/navcheck/navcheck.cpp" "$OUT"/obj/*.o -o "$OUT/navcheck" 2>/dev/null
 "$PY" "$ROOT/tools/navcheck/dump.py" "$OUT" | grep -v "no mesh" ; "$PY" "$ROOT/tools/navcheck/dump.py" "$OUT" --no-stairs | grep -v "no mesh" >/dev/null
 ok=1
-for L in Restoration Alteration Conjuration Dwemer; do
+for L in Restoration Alteration Conjuration Dwemer Destruction Illusion; do
   echo "== $L"
   "$OUT/navcheck" "$OUT/$L.tri" -70 "$OUT/$L.chk" "$OUT/$L.obj" || ok=0
   if "$OUT/navcheck" "$OUT/$L-nostairs.tri" -70 "$OUT/$L-nostairs.chk" > "$OUT/$L-nostairs.txt"; then ok=0; echo "   without stairs: platform reachable (unexpected)"; else echo "   without stairs: $(grep stair_landing "$OUT/$L-nostairs.txt" | sed 's/ \+/ /g')"; fi

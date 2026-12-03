@@ -30,7 +30,7 @@
 struct Inst
 {
     std::uint32_t id{ 0 };
-    std::int32_t  type{ 0 };  // 0 neutral, 1 Hunter, 2 War, 3 Roost, 4 Caravan, 5-8 lairs
+    std::int32_t  type{ 0 };  // 0 neutral, 1 Hunter, 2 War, 3 Roost, 4 Caravan, 5-8 lairs, 9-10 lairs (0.20.0), 11 Arcane
     std::uint8_t  tier{ 0 };  // 0 neutral camp, 1 camp, 2 lair (3 permanent base: 0.21.0)
     std::uint8_t  mode{ 0 };  // reserved: 0 temporary
     std::string   name;
@@ -40,15 +40,25 @@ struct Inst
     bool          hasState{ false };
     State         st;  // the stashed ledger State while another instance of the type is active
 };
-constexpr std::int32_t kTypes = 9;
-constexpr std::int32_t kTypeSite[kTypes] = { -1, -1, 4, 5, 6, 0, 1, 2, 3 };  // kSites index of a type
-constexpr std::int32_t kTypeKind[5] = { 4, 0, 1, 2, 3 };                    // Bundles kind of a camp type
-constexpr const char*  kStyleName[4] = { "Hunter's Camp", "War Camp", "Night Roost", "Nomad's Caravan" };
+// 0.20.0: types 9 Destruction lair, 10 Illusion lair (lair index 4, 5: type = 5 + Layouts::kLairs index) and 11 the
+// Arcane Camp (style 4, Bundles kind 5). Old saves keep their type numbers.
+constexpr std::int32_t kTypes = 12;
+constexpr std::int32_t kTypeSite[kTypes] = { -1, -1, 4, 5, 6, 0, 1, 2, 3, 7, 8, 9 };  // kSites index of a type
+constexpr std::int32_t kArcaneType = 11, kArcaneKind = 5;
+constexpr const char*  kStyleName[kStyles] = { "Hunter's Camp", "War Camp", "Night Roost", "Nomad's Caravan", "Arcane Camp" };
+static_assert(kStyles == 5 && std::size(kUnlockNames) == kStyles && std::size(kAttuneLairs) == 6);
+constexpr bool         IsCampType(std::int32_t t) { return (t >= 0 && t <= 4) || t == kArcaneType; }
+constexpr std::int32_t KindOfType(std::int32_t t) { return t == 0 ? 4 : t == kArcaneType ? kArcaneKind : t - 1; }  // Bundles kind of a camp type
+constexpr std::int32_t StyleOfType(std::int32_t t) { return t >= 1 && t <= 4 ? t - 1 : t == kArcaneType ? 4 : -1; }
+constexpr std::int32_t TypeOfStyle(std::int32_t a_s) { return a_s < 4 ? a_s + 1 : kArcaneType; }
 constexpr RE::FormID   kSmithSteel = 0x000CB40D, kVampireRaceKw = 0x000A82BB, kCaravanHorseGlob = 0xE44;
 
 std::vector<Inst>                   g_inst;
 std::uint32_t                       g_nextId{ 1 };
-std::uint32_t                       g_unlocked{ 0 };  // bit t: style t (0 Hunter .. 3 Caravan) unlocked
+std::uint32_t                       g_unlocked{ 0 };  // bit t: style t (0 Hunter .. 3 Caravan, 4 Arcane) unlocked
+std::uint32_t                       g_firstWard{ 0 }; // 0.20.0: spells cast at your standing sites (the Arcane unlock)
+std::uint32_t                       g_attuned{ 0 };   // 0.20.0: bit l: attuned to Layouts::kLairs[l]
+std::uint32_t                       g_attuneAsked{ 0 };  // attunement quests started / completed this session
 std::array<std::uint32_t, kTypes>   g_active{};       // the active instance of each type (0 none)
 bool                                g_instLoaded{ false };
 bool                                g_needMigrate{ false };
@@ -59,7 +69,7 @@ std::mutex                          g_instLock;
 InstancesView                       g_instView;
 
 bool InstOn() { return Settings::Get().siteInstances; }
-bool IsLairType(std::int32_t t) { return t >= 5; }
+bool IsLairType(std::int32_t t) { return t >= 5 && t <= 10; }
 Inst* FindInst(std::uint32_t a_id)
 {
     for (auto& in : g_inst) {
@@ -74,10 +84,10 @@ const char* TypeName(std::int32_t t)
     if (t == 0) {
         return "Camp";
     }
-    if (t >= 1 && t <= 4) {
-        return kStyleName[t - 1];
+    if (const auto st = StyleOfType(t); st >= 0) {
+        return kStyleName[st];
     }
-    return t < kTypes ? kSites[kTypeSite[t]].title : "Site";
+    return t > 0 && t < kTypes ? kSites[kTypeSite[t]].title : "Site";
 }
 std::string UniqueName(std::int32_t t)
 {
@@ -235,9 +245,9 @@ void InstPositions()
         }
         RE::FormID   ws = 0;
         RE::NiPoint3 at{};
-        if (t <= 4) {
+        if (IsCampType(t)) {
             Bundles::CampInfo ci;
-            if (!Bundles::CampFrame(kTypeKind[t], ci)) {
+            if (!Bundles::CampFrame(KindOfType(t), ci)) {
                 continue;
             }
             ws = ci.worldspace, at = ci.center;
@@ -250,6 +260,87 @@ void InstPositions()
         }
         in->ws = ws;
         in->pos = at;
+    }
+}
+
+// ---- 0.20.0: school attunement (Arcane Camp at rank III) ----
+bool ArcaneRankIII()
+{
+    return std::ranges::any_of(g_inst, [](const Inst& in) { return in.type == kArcaneType && RankOf(InstPoints(in)) >= kHeartRank; });
+}
+bool AttuneMet(std::int32_t a_l, RE::PlayerCharacter* a_player)
+{
+    auto* av = a_player->AsActorValueOwner();
+    const auto skill = [av](RE::ActorValue a_v) { return av->GetBaseActorValue(a_v); };
+    switch (a_l) {
+    case 0:
+        return skill(RE::ActorValue::kRestoration) >= 30.0f;
+    case 1:
+        return skill(RE::ActorValue::kAlteration) >= 30.0f;
+    case 2:
+        return skill(RE::ActorValue::kConjuration) >= 50.0f;
+    case 3:
+        if (auto* dg = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(0x005817, "Dawnguard.esm")) {  // Lost to the Ages (Unlocks.cpp rule)
+            return dg->IsCompleted() || dg->GetCurrentStageID() >= 255;
+        }
+        return Settings::Get().unlockDwemerWithoutDawnguard;
+    case 4:
+        return skill(RE::ActorValue::kDestruction) >= 30.0f;
+    case 5:
+        return skill(RE::ActorValue::kIllusion) >= 30.0f || skill(RE::ActorValue::kSneak) >= 40.0f;
+    default:
+        return false;
+    }
+}
+void AttuneTick(RE::PlayerCharacter* a_player)
+{
+    const bool open = ArcaneRankIII() || g_attuned != 0;
+    for (std::int32_t l = 0; l < 6; ++l) {
+        const auto bit = 1u << l;
+        if (!(g_attuned & bit) && open && AttuneMet(l, a_player)) {
+            g_attuned |= bit;
+            Notify(std::format("Attuned: {}. Craft its lair heart at your Arcane Camp's workbench.", kAttuneNames[l]));
+            logger::info("Sites: attuned to {} ({})", kAttuneLairs[l], kAttuneNames[l]);
+        }
+        auto* q = Own<RE::TESQuest>(kAttuneQuest + static_cast<RE::FormID>(l));
+        if (!q || (g_attuneAsked & bit) || !open) {
+            continue;
+        }
+        const auto stage = q->GetCurrentStageID();
+        if (g_attuned & bit) {
+            if (stage < 100) {
+                if (stage >= 10) {
+                    Native(q, "Quest", "SetObjectiveCompleted", 10, true);
+                }
+                Native(q, "Quest", "SetCurrentStageID", 100);
+            }
+        } else if (stage < 10) {
+            Native(q, "Quest", "SetCurrentStageID", 10);
+            Native(q, "Quest", "SetObjectiveDisplayed", 10, true, false);
+        }
+        g_attuneAsked |= bit;
+    }
+}
+// First Ward (the Arcane unlock): spells cast while you stand at one of your standing camps or lairs
+void FirstWardCast(RE::PlayerCharacter* a_player)
+{
+    if (!InstOn() || (g_unlocked & (1u << 4)) || g_firstWard >= static_cast<std::uint32_t>(kFirstWardCasts)) {
+        return;
+    }
+    bool at = false;
+    for (std::size_t i = 0; i < kN && !at; ++i) {
+        at = PlayerAt(kSites[i], 200.0f);
+    }
+    for (const std::int32_t k : { 0, 4 }) {  // the Hunter's Camp and the neutral camp have no ledger site
+        if (at) {
+            break;
+        }
+        Bundles::CampInfo ci;
+        auto*             ws = a_player->GetWorldspace();
+        at = Bundles::CampFrame(k, ci) && ws && ws->GetFormID() == ci.worldspace && Dist2D(a_player->GetPosition(), ci.center) < ci.radius + 200.0f;
+    }
+    if (at && ++g_firstWard % 10 == 0) {
+        Notify(std::format("First Ward: {} of {} spells cast at your sites.", g_firstWard, kFirstWardCasts));
     }
 }
 
@@ -277,6 +368,8 @@ bool StyleMet(std::int32_t a_t, RE::PlayerCharacter* a_player)
             auto* horse = Own<RE::TESGlobal>(kCaravanHorseGlob);
             return av->GetBaseActorValue(RE::ActorValue::kSpeech) >= 25.0f && horse && horse->value >= 1.0f;
         }
+    case 4:
+        return g_firstWard >= static_cast<std::uint32_t>(kFirstWardCasts);
     default:
         return false;
     }
@@ -284,14 +377,15 @@ bool StyleMet(std::int32_t a_t, RE::PlayerCharacter* a_player)
 void UnlockTick(RE::PlayerCharacter* a_player)
 {
     g_met = 0;
-    for (std::int32_t t = 0; t < 4; ++t) {
+    for (std::int32_t t = 0; t < kStyles; ++t) {
         g_met |= StyleMet(t, a_player) ? 1u << t : 0u;
     }
     if (!InstOn()) {
         return;
     }
-    for (std::int32_t t = 0; t < 4; ++t) {
-        auto*      q = Own<RE::TESQuest>(kUnlockQuest + static_cast<RE::FormID>(t));
+    AttuneTick(a_player);
+    for (std::int32_t t = 0; t < kStyles; ++t) {
+        auto*      q = Own<RE::TESQuest>(kUnlockQuest[t]);
         const auto bit = 1u << t;
         if (!(g_unlocked & bit) && (g_met & bit)) {
             g_unlocked |= bit;
@@ -358,8 +452,8 @@ void Migrate(RE::PlayerCharacter* a_player)
         add(0, 0, "standing");
     }
     for (const auto& in : g_inst) {
-        if (in.type >= 1 && in.type <= 4) {
-            g_unlocked |= 1u << (in.type - 1);
+        if (const auto st = StyleOfType(in.type); st >= 0) {
+            g_unlocked |= 1u << st;
         }
     }
     g_instLoaded = true;
@@ -381,12 +475,18 @@ void SyncInstGlobs(RE::PlayerCharacter* a_player)
     const bool on = InstOn();
     SetG(kGlobFreeSlots, on ? static_cast<float>(std::max(0, FreeSites())) : 1.0f);
     SetG(kGlobHasNeutral, on && std::ranges::any_of(g_inst, [](const Inst& in) { return in.type == 0; }) ? 1.0f : 0.0f);
-    for (std::int32_t t = 0; t < 4; ++t) {
+    for (std::int32_t t = 0; t < kStyles; ++t) {
         const auto bit = 1u << t;
-        const bool owns = std::ranges::any_of(g_inst, [t](const Inst& in) { return in.type == t + 1 && in.tier >= 1; });
-        SetG(kGlobUnlocked + static_cast<RE::FormID>(t), (on ? (g_unlocked & bit) : (g_met & bit)) ? 1.0f : 0.0f);
+        const auto type = TypeOfStyle(t);
+        const bool owns = std::ranges::any_of(g_inst, [type](const Inst& in) { return in.type == type && in.tier >= 1; });
+        SetG(kGlobUnlocked[t], (on ? (g_unlocked & bit) : (g_met & bit)) ? 1.0f : 0.0f);
         // Off: the bundles are crafted as before 0.19.0 (the style's skill conditions)
-        SetG(kGlobOwns + static_cast<RE::FormID>(t), (on ? owns : (g_met & bit) != 0) ? 1.0f : 0.0f);
+        SetG(kGlobOwns[t], (on ? owns : (g_met & bit) != 0) ? 1.0f : 0.0f);
+    }
+    // 0.20.0: lair hearts (attunement, a free lair slot)
+    SetG(kGlobFreeLairs, on ? static_cast<float>(std::max(0, FreeLairs())) : 0.0f);
+    for (std::uint32_t l = 0; l < 6; ++l) {
+        SetG(kGlobAttuned + l, on && ((g_attuned >> l) & 1u) ? 1.0f : 0.0f);
     }
     // the builder workbench: which site you are at, its rank and what is built
     std::int32_t site = 0;
@@ -404,6 +504,7 @@ void SyncInstGlobs(RE::PlayerCharacter* a_player)
     }
     SetG(kGlobBenchSite, static_cast<float>(site));
     const bool atSite = site >= 1 && site <= static_cast<std::int32_t>(kN);
+    SetG(kGlobBenchLair, atSite && kSites[site - 1].host == 0 ? 1.0f : 0.0f);  // 0.20.0: the lair builder's own recipes
     SetG(kGlobBenchRank, atSite ? static_cast<float>(RankNow(static_cast<std::size_t>(site - 1))) : 0.0f);
     for (std::uint32_t b = 0; b < 12; ++b) {
         SetG(kGlobBenchBuilt + b, atSite && ((g_s[site - 1].mask >> b) & 1u) ? 1.0f : 0.0f);
@@ -432,7 +533,7 @@ void Dedicate(std::int32_t a_t)
         Notify("Dedicate a camp at the workbench of your standing neutral camp.");
         return;
     }
-    const auto type = a_t + 1;
+    const auto type = TypeOfStyle(a_t);
     if (type == 1 && std::ranges::any_of(g_inst, [](const Inst& x) { return x.type == 1; })) {
         Notify("You already have a Hunter's Camp.");
         return;
@@ -460,7 +561,72 @@ void Dedicate(std::int32_t a_t)
         g_active[type] = id;
     }
     logger::info("Sites: '{}' dedicated as {} ('{}')", old, TypeName(type), FindInst(id)->name);
-    Bundles::DedicateNeutral(kTypeKind[type]);
+    Bundles::DedicateNeutral(KindOfType(type));
+}
+
+// 0.20.0: a lair heart crafted at a rank III Arcane Camp's workbench turns that camp into a lair of the heart's school.
+// The camp is packed away for good (no bundle back), the instance becomes a lair (its Insight carries over as the
+// lair's points), the Arcane ledger starts fresh for your next Arcane Camp, and you learn the lair's power.
+void Convert(std::int32_t a_lair, RE::PlayerCharacter* a_player)
+{
+    if (a_lair < 0 || a_lair >= static_cast<std::int32_t>(std::size(kAttuneLairs))) {
+        return;
+    }
+    const auto ai = static_cast<std::size_t>(kTypeSite[kArcaneType]);
+    auto*      in = FindInst(g_active[kArcaneType]);
+    if (!in || !Bundles::CampStanding(kArcaneKind) || !PlayerAt(kSites[ai], 300.0f)) {
+        Notify("Craft a lair heart at the workbench of your standing Arcane Camp.");
+        return;
+    }
+    if (RankNow(ai) < kHeartRank || FreeLairs() < 1) {
+        Notify(RankNow(ai) < kHeartRank ? "The Arcane Camp must be rank III to hold a lair heart." : NoSlotText(true));
+        return;
+    }
+    const auto  lt = 5 + a_lair;
+    const auto  li = static_cast<std::size_t>(kTypeSite[lt]);
+    const auto& ld = kSites[li];
+    const auto  carried = g_s[ai].points;
+    const auto  id = in->id;
+    // 1. pack the camp away for good; its ledger pieces go with it
+    Bundles::PackUpNoReturn(kArcaneKind);
+    TearDown(ai);
+    // 2. the Arcane ledger starts fresh (another Arcane Camp you own becomes the active one)
+    const auto prevA = g_s[ai].stage;
+    g_s[ai] = State{};
+    Remirror(ai, prevA);
+    g_active[kArcaneType] = 0;
+    // 3. the instance becomes a lair of that school, with the camp's points
+    in = FindInst(id);
+    in->type = lt;
+    in->tier = 2;
+    in->name = UniqueName(lt);
+    Frame f;
+    if (g_active[lt] == 0 && !HostFrame(ld, f)) {
+        const auto prev = g_s[li].stage;
+        TearDown(li);
+        g_s[li] = State{};
+        g_s[li].points = carried;
+        g_s[li].refreshSpells = true;
+        g_s[li].verify = true;
+        Remirror(li, prev);
+        g_active[lt] = id;
+    } else {
+        in->hasState = true;
+        in->st = State{};
+        in->st.points = carried;
+    }
+    for (const auto& x : g_inst) {
+        if (x.type == kArcaneType && x.id != id) {
+            Activate(x.id);
+            break;
+        }
+    }
+    std::string power;
+    if (auto* sp = Lair::PowerFor(ld.key, &power); sp && !a_player->HasSpell(sp)) {
+        a_player->AddSpell(sp);
+    }
+    logger::info("Sites: Arcane Camp {} became '{}' ({} lair, {} points carried)", id, in->name, ld.key, carried);
+    Notify(std::format("Your Arcane Camp is now the {}. Use the {} power to raise it.", in->name, power.empty() ? ld.title : power));
 }
 void OnBenchToken(RE::FormID a_local, std::int32_t a_count)
 {
@@ -470,7 +636,11 @@ void OnBenchToken(RE::FormID a_local, std::int32_t a_count)
         return;
     }
     Take(player, tok, a_count);
-    if (a_local >= kDedToken && a_local < kDedToken + 4) {
+    if (a_local >= kHeartToken && a_local < kHeartToken + 6) {
+        Convert(static_cast<std::int32_t>(a_local - kHeartToken), player);
+        return;
+    }
+    if (a_local >= kDedToken && a_local < kDedToken + static_cast<RE::FormID>(kStyles)) {
         Dedicate(static_cast<std::int32_t>(a_local - kDedToken));
         return;
     }
@@ -489,8 +659,13 @@ void BuildInstView()
     const auto sl = SlotsNow();
     v.header = std::format("Renown {}. Sites {} of {} (lairs {} of {}){}", Renown(), g_inst.size(), sl.sites, UsedLairs(), sl.lairs,
         sl.next > 0 ? std::format("; next slot at Renown {}", sl.next) : std::string());
-    for (std::int32_t t = 0; t < 4; ++t) {
+    for (std::int32_t t = 0; t < kStyles; ++t) {
         v.unlocks.push_back(std::format("{}: {}", kStyleName[t], (g_unlocked >> t) & 1u ? "unlocked" : std::format("quest \"{}\"", kUnlockNames[t])));
+    }
+    for (std::int32_t l = 0; l < 6; ++l) {  // 0.20.0
+        if ((g_attuned >> l) & 1u) {
+            v.unlocks.push_back(std::format("Attuned: {} (lair heart: {})", kAttuneNames[l], kHeartNames[l]));
+        }
     }
     for (const auto& in : g_inst) {
         InstanceView iv;
@@ -499,8 +674,8 @@ void BuildInstView()
         iv.kind = std::format("{} ({})", TypeName(in.type), in.tier == 0 ? "neutral camp" : in.tier == 2 ? "lair" : "camp");
         bool standing = false;
         if (g_active[in.type] == in.id) {
-            if (in.type <= 4) {
-                standing = Bundles::CampStanding(kTypeKind[in.type]);
+            if (IsCampType(in.type)) {
+                standing = Bundles::CampStanding(KindOfType(in.type));
             } else {
                 Frame f;
                 standing = HostFrame(kSites[kTypeSite[in.type]], f);

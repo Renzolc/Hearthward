@@ -33,6 +33,15 @@ File-local IDs (index 01 = this plugin):
   0xC80-0xCAF       0.19.0 instances (esp/sites_data.INST_BLOCK): bench GLOBs 0xC80-0xC8D, HW_FreeSlots 0xC8E, HW_HasNeutral
                     0xC8F, HW_Unlocked_* 0xC90-0xC93, HW_Owns_* 0xC94-0xC97, unlock QUSTs 0xC98-0xC9B, the neutral camp:
                     0xCA0 MISC HW_Bundle_Neutral, 0xCA1 COBJ, 0xCA2 ACTI HW_CampKit_Neutral, 0xCA3 GLOB, 0xCA4 CONT HW_NeutralChest
+  0x814-0x815, 0x824-0x825, 0x834-0x835, 0x849-0x84C, 0x854-0x855, 0x875-0x876  0.20.0 lairs Destruction and Illusion:
+                    their lair records, powers, rested buffs and buff effects, dome/ward records and lair builders
+  0x940/0x970/0x9A0 0.20.0 site blocks (esp/sites_data.BLOCK): Destruction, Illusion, the Arcane Camp
+  0xA94-0xAC4, 0xB94-0xBC4  0.20.0 builder tokens and recipes for the three new sites and the Arcane dedication (0xAC4)
+  0xCA5-0xCD3       0.20.0 Arcane path (esp/sites_data.INST_BLOCK): HW_Unlocked/Owns_Arcane 0xCA5-0xCA6, HW_Attuned_* 0xCB0-0xCB5,
+                    attunement QUSTs 0xCB6-0xCBB, HW_FreeLairs 0xCBC, HW_BenchLair 0xCBD, heart tokens 0xCC0-0xCC5 and COBJ
+                    0xCC6-0xCCB, the Arcane Camp: 0xCCC MISC bundle, 0xCCD COBJ, 0xCCE ACTI kit, 0xCCF GLOB, 0xCD0 SPEL Arcane Rest
+                    (+ MGEF 0xCD1-0xCD2), 0xCD3 LIGH; unlock QUST First Ward 0xC9C
+  0xF58-0xF6A       0.20.0 site recipes (esp/sites_data.RECIPE_BLOCK2): ALCH 0xF58-0xF5A, COBJ 0xF68-0xF6A
   0xC50-0xC7F       0.18.1 seasons and site recipes (esp/sites_data.SEASON_BLOCK): 0xC50-0xC53 SPEL HW_Season<Name> (one rested
                     ability per season; the DLL adds only the current one), 0xC54-0xC57 their MGEFs, 0xC58 GLOB HW_SiteHere
                     (ENABLED index + 1 / 8 Hunter while you stand in a rank II+ site; the recipe condition), 0xC60- MGEF
@@ -122,7 +131,8 @@ def ability(fid, edid, name, desc, effects, conds=None):
 # ActorValue indices (CommonLibSSE-NG RE::ActorValue)
 AV = dict(HealRateMult=155, RestorationPowerModifier=151, ResistDisease=45, DamageResist=39,
           AlterationModifier=108, ConjurationPowerModifier=148, ConjurationModifier=109,
-          SmithingPowerModifier=139, StaminaRateMult=157)
+          SmithingPowerModifier=139, StaminaRateMult=157,
+          DestructionModifier=110, IllusionModifier=111, ResistFire=41, SneakModifier=105)  # 0.20.0
 
 BUFF_EFFECTS = [  # (fid, edid, name, av, magnitude, description)
     (0x840, 'HW_BuffMara_HealRate', "Mara's Mercy: Mending", 'HealRateMult', 25, 'Health regenerates 25% faster.'),
@@ -134,18 +144,26 @@ BUFF_EFFECTS = [  # (fid, edid, name, av, magnitude, description)
     (0x846, 'HW_BuffPact_Conjuration', "Oblivion's Pact: Focus", 'ConjurationModifier', 10, 'Conjuration spells cost 10% less.'),
     (0x847, 'HW_BuffTonal_Smithing', 'Tonal Attunement: Calibration', 'SmithingPowerModifier', 10, 'Smithing improvements are 10% better.'),
     (0x848, 'HW_BuffTonal_Stamina', 'Tonal Attunement: Cadence', 'StaminaRateMult', 20, 'Stamina regenerates 20% faster.'),
+    (0x849, 'HW_BuffKindled_Destruction', 'Kindled Will: Focus', 'DestructionModifier', 10, 'Destruction spells cost 10% less.'),   # 0.20.0
+    (0x84A, 'HW_BuffKindled_Fire', 'Kindled Will: Ember Skin', 'ResistFire', 25, 'Resist Fire +25%.'),
+    (0x84B, 'HW_BuffVeil_Illusion', 'Veil of Quiet: Focus', 'IllusionModifier', 10, 'Illusion spells cost 10% less.'),
+    (0x84C, 'HW_BuffVeil_Sneak', 'Veil of Quiet: Soft Step', 'SneakModifier', 15, 'Sneaking is 15% better.'),
 ]
 BUFFS = [  # (fid, edid, name, desc, effect fids)
     (0x830, 'HW_BuffMarasMercy', "Mara's Mercy", 'Slept in the Sanctuary: Health regen +25%, Restoration 10% stronger, Resist Disease +25%. 24 game hours.', [0x840, 0x841, 0x842]),
     (0x831, 'HW_BuffStonewardRepose', 'Stoneward Repose', 'Slept in the Bastion: +40 armor, Alteration spells cost 10% less. 24 game hours.', [0x843, 0x844]),
     (0x832, 'HW_BuffOblivionsPact', "Oblivion's Pact", 'Slept in the Pocket Lair: summons last longer, Conjuration spells cost 10% less. 24 game hours.', [0x845, 0x846]),
     (0x833, 'HW_BuffTonalAttunement', 'Tonal Attunement', 'Slept in the Field Station: Smithing improvements 10% better, Stamina regen +20%. 24 game hours.', [0x847, 0x848]),
+    (0x834, 'HW_BuffKindledWill', 'Kindled Will', 'Slept in the Forgecamp: Destruction spells cost 10% less, Resist Fire +25%. 24 game hours.', [0x849, 0x84A]),
+    (0x835, 'HW_BuffVeilOfQuiet', 'Veil of Quiet', 'Slept in the Hollow: Illusion spells cost 10% less, sneaking 15% better. 24 game hours.', [0x84B, 0x84C]),
 ]
 LAIRS = [  # (mgef, spel, edid, name)
     (0x810, 0x820, 'Restoration', "Sanctuary of Mara's Mercy"),
     (0x811, 0x821, 'Alteration', 'Bastion of Stone'),
     (0x812, 0x822, 'Conjuration', 'Daedric Pocket Lair'),
     (0x813, 0x823, 'Dwemer', 'Dwemer Field Station'),
+    (0x814, 0x824, 'Destruction', 'Elemental Forgecamp'),  # 0.20.0: learned by converting an Arcane Camp (a lair heart)
+    (0x815, 0x825, 'Illusion', 'Veiled Hollow'),
 ]
 
 def m0():
@@ -266,7 +284,7 @@ OPTION_RECIPES = [  # (token edid, menu name, model, conditions)
 
 # 0.19.0: every builder shares HW_LairBuilderKeyword; the lair options and shrines show only at a lair's builder
 # (HW_BenchSite 0xC80 is 1-4 there; esp/sites_data.INST_BLOCK).
-LAIR_BENCH = [ctda(OWN | 0xC80, 3, 1), ctda(OWN | 0xC80, 5, 4)]
+LAIR_BENCH = [ctda(OWN | 0xCBD, 0, 1)]  # 0.20.0: HW_BenchLair == 1 (set by the DLL at any lair; was HW_BenchSite 1-4)
 
 def builder_records(gen):
     src = json.loads((Path(__file__).resolve().parent / 'furniture_src.json').read_text())
@@ -749,6 +767,7 @@ def main(out):
     mgefs += sr['MGEF']; spels += sr['SPEL']; b_acti += sr['ACTI']; toks += sr['MISC']; b_cont += sr['CONT']; h_qust += sr['QUST']
     globs += sr['GLOB']; b_alch += sr['ALCH']; cobjs += sr['COBJ']  # 0.18.1 seasons + site recipes
     furns += sr['FURN']  # 0.19.0 camp builder workbench
+    lights += sr['LIGH']  # 0.20.0 Arcane Camp light
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)

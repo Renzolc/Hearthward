@@ -29,7 +29,7 @@ import sites_records as SR  # noqa: E402
 
 IDS = json.loads((R / 'esp' / 'sites_ids.json').read_text())
 PLACED = json.loads((R / 'esp' / 'sites_placed.json').read_text())
-HOSTS = {'War': 1, 'Roost': 2, 'Caravan': 3}  # Bundles kinds
+HOSTS = {'War': 1, 'Roost': 2, 'Caravan': 3, 'Arcane': 5}  # Bundles kinds (5: the 0.20.0 Arcane Camp)
 STORAGE = {'lair': 0, 'chest': 1, 'trunk': 2}
 
 
@@ -252,8 +252,18 @@ def main():
             f'inline constexpr const char* const kRecipeSites[] = {{ ' + ', '.join(cstr(r[0]) for r in SD.RECIPES) + ' };\n')
     ib = SD.INST_BLOCK  # 0.19.0 lair specialization core
     out += (f'\ninline constexpr std::uint32_t kGlobBenchSite = 0x{ib["bench_site"]:03X}, kGlobBenchRank = 0x{ib["bench_rank"]:03X}, kGlobBenchBuilt = 0x{ib["bench_built"]:03X};\n'
-            f'inline constexpr std::uint32_t kGlobFreeSlots = 0x{ib["free_slots"]:03X}, kGlobHasNeutral = 0x{ib["has_neutral"]:03X}, kGlobUnlocked = 0x{ib["unlocked"]:03X}, kGlobOwns = 0x{ib["owns"]:03X};\n'
-            f'inline constexpr std::uint32_t kUnlockQuest = 0x{ib["unlock_quest"]:03X}, kUpToken = 0x{ib["up_token"]:03X}, kDedToken = 0x{ib["ded_token"]:03X};\n'
+            f'inline constexpr std::uint32_t kGlobFreeSlots = 0x{ib["free_slots"]:03X}, kGlobHasNeutral = 0x{ib["has_neutral"]:03X};\n'
+            f'inline constexpr std::int32_t kStyles = {len(SD.CAMP_TYPES)};  // camp styles (0 Hunter .. 3 Caravan, 4 Arcane)\n'
+            f'inline constexpr std::uint32_t kGlobUnlocked[] = {{ ' + ', '.join(f'0x{SD.unlocked_id(n):03X}' for n in range(len(SD.CAMP_TYPES))) + ' };\n'
+            f'inline constexpr std::uint32_t kGlobOwns[] = {{ ' + ', '.join(f'0x{SD.owns_id(n):03X}' for n in range(len(SD.CAMP_TYPES))) + ' };\n'
+            f'inline constexpr std::uint32_t kUnlockQuest[] = {{ ' + ', '.join(f'0x{SD.unlock_quest_id(n):03X}' for n in range(len(SD.CAMP_TYPES))) + ' };\n'
+            f'inline constexpr std::uint32_t kUpToken = 0x{ib["up_token"]:03X}, kDedToken = 0x{ib["ded_token"]:03X};\n'
+            f'inline constexpr std::uint32_t kGlobAttuned = 0x{ib["attuned"]:03X}, kAttuneQuest = 0x{ib["attune_quest"]:03X}, kGlobFreeLairs = 0x{ib["free_lairs"]:03X}, kGlobBenchLair = 0x{ib["bench_lair"]:03X};\n'
+            f'inline constexpr std::uint32_t kHeartToken = 0x{ib["heart_token"]:03X};\n'
+            f'inline constexpr std::int32_t kHeartRank = {SD.HEART_RANK}, kFirstWardCasts = {SD.FIRST_WARD_CASTS};\n'
+            f'inline constexpr const char* const kAttuneLairs[] = {{ ' + ', '.join(cstr(a[0]) for a in SD.ATTUNE) + ' };\n'
+            f'inline constexpr const char* const kAttuneNames[] = {{ ' + ', '.join(cstr(a[2]) for a in SD.ATTUNE) + ' };\n'
+            f'inline constexpr const char* const kHeartNames[] = {{ ' + ', '.join(cstr(h[1]) for h in SD.HEARTS) + ' };\n'
             f'inline constexpr std::int32_t kBenchNeutral = {SD.BENCH_NEUTRAL};\n'
             f'inline constexpr const char* const kUnlockNames[] = {{ ' + ', '.join(cstr(q[2]) for q in SD.UNLOCK_QUESTS) + ' };\n'
             f'inline constexpr std::int32_t kSlotRenown[] = {{ ' + ', '.join(str(r) for r, a, l in SD.SLOTS) + ' };\n'

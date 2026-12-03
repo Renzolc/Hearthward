@@ -35,11 +35,12 @@ B = {(f['f'], int(f['id'], 16) & 0xFFFFFF): f['b'] for f in F if 'b' in f}
 OWNB = {0x805: (-40, -25, 0, 40, 25, 50), 0xE10: (-19, -26, -28, 18, 29, 41), 0xE11: (-19, -26, -28, 18, 29, 41), 0xE12: (-19, -26, -28, 18, 29, 41),
         0xE13: (-19, -26, -28, 18, 29, 41), 0xE1C: (-18, -16, -16, 16, 16, 98), 0xE15: (-13, -13, 0, 13, 21, 22), 0xE14: (-87, -144, 16, 87, 144, 194),
         0xE1B: (-50, -20, 0, 50, 20, 90), 0xE18: (-40, -25, 0, 40, 25, 50), 0xE19: (-48, -25, 0, 48, 24, 50),
-        0xCA2: (-19, -26, -28, 18, 29, 41), 0xCA4: (-34, -22, 0, 34, 22, 36), 0x874: (-72, -10, -34, 81, 75, 64)}  # 0.19.0 neutral camp
+        0xCA2: (-19, -26, -28, 18, 29, 41), 0xCA4: (-34, -22, 0, 34, 22, 36), 0x874: (-72, -10, -34, 81, 75, 64),  # 0.19.0 neutral camp
+        0xCCE: (-19, -26, -28, 18, 29, 41), 0xCD3: (0, 0, 0, 0, 0, 0)}  # 0.20.0 Arcane Camp kit, light
 for d in json.load(open(R / 'esp' / 'generated.json'))['deco']:
     OWNB[d['id']] = tuple(d['bounds'])
-for i in range(4):
-    OWNB[0x870 + i] = (-60, -35, 0, 60, 35, 90)
+for i in range(6):  # 0.20.0: builders 0x875/0x876 (0x874 is the camp workbench)
+    OWNB[0x870 + i if i < 4 else 0x871 + i] = (-60, -35, 0, 60, 35, 90)
     OWNB[0x860 + i] = (0, 0, 0, 0, 0, 0)
 ITEM = re.compile(r'\{ "([^"]+)", (?:0x)?([0-9A-Fa-f]+|k\w+), ([-\d.]+)f, ([-\d.]+)f, ([-\d.]+)f, ([-\d.]+)f, ([-\d.]+)f, Role::(\w+), Opt::(\w+), (true|false), "([^"]+)" \}')
 LAYOUTS = (R / 'src' / 'Layouts.h').read_text()
@@ -47,7 +48,8 @@ BL = (R / 'src' / 'BundleLayouts.h').read_text()
 KCONST = {m.group(1): int(m.group(2), 16) for m in re.finditer(r'inline constexpr RE::FormID (k\w+) = 0x([0-9A-Fa-f]+);', BL)}
 YARD = 110  # the lair clears objects to the widest rim + 20 + footprint margin 35 + object margin 64
 LAIR_BLOCK = {'Restoration': 'kRestoration', 'Alteration': 'kAlteration', 'Conjuration': 'kConjuration', 'Dwemer': 'kDwemer',
-              'War': 'kWar', 'Roost': 'kRoost', 'Caravan': 'kCaravan'}
+              'War': 'kWar', 'Roost': 'kRoost', 'Caravan': 'kCaravan',
+              'Destruction': 'kDestruction', 'Illusion': 'kIllusion', 'Arcane': 'kArcane'}
 
 
 def parse_block(text, name):
@@ -133,7 +135,7 @@ def poly_overlap(a, b):
     return any(cross(a[i], a[(i + 1) % 4], b[j], b[(j + 1) % 4]) for i in range(4) for j in range(4))
 
 
-CAMP_LIMIT = {'War': 540, 'Roost': 500, 'Caravan': 560}  # Bundles kDefs flatRadius (levelled disk)
+CAMP_LIMIT = {'War': 540, 'Roost': 500, 'Caravan': 560, 'Arcane': 540}  # Bundles kDefs flatRadius (levelled disk)
 PLACED_PATH = R / 'esp' / 'sites_placed.json'
 PLACED = json.load(open(PLACED_PATH)) if PLACED_PATH.exists() else {}
 

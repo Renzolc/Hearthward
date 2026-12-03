@@ -91,6 +91,7 @@ namespace HW::Bundles
             kRoost = 2,
             kCaravan = 3,
             kNeutral = 4,  // 0.19.0: the neutral starter camp
+            kArcane = 5,   // 0.20.0: the Arcane Camp
             kKinds
         };
 
@@ -123,9 +124,11 @@ namespace HW::Bundles
             // 0.19.0: no after-sleep buff (rested buffs come with a dedicated style)
             { "Neutral", "Camp", 0xCA0, BundleLayouts::kKitNeutral, 0xCA3, 0, "", BundleLayouts::kNeutral, std::size(BundleLayouts::kNeutral), 330.0f, 400.0f, 330.0f, 0.0f,
                 170.0f, 135.0f, 130.0f },
+            { "Arcane", "Arcane Camp", 0xCCC, BundleLayouts::kKitArcane, 0xCCF, 0xCD0, "Arcane Rest", BundleLayouts::kArcane, std::size(BundleLayouts::kArcane), 540.0f, 620.0f,
+                540.0f, 0.0f, 150.0f, 215.0f, 300.0f },
         };
-        // 0.19.0 site instances: Sites' type number of a camp kind (0 Neutral, 1 Hunter, 2 War, 3 Roost, 4 Caravan)
-        constexpr std::int32_t TypeOfKind(std::int32_t a_kind) { return a_kind == kNeutral ? 0 : a_kind + 1; }
+        // 0.19.0 site instances: Sites' type number of a camp kind (0 Neutral, 1 Hunter, 2 War, 3 Roost, 4 Caravan, 11 Arcane)
+        constexpr std::int32_t TypeOfKind(std::int32_t a_kind) { return a_kind == kNeutral ? 0 : a_kind == kArcane ? 11 : a_kind + 1; }
         bool g_claimed{ false };  // SetUp resumed after the site choice: don't ask again
         bool g_resumed{ false };  //   and there is no dropped bundle to look for
         bool g_noReturn{ false }; // PackUp keeps the bundle (the neutral camp was dedicated)
@@ -3411,11 +3414,20 @@ namespace HW::Bundles
     std::uint32_t DebugHunterMask() { return g_hunter.mask; }
 
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
+    void PackUpNoReturn(std::int32_t a_kind)
+    {
+        if (a_kind < 0 || a_kind >= kKinds || !g_camps[a_kind].active) {
+            return;
+        }
+        g_noReturn = true;
+        PackUp(a_kind, true);
+        g_noReturn = false;
+    }
     std::int32_t HunterPoints() { return g_hunter.points; }
     bool         HunterLearned() { return g_hunter.learned; }
     void         DedicateNeutral(std::int32_t a_kind)
     {
-        if (a_kind < 0 || a_kind >= kNeutral) {
+        if (a_kind < 0 || a_kind >= kKinds || a_kind == kNeutral) {
             return;
         }
         if (g_camps[kNeutral].active) {

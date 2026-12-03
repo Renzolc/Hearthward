@@ -90,6 +90,106 @@
 -231,
 0.6
 ],
+"Arcane/Apprentice Cots/0": [
+250,
+372
+],
+"Arcane/Arcane Coffer/0": [
+420,
+140
+],
+"Arcane/Circle of the Schools/0": [
+0,
+510
+],
+"Arcane/Grand Soul Vault/0": [
+-399,
+280
+],
+"Arcane/Herb Satchel/0": [
+-420,
+-200
+],
+"Arcane/Reagent Shelf/0": [
+-445,
+146
+],
+"Arcane/School Lectern/0": [
+0,
+-460
+],
+"Arcane/Scribe's Desk/0": [
+370,
+-300
+],
+"Arcane/Soul Font/0": [
+-428,
+55
+],
+"Arcane/Star Charts/0": [
+-274,
+-405
+],
+"Arcane/Ward Candles/0": [
+-320,
+260
+],
+"Arcane/Ward Candles/1": [
+320,
+260
+],
+"Arcane/Ward Stones/0": [
+-385,
+-330
+],
+"Arcane/Ward Stones/1": [
+443,
+-246
+],
+"Arcane/bench/0": [
+-131,
+-397,
+1.0
+],
+"Arcane/board/0": [
+300,
+-120
+],
+"Arcane/cosmetic-banner/0": [
+-470,
+-40,
+1.0
+],
+"Arcane/cosmetic-rug/0": [
+-214,
+-264,
+1.0
+],
+"Arcane/trophy/0": [
+345,
+-223,
+1.0
+],
+"Arcane/trophy/1": [
+270,
+-296,
+1.0
+],
+"Arcane/trophy/2": [
+279,
+-358,
+1.0
+],
+"Arcane/trophy/3": [
+394,
+-159,
+1.0
+],
+"Arcane/trophy/4": [
+180,
+-260,
+1.0
+],
 "Caravan/Factor's Office/0": [
 245,
 454
@@ -277,6 +377,101 @@
 -29,
 1.0
 ],
+"Destruction/Ash Garden/0": [
+-281,
+412
+],
+"Destruction/Cooling Cots/0": [
+-419,
+222
+],
+"Destruction/Elemental Crucible/0": [
+500,
+-20
+],
+"Destruction/Ember Braziers/0": [
+-480,
+-230
+],
+"Destruction/Ember Braziers/1": [
+480,
+-230
+],
+"Destruction/Ember Codex/0": [
+249,
+452
+],
+"Destruction/Frost Trough/0": [
+500,
+100
+],
+"Destruction/Heart of the Three Flames/0": [
+-364,
+-362
+],
+"Destruction/Kindling Rack/0": [
+-500,
+-40
+],
+"Destruction/Salt Cellar/0": [
+-500,
+100
+],
+"Destruction/Salt Vault/0": [
+375,
+322
+],
+"Destruction/Storm Lanterns/0": [
+-246,
+-452
+],
+"Destruction/Storm Lanterns/1": [
+246,
+-452
+],
+"Destruction/Stormrod/0": [
+-15,
+534
+],
+"Destruction/board/0": [
+338,
+-368
+],
+"Destruction/cosmetic-banner/0": [
+-99,
+-500,
+1.0
+],
+"Destruction/cosmetic-rug/0": [
+-14,
+-136,
+1.0
+],
+"Destruction/trophy/0": [
+130,
+-238,
+1.0
+],
+"Destruction/trophy/1": [
+108,
+-41,
+1.0
+],
+"Destruction/trophy/2": [
+100,
+53,
+1.0
+],
+"Destruction/trophy/3": [
+-106,
+-177,
+1.0
+],
+"Destruction/trophy/4": [
+-58,
+-9,
+1.0
+],
 "Dwemer/Aetherial Lens/0": [
 381,
 -315
@@ -366,6 +561,105 @@
 "Dwemer/trophy/4": [
 -212,
 -9,
+1.0
+],
+"Illusion/Heart of Shadows/0": [
+-490,
+263
+],
+"Illusion/Hidden Paths/0": [
+0,
+520
+],
+"Illusion/Mirror Vault/0": [
+506,
+-228
+],
+"Illusion/Mirror of Veils/0": [
+560,
+-100
+],
+"Illusion/Moth Lights/0": [
+-360,
+380
+],
+"Illusion/Moth Lights/1": [
+400,
+344
+],
+"Illusion/Muffled Steps/0": [
+509,
+72
+],
+"Illusion/Nightshade Hedge/0": [
+251,
+485
+],
+"Illusion/Nightshade Hedge/1": [
+485,
+240
+],
+"Illusion/Shade Garden/0": [
+-540,
+120
+],
+"Illusion/Silent Bells/0": [
+-330,
+-420
+],
+"Illusion/Thieves' Cache/0": [
+-560,
+-100
+],
+"Illusion/Veil Lanterns/0": [
+-200,
+-460
+],
+"Illusion/Veil Lanterns/1": [
+200,
+-460
+],
+"Illusion/Veiled Cots/0": [
+-228,
+451
+],
+"Illusion/board/0": [
+330,
+-420
+],
+"Illusion/cosmetic-banner/0": [
+-160,
+-520,
+1.0
+],
+"Illusion/cosmetic-rug/0": [
+-37,
+-155,
+0.85
+],
+"Illusion/trophy/0": [
+267,
+-185,
+1.0
+],
+"Illusion/trophy/1": [
+192,
+-55,
+1.0
+],
+"Illusion/trophy/2": [
+127,
+-52,
+1.0
+],
+"Illusion/trophy/3": [
+54,
+-237,
+1.0
+],
+"Illusion/trophy/4": [
+59,
+-61,
 1.0
 ],
 "Restoration/Apothecary's Shelf/0": [

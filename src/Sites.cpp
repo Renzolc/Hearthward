@@ -42,7 +42,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 4;  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 5;  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -249,6 +249,7 @@ namespace HW::Sites
         }
         bool On() { return Settings::Get().siteLedgers; }
         bool InstOn();  // 0.19.0 (SiteInstances.inl)
+        void FirstWardCast(RE::PlayerCharacter* a_player);  // 0.20.0 (SiteInstances.inl)
 
         // ---- 0.18.1 #5 seasons: Seasons of Skyrim's own month map when it is installed, else the calendar ----
         struct SeasonSource
@@ -1726,7 +1727,7 @@ namespace HW::Sites
                 season = std::format(" Season: {}.", kSeasonNames[sn]);  // 0.18.1 #5
             }
             if (Settings::Get().siteRecipes && RankNow(a_i) >= kRecipeRank) {
-                season += std::format(" Cook here: {}.", kRecipeNames[a_i]);  // 0.18.1 #11 (kRecipeNames follows ENABLED order)
+                season += std::format(" Cook here: {}.", kRecipeNames[a_i < 7 ? a_i : a_i + 1]);  // 0.18.1 #11 (ENABLED order; the Hunter's is index 7)
             }
             ShowButtons(std::format("{}: {} (comfort {:.0f}).{}", d.title, ComfortWord(s.comfort), s.comfort, season), labels);
         }
@@ -2568,6 +2569,9 @@ namespace HW::Sites
                 return;
             }
             const auto skill = static_cast<std::int32_t>(a_spell->GetAssociatedSkill());
+            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                FirstWardCast(player);  // 0.20.0 the Arcane unlock
+            }
             for (std::size_t i = 0; i < kN; ++i) {
                 for (std::int32_t q = 0; q < static_cast<std::int32_t>(kSites[i].quests.size()); ++q) {
                     if (const auto* st = CurStep(i, q); st && st->t == StepT::kCast && st->arg == skill) {
@@ -2867,7 +2871,18 @@ namespace HW::Sites
                     auto* dh = RE::TESDataHandler::GetSingleton();
                     return dh ? dh->LookupFormID(kUpToken, kPlugin) : 0;
                 }();
-                if (!first || a_event->baseObj < first || a_event->baseObj >= first + (kDedToken + 4 - kUpToken)) {
+                static const RE::FormID heart = [] {
+                    auto* dh = RE::TESDataHandler::GetSingleton();
+                    return dh ? dh->LookupFormID(kHeartToken, kPlugin) : 0;
+                }();
+                if (heart && a_event->baseObj >= heart && a_event->baseObj < heart + 6) {  // 0.20.0 lair hearts
+                    const RE::FormID local = kHeartToken + (a_event->baseObj - heart);
+                    const auto       count = a_event->itemCount;
+                    logger::info("Sites: lair heart token {:03X} crafted", local);
+                    QueueMain([local, count] { OnBenchToken(local, count); });
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                if (!first || a_event->baseObj < first || a_event->baseObj >= first + (kDedToken + kStyles - kUpToken)) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 const RE::FormID local = kUpToken + (a_event->baseObj - first);
@@ -3044,9 +3059,15 @@ namespace HW::Sites
         for (RE::FormID k = 0; k < 12; ++k) {
             missing += Own<RE::TESGlobal>(kGlobBenchBuilt + k) == nullptr;
         }
-        for (RE::FormID k = 0; k < 4; ++k) {
-            missing += (Own<RE::TESGlobal>(kGlobUnlocked + k) == nullptr) + (Own<RE::TESGlobal>(kGlobOwns + k) == nullptr) +
-                       (Own<RE::TESQuest>(kUnlockQuest + k) == nullptr) + (Bound(Form{ kPlugin, kDedToken + k }) == nullptr);
+        for (std::int32_t k = 0; k < kStyles; ++k) {
+            missing += (Own<RE::TESGlobal>(kGlobUnlocked[k]) == nullptr) + (Own<RE::TESGlobal>(kGlobOwns[k]) == nullptr) +
+                       (Own<RE::TESQuest>(kUnlockQuest[k]) == nullptr) + (Bound(Form{ kPlugin, kDedToken + static_cast<RE::FormID>(k) }) == nullptr);
+        }
+        // 0.20.0: attunement, lair hearts
+        missing += (Own<RE::TESGlobal>(kGlobFreeLairs) == nullptr) + (Own<RE::TESGlobal>(kGlobBenchLair) == nullptr);
+        for (RE::FormID l = 0; l < 6; ++l) {
+            missing += (Own<RE::TESGlobal>(kGlobAttuned + l) == nullptr) + (Own<RE::TESQuest>(kAttuneQuest + l) == nullptr) +
+                       (Bound(Form{ kPlugin, kHeartToken + l }) == nullptr);
         }
         for (std::size_t i = 0; i < kN; ++i) {
             for (std::size_t b = 0; b < kSites[i].upgrades.size(); ++b) {
@@ -3082,6 +3103,7 @@ namespace HW::Sites
         g_lastLocation = 0;
         g_needMigrate = !g_instLoaded;  // 0.19.0: a save from before site instances (or a new game)
         g_questAsked = 0;
+        g_attuneAsked = 0;
         g_lastUnlock = {};
     }
 
@@ -3176,6 +3198,7 @@ namespace HW::Sites
                 WState(a_intfc, in.st);
             }
         }
+        W(a_intfc, g_firstWard), W(a_intfc, g_attuned);  // v5 (0.20.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3264,6 +3287,10 @@ namespace HW::Sites
             g_instLoaded = true;
             logger::info("Co-save: HWS1 {} site instance(s), styles unlocked {:X}", g_inst.size(), g_unlocked);
         }
+        if (a_version >= 5) {  // 0.20.0
+            R(a_intfc, g_firstWard), R(a_intfc, g_attuned);
+            logger::info("Co-save: HWS1 First Ward {} casts, attuned {:X}", g_firstWard, g_attuned);
+        }
         return true;
     }
 
@@ -3275,6 +3302,9 @@ namespace HW::Sites
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
+        g_firstWard = 0;
+        g_attuned = 0;
+        g_attuneAsked = 0;
         g_active = {};
         g_instLoaded = false;
         g_s = {};
@@ -3321,17 +3351,23 @@ namespace HW::Sites
         const bool lair = IsLairType(t);
         const bool slot = FreeSites() > 0 && (!lair || FreeLairs() > 0);
         bool       canNew = slot;
-        if (t >= 1 && t <= 4) {
-            canNew = slot && owned.empty() && ((g_unlocked >> (t - 1)) & 1u);  // camps of a style come from dedication
+        const auto style = StyleOfType(t);
+        if (style >= 0) {
+            canNew = slot && owned.empty() && ((g_unlocked >> style) & 1u);  // camps of a style come from dedication
+        }
+        if (t == 9 || t == 10) {
+            canNew = false;  // 0.20.0: the Forgecamp and the Hollow come only from a lair heart (an Arcane Camp at rank III)
         }
         if (owned.empty()) {
             if (canNew) {
                 Create(t, lair ? 2 : (t == 0 ? 0 : 1), {});
                 return Claim::kGo;
             }
-            if (t >= 1 && t <= 4 && !((g_unlocked >> (t - 1)) & 1u)) {
+            if (style >= 0 && !((g_unlocked >> style) & 1u)) {
                 a_msg = std::format("The {} style is not unlocked yet. Finish \"{}\" (see your journal), then dedicate a camp to it at its builder workbench.",
-                    kStyleName[t - 1], kUnlockNames[t - 1]);
+                    kStyleName[style], kUnlockNames[style]);
+            } else if (t == 9 || t == 10) {
+                a_msg = std::format("You hold no {}. Raise one from an Arcane Camp at rank III with a lair heart.", TypeName(t));
             } else {
                 a_msg = NoSlotText(lair);
             }

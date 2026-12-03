@@ -434,3 +434,4 @@ Actor::HasPerk
 TESQuest::GetCurrentStageID
 Actor::GetRace
 TESDataHandler::LookupFormID
+# 0.20.0: no new ID-resolving functions (Arcane camp, attunement, lair hearts, Forge ward and Veil reuse the calls above)

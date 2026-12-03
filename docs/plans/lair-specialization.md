@@ -427,3 +427,24 @@ What 0.19.0 ships, and where it differs from the plan above (the rest follows in
   used. Owned styles count as unlocked (their quests are completed). Over-cap instances are kept.
 - **Names:** the type name, numbered when taken ("War Camp 2"); rename on the SKSE Menu Framework Site Ledgers page.
 - `bSiteInstances=0` turns the layer off: camps and lairs work as in 0.18 (bundle recipes on the old conditions).
+
+## 11. As built in 0.20.0 (the Arcane path)
+- **Types.** Instance types 9 (Destruction lair) and 10 (Illusion lair) follow the lair order (5 + `Layouts::kLairs`
+  index); 11 is the Arcane Camp (camp kind 5, style bit 4). `HW_BenchSite` 10 is the Arcane Camp's workbench.
+- **Unlock (2.2):** "First Ward" counts spells you cast within a standing camp or lair (50); the count is in the co-save.
+  Dedication takes a common soul gem, 2 leather, 2 linen wraps and 100 gold.
+- **Attunement:** six QUSTs (0xCB6-0xCBB) started once you own an Arcane Camp at rank III; each sets
+  `HW_Attuned_<school>` (0xCB0-0xCB5). The Tonal Key reuses the Dwemer unlock rule (Dawnguard's "Lost to the Ages"
+  looked up at runtime, or `bUnlockDwemerWithoutDawnguard`).
+- **Hearts:** tokens 0xCC0-0xCC5, COBJ 0xCC6-0xCCB at the builder workbench, conditioned on BenchSite 10, BenchRank 3+,
+  the school's attunement and `HW_FreeLairs` >= 1. No shock salts exist in the game, so the Conjuration heart uses
+  void salts and the Destruction heart fire, frost and void salts.
+- **Conversion:** the crafted heart converts the Arcane instance you stand at (it must be the active one and standing):
+  the camp is packed without returning a kit, torn down, the instance becomes a lair of the school with its points
+  (the ledger State starts fresh), the lair's power is taught and another Arcane instance (if any) is activated.
+  The lair is raised with that power as usual.
+- **New lairs:** full ledger parity (sites 9 and 10 in `esp/sites_data.SITES`), platform, stairs, dome, navmesh. They
+  cannot be founded from the claim choice; the refusal points to the lair heart. Abilities run once a second in
+  `Lair.cpp LairAbilities` while the ward is up.
+- **Powers path:** unchanged for the four original lairs (`Unlocks.cpp`); the two new powers are never relocked.
+- **Co-save:** HWS1 version 5 (v4 plus the First Ward count and the attunement bits).

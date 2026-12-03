@@ -40,10 +40,10 @@ U = 70.0  # units per metre
 # --------------------------------------------------------------------------------------------------
 # Our own esp records referenced by layouts (fixed IDs) and generated decor statics (0x900+).
 OWN = {'HW_LairStorageRef': 0x805}
-LAIR_IDS = ('Restoration', 'Alteration', 'Conjuration', 'Dwemer')
+LAIR_IDS = ('Restoration', 'Alteration', 'Conjuration', 'Dwemer', 'Destruction', 'Illusion')  # 0.20.0: + Destruction, Illusion
 for i, t in enumerate(LAIR_IDS):
     OWN[f'HW_Light{t}'] = 0x860 + i
-    OWN[f'HW_Builder{t}'] = 0x870 + i
+    OWN[f'HW_Builder{t}'] = 0x870 + i if i < 4 else 0x871 + i   # 0x874 is HW_BuilderCamp (0.19.0): 0.20.0 lairs at 0x875+
 BUILDER_MODEL = {}   # filled from the lair definitions
 NECRO = r'Renzo\Hearthward\HearthwardDome.nif'   # 0.16.1: Hearthward's own dome (tools/art/dome.py), same 296-unit radius as the old sphere
 NECRO_R = 296.0
@@ -298,7 +298,99 @@ def dwemer():
                 dome_rgb=(0.95, 0.36, 0.04), shrine_default='Zenithar', shrine_room=78.0, builder_model=BENCH,
                 builder_name="Engineer's Schematic Table")
 
-LAIRS = [l for l in (restoration(), alteration(), conjuration(), dwemer()) if l]
+def destruction():
+    """0.20.0 Elemental Forgecamp: a square of warm Akaviri stone (Sky Haven Temple platform) for the Destruction
+    school. The centre shrine stands between four braziers; the beds along the back wall with Lair Storage at the
+    foot of yours; the forge line (anvil, arcane enchanter) on the left; the hearth and kitchen on the right;
+    planning table front right. Hostiles who step inside the ward burn (src/Lair.cpp, ForgeWard)."""
+    S = 0.62; o = 512 * S
+    C = 'SkyHavenTmpExtPlatCorOut01'
+    F = [dict(ed=C, x=-o, y=-o, yaw=0, scale=S), dict(ed=C, x=-o, y=o, yaw=90, scale=S),
+         dict(ed=C, x=o, y=o, yaw=180, scale=S), dict(ed=C, x=o, y=-o, yaw=270, scale=S)]
+    I = []
+    I += pedestal(0, 10)
+    I += [light('Destruction', 0, 10, 200)]
+    I += [piece('ImpBrazier01', *polar(a, 160), 0, scale=0.5, opt='extra') for a in (135, 225)]
+    I += [piece('HHFurnitureBedSingle01', -225, 200, 180, role='bed', label='Bed'),
+          piece('NobleEndTable01', -145, 268, 0, label='Nightstand'),
+          piece('CandleHornTable01', -145, 268, 0, on='NobleEndTable01', solid=False),
+          piece('HW_LairStorageRef', -225, 62, 0, role='chest', label='Lair Storage', use=(0, -45)),
+          light('Destruction', -170, 200, 150)]
+    I += [piece('HHFurnitureBedSingle01', -65, 195, 180, role='bed2', label='Follower bed', opt='bed1'),
+          piece('HHFurnitureBedSingle01', 50, 195, 180, role='bed2', label='Follower bed', opt='bed2'),
+          piece('HHFurnitureBedSingle01', 165, 195, 180, role='bed2', label='Follower bed', opt='bed3')]
+    I += [piece('Campfire01Off', 195, -40, 0, scale=0.5, solid=True, label='Eternal hearth'),
+          piece('FXfireWithEmbers01_lite', 195, -40, 0, dz=4, scale=0.55, solid=False),
+          piece('CraftingCookingFireSpit', 195, -40, 270, scale=0.7, role='cook', solid=False, label='Cooking spit', use=(0, -80)),
+          light('Destruction', 195, -40, 120, opt='lights')]
+    I += [piece('CraftingBlacksmithAnvil', -200, -60, 270, scale=1.0, role='station', label='Anvil', use=(0, -30), opt='station'),
+          piece('CraftingEnchantingWorkbench', -180, -205, 270, scale=0.85, role='station', label='Arcane enchanter', use=(0, -30), opt='station'),
+          light('Destruction', -210, -130, 110, opt='lights')]
+    I += builder('Destruction', 205, -215, 90)
+    I += [piece('SOVBrazier01', 265, 265, 0, scale=0.45, opt='extra')]
+    # Raised to the Sanctuary's height like the Bastion (the Sky Haven platform shares the Nordic platform's
+    # shape: 635 units deep at 0.62, its sides reach the ground). Its own stair set (cap, middle, cap) at 0.35.
+    S2 = 0.35; w = 256 * S2
+    ST = [dict(ed='SkyHavenTmpExtPlatStairCapL01', x=-w, y=-307, z=-1.7, yaw=0, scale=S2),
+          dict(ed='SkyHavenTmpExtPlatStairMid02', x=0, y=-307, z=-1.7, yaw=0, scale=S2),
+          dict(ed='SkyHavenTmpExtPlatStairCapR01', x=w, y=-307, z=-1.7, yaw=0, scale=S2)]
+    return dict(id='Destruction', lift=4.0, stairs=ST, contact=-64.0, raised=True, name='Elemental Forgecamp', spell=0x824, buff=0x834, buffName='Kindled Will',
+                floor=F, items=I, outline=('square', 300.0), chest=r'Clutter\Ruins\Ruins_LargeChest.nif', light=(255, 120, 50),
+                dome_rgb=(1.0, 0.30, 0.05), shrine_default='Akatosh', shrine_room=85.0, builder_model=BENCH,
+                builder_name="Elementalist's Table")
+
+def illusion():
+    """0.20.0 Veiled Hollow: a long rectangle of dark castle stone for the Illusion school, kept hidden
+    by its veil (hostiles further than 20 m lose track of you while you are inside; src/Lair.cpp, Veil). The centre
+    shrine in the middle under a cloud of moths; the bed, follower beds and Lair Storage along the back wall; the
+    alchemy lab and arcane enchanter down the right wing; the hearth on the left wing; the planning table front left."""
+    # Castle Volkihar platform kit (Dawnguard): 3 x 2 flat tiles at 0.5 (768 x 512), sheer 256-deep faces on every
+    # edge and corner caps, so the only way up is the stair.
+    S = 0.5; t = 512 * S
+    F = []
+    for i in (-1, 0, 1):
+        for j in (-0.5, 0.5):
+            F.append(dict(ed='CasPlatMid01', x=i * t, y=j * t, yaw=0, scale=S))
+        F.append(dict(ed='CasPlatFront01', x=i * t, y=-0.5 * t, yaw=0, scale=S))
+        F.append(dict(ed='CasPlatFront01', x=i * t, y=0.5 * t, yaw=180, scale=S))
+    for j in (-0.5, 0.5):
+        F.append(dict(ed='CasPlatFront01', x=-t, y=j * t, yaw=90, scale=S))
+        F.append(dict(ed='CasPlatFront01', x=t, y=j * t, yaw=270, scale=S))
+    F += [dict(ed='CasPlatCorOut01', x=t, y=-0.5 * t, yaw=0, scale=S), dict(ed='CasPlatCorOut01', x=-t, y=-0.5 * t, yaw=90, scale=S),
+          dict(ed='CasPlatCorOut01', x=-t, y=0.5 * t, yaw=180, scale=S), dict(ed='CasPlatCorOut01', x=t, y=0.5 * t, yaw=270, scale=S)]
+    I = []
+    I += pedestal(0, -45)
+    I += [piece('DLC1AncestorMothStaticCloud', 0, -45, 0, dz=170, scale=0.6, solid=False, opt='extra'),
+          light('Illusion', 0, -45, 190)]
+    I += [piece('NobleBedDouble01', -140, 130, 180, role='bed', label='Bed'),
+          piece('HW_LairStorageRef', -165, -5, 0, role='chest', label='Lair Storage', use=(0, -45)),
+          light('Illusion', -140, 150, 170)]
+    I += [piece('HHFurnitureBedSingle01', 30, 135, 180, role='bed2', label='Follower bed', opt='bed1'),
+          piece('HHFurnitureBedSingle01', 140, 135, 180, role='bed2', label='Follower bed', opt='bed2'),
+          piece('HHFurnitureBedSingle01', 250, 135, 180, role='bed2', label='Follower bed', opt='bed3')]
+    I += [piece('HHFirePit01', -295, -100, 0, scale=0.7, solid=False, label='Eternal hearth'),
+          piece('FXfireWithEmbers01_lite', -295, -100, 0, dz=-8, scale=0.55, solid=False),
+          piece('CraftingCookingFireSpit', -295, -100, 90, scale=0.7, role='cook', solid=False, use=(0, 70), label='Cooking spit'),
+          piece('UpperTableSquare01', -305, 10, 0, scale=0.55, label='Cooking table'),
+          piece(deco('GlazedPot01Nordic'), -305, 10, 0, on='UpperTableSquare01', solid=False),
+          light('Illusion', -295, -100, 130, opt='lights')]
+    I += [piece('CraftingAlchemyWorkbench', 240, -35, 90, scale=0.9, role='station', label='Alchemy lab', use=(0, -30), opt='station'),
+          piece('CraftingEnchantingWorkbench', 160, -115, 180, scale=0.8, role='station', label='Arcane enchanter', use=(0, -30), opt='station'),
+          light('Illusion', 260, -40, 140, opt='lights')]
+    I += builder('Illusion', -165, -120, 180)
+    I += [piece('BlackreachCrystalS03', -315, -205, 30, scale=0.5, solid=False, opt='extra'),
+          piece('BlackreachCrystalS02', -315, 190, 200, scale=0.6, solid=False, opt='extra'),
+          piece('BlackreachCrystalS02', 335, -200, 110, scale=0.6, solid=False, opt='extra')]
+    # Raised to the Sanctuary's height. The castle's own stone stair at 0.4 (10-unit risers) climbs the front face;
+    # its top step tucks 1 unit under the floor edge and the run carries on under the levelled ground.
+    S2 = 0.4
+    ST = [dict(ed='CasPlatStair01', x=0, y=-288 - 128 * S2 + 2, z=-1 - 244 * S2, yaw=0, scale=S2)]
+    return dict(id='Illusion', lift=4.0, stairs=ST, contact=-64.0, raised=True, name='Veiled Hollow', spell=0x825, buff=0x835, buffName='Veil of Quiet',
+                floor=F, items=I, outline=('rect', 416.0, 288.0), chest=r'Furniture\Noble\NobleChest01.nif', light=(200, 160, 255),
+                dome_rgb=(0.78, 0.55, 1.0), shrine_default='Julianos', shrine_room=78.0, builder_model=BENCH,
+                builder_name='Illusionist\'s Table')
+
+LAIRS = [l for l in (restoration(), alteration(), conjuration(), dwemer(), destruction(), illusion()) if l]
 for _L in LAIRS:
     BUILDER_MODEL[_L['id']] = _L['builder_model']
 

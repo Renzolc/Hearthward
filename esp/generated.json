@@ -118,6 +118,32 @@
     450,
     450
    ]
+  },
+  {
+   "id": 2132,
+   "edid": "HW_DomeDestruction",
+   "model": "Renzo\\Hearthward\\HearthwardDome.nif",
+   "bounds": [
+    -473,
+    -473,
+    -473,
+    473,
+    473,
+    473
+   ]
+  },
+  {
+   "id": 2133,
+   "edid": "HW_DomeIllusion",
+   "model": "Renzo\\Hearthward\\HearthwardDome.nif",
+   "bounds": [
+    -516,
+    -516,
+    -516,
+    516,
+    516,
+    516
+   ]
   }
  ],
  "lights": [
@@ -156,6 +182,24 @@
     170,
     80
    ]
+  },
+  {
+   "id": 2148,
+   "edid": "HW_LightDestruction",
+   "rgb": [
+    255,
+    120,
+    50
+   ]
+  },
+  {
+   "id": 2149,
+   "edid": "HW_LightIllusion",
+   "rgb": [
+    200,
+    160,
+    255
+   ]
   }
  ],
  "builders": [
@@ -186,6 +230,20 @@
    "model": "_BYOH\\Furniture\\CraftingWorkbench01.nif",
    "name": "Engineer's Schematic Table",
    "lair": "Dwemer"
+  },
+  {
+   "id": 2165,
+   "edid": "HW_BuilderDestruction",
+   "model": "_BYOH\\Furniture\\CraftingWorkbench01.nif",
+   "name": "Elementalist's Table",
+   "lair": "Destruction"
+  },
+  {
+   "id": 2166,
+   "edid": "HW_BuilderIllusion",
+   "model": "_BYOH\\Furniture\\CraftingWorkbench01.nif",
+   "name": "Illusionist's Table",
+   "lair": "Illusion"
   }
  ],
  "deities": [

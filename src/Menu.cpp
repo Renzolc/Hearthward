@@ -145,7 +145,7 @@ namespace HW::Menu
             Check("Site instances", s.siteInstances, "0.19.0: every camp and lair you own is a site with its own ledger. Slots open with Renown, every site starts as a neutral camp (a Camp Kit at any tanning rack) and is dedicated to a style at its builder workbench once that style's unlock quest is done. Off: the camps and lairs work as in 0.18.");
             SliderI("Most site slots", s.maxSites, 1, 20, "0.19.0: the most site slots Renown can open (1, 2, 3, 5, 7 at Renown 0, 100, 300, 700, 1300).");
             SliderI("Most lair slots", s.maxLairs, 0, 20, "0.19.0: the most lair slots Renown can open (0, 1, 2, 3, 5 at Renown 0, 100, 300, 700, 1300).");
-            Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea).");
+            Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");
@@ -194,6 +194,8 @@ namespace HW::Menu
                 { "Bastion of Stone", kHW, 0x821, Kind::kSpell, 1, -1, "Alteration lair (lesser power)." },
                 { "Daedric Pocket Lair", kHW, 0x822, Kind::kSpell, 1, -1, "Conjuration lair (lesser power)." },
                 { "Dwemer Field Station", kHW, 0x823, Kind::kSpell, 1, -1, "Dwemer lair (lesser power)." },
+                { "Elemental Forgecamp", kHW, 0x824, Kind::kSpell, 1, -1, "0.20.0 Destruction lair (lesser power; normally from a lair heart)." },
+                { "Veiled Hollow", kHW, 0x825, Kind::kSpell, 1, -1, "0.20.0 Illusion lair (lesser power; normally from a lair heart)." },
                 { "Conjure Lair (Tentapalooza)", kTP, 0x0EF5FB, Kind::kSpell, 1, -1, "Tentapalooza's old conjured lair spell." },
                 { "Memory of Spring (Tentapalooza)", kTP, 0x121F0C, Kind::kSpell, 1, -1, "Tentapalooza's old conjured spring shelter spell." },
                 { "Set up Camp", kHW, 0xE60, Kind::kSpell, 1, -1, "0.8.0: place or pack up the Hunter's Camp." },
@@ -203,6 +205,7 @@ namespace HW::Menu
                 { "War Camp Bundle", kHW, 0xE01, Kind::kBundle, 1, 1, "Drop it to set the camp up." },
                 { "Night Roost Bundle", kHW, 0xE02, Kind::kBundle, 1, 2, "Drop it to set the camp up." },
                 { "Nomad's Caravan Bundle", kHW, 0xE03, Kind::kBundle, 1, 3, "Drop it to set the camp up." },
+                { "Arcane Camp Bundle", kHW, 0xCCC, Kind::kBundle, 1, 5, "0.20.0: drop it to set the camp up." },
             };
             constexpr Entry kItems[] = {
                 { "Hunter's Jerky (x5)", kHW, 0xE16, Kind::kItem, 5, -1, "Hunter's Camp drying-rack food." },
@@ -215,6 +218,9 @@ namespace HW::Menu
                 { "Stoneward Repose", kHW, 0x831, Kind::kSpell, 1, -1, "Bastion blessing." },
                 { "Oblivion's Pact", kHW, 0x832, Kind::kSpell, 1, -1, "Pocket Lair blessing." },
                 { "Tonal Attunement", kHW, 0x833, Kind::kSpell, 1, -1, "Field Station blessing." },
+                { "Kindled Will", kHW, 0x834, Kind::kSpell, 1, -1, "Forgecamp blessing." },
+                { "Veil of Quiet", kHW, 0x835, Kind::kSpell, 1, -1, "Hollow blessing." },
+                { "Arcane Rest", kHW, 0xCD0, Kind::kSpell, 1, -1, "Arcane Camp buff." },
                 { "Hunter's Rest (legacy)", kHW, 0xE20, Kind::kSpell, 1, -1, "Old Hunter's Camp buff, kept for old saves." },
                 { "Skinner's Rest (rank 0)", kHW, 0xE70, Kind::kSpell, 1, -1, "Hunter rank 0: skinning only, 24h." },
                 { "Tracker (rank 1)", kHW, 0xE71, Kind::kSpell, 1, -1, "Hunter rank 1 buff." },

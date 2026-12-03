@@ -33,7 +33,9 @@ PHRASE = {
     'AlterationPM': 'Alteration spells are <mag>% stronger.', 'AttackDamageMult': 'Melee and bow damage +<mag>%.',
     'BlockMod': 'Blocking is <mag>% more effective.', 'CarryWeight': 'Carry weight +<mag>.',
     'ConjurationMod': 'Conjuration spells cost <mag>% less.', 'ConjurationPM': 'Conjuration spells are <mag>% stronger.',
-    'DamageResist': 'Armor rating +<mag>.', 'HealRateMult': 'Health regenerates <mag>% faster.', 'Health': 'Health +<mag>.',
+    'DamageResist': 'Armor rating +<mag>.', 'DestructionMod': 'Destruction spells cost <mag>% less.',
+    'DestructionPM': 'Destruction spells are <mag>% stronger.', 'EnchantingMod': 'Enchantments you make are <mag>% stronger.',
+    'IllusionPM': 'Illusion spells are <mag>% stronger.', 'HealRateMult': 'Health regenerates <mag>% faster.', 'Health': 'Health +<mag>.',
     'HeavyArmorMod': 'Heavy armor rating +<mag>%.', 'IllusionMod': 'Illusion spells cost <mag>% less.',
     'LightArmorMod': 'Light armor rating +<mag>%.', 'LockpickingMod': 'Locks are <mag>% easier to pick.', 'Magicka': 'Magicka +<mag>.',
     'MagickaRateMult': 'Magicka regenerates <mag>% faster.', 'MarksmanMod': 'Bows do <mag>% more damage.',
@@ -148,7 +150,7 @@ def records(B):
     """{group tag: [records]} for every enabled site (plus the shared Wayfarer's Rest once the Caravan is in)."""
     errs = SD.check()
     assert not errs, errs
-    out = dict(MGEF=[], SPEL=[], ACTI=[], MISC=[], CONT=[], QUST=[], GLOB=[], ALCH=[], COBJ=[], FURN=[])
+    out = dict(MGEF=[], SPEL=[], ACTI=[], MISC=[], CONT=[], QUST=[], GLOB=[], ALCH=[], COBJ=[], FURN=[], LIGH=[])
     for key in SD.ENABLED:
         for tag, recs in site_records(B, SD.site(key)).items():
             out[tag] += recs
@@ -213,14 +215,15 @@ def season_recipe_records(B, out):
         for e, mag, dur in effs:
             fid = vid(e) if e in SD.VANILLA_MGEFS else B.OWN | own[e]
             subs += [B.sub('EFID', B.struct.pack('<I', fid)), B.sub('EFIT', B.struct.pack('<fII', float(mag), 0, dur))]
-        out['ALCH'].append(B.record('ALCH', B.OWN | (sb['alch'] + i), subs))
+        alch, cobj = SD.recipe_ids(i)
+        out['ALCH'].append(B.record('ALCH', B.OWN | alch, subs))
         here = SD.RECIPE_HUNTER if key == 'Hunter' else SD.ENABLED.index(key) + 1
         csubs = [B.sub('EDID', B.z(f'HW_Recipe_{edid[3:]}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
         csubs += [B.sub('CNTO', B.struct.pack('<Ii', vid(c), k)) for c, k in comps]
         csubs += [B.ctda(B.OWN | sb['site_here'], 0, here),
-                  B.sub('CNAM', B.struct.pack('<I', B.OWN | (sb['alch'] + i))), B.sub('BNAM', B.struct.pack('<I', vid('CraftingCookpot'))),
+                  B.sub('CNAM', B.struct.pack('<I', B.OWN | alch)), B.sub('BNAM', B.struct.pack('<I', vid('CraftingCookpot'))),
                   B.sub('NAM1', B.struct.pack('<H', count))]
-        out['COBJ'].append(B.record('COBJ', B.OWN | (sb['cobj'] + i), csubs))
+        out['COBJ'].append(B.record('COBJ', B.OWN | cobj, csubs))
 
 
 ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V']
@@ -229,7 +232,7 @@ OLD_KIT = {  # the old camp bundle materials (esp/build_esp.bundle_records), pai
     'War': [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)],
     'Roost': [(0x000DB5D2, 4), (0x00034CD6, 6), (0x0005ACE4, 2), (0x00034CDD, 4), (0x0003AD76, 2), (0x0006F993, 4)],
     'Caravan': [(0x000DB5D2, 6), (0x00034CD6, 8), (0x0005ACE4, 4), (0x0006F993, 10), (0x0004B0BA, 5)]}
-STYLE_NAME = {'Hunter': "Hunter's Camp", 'War': 'War Camp', 'Roost': 'Night Roost', 'Caravan': "Nomad's Caravan"}
+STYLE_NAME = {'Hunter': "Hunter's Camp", 'War': 'War Camp', 'Roost': 'Night Roost', 'Caravan': "Nomad's Caravan", 'Arcane': 'Arcane Camp'}
 
 
 def instance_records(B, out):
@@ -242,8 +245,8 @@ def instance_records(B, out):
     out['GLOB'] += [B.glob(ib['bench_site'], 'HW_BenchSite'), B.glob(ib['bench_rank'], 'HW_BenchRank'),
                     B.glob(ib['free_slots'], 'HW_FreeSlots', 1.0), B.glob(ib['has_neutral'], 'HW_HasNeutral')]
     out['GLOB'] += [B.glob(ib['bench_built'] + b, f'HW_BenchBuilt{b}') for b in range(12)]
-    out['GLOB'] += [B.glob(ib['unlocked'] + n, f'HW_Unlocked_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
-    out['GLOB'] += [B.glob(ib['owns'] + n, f'HW_Owns_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
+    out['GLOB'] += [B.glob(SD.unlocked_id(n), f'HW_Unlocked_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
+    out['GLOB'] += [B.glob(SD.owns_id(n), f'HW_Owns_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
     out['GLOB'].append(B.glob(ib['neutral_glob'], 'HW_CampUp_Neutral'))
     gold = vid('Gold001')
     for i, key in enumerate(SD.ENABLED):
@@ -261,17 +264,18 @@ def instance_records(B, out):
             out['COBJ'].append(B.record('COBJ', B.OWN | (ib['up_cobj'] + n), subs))
     for n, t in enumerate(SD.CAMP_TYPES):
         out['MISC'].append(B.token(ib['ded_token'] + n, f'HW_Tok_Dedicate_{t}', f'Dedicate this camp: {STYLE_NAME[t]}', 'Clutter\\Containers\\MiscSackLarge.nif'))
-        comps = OLD_KIT[t] + [(gold, SD.NEUTRAL_DEDICATE_GOLD)]
+        comps = (OLD_KIT[t] if t in OLD_KIT else [(vid(e), c) for e, c in SD.ARCANE_DEDICATE]) + [(gold, SD.NEUTRAL_DEDICATE_GOLD)]
         subs = [B.sub('EDID', B.z(f'HW_Recipe_Dedicate_{t}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
         subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
-        subs += [B.ctda(G(ib['bench_site']), 0, SD.BENCH_NEUTRAL), B.ctda(G(ib['unlocked'] + n), 0, 1)]
+        subs += [B.ctda(G(ib['bench_site']), 0, SD.BENCH_NEUTRAL), B.ctda(G(SD.unlocked_id(n)), 0, 1)]
         if t == 'Hunter':
-            subs.append(B.ctda(G(ib['owns'] + n), 0, 0))  # the Hunter's Camp is a single site (its ledger lives with the camp)
+            subs.append(B.ctda(G(SD.owns_id(n)), 0, 0))  # the Hunter's Camp is a single site (its ledger lives with the camp)
         subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['ded_token'] + n))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
                  B.sub('NAM1', B.struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | (ib['ded_cobj'] + n), subs))
     for n, (t, edid, name, obj, done) in enumerate(SD.UNLOCK_QUESTS):
-        out['QUST'].append(B.qust(ib['unlock_quest'] + n, edid, name, [(10, obj, False), (100, done, True)], [(10, obj, None)], []))
+        out['QUST'].append(B.qust(SD.unlock_quest_id(n), edid, name, [(10, obj, False), (100, done, True)], [(10, obj, None)], []))
+    arcane_records(B, out)
     sack = 'Clutter\\Containers\\MiscSackLarge.nif'
     out['MISC'].append(B.misc(ib['neutral_bundle'], 'HW_Bundle_Neutral', 'Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 60, 6.0))
     nb = B.OWN | ib['neutral_bundle']
@@ -283,6 +287,41 @@ def instance_records(B, out):
     out['CONT'].append(B.record('CONT', B.OWN | ib['neutral_chest'], [
         B.sub('EDID', B.z('HW_NeutralChest')), B.sub('OBND', B.struct.pack('<6h', -34, -22, 0, 34, 22, 36)), B.sub('FULL', B.z('Camp Chest')),
         B.sub('MODL', B.z('Clutter\\Containers\\Chest01\\Chest01.nif')), B.sub('DATA', B.struct.pack('<Bf', 0, 0.0))]))
+
+
+def arcane_records(B, out):
+    """0.20.0: the Arcane Camp kit, its rested buff and light, school attunement, lair hearts, HW_FreeLairs, HW_BenchLair."""
+    ib = SD.INST_BLOCK
+    G = lambda off: B.OWN | off
+    sack = 'Clutter\\Containers\\MiscSackLarge.nif'
+    out['MISC'].append(B.misc(ib['arcane_bundle'], 'HW_Bundle_Arcane', 'Arcane Camp Bundle', sack, (-19, -26, -28, 18, 29, 41), 350, 10.0))
+    n = SD.CAMP_TYPES.index('Arcane')
+    conds = [B.ctda(G(SD.owns_id(n)), 0, 1), B.ctda_fn(47, B.OWN | ib['arcane_bundle'], 4, 1), B.ctda(G(ib['arcane_glob']), 0, 0)]
+    out['COBJ'].append(B.bundle_recipe(ib['arcane_recipe'], 'HW_Recipe_Bundle_Arcane', ib['arcane_bundle'], [(vid(e), c) for e, c in SD.ARCANE_KIT], conds))
+    out['ACTI'].append(B.acti(ib['arcane_kit'], 'HW_CampKit_Arcane', 'Arcane Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'))
+    out['GLOB'].append(B.glob(ib['arcane_glob'], 'HW_CampUp_Arcane'))
+    ab = SD.ARCANE_BUFF
+    for i, (name, av, mag) in enumerate(ab['effects']):
+        out['MGEF'].append(B.buff_mgef(ib['arcane_mgef'] + i, f'HW_CampBuffArcane_{av}', name, SD.AV[av], PHRASE[av]))
+    out['SPEL'].append(B.ability(ib['arcane_buff'], 'HW_CampBuff_ArcaneRest', ab['name'], ab['desc'],
+                                 [(ib['arcane_mgef'] + i, mag) for i, (name, av, mag) in enumerate(ab['effects'])]))
+    out['LIGH'].append(B.ligh(ib['arcane_mgef'] + 2, 'HW_ArcaneLight', (170, 140, 255), radius=360))
+    out['GLOB'] += [B.glob(ib['free_lairs'], 'HW_FreeLairs'), B.glob(ib['bench_lair'], 'HW_BenchLair')]
+    gold = vid('Gold001')
+    arcane_site = SD.ENABLED.index('Arcane') + 1
+    for i, (lair, edid, name, obj, done) in enumerate(SD.ATTUNE):
+        out['GLOB'].append(B.glob(ib['attuned'] + i, f'HW_Attuned_{lair}'))
+        out['QUST'].append(B.qust(ib['attune_quest'] + i, edid, name, [(10, obj, False), (100, done, True)], [(10, obj, None)], []))
+        hl, hname, reagents = SD.HEARTS[i]
+        out['MISC'].append(B.token(ib['heart_token'] + i, f'HW_Tok_Heart_{lair}', f'{hname}: raise this camp as a lair', 'Clutter\\SoulGem\\SoulGemGrand01.nif'))
+        comps = [(vid(e), c) for e, c in reagents + SD.HEART_COMMON] + [(gold, SD.HEART_GOLD)]
+        subs = [B.sub('EDID', B.z(f'HW_Recipe_Heart_{lair}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
+        subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
+        subs += [B.ctda(G(ib['bench_site']), 0, arcane_site), B.ctda(G(ib['bench_rank']), 3, SD.HEART_RANK), B.ctda(G(ib['attuned'] + i), 0, 1),
+                 B.ctda(G(ib['free_lairs']), 3, 1)]
+        subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['heart_token'] + i))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
+                 B.sub('NAM1', B.struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | (ib['heart_cobj'] + i), subs))
 
 
 def chest_refs():

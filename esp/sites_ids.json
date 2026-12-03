@@ -153,6 +153,48 @@
 "p": "Skyrim.esm",
 "t": "STAT"
 },
+"BlackreachCrystalM02": {
+"b": [
+-80,
+-85,
+-23,
+85,
+83,
+108
+],
+"id": 843979,
+"m": "Clutter\\Blackreach\\BlackreachCrystalM02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"BlackreachCrystalS02": {
+"b": [
+-49,
+-44,
+-6,
+48,
+38,
+46
+],
+"id": 843985,
+"m": "Clutter\\Blackreach\\BlackreachCrystalS02.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"BlackreachCrystalS03": {
+"b": [
+-52,
+-49,
+-26,
+49,
+69,
+76
+],
+"id": 843986,
+"m": "Clutter\\Blackreach\\BlackreachCrystalS03.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
 "BloodletThroneLocation": {
 "b": [
 0,
@@ -276,6 +318,20 @@
 ],
 "id": 127562,
 "m": "Clutter\\Candles\\CandleHornTable01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"CandleLanternwithCandle01": {
+"b": [
+-9,
+-8,
+-1,
+9,
+8,
+41
+],
+"id": 186439,
+"m": "Clutter\\Common\\CandleLanternwithCandle01.nif",
 "p": "Skyrim.esm",
 "t": "STAT"
 },
@@ -657,6 +713,20 @@
 "p": "Skyrim.esm",
 "t": "ACTI"
 },
+"DragonsTongue": {
+"b": [
+-6,
+-7,
+0,
+5,
+3,
+26
+],
+"id": 559522,
+"m": "Plants\\DragonsTongue01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
 "DwarvenCenturionDynamo": {
 "b": [
 -11,
@@ -1034,6 +1104,20 @@
 "m": "Clutter\\Firewood\\Firewood01.nif",
 "p": "Skyrim.esm",
 "t": "MISC"
+},
+"FirewoodPileSmall01": {
+"b": [
+-31,
+-33,
+-1,
+23,
+33,
+27
+],
+"id": 99766,
+"m": "Clutter\\Firewood\\FirewoodPileSmall01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
 },
 "FloraMushroom01": {
 "b": [
@@ -1539,6 +1623,20 @@
 "p": "Skyrim.esm",
 "t": "STAT"
 },
+"HW_ArcaneChest": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2465,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
 "HW_Deco_SilverBowl01": {
 "b": [
 0,
@@ -1581,6 +1679,34 @@
 "p": "Renzo-Hearthward.esp",
 "t": "OWN"
 },
+"HW_EmberCodex": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2375,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_EmberCrucible": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2374,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
 "HW_FortuneStall": {
 "b": [
 0,
@@ -1605,6 +1731,34 @@
 0
 ],
 "id": 3975,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_InsightFont": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2470,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_InsightLectern": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2471,
 "m": "",
 "p": "Renzo-Hearthward.esp",
 "t": "OWN"
@@ -1777,6 +1931,20 @@
 "p": "Renzo-Hearthward.esp",
 "t": "OWN"
 },
+"HW_TrophyArcane": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2467,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
 "HW_TrophyCaravan": {
 "b": [
 0,
@@ -1819,6 +1987,20 @@
 "p": "Renzo-Hearthward.esp",
 "t": "OWN"
 },
+"HW_TrophyDestruction": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2371,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
 "HW_TrophyDwemer": {
 "b": [
 0,
@@ -1829,6 +2011,20 @@
 0
 ],
 "id": 3539,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_TrophyIllusion": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2419,
 "m": "",
 "p": "Renzo-Hearthward.esp",
 "t": "OWN"
@@ -1871,6 +2067,20 @@
 0
 ],
 "id": 3715,
+"m": "",
+"p": "Renzo-Hearthward.esp",
+"t": "OWN"
+},
+"HW_VeilMirror": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 2422,
 "m": "",
 "p": "Renzo-Hearthward.esp",
 "t": "OWN"
@@ -2155,6 +2365,20 @@
 "p": "Skyrim.esm",
 "t": "INGR"
 },
+"LCharAtronach": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 124794,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
 "LCharBanditBoss": {
 "b": [
 0,
@@ -2295,6 +2519,20 @@
 "p": "Skyrim.esm",
 "t": "LVLN"
 },
+"LCharWarlockBossFire": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 921624,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
 "LCharWarlockBossNecro": {
 "b": [
 0,
@@ -2319,6 +2557,20 @@
 0
 ],
 "id": 447081,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWarlockFire": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 124881,
 "m": "",
 "p": "Skyrim.esm",
 "t": "LVLN"
@@ -2477,6 +2729,20 @@
 "p": "Skyrim.esm",
 "t": "KYWD"
 },
+"LocTypeDragonLair": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78048,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
 "LocTypeDraugrCrypt": {
 "b": [
 0,
@@ -2501,6 +2767,20 @@
 0
 ],
 "id": 78051,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeFalmerHive": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78052,
 "m": "",
 "p": "Skyrim.esm",
 "t": "KYWD"
@@ -2589,6 +2869,20 @@
 "p": "Skyrim.esm",
 "t": "KYWD"
 },
+"Lockpick": {
+"b": [
+-10,
+0,
+0,
+10,
+0,
+0
+],
+"id": 10,
+"m": "Clutter\\Common\\Lockpick.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
 "MarkarthLocation": {
 "b": [
 0,
@@ -2628,6 +2922,20 @@
 ],
 "id": 888383,
 "m": "Clutter\\Ingredients\\Moonsugar01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"MothWingBlue": {
+"b": [
+-8,
+-11,
+0,
+0,
+7,
+0
+],
+"id": 468958,
+"m": "Clutter\\Ingredients\\MothWing03Blue.nif",
 "p": "Skyrim.esm",
 "t": "INGR"
 },
@@ -3247,6 +3555,20 @@
 "p": "Skyrim.esm",
 "t": "STAT"
 },
+"SOVBrazier01": {
+"b": [
+-71,
+-71,
+0,
+71,
+71,
+109
+],
+"id": 774244,
+"m": "Architecture\\Sovengarde\\SOVBrazier01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
 "SOVTapestry01": {
 "b": [
 -9,
@@ -3499,6 +3821,20 @@
 "p": "Skyrim.esm",
 "t": "STAT"
 },
+"SpellTomeFirebolt": {
+"b": [
+-9,
+-11,
+-1,
+9,
+11,
+2
+],
+"id": 665341,
+"m": "Clutter\\Books\\SpellTomeDestructionLowPoly.nif",
+"p": "Skyrim.esm",
+"t": "BOOK"
+},
 "Spit01": {
 "b": [
 -25,
@@ -3526,6 +3862,20 @@
 "m": "Clutter\\Common\\StrongBox01.nif",
 "p": "Skyrim.esm",
 "t": "CONT"
+},
+"TG08StandingStone": {
+"b": [
+-84,
+-67,
+-1,
+73,
+54,
+222
+],
+"id": 703957,
+"m": "Clutter\\Quest\\TG08StandingStone.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
 },
 "TrapWoodSpikeBed01": {
 "b": [
@@ -3751,6 +4101,48 @@
 "p": "Skyrim.esm",
 "t": "NPC_"
 },
+"WEAdventurerBattlemageBretonMFire": {
+"b": [
+-22,
+-14,
+0,
+22,
+14,
+128
+],
+"id": 1073439,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WEAdventurerMageShieldStaffHighElfF": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 1073431,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
+"WEAdventurerRangedConjurerWoodElfF": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 1070415,
+"m": "",
+"p": "Skyrim.esm",
+"t": "NPC_"
+},
 "WEAdventurerSpellswordBretonF": {
 "b": [
 -22,
@@ -3947,6 +4339,20 @@
 "p": "Skyrim.esm",
 "t": "LCTN"
 },
+"WinterholdCollegeLocation": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 487226,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LCTN"
+},
 "deathBell": {
 "b": [
 -4,
@@ -3960,6 +4366,20 @@
 "m": "Plants\\DeathBell01.nif",
 "p": "Skyrim.esm",
 "t": "INGR"
+},
+"ingotSilver": {
+"b": [
+-12,
+-5,
+-2,
+12,
+5,
+2
+],
+"id": 371939,
+"m": "Dungeons\\Mines\\Ore\\IngotSilver.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
 },
 "vampireDust": {
 "b": [

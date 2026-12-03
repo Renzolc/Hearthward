@@ -96,6 +96,7 @@ namespace HW::Lair
             clock::time_point       lastWarm{};
             clock::time_point       lastGrass{};
             clock::time_point       lastPushLog{};
+            clock::time_point       lastVeilNote{};  // 0.20.0
             clock::time_point       lastToggle{};
             // 0.5.0: SkyBuild terrain port. The stroke names this lair's ground edit and grass clearing.
             std::uint64_t           terrainStroke{ 0 };
@@ -1561,6 +1562,53 @@ namespace HW::Lair
             }
         }
 
+        // 0.20.0 school abilities, once a second while the lair stands and its ward is up.
+        //   Destruction (Forge ward): hostiles held at the ward's edge burn (fire damage over time).
+        //   Illusion (Veil): while you are inside, hostiles further than 20 m from the hollow lose track of you.
+        void LairAbilities(RE::PlayerCharacter* a_player)
+        {
+            const auto* def = Current();
+            auto*       pl = RE::ProcessLists::GetSingleton();
+            if (!def || !pl || !g.barrierUp) {
+                return;
+            }
+            const std::string_view id = def->layout->id;
+            if (id == "Destruction") {
+                constexpr float kBurn = 6.0f;  // Health per second
+                const float     reach = g.hold + 300.0f;
+                int             burned = 0;
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (a && IsHostile(a, a_player) && Dist2D(a->GetPosition(), g.center) < reach) {
+                        a->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, kBurn);
+                        ++burned;
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+                if (burned && Settings::Get().verboseLog) {
+                    logger::info("Forge ward: {} hostile(s) burned", burned);
+                }
+            } else if (id == "Illusion" && g.playerInside) {
+                constexpr float kVeil = 1400.0f;  // 20 m
+                int             lost = 0;
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (a && a->IsInCombat() && IsHostile(a, a_player) && Dist2D(a->GetPosition(), g.center) > kVeil) {
+                        a->StopCombat();
+                        ++lost;
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+                if (lost) {
+                    if (clock::now() - g.lastVeilNote > 30s) {
+                        g.lastVeilNote = clock::now();
+                        Notify("The veil hides you: they lose your trail.");
+                    }
+                    if (Settings::Get().verboseLog) {
+                        logger::info("Veil: {} hostile(s) lost track of you", lost);
+                    }
+                }
+            }
+        }
+
         void CleanupLegacy()
         {
             if (!g_legacy) {
@@ -1699,6 +1747,7 @@ namespace HW::Lair
                 KeepPiecesEnabled();
                 LockPieces();
                 FollowerAssist(player, now);
+                LairAbilities(player);  // 0.20.0
                 (void)dPlayer;  // 0.5.0: SkyBuild's terrain update rebuilds edited cells as they stream in
             }
 

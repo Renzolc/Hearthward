@@ -91,6 +91,9 @@ namespace HW::BundleLayouts
     inline constexpr RE::FormID kKitNeutral = 0xCA2;
     inline constexpr RE::FormID kNeutralChest = 0xCA4;
     inline constexpr RE::FormID kBuilderCamp = 0x874;  // FURN: the camp builder workbench
+    // 0.20.0 Arcane Camp
+    inline constexpr RE::FormID kKitArcane = 0xCCE;
+    inline constexpr RE::FormID kArcaneLight = 0xCD3;  // LIGH: pale violet
 
     // Hunter's Camp (0.8.0 compact layout). Origins span about 6.1 x 5.8 m (visual about 7.5 x 7.4 m);
     // later upgrade tiers grow only modestly, mostly upward or against the shelter, staying under 10 x 9 m.
@@ -266,5 +269,32 @@ namespace HW::BundleLayouts
         { { "Renzo-Hearthward.esp", kBuilderCamp, 235.0f, 20.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BuilderCamp" }, false },
         { { "Skyrim.esm", 0x02E6CF, 150.0f, -150.0f, 0.0f, 290.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonBench01" }, false },  // by the fire, facing it
         { { "Renzo-Hearthward.esp", kKitNeutral, -80.0f, -280.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Neutral" }, false },
+    };
+
+    // 0.20.0 Arcane Camp: a large leather tent with the bedroll at the back and an arcane enchanter inside, ward
+    // candles at the mouth, a cooking fire in front (site recipes) and two follower bedrolls. The camp builder
+    // workbench (BENCH_AT) and the ledger pieces are placed by Sites. At rank III a lair heart crafted at its workbench
+    // turns it into a lair of the chosen school (src/SiteInstances.inl Convert).
+    inline constexpr Piece kArcane[] = {
+        { { "Campfire.esm", 0x000ADE, 0.0f, 150.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, true, "_Camp_Tent_LargeLeatherStatic" }, false },
+        { { "Skyrim.esm", 0x0800D9, 0.0f, 150.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "ImperialTentLarge" }, true },
+        { { "Skyrim.esm", 0x0B7E3E, 0.0f, 170.0f, 1.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Rug09" }, false },
+        { { "Skyrim.esm", 0x05C015, 0.0f, 330.0f, 1.0f, 0.0f, 0.800f, Role::kDecor, Opt::kCore, false, "PeltFloor01" }, false },
+        { { "Skyrim.esm", 0x036ED3, 0.0f, 330.0f, 3.0f, 0.0f, 1.000f, Role::kBed, Opt::kCore, false, "Bedroll01" }, false },
+        { { "Skyrim.esm", 0x0BAD0D, 200.0f, 190.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "CraftingEnchantingWorkbench" }, false },
+        { { "Skyrim.esm", 0x0289DA, -140.0f, 200.0f, 30.0f, 90.0f, 0.600f, Role::kDecor, Opt::kCore, false, "RuinsAltar" }, false },
+        { { "Skyrim.esm", 0x0C842B, -140.0f, 200.0f, 55.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "GlazedCandlesStatic02" }, false },  // on the altar
+        { { "Skyrim.esm", 0x01F249, -190.0f, -175.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CandleHornFloor01" }, false },
+        { { "Skyrim.esm", 0x01F249, 190.0f, -175.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CandleHornFloor01" }, false },
+        { { "Renzo-Hearthward.esp", kArcaneLight, 0.0f, 200.0f, 200.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_ArcaneLight" }, false },
+        { { "Skyrim.esm", 0x035F4C, 0.0f, -260.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
+        { { "Skyrim.esm", 0x0CD824, 0.0f, -260.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
+        { { "Skyrim.esm", 0x1010B3, 0.0f, -298.0f, -4.0f, 0.0f, 1.000f, Role::kCook, Opt::kCore, false, "CraftingCookingPotSm" }, false },
+        { { "Skyrim.esm", 0x1018E3, 0.0f, -260.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CookingSpitSm01" }, false },  // the pot hangs from it
+        { { "Renzo-Hearthward.esp", kKitArcane, 170.0f, -380.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Arcane" }, false },
+        { { "Skyrim.esm", 0x05C017, -310.0f, 110.0f, 1.0f, 10.0f, 0.800f, Role::kDecor, Opt::kBed1, false, "PeltFloor03" }, false },
+        { { "Skyrim.esm", 0x036ED3, -310.0f, 110.0f, 3.0f, 10.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false },
+        { { "Skyrim.esm", 0x05C017, 310.0f, 110.0f, 1.0f, 350.0f, 0.800f, Role::kDecor, Opt::kBed2, false, "PeltFloor03" }, false },
+        { { "Skyrim.esm", 0x036ED3, 310.0f, 110.0f, 3.0f, 350.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "Bedroll01" }, false },
     };
 }

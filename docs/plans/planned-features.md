@@ -1,4 +1,4 @@
-# Planned features (0.17.0 - 0.19.0)
+# Planned features (0.17.0 - 0.20.0)
 
 Addendum to `site-ledgers.md`. Sixteen features on top of the Site Ledgers, built in three batches. Same rules as the
 ledgers: data-driven (`esp/sites_data.py` -> `tools/sites_gen.py` -> `src/SiteDefs.inl`), Skyrim.esm the only master
@@ -37,6 +37,9 @@ Co-save HWS1 version 3: six quests, 18 provision slots, raid (day, out, won, att
 
 ## 0.19.0 (lair specialization core, ahead of batch 3)
 Site instances, slots from Renown, the neutral starter camp, the builder workbench, the four style unlock quests and the save migration: see `docs/plans/lair-specialization.md` section 10. Co-save HWS1 version 4. Batch 3 now builds on instances: 0.20.0 the Arcane path (Destruction and Illusion lairs), 0.21.0 permanent bases with residents, then 0.22.0+ walls and keep and the held features below.
+
+## 0.20.0 (the Arcane path)
+The Arcane Camp, its unlock, school attunement, lair hearts and conversion, and the Destruction and Illusion lairs: see `docs/plans/lair-specialization.md` section 11. Co-save HWS1 version 5.
 
 ## 0.22.0+ (batch 3, on top of site instances)
 6 rank V portal stones between fully upgraded sites (cooldown), 10 hired staff at rank III+ (cook, guard, smith via

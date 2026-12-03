@@ -38,5 +38,25 @@
   "pieces": 31,
   "probes": 67,
   "dome_scale": 1.52
+ },
+ "Destruction": {
+  "rim": 459.0,
+  "clear": 479.0,
+  "edge_z": -64.0,
+  "lift": 4.0,
+  "entrance": -443.0,
+  "pieces": 28,
+  "probes": 64,
+  "dome_scale": 1.598
+ },
+ "Illusion": {
+  "rim": 502.1,
+  "clear": 522.1,
+  "edge_z": -64.0,
+  "lift": 4.0,
+  "entrance": -393.2,
+  "pieces": 43,
+  "probes": 72,
+  "dome_scale": 1.744
  }
 }
