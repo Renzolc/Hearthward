@@ -201,7 +201,24 @@ inline constexpr Reward kReward47[] = {
     { RewT::kCompanion, {}, 0, {}, 0, "" },
     { RewT::kBuff, {}, 5, {}, 0, "Shared Prayer" }
 };
-inline constexpr Offer kOffer48[] = {
+inline constexpr Count kCount48[] = {
+    { { "Skyrim.esm", 0x03EADE }, 3 },
+    { { "Skyrim.esm", 0x034D22 }, 3 }
+};
+inline constexpr Count kCount49[] = {
+    { { "Skyrim.esm", 0x03EADE }, 1 },
+    { { "Skyrim.esm", 0x034D22 }, 1 }
+};
+inline constexpr Step kStep50[] = {
+    { StepT::kVisitKw, 2, 0, {}, {}, { "Skyrim.esm", 0x0130E2 }, false, 0, "Enter 2 Draugr crypts" },
+    { StepT::kKill, 15, 0, {}, {}, { "Skyrim.esm", 0x013796 }, false, 0, "Lay 15 undead to rest" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount48 }, {}, {}, false, 0, "Bring 3 Potions of Healing and 3 Garlic" }
+};
+inline constexpr Reward kReward51[] = {
+    { RewT::kPoints, {}, 15, {}, 0, "" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount49 }, 3, "" }
+};
+inline constexpr Offer kOffer52[] = {
     { { "Skyrim.esm", 0x03EADD }, 1, 1 },
     { { "Skyrim.esm", 0x03EADE }, 1, 1 },
     { { "Skyrim.esm", 0x03EADF }, 1, 2 },
@@ -213,10 +230,10 @@ inline constexpr Offer kOffer48[] = {
     { { "Skyrim.esm", 0x077E1C }, 3, 1 },
     { { "Skyrim.esm", 0x0C891B }, 1, 10 }
 };
-inline constexpr KillPts kKillPts49[] = {
+inline constexpr KillPts kKillPts53[] = {
     { { "Skyrim.esm", 0x013796 }, false, 1 }
 };
-inline constexpr Upgrade kUpgrade50[] = {
+inline constexpr Upgrade kUpgrade54[] = {
     { "Pilgrim Candles", "Tall candelabra on the outer steps light the way in.", 1, 50, std::span<const Count>{ kCount2 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece1 } },
     { "Herbalist's Planters", "Two planters of lavender and mountain flower. Every 2 days a few herbs go to the Lair Storage.", 1, 60, std::span<const Count>{ kCount5 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount3 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece4 } },
     { "Cot for the Sick", "Clean linens and a washbasin for the sick on the west steps. Rested here, you resist disease 50%.", 1, 40, std::span<const Count>{ kCount8 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat6 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece7 } },
@@ -230,124 +247,138 @@ inline constexpr Upgrade kUpgrade50[] = {
     { "Mara's Hearthstone", "A ruby hearthstone on the bowl by the entrance. Rested here: immune to disease, +25 Health.", 5, 500, std::span<const Count>{ kCount27 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat25 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece26 } },
     { "Bridal Candles", "Candles for a wedding night. Sleeping here near your spouse grants the Lover's Comfort.", 5, 400, std::span<const Count>{ kCount29 }, Eff::kLover, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece28 } }
 };
-inline constexpr QuestDef kQuestDef51[] = {
+inline constexpr QuestDef kQuestDef55[] = {
     { "The Fevered Pilgrim", 0, { "Skyrim.esm", 0x1034E6 }, "Fevered Pilgrim", std::span<const Step>{ kStep32 }, "The pilgrim went on her way and left a blessing on the sanctuary.", std::span<const Reward>{ kReward33 }, 0xD53 },
     { "The Restless Dead", 1, {}, nullptr, std::span<const Step>{ kStep35 }, "The censer burns clean now.", std::span<const Reward>{ kReward36 }, 0xD54 },
     { "A Knot of Two Hearts", 2, {}, nullptr, std::span<const Step>{ kStep39 }, "Mara knots her blessing into the sanctuary.", std::span<const Reward>{ kReward40 }, 0xD55 },
     { "The Garden of Mercy", 3, {}, nullptr, std::span<const Step>{ kStep43 }, "The garden blooms in any weather.", std::span<const Reward>{ kReward44 }, 0xD56 },
-    { "The Acolyte", 4, {}, nullptr, std::span<const Step>{ kStep46 }, "The acolyte stays to tend the sanctuary.", std::span<const Reward>{ kReward47 }, 0xD57 }
+    { "The Acolyte", 4, {}, nullptr, std::span<const Step>{ kStep46 }, "The acolyte stays to tend the sanctuary.", std::span<const Reward>{ kReward47 }, 0xD57 },
+    { "Ilsabet's Pilgrimage", 4, {}, nullptr, std::span<const Step>{ kStep50 }, "Ilsabet keeps a pilgrims' shelf now.", std::span<const Reward>{ kReward51 }, 0x000 }
 };
-inline constexpr Unique kUnique52[] = {
+inline constexpr Unique kUnique56[] = {
     { { "Skyrim.esm", 0x0E104F }, "The Hollow Priest", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xD43 } }
 };
-inline constexpr Piece kPiece53[] = {
+inline constexpr const char* const kLine57[] = { "The candles want trimming again. I don't mind.", "A traveller left a coin at the steps. Mara provides." };
+inline constexpr const char* const kLine58[] = { "Sleep. I'll keep the vigil.", "The stars are kind tonight." };
+inline constexpr const char* const kLine59[] = { "The sanctuary feels cold. It needs tending." };
+inline constexpr const char* const kLine60[] = { "They will not touch this place while I stand." };
+inline constexpr const char* const kLine61[] = { "Pilgrims speak of this place in Riften now." };
+inline constexpr Dream kDream62[] = {
+    { "You dream of a priestess walking these steps long ago, a lantern in her hand.", 0 },
+    { "In the dream, Mara's bell rings once, and someone buried an offering beneath the stones nearby.", 1 },
+    { "You dream of a garden of mushrooms in the dark, glowing like candles.", 2 }
+};
+inline constexpr Form kForm63[] = {
+    { "Skyrim.esm", 0x033973 }
+};
+inline constexpr Piece kPiece64[] = {
     { { "Skyrim.esm", 0x0BB991 }, -160.00f, -480.00f, 0.00f, 20.00f, 0.50f, true },
     { { "Skyrim.esm", 0x0BB991 }, 160.00f, -480.00f, 0.00f, 340.00f, 0.50f, true }
 };
-inline constexpr Count kCount54[] = {
+inline constexpr Count kCount65[] = {
     { { "Skyrim.esm", 0x071CF3 }, 2 }
 };
-inline constexpr Piece kPiece55[] = {
+inline constexpr Piece kPiece66[] = {
     { { "Skyrim.esm", 0x08278C }, 100.00f, -190.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount56[] = {
+inline constexpr Count kCount67[] = {
     { { "Skyrim.esm", 0x071CF3 }, 2 },
     { { "Skyrim.esm", 0x06F993 }, 2 }
 };
-inline constexpr Count kCount57[] = {
+inline constexpr Count kCount68[] = {
     { { "Skyrim.esm", 0x071CF3 }, 2 },
     { { "Skyrim.esm", 0x05ACDB }, 1 }
 };
-inline constexpr Piece kPiece58[] = {
+inline constexpr Piece kPiece69[] = {
     { { "Dragonborn.esm", 0x036693 }, -480.00f, -210.00f, 0.00f, 60.00f, 0.80f, true }
 };
-inline constexpr Count kCount59[] = {
+inline constexpr Count kCount70[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 }
 };
-inline constexpr Piece kPiece60[] = {
+inline constexpr Piece kPiece71[] = {
     { { "Renzo-Hearthward.esp", 0x000D76 }, 433.00f, -215.00f, 0.00f, 300.00f, 1.00f, true }
 };
-inline constexpr Count kCount61[] = {
+inline constexpr Count kCount72[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 },
     { { "Skyrim.esm", 0x05ACE2 }, 1 }
 };
-inline constexpr float kfloat62[] = {
+inline constexpr float kfloat73[] = {
     5.00f,
     0.00f
 };
-inline constexpr Piece kPiece63[] = {
+inline constexpr Piece kPiece74[] = {
     { { "Skyrim.esm", 0x09151C }, -100.00f, -190.00f, 150.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount64[] = {
+inline constexpr Count kCount75[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 1 },
     { { "Skyrim.esm", 0x0E7ED0 }, 2 }
 };
-inline constexpr Piece kPiece65[] = {
+inline constexpr Piece kPiece76[] = {
     { { "Skyrim.esm", 0x0BB9A2 }, 450.00f, 190.00f, 0.00f, 60.00f, 0.45f, true },
     { { "Skyrim.esm", 0x0BB9A2 }, -450.00f, 190.00f, 0.00f, 300.00f, 0.45f, true }
 };
-inline constexpr Count kCount66[] = {
+inline constexpr Count kCount77[] = {
     { { "Skyrim.esm", 0x063B46 }, 1 },
     { { "Skyrim.esm", 0x063B45 }, 1 }
 };
-inline constexpr Piece kPiece67[] = {
+inline constexpr Piece kPiece78[] = {
     { { "Renzo-Hearthward.esp", 0x000D77 }, -238.00f, -399.00f, 0.00f, 45.00f, 0.70f, true }
 };
-inline constexpr Count kCount68[] = {
+inline constexpr Count kCount79[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 2 },
     { { "Skyrim.esm", 0x05AD9E }, 1 }
 };
-inline constexpr float kfloat69[] = {
+inline constexpr float kfloat80[] = {
     10.00f
 };
-inline constexpr Count kCount70[] = {
+inline constexpr Count kCount81[] = {
     { { "Skyrim.esm", 0x05ACE0 }, 2 }
 };
-inline constexpr Piece kPiece71[] = {
+inline constexpr Piece kPiece82[] = {
     { { "Skyrim.esm", 0x0BB990 }, -103.00f, 451.00f, 0.00f, 0.00f, 0.50f, true }
 };
-inline constexpr Count kCount72[] = {
+inline constexpr Count kCount83[] = {
     { { "Skyrim.esm", 0x071CF3 }, 6 },
     { { "Skyrim.esm", 0x05ACE5 }, 2 }
 };
-inline constexpr float kfloat73[] = {
+inline constexpr float kfloat84[] = {
     25.00f
 };
-inline constexpr Piece kPiece74[] = {
+inline constexpr Piece kPiece85[] = {
     { { "Skyrim.esm", 0x068762 }, 240.00f, -416.00f, 0.00f, 300.00f, 0.60f, true }
 };
-inline constexpr Count kCount75[] = {
+inline constexpr Count kCount86[] = {
     { { "Skyrim.esm", 0x02E4F3 }, 1 },
     { { "Skyrim.esm", 0x05ACE1 }, 2 }
 };
-inline constexpr float kfloat76[] = {
+inline constexpr float kfloat87[] = {
     5.00f,
     15.00f
 };
-inline constexpr Piece kPiece77[] = {
+inline constexpr Piece kPiece88[] = {
     { { "Skyrim.esm", 0x0BB9A3 }, 115.00f, 451.00f, 0.00f, 0.00f, 0.70f, true }
 };
-inline constexpr Count kCount78[] = {
+inline constexpr Count kCount89[] = {
     { { "Skyrim.esm", 0x05ACDC }, 2 },
     { { "Skyrim.esm", 0x06851F }, 1 }
 };
-inline constexpr Count kCount79[] = {
+inline constexpr Count kCount90[] = {
     { { "Skyrim.esm", 0x05ACDC }, 1 },
     { { "Skyrim.esm", 0x05ACE0 }, 1 }
 };
-inline constexpr Piece kPiece80[] = {
+inline constexpr Piece kPiece91[] = {
     { { "Dragonborn.esm", 0x036693 }, 436.00f, -193.00f, 0.00f, 330.00f, 0.80f, true }
 };
-inline constexpr Count kCount81[] = {
+inline constexpr Count kCount92[] = {
     { { "Skyrim.esm", 0x05AD9D }, 1 },
     { { "Skyrim.esm", 0x05ADA0 }, 2 }
 };
-inline constexpr Form kForm82[] = {
+inline constexpr Form kForm93[] = {
     { "Skyrim.esm", 0x0D232D },
     { "Skyrim.esm", 0x0D232E },
     { "Skyrim.esm", 0x0D232F }
 };
-inline constexpr Form kForm83[] = {
+inline constexpr Form kForm94[] = {
     { "Skyrim.esm", 0x0D2330 },
     { "Skyrim.esm", 0x0D2331 },
     { "Skyrim.esm", 0x0D2332 },
@@ -359,77 +390,90 @@ inline constexpr Form kForm83[] = {
     { "Skyrim.esm", 0x0D2338 },
     { "Skyrim.esm", 0x0D2339 }
 };
-inline constexpr Step kStep84[] = {
-    { StepT::kActivate, 1, 0, {}, std::span<const Form>{ kForm82 }, {}, false, 0, "Touch one of the Guardian Stones" },
-    { StepT::kActivate, 3, 0, {}, std::span<const Form>{ kForm83 }, {}, false, 0, "Touch 3 more standing stones" },
+inline constexpr Step kStep95[] = {
+    { StepT::kActivate, 1, 0, {}, std::span<const Form>{ kForm93 }, {}, false, 0, "Touch one of the Guardian Stones" },
+    { StepT::kActivate, 3, 0, {}, std::span<const Form>{ kForm94 }, {}, false, 0, "Touch 3 more standing stones" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Bastion" }
 };
-inline constexpr Reward kReward85[] = {
+inline constexpr Reward kReward96[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Thirteen Voices" },
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
-inline constexpr Count kCount86[] = {
+inline constexpr Count kCount97[] = {
     { { "Skyrim.esm", 0x03AD60 }, 1 },
     { { "Skyrim.esm", 0x03AD5E }, 1 },
     { { "Skyrim.esm", 0x03AD5F }, 1 }
 };
-inline constexpr Count kCount87[] = {
+inline constexpr Count kCount98[] = {
     { { "Renzo-Hearthward.esp", 0x000D73 }, 1 }
 };
-inline constexpr Step kStep88[] = {
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount86 }, {}, {}, false, 0, "Bring Fire, Frost and Void Salts" },
+inline constexpr Step kStep99[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount97 }, {}, {}, false, 0, "Bring Fire, Frost and Void Salts" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Break the Storm-Bound Shard" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount87 }, {}, {}, false, 0, "Bring the Sky-Shard to the Resonance Stone" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount98 }, {}, {}, false, 0, "Bring the Sky-Shard to the Resonance Stone" }
 };
-inline constexpr Reward kReward89[] = {
+inline constexpr Reward kReward100[] = {
     { RewT::kBuff, {}, 20, {}, 0, "Sky-Shard" },
     { RewT::kBuff, {}, 10, {}, 0, "Sky-Shard" }
 };
-inline constexpr Form kForm90[] = {
+inline constexpr Form kForm101[] = {
     { "Skyrim.esm", 0x01F87D }
 };
-inline constexpr Count kCount91[] = {
+inline constexpr Count kCount102[] = {
     { { "Skyrim.esm", 0x0E7ED0 }, 3 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr Step kStep92[] = {
-    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm90 }, {}, false, 0, "Visit the Temple of Kynareth in Whiterun" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount91 }, {}, {}, false, 0, "Bring 3 Hawk Feathers and an iron ingot" },
+inline constexpr Step kStep103[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm101 }, {}, false, 0, "Visit the Temple of Kynareth in Whiterun" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount102 }, {}, {}, false, 0, "Bring 3 Hawk Feathers and an iron ingot" },
     { StepT::kBuild, 0, 0, {}, {}, {}, false, 4, "Build Kynareth's Windchimes" }
 };
-inline constexpr Reward kReward93[] = {
+inline constexpr Reward kReward104[] = {
     { RewT::kBuff, {}, 15, {}, 0, "Fair Winds" },
     { RewT::kBuff, {}, 25, {}, 0, "Fair Winds" }
 };
-inline constexpr Count kCount94[] = {
+inline constexpr Count kCount105[] = {
     { { "Renzo-Hearthward.esp", 0x000D74 }, 1 }
 };
-inline constexpr Count kCount95[] = {
+inline constexpr Count kCount106[] = {
     { { "Skyrim.esm", 0x05AD9E }, 1 }
 };
-inline constexpr Step kStep96[] = {
+inline constexpr Step kStep107[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x026724 }, true, 0, "Defeat 5 hostile mages" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 1, "Stop the Rogue Transmuter" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount94 }, {}, {}, false, 0, "Bring the Transmuter's Stone to the Resonance Stone" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount105 }, {}, {}, false, 0, "Bring the Transmuter's Stone to the Resonance Stone" }
 };
-inline constexpr Reward kReward97[] = {
+inline constexpr Reward kReward108[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Stolen Secrets" },
-    { RewT::kProv, {}, 0, std::span<const Count>{ kCount95 }, 7, "" }
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount106 }, 7, "" }
 };
-inline constexpr Count kCount98[] = {
+inline constexpr Count kCount109[] = {
     { { "Skyrim.esm", 0x02E4F3 }, 1 },
     { { "Skyrim.esm", 0x05ACE0 }, 2 }
 };
-inline constexpr Step kStep99[] = {
+inline constexpr Step kStep110[] = {
     { StepT::kCast, 25, 0, {}, {}, {}, false, 18, "Cast 25 Alteration spells" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount98 }, {}, {}, false, 0, "Bring a filled Common Soul Gem and 2 moonstone ore" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount109 }, {}, {}, false, 0, "Bring a filled Common Soul Gem and 2 moonstone ore" },
     { StepT::kSleep, 2, 0, {}, {}, {}, false, 0, "Sleep at the Bastion twice" }
 };
-inline constexpr Reward kReward100[] = {
+inline constexpr Reward kReward111[] = {
     { RewT::kCompanion, {}, 0, {}, 0, "" },
     { RewT::kBuff, {}, 20, {}, 0, "Shared Ward" }
 };
-inline constexpr Offer kOffer101[] = {
+inline constexpr Count kCount112[] = {
+    { { "Skyrim.esm", 0x02E4E6 }, 1 },
+    { { "Skyrim.esm", 0x05AD93 }, 2 }
+};
+inline constexpr Step kStep113[] = {
+    { StepT::kVisitKw, 1, 0, {}, {}, { "Skyrim.esm", 0x0130EC }, false, 0, "Enter a warlock lair" },
+    { StepT::kCast, 30, 0, {}, {}, {}, false, 18, "Cast 30 Alteration spells" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount112 }, {}, {}, false, 0, "Bring a common soul gem and 2 corundum ingots" }
+};
+inline constexpr Reward kReward114[] = {
+    { RewT::kPoints, {}, 15, {}, 0, "" },
+    { RewT::kItem, { "Skyrim.esm", 0x02E4E6 }, 2, {}, 0, "" }
+};
+inline constexpr Offer kOffer115[] = {
     { { "Skyrim.esm", 0x071CF3 }, 3, 1 },
     { { "Skyrim.esm", 0x05ACDF }, 2, 1 },
     { { "Skyrim.esm", 0x05ACDB }, 2, 1 },
@@ -443,207 +487,235 @@ inline constexpr Offer kOffer101[] = {
     { { "Skyrim.esm", 0x02E4E5 }, 1, 2 },
     { { "Skyrim.esm", 0x02E4F3 }, 1, 3 }
 };
-inline constexpr Upgrade kUpgrade102[] = {
-    { "Wayfinder Cairns", "Cairns of stacked stone mark the path in.", 1, 40, std::span<const Count>{ kCount54 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece53 } },
-    { "Lodestone Brazier", "A brazier of lodestone at the entrance.", 1, 60, std::span<const Count>{ kCount56 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece55 } },
-    { "Mineral Cache", "Every 3 days the stones give up a little ore into the Lair Storage.", 1, 60, std::span<const Count>{ kCount59 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount57 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece58 } },
-    { "Transmutation Table", "Once a day turn up to 3 iron ore into silver ore, or silver into gold (like Transmute Mineral Ore).", 2, 200, std::span<const Count>{ kCount61 }, Eff::kStation, -1, {}, {}, 0, StationT::kTransmute, 0, 0, std::span<const Piece>{ kPiece60 } },
-    { "Kynareth's Windchimes", "Chimes of hawk feathers and iron by the entrance. Rested here, you move 5% faster.", 2, 120, std::span<const Count>{ kCount64 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat62 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece63 } },
-    { "Geode Garden", "Crystal clusters glitter between the outer stones.", 2, 150, std::span<const Count>{ kCount66 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece65 } },
-    { "Stargazer", "A Dwemer astrolabe on the yard. Look through it once a day for Alteration practice.", 3, 300, std::span<const Count>{ kCount68 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 18, 1, std::span<const Piece>{ kPiece67 } },
-    { "Ward-Runes", "Runes cut into the floor stones. Rested here, you resist magic 10%.", 3, 250, std::span<const Count>{ kCount70 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat69 }, {}, 0, StationT::kNone, 0, -1, {} },
-    { "Henge Lintel", "A great slab joins the north stones into a henge.", 4, 350, std::span<const Count>{ kCount72 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece71 } },
-    { "Stone Familiar Plinth", "Rested here, +25 armor rating.", 4, 300, std::span<const Count>{ kCount75 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat73 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece74 } },
-    { "Crown of Stone", "A tall blue stone crowns the ring. Rested here, Alteration spells are 15% stronger.", 5, 500, std::span<const Count>{ kCount78 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat76 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece77 } },
-    { "Shaper's Vein", "Every 5 days a little ebony and moonstone ore goes to the Lair Storage.", 5, 400, std::span<const Count>{ kCount81 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount79 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece80 } }
+inline constexpr Upgrade kUpgrade116[] = {
+    { "Wayfinder Cairns", "Cairns of stacked stone mark the path in.", 1, 40, std::span<const Count>{ kCount65 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece64 } },
+    { "Lodestone Brazier", "A brazier of lodestone at the entrance.", 1, 60, std::span<const Count>{ kCount67 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece66 } },
+    { "Mineral Cache", "Every 3 days the stones give up a little ore into the Lair Storage.", 1, 60, std::span<const Count>{ kCount70 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount68 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece69 } },
+    { "Transmutation Table", "Once a day turn up to 3 iron ore into silver ore, or silver into gold (like Transmute Mineral Ore).", 2, 200, std::span<const Count>{ kCount72 }, Eff::kStation, -1, {}, {}, 0, StationT::kTransmute, 0, 0, std::span<const Piece>{ kPiece71 } },
+    { "Kynareth's Windchimes", "Chimes of hawk feathers and iron by the entrance. Rested here, you move 5% faster.", 2, 120, std::span<const Count>{ kCount75 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat73 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece74 } },
+    { "Geode Garden", "Crystal clusters glitter between the outer stones.", 2, 150, std::span<const Count>{ kCount77 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece76 } },
+    { "Stargazer", "A Dwemer astrolabe on the yard. Look through it once a day for Alteration practice.", 3, 300, std::span<const Count>{ kCount79 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 18, 1, std::span<const Piece>{ kPiece78 } },
+    { "Ward-Runes", "Runes cut into the floor stones. Rested here, you resist magic 10%.", 3, 250, std::span<const Count>{ kCount81 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat80 }, {}, 0, StationT::kNone, 0, -1, {} },
+    { "Henge Lintel", "A great slab joins the north stones into a henge.", 4, 350, std::span<const Count>{ kCount83 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece82 } },
+    { "Stone Familiar Plinth", "Rested here, +25 armor rating.", 4, 300, std::span<const Count>{ kCount86 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat84 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece85 } },
+    { "Crown of Stone", "A tall blue stone crowns the ring. Rested here, Alteration spells are 15% stronger.", 5, 500, std::span<const Count>{ kCount89 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat87 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece88 } },
+    { "Shaper's Vein", "Every 5 days a little ebony and moonstone ore goes to the Lair Storage.", 5, 400, std::span<const Count>{ kCount92 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount90 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece91 } }
 };
-inline constexpr QuestDef kQuestDef103[] = {
-    { "The Thirteen Stones", 0, {}, nullptr, std::span<const Step>{ kStep84 }, "The ring hums with the voices of the Thirteen.", std::span<const Reward>{ kReward85 }, 0xD83 },
-    { "Shards of the Sky", 1, {}, nullptr, std::span<const Step>{ kStep88 }, "The shard sings in the stone.", std::span<const Reward>{ kReward89 }, 0xD84 },
-    { "Wind of Kynareth", 2, {}, nullptr, std::span<const Step>{ kStep92 }, "The wind never quite stops at the Bastion now.", std::span<const Reward>{ kReward93 }, 0xD85 },
-    { "The Rogue Transmuter", 3, {}, nullptr, std::span<const Step>{ kStep96 }, "The stone is returned.", std::span<const Reward>{ kReward97 }, 0xD86 },
-    { "Apprentice of Stone", 4, {}, nullptr, std::span<const Step>{ kStep99 }, "The apprentice stays to listen to the stones.", std::span<const Reward>{ kReward100 }, 0xD87 }
+inline constexpr QuestDef kQuestDef117[] = {
+    { "The Thirteen Stones", 0, {}, nullptr, std::span<const Step>{ kStep95 }, "The ring hums with the voices of the Thirteen.", std::span<const Reward>{ kReward96 }, 0xD83 },
+    { "Shards of the Sky", 1, {}, nullptr, std::span<const Step>{ kStep99 }, "The shard sings in the stone.", std::span<const Reward>{ kReward100 }, 0xD84 },
+    { "Wind of Kynareth", 2, {}, nullptr, std::span<const Step>{ kStep103 }, "The wind never quite stops at the Bastion now.", std::span<const Reward>{ kReward104 }, 0xD85 },
+    { "The Rogue Transmuter", 3, {}, nullptr, std::span<const Step>{ kStep107 }, "The stone is returned.", std::span<const Reward>{ kReward108 }, 0xD86 },
+    { "Apprentice of Stone", 4, {}, nullptr, std::span<const Step>{ kStep110 }, "The apprentice stays to listen to the stones.", std::span<const Reward>{ kReward111 }, 0xD87 },
+    { "Corvin's Ward", 4, {}, nullptr, std::span<const Step>{ kStep113 }, "Corvin set a new ward stone in the Bastion.", std::span<const Reward>{ kReward114 }, 0x000 }
 };
-inline constexpr Unique kUnique104[] = {
+inline constexpr Unique kUnique118[] = {
     { { "Skyrim.esm", 0x023AA8 }, "Storm-Bound Shard", 1.15f, 1.50f, { "Renzo-Hearthward.esp", 0xD73 } },
     { { "Skyrim.esm", 0x0E0FFD }, "The Rogue Transmuter", 1.00f, 1.40f, { "Renzo-Hearthward.esp", 0xD74 } }
 };
-inline constexpr Piece kPiece105[] = {
+inline constexpr const char* const kLine119[] = { "I moved the stones a hair's breadth. Feel the difference?", "The wards hold. I checked them twice." };
+inline constexpr const char* const kLine120[] = { "The Bastion sings quieter at night." };
+inline constexpr const char* const kLine121[] = { "Dust in the runes. We should tend the place." };
+inline constexpr const char* const kLine122[] = { "Shields up next time. I was ready." };
+inline constexpr const char* const kLine123[] = { "I could teach here, one day." };
+inline constexpr Dream kDream124[] = {
+    { "You dream of the Bastion rising from the earth, stone answering a single word.", 0 },
+    { "A mage in the dream hides a coffer under a cairn, close by.", 1 },
+    { "You dream of moss and caps growing where the wards touch the ground.", 2 }
+};
+inline constexpr Form kForm125[] = {
+    { "Skyrim.esm", 0x01E7D3 },
+    { "Skyrim.esm", 0x01E7D2 }
+};
+inline constexpr Piece kPiece126[] = {
     { { "Skyrim.esm", 0x01F249 }, 0.00f, 110.00f, 0.00f, 0.00f, 1.00f, false },
     { { "Skyrim.esm", 0x01F249 }, -150.00f, 20.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount106[] = {
+inline constexpr Count kCount127[] = {
     { { "Skyrim.esm", 0x034CDD }, 2 }
 };
-inline constexpr Count kCount107[] = {
+inline constexpr Count kCount128[] = {
     { { "Skyrim.esm", 0x02E4E2 }, 1 }
 };
-inline constexpr Piece kPiece108[] = {
+inline constexpr Piece kPiece129[] = {
     { { "Dragonborn.esm", 0x020FDD }, -460.00f, -120.00f, 0.00f, 0.00f, 0.70f, true }
 };
-inline constexpr Count kCount109[] = {
+inline constexpr Count kCount130[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 1 },
     { { "Skyrim.esm", 0x02E4E2 }, 1 }
 };
-inline constexpr Count kCount110[] = {
+inline constexpr Count kCount131[] = {
     { { "Skyrim.esm", 0x034CDD }, 2 }
 };
-inline constexpr Piece kPiece111[] = {
+inline constexpr Piece kPiece132[] = {
     { { "Skyrim.esm", 0x0C49EF }, -460.00f, 60.00f, 0.00f, 30.00f, 1.00f, true }
 };
-inline constexpr Count kCount112[] = {
+inline constexpr Count kCount133[] = {
     { { "Skyrim.esm", 0x034CDD }, 3 }
 };
-inline constexpr float kfloat113[] = {
+inline constexpr float kfloat134[] = {
     10.00f,
     0.00f
 };
-inline constexpr Piece kPiece114[] = {
+inline constexpr Piece kPiece135[] = {
     { { "Skyrim.esm", 0x0954A4 }, -10.00f, -120.00f, 0.00f, 0.00f, 0.80f, false }
 };
-inline constexpr Count kCount115[] = {
+inline constexpr Count kCount136[] = {
     { { "Skyrim.esm", 0x03AD60 }, 1 },
     { { "Skyrim.esm", 0x02E4E5 }, 1 }
 };
-inline constexpr Piece kPiece116[] = {
+inline constexpr Piece kPiece137[] = {
     { { "Renzo-Hearthward.esp", 0x000DA6 }, 330.00f, -330.00f, 0.00f, 315.00f, 0.60f, true }
 };
-inline constexpr Count kCount117[] = {
+inline constexpr Count kCount138[] = {
     { { "Skyrim.esm", 0x02E4E6 }, 1 },
     { { "Skyrim.esm", 0x05AD9E }, 1 }
 };
-inline constexpr Piece kPiece118[] = {
+inline constexpr Piece kPiece139[] = {
     { { "Skyrim.esm", 0x08278D }, 460.00f, 90.00f, 0.00f, 0.00f, 1.00f, true }
 };
-inline constexpr Count kCount119[] = {
+inline constexpr Count kCount140[] = {
     { { "Skyrim.esm", 0x03AD5E }, 1 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr Piece kPiece120[] = {
+inline constexpr Piece kPiece141[] = {
     { { "Renzo-Hearthward.esp", 0x000DA7 }, -407.00f, -251.00f, 0.00f, 60.00f, 1.00f, true }
 };
-inline constexpr Count kCount121[] = {
+inline constexpr Count kCount142[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 },
     { { "Skyrim.esm", 0x03AD63 }, 2 }
 };
-inline constexpr float kfloat122[] = {
+inline constexpr float kfloat143[] = {
     15.00f,
     15.00f
 };
-inline constexpr Piece kPiece123[] = {
+inline constexpr Piece kPiece144[] = {
     { { "Skyrim.esm", 0x08278D }, -452.00f, 120.00f, 0.00f, 0.00f, 1.00f, true }
 };
-inline constexpr Count kCount124[] = {
+inline constexpr Count kCount145[] = {
     { { "Skyrim.esm", 0x03AD5F }, 1 },
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
-inline constexpr Count kCount125[] = {
+inline constexpr Count kCount146[] = {
     { { "Skyrim.esm", 0x02E4E4 }, 1 }
 };
-inline constexpr Piece kPiece126[] = {
+inline constexpr Piece kPiece147[] = {
     { { "Skyrim.esm", 0x0C842B }, 410.00f, 280.00f, 0.00f, 0.00f, 1.00f, true }
 };
-inline constexpr Count kCount127[] = {
+inline constexpr Count kCount148[] = {
     { { "Skyrim.esm", 0x02E4F4 }, 1 },
     { { "Skyrim.esm", 0x03AD60 }, 2 }
 };
-inline constexpr Piece kPiece128[] = {
+inline constexpr Piece kPiece149[] = {
     { { "Skyrim.esm", 0x0BB98C }, 4.00f, 480.00f, 0.00f, 0.00f, 0.50f, true }
 };
-inline constexpr Count kCount129[] = {
+inline constexpr Count kCount150[] = {
     { { "Skyrim.esm", 0x03AD5B }, 2 }
 };
-inline constexpr float kfloat130[] = {
+inline constexpr float kfloat151[] = {
     15.00f,
     25.00f
 };
-inline constexpr Piece kPiece131[] = {
+inline constexpr Piece kPiece152[] = {
     { { "Dragonborn.esm", 0x02B086 }, 356.00f, 336.00f, 0.00f, 225.00f, 0.80f, true }
 };
-inline constexpr Count kCount132[] = {
+inline constexpr Count kCount153[] = {
     { { "Skyrim.esm", 0x05AD9D }, 2 },
     { { "Skyrim.esm", 0x03AD5B }, 2 }
 };
-inline constexpr Count kCount133[] = {
+inline constexpr Count kCount154[] = {
     { { "Skyrim.esm", 0x02E4E6 }, 1 }
 };
-inline constexpr Piece kPiece134[] = {
+inline constexpr Piece kPiece155[] = {
     { { "Skyrim.esm", 0x0ACAFC }, -274.00f, -405.00f, 0.00f, 40.00f, 1.00f, true }
 };
-inline constexpr Count kCount135[] = {
+inline constexpr Count kCount156[] = {
     { { "Skyrim.esm", 0x02E500 }, 1 },
     { { "Skyrim.esm", 0x02F44C }, 3 }
 };
-inline constexpr Count kCount136[] = {
+inline constexpr Count kCount157[] = {
     { { "Skyrim.esm", 0x02E4E3 }, 1 },
     { { "Skyrim.esm", 0x034CDD }, 2 }
 };
-inline constexpr Step kStep137[] = {
+inline constexpr Step kStep158[] = {
     { StepT::kCast, 10, 0, {}, {}, {}, false, 19, "Cast 10 Conjuration spells" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount136 }, {}, {}, false, 0, "Bring a filled Petty Soul Gem and 2 bone meal" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount157 }, {}, {}, false, 0, "Bring a filled Petty Soul Gem and 2 bone meal" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Pocket Lair" }
 };
-inline constexpr Reward kReward138[] = {
+inline constexpr Reward kReward159[] = {
     { RewT::kBuff, {}, 5, {}, 0, "Bound in Service" },
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
-inline constexpr Count kCount139[] = {
+inline constexpr Count kCount160[] = {
     { { "Renzo-Hearthward.esp", 0x000DA3 }, 1 }
 };
-inline constexpr Step kStep140[] = {
+inline constexpr Step kStep161[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x013797 }, false, 0, "Banish 5 daedra" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Banish the Sigil Thief" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount139 }, {}, {}, false, 0, "Bring the Stolen Sigil to the Sigil Altar" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount160 }, {}, {}, false, 0, "Bring the Stolen Sigil to the Sigil Altar" }
 };
-inline constexpr Reward kReward141[] = {
+inline constexpr Reward kReward162[] = {
     { RewT::kBuff, {}, 20, {}, 0, "Sigil Bound" },
     { RewT::kBuff, {}, 10, {}, 0, "Sigil Bound" }
 };
-inline constexpr Form kForm142[] = {
+inline constexpr Form kForm163[] = {
     { "Skyrim.esm", 0x092497 }
 };
-inline constexpr Count kCount143[] = {
+inline constexpr Count kCount164[] = {
     { { "Skyrim.esm", 0x02E4FB }, 1 },
     { { "Skyrim.esm", 0x03AD60 }, 1 }
 };
-inline constexpr Count kCount144[] = {
+inline constexpr Count kCount165[] = {
     { { "Skyrim.esm", 0x02E4E4 }, 1 }
 };
-inline constexpr Step kStep145[] = {
-    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm142 }, {}, false, 0, "Visit the Shrine of Azura" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount143 }, {}, {}, false, 0, "Bring a filled Greater Soul Gem and Void Salts" },
+inline constexpr Step kStep166[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm163 }, {}, false, 0, "Visit the Shrine of Azura" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount164 }, {}, {}, false, 0, "Bring a filled Greater Soul Gem and Void Salts" },
     { StepT::kWait, 1, 0, {}, {}, {}, false, 0, "Wait a day" }
 };
-inline constexpr Reward kReward146[] = {
+inline constexpr Reward kReward167[] = {
     { RewT::kBuff, {}, 15, {}, 0, "Twilight" },
-    { RewT::kProv, {}, 0, std::span<const Count>{ kCount144 }, 4, "" }
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount165 }, 4, "" }
 };
-inline constexpr Count kCount147[] = {
+inline constexpr Count kCount168[] = {
     { { "Renzo-Hearthward.esp", 0x000DA4 }, 1 }
 };
-inline constexpr Step kStep148[] = {
+inline constexpr Step kStep169[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x034B74 }, true, 0, "Defeat 5 necromancers" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 1, "Defeat the Grimoire-Keeper" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount147 }, {}, {}, false, 0, "Bring the Black Grimoire to the Sigil Altar" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount168 }, {}, {}, false, 0, "Bring the Black Grimoire to the Sigil Altar" }
 };
-inline constexpr Reward kReward149[] = {
+inline constexpr Reward kReward170[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Black Grimoire" },
     { RewT::kBuff, {}, 15, {}, 0, "Black Grimoire" }
 };
-inline constexpr Count kCount150[] = {
+inline constexpr Count kCount171[] = {
     { { "Skyrim.esm", 0x03AD5B }, 1 },
     { { "Skyrim.esm", 0x02E4FF }, 1 }
 };
-inline constexpr Step kStep151[] = {
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount150 }, {}, {}, false, 0, "Bring a Daedra Heart and a filled Grand Soul Gem" },
+inline constexpr Step kStep172[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount171 }, {}, {}, false, 0, "Bring a Daedra Heart and a filled Grand Soul Gem" },
     { StepT::kCast, 25, 0, {}, {}, {}, false, 19, "Cast 25 Conjuration spells" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Pocket Lair" }
 };
-inline constexpr Reward kReward152[] = {
+inline constexpr Reward kReward173[] = {
     { RewT::kCompanion, {}, 0, {}, 0, "" },
     { RewT::kBuff, {}, 10, {}, 0, "Familiar Bond" }
 };
-inline constexpr Offer kOffer153[] = {
+inline constexpr Count kCount174[] = {
+    { { "Skyrim.esm", 0x03AD5B }, 1 },
+    { { "Skyrim.esm", 0x03AD60 }, 2 }
+};
+inline constexpr Step kStep175[] = {
+    { StepT::kKill, 10, 0, {}, {}, { "Skyrim.esm", 0x013797 }, false, 0, "Banish 10 Daedra" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount174 }, {}, {}, false, 0, "Bring a daedra heart and 2 void salts" },
+    { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Pocket Lair" }
+};
+inline constexpr Reward kReward176[] = {
+    { RewT::kPoints, {}, 15, {}, 0, "" },
+    { RewT::kItem, { "Skyrim.esm", 0x02E4F4 }, 1, {}, 0, "" }
+};
+inline constexpr Offer kOffer177[] = {
     { { "Skyrim.esm", 0x03AD5B }, 1, 5 },
     { { "Skyrim.esm", 0x03AD60 }, 1, 2 },
     { { "Skyrim.esm", 0x03AD5E }, 1, 1 },
@@ -657,208 +729,239 @@ inline constexpr Offer kOffer153[] = {
     { { "Skyrim.esm", 0x02E4FF }, 1, 6 },
     { { "Skyrim.esm", 0x02E504 }, 1, 8 }
 };
-inline constexpr KillPts kKillPts154[] = {
+inline constexpr KillPts kKillPts178[] = {
     { { "Skyrim.esm", 0x013797 }, false, 1 }
 };
-inline constexpr Upgrade kUpgrade155[] = {
-    { "Warding Candles", "Horn candles ring the summoning pedestal.", 1, 40, std::span<const Count>{ kCount106 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece105 } },
-    { "Soul Gem Reliquary", "Every 3 days an empty petty soul gem forms in the Lair Storage.", 1, 80, std::span<const Count>{ kCount109 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount107 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece108 } },
-    { "Bone Pile", "Every 2 days some bone meal goes to the Lair Storage.", 1, 40, std::span<const Count>{ kCount112 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount110 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece111 } },
-    { "Summoning Circle", "A rug of sigils by the entrance. Rested here, summons and bound weapons are 10% stronger.", 2, 200, std::span<const Count>{ kCount115 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat113 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece114 } },
-    { "Altar of Recharging", "Once a day, fully recharges the enchanted weapons you have equipped.", 2, 200, std::span<const Count>{ kCount117 }, Eff::kStation, -1, {}, {}, 0, StationT::kRecharge, 0, 0, std::span<const Piece>{ kPiece116 } },
-    { "Deadlands Brazier", "A brazier of Deadlands fire outside the pocket.", 2, 150, std::span<const Count>{ kCount119 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece118 } },
-    { "Grimoire Stand", "Read the grimoire once a day for Conjuration practice.", 3, 250, std::span<const Count>{ kCount121 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 19, 1, std::span<const Piece>{ kPiece120 } },
-    { "Brazier of Coldharbour", "Rested here, you resist fire and frost 15%.", 3, 250, std::span<const Count>{ kCount124 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat122 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece123 } },
-    { "Soul Trap Sigils", "Every 4 days an empty lesser soul gem forms in the Lair Storage.", 4, 350, std::span<const Count>{ kCount127 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount125 }, 4, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece126 } },
-    { "Oblivion Obelisk", "A dark obelisk behind the pocket.", 4, 400, std::span<const Count>{ kCount129 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece128 } },
-    { "Throne of Dominion", "Rested here, summons are 15% stronger and you have +25 Magicka.", 5, 600, std::span<const Count>{ kCount132 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat130 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece131 } },
-    { "Black Soul Font", "Every 5 days an empty common soul gem forms in the Lair Storage.", 5, 500, std::span<const Count>{ kCount135 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount133 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece134 } }
+inline constexpr Upgrade kUpgrade179[] = {
+    { "Warding Candles", "Horn candles ring the summoning pedestal.", 1, 40, std::span<const Count>{ kCount127 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece126 } },
+    { "Soul Gem Reliquary", "Every 3 days an empty petty soul gem forms in the Lair Storage.", 1, 80, std::span<const Count>{ kCount130 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount128 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece129 } },
+    { "Bone Pile", "Every 2 days some bone meal goes to the Lair Storage.", 1, 40, std::span<const Count>{ kCount133 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount131 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece132 } },
+    { "Summoning Circle", "A rug of sigils by the entrance. Rested here, summons and bound weapons are 10% stronger.", 2, 200, std::span<const Count>{ kCount136 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat134 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece135 } },
+    { "Altar of Recharging", "Once a day, fully recharges the enchanted weapons you have equipped.", 2, 200, std::span<const Count>{ kCount138 }, Eff::kStation, -1, {}, {}, 0, StationT::kRecharge, 0, 0, std::span<const Piece>{ kPiece137 } },
+    { "Deadlands Brazier", "A brazier of Deadlands fire outside the pocket.", 2, 150, std::span<const Count>{ kCount140 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece139 } },
+    { "Grimoire Stand", "Read the grimoire once a day for Conjuration practice.", 3, 250, std::span<const Count>{ kCount142 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 19, 1, std::span<const Piece>{ kPiece141 } },
+    { "Brazier of Coldharbour", "Rested here, you resist fire and frost 15%.", 3, 250, std::span<const Count>{ kCount145 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat143 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece144 } },
+    { "Soul Trap Sigils", "Every 4 days an empty lesser soul gem forms in the Lair Storage.", 4, 350, std::span<const Count>{ kCount148 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount146 }, 4, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece147 } },
+    { "Oblivion Obelisk", "A dark obelisk behind the pocket.", 4, 400, std::span<const Count>{ kCount150 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece149 } },
+    { "Throne of Dominion", "Rested here, summons are 15% stronger and you have +25 Magicka.", 5, 600, std::span<const Count>{ kCount153 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat151 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece152 } },
+    { "Black Soul Font", "Every 5 days an empty common soul gem forms in the Lair Storage.", 5, 500, std::span<const Count>{ kCount156 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount154 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece155 } }
 };
-inline constexpr QuestDef kQuestDef156[] = {
-    { "Bound in Service", 0, {}, nullptr, std::span<const Step>{ kStep137 }, "The pocket knows its master.", std::span<const Reward>{ kReward138 }, 0xDB3 },
-    { "The Sigil Thief", 1, {}, nullptr, std::span<const Step>{ kStep140 }, "The sigil is home.", std::span<const Reward>{ kReward141 }, 0xDB4 },
-    { "Azura's Twilight", 2, {}, nullptr, std::span<const Step>{ kStep145 }, "Twilight lingers in the pocket.", std::span<const Reward>{ kReward146 }, 0xDB5 },
-    { "The Necromancer's Grimoire", 3, {}, nullptr, std::span<const Step>{ kStep148 }, "You keep the grimoire.", std::span<const Reward>{ kReward149 }, 0xDB6 },
-    { "The Familiar", 4, {}, nullptr, std::span<const Step>{ kStep151 }, "A dremora now serves the pocket.", std::span<const Reward>{ kReward152 }, 0xDB7 }
+inline constexpr QuestDef kQuestDef180[] = {
+    { "Bound in Service", 0, {}, nullptr, std::span<const Step>{ kStep158 }, "The pocket knows its master.", std::span<const Reward>{ kReward159 }, 0xDB3 },
+    { "The Sigil Thief", 1, {}, nullptr, std::span<const Step>{ kStep161 }, "The sigil is home.", std::span<const Reward>{ kReward162 }, 0xDB4 },
+    { "Azura's Twilight", 2, {}, nullptr, std::span<const Step>{ kStep166 }, "Twilight lingers in the pocket.", std::span<const Reward>{ kReward167 }, 0xDB5 },
+    { "The Necromancer's Grimoire", 3, {}, nullptr, std::span<const Step>{ kStep169 }, "You keep the grimoire.", std::span<const Reward>{ kReward170 }, 0xDB6 },
+    { "The Familiar", 4, {}, nullptr, std::span<const Step>{ kStep172 }, "A dremora now serves the pocket.", std::span<const Reward>{ kReward173 }, 0xDB7 },
+    { "The Dremora's Due", 4, {}, nullptr, std::span<const Step>{ kStep175 }, "The dremora deigns to call this place its post.", std::span<const Reward>{ kReward176 }, 0x000 }
 };
-inline constexpr Unique kUnique157[] = {
+inline constexpr Unique kUnique181[] = {
     { { "Skyrim.esm", 0x016EF0 }, "The Sigil Thief", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xDA3 } },
     { { "Skyrim.esm", 0x0E104F }, "The Grimoire-Keeper", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0xDA4 } }
 };
-inline constexpr Piece kPiece158[] = {
+inline constexpr const char* const kLine182[] = { "Your sigils are sloppy, mortal. Still, they hold.", "I have counted the candles. Eleven. Again." };
+inline constexpr const char* const kLine183[] = { "Oblivion is never dark like this." };
+inline constexpr const char* const kLine184[] = { "This place grows shabby. It reflects on you." };
+inline constexpr const char* const kLine185[] = { "Pathetic. Send more." };
+inline constexpr const char* const kLine186[] = { "Even my lord would call this a fine pocket." };
+inline constexpr Dream kDream187[] = {
+    { "You dream of a black sky and a voice counting your sigils.", 0 },
+    { "In the dream a Daedra laughs and buries a chest of tribute, not far away.", 1 },
+    { "Strange fungi bloom where the summoning circles once burned.", 2 }
+};
+inline constexpr Form kForm188[] = {
+    { "Skyrim.esm", 0x01E79B },
+    { "Skyrim.esm", 0x06D269 }
+};
+inline constexpr Piece kPiece189[] = {
     { { "Skyrim.esm", 0x05ADEA }, -430.00f, -250.00f, 0.00f, 30.00f, 0.60f, true },
     { { "Skyrim.esm", 0x05ADEA }, 440.00f, -221.00f, 0.00f, 330.00f, 0.60f, true }
 };
-inline constexpr Count kCount159[] = {
+inline constexpr Count kCount190[] = {
     { { "Skyrim.esm", 0x0C886A }, 2 }
 };
-inline constexpr Count kCount160[] = {
+inline constexpr Count kCount191[] = {
     { { "Skyrim.esm", 0x0C886A }, 1 },
     { { "Skyrim.esm", 0x0F11C0 }, 1 }
 };
-inline constexpr Piece kPiece161[] = {
+inline constexpr Piece kPiece192[] = {
     { { "Dragonborn.esm", 0x036693 }, -500.00f, 100.00f, 0.00f, 90.00f, 0.80f, true }
 };
-inline constexpr Count kCount162[] = {
+inline constexpr Count kCount193[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 }
 };
-inline constexpr Piece kPiece163[] = {
+inline constexpr Piece kPiece194[] = {
     { { "Skyrim.esm", 0x08E815 }, 0.00f, 510.00f, 60.00f, 0.00f, 1.00f, true }
 };
-inline constexpr Count kCount164[] = {
+inline constexpr Count kCount195[] = {
     { { "Skyrim.esm", 0x0AEBF1 }, 1 }
 };
-inline constexpr Piece kPiece165[] = {
+inline constexpr Piece kPiece196[] = {
     { { "Renzo-Hearthward.esp", 0x000DD6 }, 500.00f, 0.00f, 0.00f, 270.00f, 1.00f, true }
 };
-inline constexpr Count kCount166[] = {
+inline constexpr Count kCount197[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 2 },
     { { "Skyrim.esm", 0x06F993 }, 3 }
 };
-inline constexpr float kfloat167[] = {
+inline constexpr float kfloat198[] = {
     15.00f,
     0.00f
 };
-inline constexpr Piece kPiece168[] = {
+inline constexpr Piece kPiece199[] = {
     { { "Skyrim.esm", 0x09405D }, -480.00f, -110.00f, 0.00f, 90.00f, 1.00f, true }
 };
-inline constexpr Count kCount169[] = {
+inline constexpr Count kCount200[] = {
     { { "Skyrim.esm", 0x0C8868 }, 1 },
     { { "Skyrim.esm", 0x0DB8A2 }, 1 }
 };
-inline constexpr float kfloat170[] = {
+inline constexpr float kfloat201[] = {
     10.00f
 };
-inline constexpr Piece kPiece171[] = {
+inline constexpr Piece kPiece202[] = {
     { { "Skyrim.esm", 0x0889B0 }, 225.00f, 390.00f, 0.00f, 0.00f, 1.00f, true }
 };
-inline constexpr Count kCount172[] = {
+inline constexpr Count kCount203[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 },
     { { "Skyrim.esm", 0x0DB5D2 }, 1 }
 };
-inline constexpr Piece kPiece173[] = {
+inline constexpr Piece kPiece204[] = {
     { { "Renzo-Hearthward.esp", 0x000DD7 }, -263.00f, 356.00f, 0.00f, 180.00f, 1.00f, true }
 };
-inline constexpr Count kCount174[] = {
+inline constexpr Count kCount205[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 3 },
     { { "Skyrim.esm", 0x063B44 }, 1 }
 };
-inline constexpr Piece kPiece175[] = {
+inline constexpr Piece kPiece206[] = {
     { { "Skyrim.esm", 0x05FBC4 }, 444.00f, 124.00f, 60.00f, 270.00f, 0.80f, true }
 };
-inline constexpr Count kCount176[] = {
+inline constexpr Count kCount207[] = {
     { { "Skyrim.esm", 0x0F11C0 }, 2 },
     { { "Skyrim.esm", 0x0DB8A2 }, 2 }
 };
-inline constexpr float kfloat177[] = {
+inline constexpr float kfloat208[] = {
     30.00f
 };
-inline constexpr Piece kPiece178[] = {
+inline constexpr Piece kPiece209[] = {
     { { "Skyrim.esm", 0x0B879D }, -103.00f, 345.00f, 60.00f, 120.00f, 1.00f, true }
 };
-inline constexpr Count kCount179[] = {
+inline constexpr Count kCount210[] = {
     { { "Skyrim.esm", 0x0F4983 }, 1 },
     { { "Skyrim.esm", 0x0DB8A2 }, 4 }
 };
-inline constexpr Piece kPiece180[] = {
+inline constexpr Piece kPiece211[] = {
     { { "Dawnguard.esm", 0x0190D5 }, 381.00f, -315.00f, 0.00f, 300.00f, 0.60f, true }
 };
-inline constexpr Count kCount181[] = {
+inline constexpr Count kCount212[] = {
     { { "Skyrim.esm", 0x068523 }, 1 },
     { { "Skyrim.esm", 0x0DB8A2 }, 2 }
 };
-inline constexpr float kfloat182[] = {
+inline constexpr float kfloat213[] = {
     25.00f,
     20.00f
 };
-inline constexpr Piece kPiece183[] = {
+inline constexpr Piece kPiece214[] = {
     { { "Skyrim.esm", 0x08E823 }, 41.00f, 424.00f, 0.00f, 0.00f, 0.60f, true }
 };
-inline constexpr Count kCount184[] = {
+inline constexpr Count kCount215[] = {
     { { "Skyrim.esm", 0x0F4983 }, 2 },
     { { "Skyrim.esm", 0x05AD9D }, 1 }
 };
-inline constexpr Count kCount185[] = {
+inline constexpr Count kCount216[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 1 },
     { { "Skyrim.esm", 0x0C8868 }, 1 }
 };
-inline constexpr Piece kPiece186[] = {
+inline constexpr Piece kPiece217[] = {
     { { "Skyrim.esm", 0x01EDD8 }, -383.00f, -328.00f, 0.00f, 60.00f, 1.00f, true }
 };
-inline constexpr Count kCount187[] = {
+inline constexpr Count kCount218[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 5 },
     { { "Skyrim.esm", 0x05AD9E }, 2 }
 };
-inline constexpr Count kCount188[] = {
+inline constexpr Count kCount219[] = {
     { { "Skyrim.esm", 0x0C886A }, 3 },
     { { "Skyrim.esm", 0x0AEBF1 }, 1 }
 };
-inline constexpr Step kStep189[] = {
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount188 }, {}, {}, false, 0, "Bring 3 Dwarven scrap metal and a Dwarven cog" },
+inline constexpr Step kStep220[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount219 }, {}, {}, false, 0, "Bring 3 Dwarven scrap metal and a Dwarven cog" },
     { StepT::kKill, 3, 0, {}, {}, { "Skyrim.esm", 0x01397A }, false, 0, "Break 3 Dwemer automatons" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Field Station" }
 };
-inline constexpr Reward kReward190[] = {
+inline constexpr Reward kReward221[] = {
     { RewT::kBuff, {}, 5, {}, 0, "Spare Parts" },
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
-inline constexpr Count kCount191[] = {
+inline constexpr Count kCount222[] = {
     { { "Renzo-Hearthward.esp", 0x000DD3 }, 1 }
 };
-inline constexpr Step kStep192[] = {
+inline constexpr Step kStep223[] = {
     { StepT::kVisitKw, 1, 0, {}, {}, { "Skyrim.esm", 0x0130E3 }, false, 0, "Enter a Dwemer ruin" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Destroy the Rogue Centurion" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount191 }, {}, {}, false, 0, "Bring the Tonal Lexicon to the Salvage Ledger" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount222 }, {}, {}, false, 0, "Bring the Tonal Lexicon to the Salvage Ledger" }
 };
-inline constexpr Reward kReward193[] = {
+inline constexpr Reward kReward224[] = {
     { RewT::kBuff, {}, 20, {}, 0, "Tonal Tuning" },
     { RewT::kBuff, {}, 10, {}, 0, "Tonal Tuning" }
 };
-inline constexpr Form kForm194[] = {
+inline constexpr Form kForm225[] = {
     { "Skyrim.esm", 0x018A59 }
 };
-inline constexpr Count kCount195[] = {
+inline constexpr Count kCount226[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 3 }
 };
-inline constexpr Count kCount196[] = {
+inline constexpr Count kCount227[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 1 }
 };
-inline constexpr Step kStep197[] = {
-    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm194 }, {}, false, 0, "Visit Markarth" },
-    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount195 }, {}, {}, false, 0, "Bring 3 Dwarven metal ingots and 500 gold" },
+inline constexpr Step kStep228[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm225 }, {}, false, 0, "Visit Markarth" },
+    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount226 }, {}, {}, false, 0, "Bring 3 Dwarven metal ingots and 500 gold" },
     { StepT::kBuild, 0, 0, {}, {}, {}, false, 5, "Build the Tinker's Bench" }
 };
-inline constexpr Reward kReward198[] = {
+inline constexpr Reward kReward229[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Zenithar's Bargain" },
-    { RewT::kProv, {}, 0, std::span<const Count>{ kCount196 }, 3, "" }
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount227 }, 3, "" }
 };
-inline constexpr Count kCount199[] = {
+inline constexpr Count kCount230[] = {
     { { "Skyrim.esm", 0x0C8868 }, 2 },
     { { "Skyrim.esm", 0x063B44 }, 1 }
 };
-inline constexpr Step kStep200[] = {
+inline constexpr Step kStep231[] = {
     { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x0130E3 }, false, 0, "Survey 3 Dwemer ruins" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount199 }, {}, {}, false, 0, "Bring 2 Dwarven gyros and a flawed sapphire" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount230 }, {}, {}, false, 0, "Bring 2 Dwarven gyros and a flawed sapphire" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Field Station" }
 };
-inline constexpr Reward kReward201[] = {
+inline constexpr Reward kReward232[] = {
     { RewT::kBuff, {}, 15, {}, 0, "Deep Survey" },
     { RewT::kBuff, {}, 25, {}, 0, "Deep Survey" }
 };
-inline constexpr Count kCount202[] = {
+inline constexpr Count kCount233[] = {
     { { "Skyrim.esm", 0x0F4983 }, 1 },
     { { "Skyrim.esm", 0x0C8868 }, 2 }
 };
-inline constexpr Step kStep203[] = {
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount202 }, {}, {}, false, 0, "Bring a Centurion Dynamo Core and 2 Dwarven gyros" },
+inline constexpr Step kStep234[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount233 }, {}, {}, false, 0, "Bring a Centurion Dynamo Core and 2 Dwarven gyros" },
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01397A }, false, 0, "Break 5 more automatons" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Field Station" }
 };
-inline constexpr Reward kReward204[] = {
+inline constexpr Reward kReward235[] = {
     { RewT::kCompanion, {}, 0, {}, 0, "" },
     { RewT::kBuff, {}, 5, {}, 0, "Spider Assistant" }
 };
-inline constexpr Offer kOffer205[] = {
+inline constexpr Count kCount236[] = {
+    { { "Skyrim.esm", 0x0C8861 }, 2 },
+    { { "Skyrim.esm", 0x0F11C0 }, 2 }
+};
+inline constexpr Count kCount237[] = {
+    { { "Skyrim.esm", 0x0DB8A2 }, 1 }
+};
+inline constexpr Step kStep238[] = {
+    { StepT::kVisitKw, 2, 0, {}, {}, { "Skyrim.esm", 0x0130E3 }, false, 0, "Enter 2 Dwemer ruins" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount236 }, {}, {}, false, 0, "Bring 2 Dwemer gears and 2 Dwarven oil" },
+    { StepT::kWait, 2, 0, {}, {}, {}, false, 0, "Let the spider tinker (2 days)" }
+};
+inline constexpr Reward kReward239[] = {
+    { RewT::kPoints, {}, 15, {}, 0, "" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount237 }, 3, "" }
+};
+inline constexpr Offer kOffer240[] = {
     { { "Skyrim.esm", 0x0C886A }, 1, 1 },
     { { "Skyrim.esm", 0x0C886C }, 1, 1 },
     { { "Skyrim.esm", 0x0C886E }, 1, 1 },
@@ -869,199 +972,227 @@ inline constexpr Offer kOffer205[] = {
     { { "Skyrim.esm", 0x0F11C0 }, 2, 1 },
     { { "Skyrim.esm", 0x0F4983 }, 1, 10 }
 };
-inline constexpr KillPts kKillPts206[] = {
+inline constexpr KillPts kKillPts241[] = {
     { { "Skyrim.esm", 0x01397A }, false, 1 }
 };
-inline constexpr Upgrade kUpgrade207[] = {
-    { "Survey Lanterns", "Dwemer lanterns light the yard.", 1, 40, std::span<const Count>{ kCount159 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece158 } },
-    { "Scrap Bin", "Every 3 days a little scrap and Dwarven oil go to the Lair Storage.", 1, 40, std::span<const Count>{ kCount162 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount160 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece161 } },
-    { "Gear Works", "A turning gear assembly behind the station.", 1, 60, std::span<const Count>{ kCount164 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece163 } },
-    { "Smelting Crucible", "Once a day, melt up to 5 pieces of large Dwemer scrap into Dwarven metal ingots.", 2, 200, std::span<const Count>{ kCount166 }, Eff::kStation, -1, {}, {}, 0, StationT::kTransmute, 1, 0, std::span<const Piece>{ kPiece165 } },
-    { "Tonal Resonator", "Rested here, you resist shock 15%.", 2, 150, std::span<const Count>{ kCount169 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat167 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece168 } },
-    { "Tinker's Bench", "Rested here, you smith 10% better.", 2, 150, std::span<const Count>{ kCount172 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat170 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece171 } },
-    { "Lexicon Reader", "Study a Dwemer lexicon once a day for Smithing practice.", 3, 300, std::span<const Count>{ kCount174 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 10, 1, std::span<const Piece>{ kPiece173 } },
-    { "Steam Vent", "A warm steam vent keeps the station dry.", 3, 250, std::span<const Count>{ kCount176 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece175 } },
-    { "Automaton Dock", "A centurion bust watches the yard. Rested here, +30 armor rating.", 4, 400, std::span<const Count>{ kCount179 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat177 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece178 } },
-    { "Aetherial Lens", "A small astrolabe turns slowly in the yard.", 4, 350, std::span<const Count>{ kCount181 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece180 } },
-    { "Heart Stone Engine", "A boiler hums behind the station. Rested here, you resist shock 25% and regenerate Stamina 20% faster.", 5, 600, std::span<const Count>{ kCount184 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat182 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece183 } },
-    { "Deep Folk Vault", "Every 5 days a Dwarven ingot and a gyro go to the Lair Storage.", 5, 500, std::span<const Count>{ kCount187 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount185 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece186 } }
+inline constexpr Upgrade kUpgrade242[] = {
+    { "Survey Lanterns", "Dwemer lanterns light the yard.", 1, 40, std::span<const Count>{ kCount190 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece189 } },
+    { "Scrap Bin", "Every 3 days a little scrap and Dwarven oil go to the Lair Storage.", 1, 40, std::span<const Count>{ kCount193 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount191 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece192 } },
+    { "Gear Works", "A turning gear assembly behind the station.", 1, 60, std::span<const Count>{ kCount195 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece194 } },
+    { "Smelting Crucible", "Once a day, melt up to 5 pieces of large Dwemer scrap into Dwarven metal ingots.", 2, 200, std::span<const Count>{ kCount197 }, Eff::kStation, -1, {}, {}, 0, StationT::kTransmute, 1, 0, std::span<const Piece>{ kPiece196 } },
+    { "Tonal Resonator", "Rested here, you resist shock 15%.", 2, 150, std::span<const Count>{ kCount200 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat198 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece199 } },
+    { "Tinker's Bench", "Rested here, you smith 10% better.", 2, 150, std::span<const Count>{ kCount203 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat201 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece202 } },
+    { "Lexicon Reader", "Study a Dwemer lexicon once a day for Smithing practice.", 3, 300, std::span<const Count>{ kCount205 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 10, 1, std::span<const Piece>{ kPiece204 } },
+    { "Steam Vent", "A warm steam vent keeps the station dry.", 3, 250, std::span<const Count>{ kCount207 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece206 } },
+    { "Automaton Dock", "A centurion bust watches the yard. Rested here, +30 armor rating.", 4, 400, std::span<const Count>{ kCount210 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat208 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece209 } },
+    { "Aetherial Lens", "A small astrolabe turns slowly in the yard.", 4, 350, std::span<const Count>{ kCount212 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece211 } },
+    { "Heart Stone Engine", "A boiler hums behind the station. Rested here, you resist shock 25% and regenerate Stamina 20% faster.", 5, 600, std::span<const Count>{ kCount215 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat213 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece214 } },
+    { "Deep Folk Vault", "Every 5 days a Dwarven ingot and a gyro go to the Lair Storage.", 5, 500, std::span<const Count>{ kCount218 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount216 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece217 } }
 };
-inline constexpr QuestDef kQuestDef208[] = {
-    { "Spare Parts", 0, {}, nullptr, std::span<const Step>{ kStep189 }, "The station hums.", std::span<const Reward>{ kReward190 }, 0xDE3 },
-    { "The Tonal Lexicon", 1, {}, nullptr, std::span<const Step>{ kStep192 }, "The station sings in tune.", std::span<const Reward>{ kReward193 }, 0xDE4 },
-    { "Zenithar's Bargain", 2, {}, nullptr, std::span<const Step>{ kStep197 }, "A good bargain.", std::span<const Reward>{ kReward198 }, 0xDE5 },
-    { "Deep Survey", 3, {}, nullptr, std::span<const Step>{ kStep200 }, "The survey is complete.", std::span<const Reward>{ kReward201 }, 0xDE6 },
-    { "The Spider Assistant", 4, {}, nullptr, std::span<const Step>{ kStep203 }, "A spider worker now tends the station.", std::span<const Reward>{ kReward204 }, 0xDE7 }
+inline constexpr QuestDef kQuestDef243[] = {
+    { "Spare Parts", 0, {}, nullptr, std::span<const Step>{ kStep220 }, "The station hums.", std::span<const Reward>{ kReward221 }, 0xDE3 },
+    { "The Tonal Lexicon", 1, {}, nullptr, std::span<const Step>{ kStep223 }, "The station sings in tune.", std::span<const Reward>{ kReward224 }, 0xDE4 },
+    { "Zenithar's Bargain", 2, {}, nullptr, std::span<const Step>{ kStep228 }, "A good bargain.", std::span<const Reward>{ kReward229 }, 0xDE5 },
+    { "Deep Survey", 3, {}, nullptr, std::span<const Step>{ kStep231 }, "The survey is complete.", std::span<const Reward>{ kReward232 }, 0xDE6 },
+    { "The Spider Assistant", 4, {}, nullptr, std::span<const Step>{ kStep234 }, "A spider worker now tends the station.", std::span<const Reward>{ kReward235 }, 0xDE7 },
+    { "Spare Parts", 4, {}, nullptr, std::span<const Step>{ kStep238 }, "The spider worker hums with new gears.", std::span<const Reward>{ kReward239 }, 0x000 }
 };
-inline constexpr Unique kUnique209[] = {
+inline constexpr Unique kUnique244[] = {
     { { "Skyrim.esm", 0x10F9B9 }, "Rogue Centurion", 1.00f, 1.30f, { "Renzo-Hearthward.esp", 0xDD3 } }
 };
-inline constexpr Piece kPiece210[] = {
+inline constexpr const char* const kLine245[] = { "*click* *whirr* (the spider polishes a gear)", "*a pleased chime*" };
+inline constexpr const char* const kLine246[] = { "*the spider folds its legs and hums*" };
+inline constexpr const char* const kLine247[] = { "*a sad, grinding click*" };
+inline constexpr const char* const kLine248[] = { "*an angry, rising whine*" };
+inline constexpr const char* const kLine249[] = { "*a bright, triumphant chime*" };
+inline constexpr Dream kDream250[] = {
+    { "You dream of brass halls and a song of gears.", 0 },
+    { "A dwarf in the dream locks away a strongbox near the station.", 1 },
+    { "You dream of mushrooms around a cracked steam vent.", 2 }
+};
+inline constexpr Form kForm251[] = {
+    { "Skyrim.esm", 0x10EC90 },
+    { "Skyrim.esm", 0x10EC8F }
+};
+inline constexpr Piece kPiece252[] = {
     { { "Skyrim.esm", 0x060166 }, -462.00f, 156.00f, 0.00f, 90.00f, 0.60f, false },
     { { "Skyrim.esm", 0x060166 }, 434.00f, 230.00f, 0.00f, 270.00f, 0.60f, false }
 };
-inline constexpr Count kCount211[] = {
+inline constexpr Count kCount253[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 1 },
     { { "Skyrim.esm", 0x06F993 }, 2 }
 };
-inline constexpr Piece kPiece212[] = {
+inline constexpr Piece kPiece254[] = {
     { { "Skyrim.esm", 0x08AF5B }, -530.00f, 80.00f, 0.00f, 90.00f, 1.00f, false },
     { { "Skyrim.esm", 0x08AF5B }, -514.00f, 115.00f, 0.00f, 90.00f, 1.00f, false }
 };
-inline constexpr Count kCount213[] = {
+inline constexpr Count kCount255[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr Piece kPiece214[] = {
+inline constexpr Piece kPiece256[] = {
     { { "Renzo-Hearthward.esp", 0x000E81 }, 430.00f, 150.00f, 0.00f, 270.00f, 1.00f, false }
 };
-inline constexpr Count kCount215[] = {
+inline constexpr Count kCount257[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr float kfloat216[] = {
+inline constexpr float kfloat258[] = {
     10.00f,
     0.00f
 };
-inline constexpr Piece kPiece217[] = {
+inline constexpr Piece kPiece259[] = {
     { { "Skyrim.esm", 0x066AF6 }, 480.00f, -71.00f, 0.00f, 270.00f, 1.00f, false },
     { { "Skyrim.esm", 0x066AF6 }, 482.00f, 26.00f, 0.00f, 270.00f, 1.00f, false }
 };
-inline constexpr Count kCount218[] = {
+inline constexpr Count kCount260[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 },
     { { "Skyrim.esm", 0x0DB5D2 }, 1 }
 };
-inline constexpr Count kCount219[] = {
+inline constexpr Count kCount261[] = {
     { { "Skyrim.esm", 0x065C97 }, 1 },
     { { "Skyrim.esm", 0x064B3B }, 1 }
 };
-inline constexpr Piece kPiece220[] = {
+inline constexpr Piece kPiece262[] = {
     { { "Skyrim.esm", 0x02F239 }, -360.00f, -290.00f, 0.00f, 30.00f, 1.00f, false }
 };
-inline constexpr Count kCount221[] = {
+inline constexpr Count kCount263[] = {
     { { "Skyrim.esm", 0x06F993 }, 4 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr float kfloat222[] = {
+inline constexpr float kfloat264[] = {
     10.00f,
     10.00f
 };
-inline constexpr Piece kPiece223[] = {
+inline constexpr Piece kPiece265[] = {
     { { "Skyrim.esm", 0x019B13 }, 339.00f, -289.00f, 0.00f, 30.00f, 1.00f, false }
 };
-inline constexpr Count kCount224[] = {
+inline constexpr Count kCount266[] = {
     { { "Skyrim.esm", 0x06F993 }, 4 }
 };
-inline constexpr Piece kPiece225[] = {
+inline constexpr Piece kPiece267[] = {
     { { "Renzo-Hearthward.esp", 0x000E86 }, 0.00f, -490.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount226[] = {
+inline constexpr Count kCount268[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 },
     { { "Skyrim.esm", 0x05ACE5 }, 1 }
 };
-inline constexpr Piece kPiece227[] = {
+inline constexpr Piece kPiece269[] = {
     { { "Skyrim.esm", 0x073265 }, -311.00f, -179.00f, 0.00f, 90.00f, 0.50f, false },
     { { "Skyrim.esm", 0x073265 }, 378.00f, -57.00f, 0.00f, 270.00f, 0.50f, false }
 };
-inline constexpr Count kCount228[] = {
+inline constexpr Count kCount270[] = {
     { { "Skyrim.esm", 0x06F993 }, 8 }
 };
-inline constexpr float kfloat229[] = {
+inline constexpr float kfloat271[] = {
     10.00f,
     10.00f
 };
-inline constexpr Piece kPiece230[] = {
+inline constexpr Piece kPiece272[] = {
     { { "HearthFires.esm", 0x00B578 }, -436.00f, -250.00f, 0.00f, 40.00f, 1.00f, false }
 };
-inline constexpr Count kCount231[] = {
+inline constexpr Count kCount273[] = {
     { { "Skyrim.esm", 0x05ACE5 }, 3 },
     { { "Skyrim.esm", 0x0DB5D2 }, 2 }
 };
-inline constexpr Piece kPiece232[] = {
+inline constexpr Piece kPiece274[] = {
     { { "Skyrim.esm", 0x08278D }, 383.00f, 284.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount233[] = {
+inline constexpr Count kCount275[] = {
     { { "Skyrim.esm", 0x06F993 }, 6 },
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
-inline constexpr float kfloat234[] = {
+inline constexpr float kfloat276[] = {
     10.00f,
     25.00f
 };
-inline constexpr Piece kPiece235[] = {
+inline constexpr Piece kPiece277[] = {
     { { "Skyrim.esm", 0x060165 }, -420.00f, 88.00f, 0.00f, 0.00f, 0.70f, false }
 };
-inline constexpr Count kCount236[] = {
+inline constexpr Count kCount278[] = {
     { { "Skyrim.esm", 0x05AD9D }, 1 },
     { { "Skyrim.esm", 0x0DB5D2 }, 3 }
 };
-inline constexpr Piece kPiece237[] = {
+inline constexpr Piece kPiece279[] = {
     { { "Skyrim.esm", 0x08AF5B }, 440.00f, 260.00f, 0.00f, 270.00f, 1.00f, false }
 };
-inline constexpr Count kCount238[] = {
+inline constexpr Count kCount280[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 4 },
     { { "Skyrim.esm", 0x06F993 }, 8 }
 };
-inline constexpr Count kCount239[] = {
+inline constexpr Count kCount281[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
-inline constexpr Step kStep240[] = {
+inline constexpr Step kStep282[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 bandits" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount239 }, {}, {}, false, 0, "Bring 2 iron ingots to the Muster Roll" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount281 }, {}, {}, false, 0, "Bring 2 iron ingots to the Muster Roll" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the War Camp" }
 };
-inline constexpr Reward kReward241[] = {
+inline constexpr Reward kReward283[] = {
     { RewT::kBuff, {}, 5, {}, 0, "Road Warden" },
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
-inline constexpr Count kCount242[] = {
+inline constexpr Count kCount284[] = {
     { { "Renzo-Hearthward.esp", 0x000E83 }, 1 }
 };
-inline constexpr Step kStep243[] = {
+inline constexpr Step kStep285[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 more bandits" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Defeat the Bandit Warlord" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount242 }, {}, {}, false, 0, "Bring the Warlord's Banner to the Muster Roll" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount284 }, {}, {}, false, 0, "Bring the Warlord's Banner to the Muster Roll" }
 };
-inline constexpr Reward kReward244[] = {
+inline constexpr Reward kReward286[] = {
     { RewT::kBuff, {}, 5, {}, 0, "Captured Banner" },
     { RewT::kBuff, {}, 20, {}, 0, "Captured Banner" }
 };
-inline constexpr Count kCount245[] = {
+inline constexpr Count kCount287[] = {
     { { "Skyrim.esm", 0x05ACE5 }, 2 },
     { { "Skyrim.esm", 0x0DB5D2 }, 1 }
 };
-inline constexpr Step kStep246[] = {
+inline constexpr Step kStep288[] = {
     { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x0130E7 }, false, 0, "Scout 3 forts" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount245 }, {}, {}, false, 0, "Bring 2 steel ingots and a leather" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount287 }, {}, {}, false, 0, "Bring 2 steel ingots and a leather" },
     { StepT::kBuild, 0, 0, {}, {}, {}, false, 6, "Build the Tactician's Table" }
 };
-inline constexpr Reward kReward247[] = {
+inline constexpr Reward kReward289[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Campaigner" },
     { RewT::kBuff, {}, 25, {}, 0, "Campaigner" }
 };
-inline constexpr Step kStep248[] = {
+inline constexpr Step kStep290[] = {
     { StepT::kHits, 100, 0, {}, {}, {}, false, 0, "Land 100 hits on the training dummy" },
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x043599 }, true, 0, "Defeat 5 Forsworn" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the War Camp" }
 };
-inline constexpr Reward kReward249[] = {
+inline constexpr Reward kReward291[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Steel and Sinew" },
     { RewT::kBuff, {}, 15, {}, 0, "Steel and Sinew" }
 };
-inline constexpr Count kCount250[] = {
+inline constexpr Count kCount292[] = {
     { { "Skyrim.esm", 0x05ACE5 }, 2 },
     { { "Skyrim.esm", 0x0DB5D2 }, 2 }
 };
-inline constexpr Step kStep251[] = {
+inline constexpr Step kStep293[] = {
     { StepT::kHits, 50, 0, {}, {}, {}, false, 0, "Land 50 hits on the training dummy" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount250 }, {}, {}, false, 0, "Bring 2 steel ingots and 2 leathers" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount292 }, {}, {}, false, 0, "Bring 2 steel ingots and 2 leathers" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the War Camp" }
 };
-inline constexpr Reward kReward252[] = {
+inline constexpr Reward kReward294[] = {
     { RewT::kCompanion, {}, 0, {}, 0, "" },
     { RewT::kBuff, {}, 20, {}, 0, "Shield-Sister" }
 };
-inline constexpr Offer kOffer253[] = {
+inline constexpr Count kCount295[] = {
+    { { "Skyrim.esm", 0x05ACE5 }, 3 },
+    { { "Skyrim.esm", 0x0800E4 }, 3 }
+};
+inline constexpr Step kStep296[] = {
+    { StepT::kVisitKw, 1, 0, {}, {}, { "Skyrim.esm", 0x0130E5 }, false, 0, "Enter a giant camp" },
+    { StepT::kKill, 15, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Kill 15 bandits" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount295 }, {}, {}, false, 0, "Bring 3 steel ingots and 3 leather strips" }
+};
+inline constexpr Reward kReward297[] = {
+    { RewT::kPoints, {}, 15, {}, 0, "" },
+    { RewT::kItem, { "Skyrim.esm", 0x00000F }, 300, {}, 0, "" }
+};
+inline constexpr Offer kOffer298[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 1, 1 },
     { { "Skyrim.esm", 0x05ACE5 }, 1, 2 },
     { { "Skyrim.esm", 0x05AD93 }, 1, 2 },
@@ -1071,213 +1202,242 @@ inline constexpr Offer kOffer253[] = {
     { { "Skyrim.esm", 0x0800E4 }, 4, 1 },
     { { "Skyrim.esm", 0x06F993 }, 5, 1 }
 };
-inline constexpr KillPts kKillPts254[] = {
+inline constexpr KillPts kKillPts299[] = {
     { { "Skyrim.esm", 0x01BCC0 }, true, 1 },
     { { "Skyrim.esm", 0x043599 }, true, 1 }
 };
-inline constexpr Upgrade kUpgrade255[] = {
-    { "War Banners", "Banners at the corners of the camp.", 1, 60, std::span<const Count>{ kCount211 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece210 } },
-    { "Weapon Racks", "Weapon racks by the forge.", 1, 60, std::span<const Count>{ kCount213 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece212 } },
-    { "War Chest", "A chest that packs up with the camp kit. Provisions go here.", 1, 50, std::span<const Count>{ kCount215 }, Eff::kChest, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece214 } },
-    { "Archery Butts", "Rested here, bows do 10% more damage.", 2, 100, std::span<const Count>{ kCount218 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat216 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece217 } },
-    { "Field Kitchen", "Every 2 days bread and a hot meal go to the war chest.", 2, 120, std::span<const Count>{ kCount221 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount219 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece220 } },
-    { "Sparring Ring", "A trampled ring of hay. Rested here, melee weapons do 10% more damage.", 2, 100, std::span<const Count>{ kCount224 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat222 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece223 } },
-    { "Tactician's Table", "Plan a campaign once a day for Block practice.", 3, 250, std::span<const Count>{ kCount226 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 9, 0, std::span<const Piece>{ kPiece225 } },
-    { "Palisade", "Sharpened stakes along the camp edge.", 3, 200, std::span<const Count>{ kCount228 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece227 } },
-    { "Armorer's Stand", "Rested here, armor protects 10% better.", 4, 300, std::span<const Count>{ kCount231 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat229 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece230 } },
-    { "Watch Fire", "A tall brazier keeps watch at night.", 4, 250, std::span<const Count>{ kCount233 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece232 } },
-    { "Warlord's Standard", "Rested here, +25 Health.", 5, 500, std::span<const Count>{ kCount236 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat234 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece235 } },
-    { "Veteran Barracks", "A rack of spare kit for your companions. Followers who sleep with you here wake healed.", 5, 500, std::span<const Count>{ kCount238 }, Eff::kHealFollowers, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece237 } }
+inline constexpr Upgrade kUpgrade300[] = {
+    { "War Banners", "Banners at the corners of the camp.", 1, 60, std::span<const Count>{ kCount253 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece252 } },
+    { "Weapon Racks", "Weapon racks by the forge.", 1, 60, std::span<const Count>{ kCount255 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece254 } },
+    { "War Chest", "A chest that packs up with the camp kit. Provisions go here.", 1, 50, std::span<const Count>{ kCount257 }, Eff::kChest, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece256 } },
+    { "Archery Butts", "Rested here, bows do 10% more damage.", 2, 100, std::span<const Count>{ kCount260 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat258 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece259 } },
+    { "Field Kitchen", "Every 2 days bread and a hot meal go to the war chest.", 2, 120, std::span<const Count>{ kCount263 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount261 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece262 } },
+    { "Sparring Ring", "A trampled ring of hay. Rested here, melee weapons do 10% more damage.", 2, 100, std::span<const Count>{ kCount266 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat264 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece265 } },
+    { "Tactician's Table", "Plan a campaign once a day for Block practice.", 3, 250, std::span<const Count>{ kCount268 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 9, 0, std::span<const Piece>{ kPiece267 } },
+    { "Palisade", "Sharpened stakes along the camp edge.", 3, 200, std::span<const Count>{ kCount270 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece269 } },
+    { "Armorer's Stand", "Rested here, armor protects 10% better.", 4, 300, std::span<const Count>{ kCount273 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat271 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece272 } },
+    { "Watch Fire", "A tall brazier keeps watch at night.", 4, 250, std::span<const Count>{ kCount275 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece274 } },
+    { "Warlord's Standard", "Rested here, +25 Health.", 5, 500, std::span<const Count>{ kCount278 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat276 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece277 } },
+    { "Veteran Barracks", "A rack of spare kit for your companions. Followers who sleep with you here wake healed.", 5, 500, std::span<const Count>{ kCount280 }, Eff::kHealFollowers, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece279 } }
 };
-inline constexpr QuestDef kQuestDef256[] = {
-    { "Clear the Roads", 0, {}, nullptr, std::span<const Step>{ kStep240 }, "The roads are safer.", std::span<const Reward>{ kReward241 }, 0xE93 },
-    { "The Warlord's Banner", 1, {}, nullptr, std::span<const Step>{ kStep243 }, "The banner flies over your camp now.", std::span<const Reward>{ kReward244 }, 0xE94 },
-    { "The Old Soldier's Map", 2, {}, nullptr, std::span<const Step>{ kStep246 }, "The map is pinned to the table.", std::span<const Reward>{ kReward247 }, 0xE95 },
-    { "Steel and Sinew", 3, {}, nullptr, std::span<const Step>{ kStep248 }, "You are harder than you were.", std::span<const Reward>{ kReward249 }, 0xE96 },
-    { "The Recruit", 4, {}, nullptr, std::span<const Step>{ kStep251 }, "The recruit joins your camp.", std::span<const Reward>{ kReward252 }, 0xE97 }
+inline constexpr QuestDef kQuestDef301[] = {
+    { "Clear the Roads", 0, {}, nullptr, std::span<const Step>{ kStep282 }, "The roads are safer.", std::span<const Reward>{ kReward283 }, 0xE93 },
+    { "The Warlord's Banner", 1, {}, nullptr, std::span<const Step>{ kStep285 }, "The banner flies over your camp now.", std::span<const Reward>{ kReward286 }, 0xE94 },
+    { "The Old Soldier's Map", 2, {}, nullptr, std::span<const Step>{ kStep288 }, "The map is pinned to the table.", std::span<const Reward>{ kReward289 }, 0xE95 },
+    { "Steel and Sinew", 3, {}, nullptr, std::span<const Step>{ kStep290 }, "You are harder than you were.", std::span<const Reward>{ kReward291 }, 0xE96 },
+    { "The Recruit", 4, {}, nullptr, std::span<const Step>{ kStep293 }, "The recruit joins your camp.", std::span<const Reward>{ kReward294 }, 0xE97 },
+    { "Hilde's Oath", 4, {}, nullptr, std::span<const Step>{ kStep296 }, "Hilde swore her blade to the War Camp.", std::span<const Reward>{ kReward297 }, 0x000 }
 };
-inline constexpr Unique kUnique257[] = {
+inline constexpr Unique kUnique302[] = {
     { { "Skyrim.esm", 0x03DF16 }, "The Bandit Warlord", 1.05f, 1.60f, { "Renzo-Hearthward.esp", 0xE83 } }
 };
-inline constexpr Piece kPiece258[] = {
+inline constexpr const char* const kLine303[] = { "Sharpened every blade in the rack. Twice.", "The recruits drill better when you're here." };
+inline constexpr const char* const kLine304[] = { "I'll take first watch." };
+inline constexpr const char* const kLine305[] = { "Camp's going to seed. Bad for discipline." };
+inline constexpr const char* const kLine306[] = { "Ha! Did you see them run?" };
+inline constexpr const char* const kLine307[] = { "They sing about this camp in the inns now." };
+inline constexpr Dream kDream308[] = {
+    { "You dream of an old battle on this ground, banners in the rain.", 0 },
+    { "A soldier in the dream buries his pay before the charge. Nearby.", 1 },
+    { "You dream of a healer gathering mushrooms after the battle.", 2 }
+};
+inline constexpr Form kForm309[] = {
+    { "Skyrim.esm", 0x039CFC },
+    { "Skyrim.esm", 0x01E770 },
+    { "Skyrim.esm", 0x03DEC8 }
+};
+inline constexpr Piece kPiece310[] = {
     { { "Skyrim.esm", 0x0C842B }, -330.00f, -60.00f, 0.00f, 0.00f, 1.00f, false },
     { { "Skyrim.esm", 0x0C842B }, 330.00f, -60.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount259[] = {
+inline constexpr Count kCount311[] = {
     { { "Skyrim.esm", 0x034CDD }, 2 }
 };
-inline constexpr Piece kPiece260[] = {
+inline constexpr Piece kPiece312[] = {
     { { "Renzo-Hearthward.esp", 0x000EB1 }, 210.00f, 330.00f, 0.00f, 180.00f, 1.00f, false }
 };
-inline constexpr Count kCount261[] = {
+inline constexpr Count kCount313[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr Count kCount262[] = {
+inline constexpr Count kCount314[] = {
     { { "Skyrim.esm", 0x02F44C }, 1 },
     { { "Skyrim.esm", 0x0516C8 }, 1 }
 };
-inline constexpr Piece kPiece263[] = {
+inline constexpr Piece kPiece315[] = {
     { { "Skyrim.esm", 0x02FD82 }, -315.00f, 294.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount264[] = {
+inline constexpr Count kCount316[] = {
     { { "Skyrim.esm", 0x02F44C }, 2 }
 };
-inline constexpr float kfloat265[] = {
+inline constexpr float kfloat317[] = {
     5.00f,
     0.00f,
     0.00f
 };
-inline constexpr Piece kPiece266[] = {
+inline constexpr Piece kPiece318[] = {
     { { "Skyrim.esm", 0x0FE6A5 }, -414.00f, 235.00f, 0.00f, 0.00f, 0.80f, false }
 };
-inline constexpr Count kCount267[] = {
+inline constexpr Count kCount319[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 }
 };
-inline constexpr Piece kPiece268[] = {
+inline constexpr Piece kPiece320[] = {
     { { "Renzo-Hearthward.esp", 0x000EB6 }, 200.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount269[] = {
+inline constexpr Count kCount321[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 1 },
     { { "Skyrim.esm", 0x0B18CD }, 1 }
 };
-inline constexpr float kfloat270[] = {
+inline constexpr float kfloat322[] = {
     10.00f
 };
-inline constexpr Piece kPiece271[] = {
+inline constexpr Piece kPiece323[] = {
     { { "Skyrim.esm", 0x0E9D70 }, 0.00f, 420.00f, 270.00f, 0.00f, 0.80f, false }
 };
-inline constexpr Count kCount272[] = {
+inline constexpr Count kCount324[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 }
 };
-inline constexpr Piece kPiece273[] = {
+inline constexpr Piece kPiece325[] = {
     { { "Renzo-Hearthward.esp", 0x000EB7 }, 420.00f, -150.00f, 0.00f, 270.00f, 1.00f, false }
 };
-inline constexpr Count kCount274[] = {
+inline constexpr Count kCount326[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 2 },
     { { "Skyrim.esm", 0x063B46 }, 1 }
 };
-inline constexpr Piece kPiece275[] = {
+inline constexpr Piece kPiece327[] = {
     { { "Skyrim.esm", 0x0FE6A6 }, 414.00f, 235.00f, 0.00f, 0.00f, 0.80f, false },
     { { "Skyrim.esm", 0x0FE6A7 }, -414.00f, -235.00f, 0.00f, 0.00f, 0.80f, false }
 };
-inline constexpr Count kCount276[] = {
+inline constexpr Count kCount328[] = {
     { { "Skyrim.esm", 0x034CDD }, 5 }
 };
-inline constexpr float kfloat277[] = {
+inline constexpr float kfloat329[] = {
     25.00f
 };
-inline constexpr Piece kPiece278[] = {
+inline constexpr Piece kPiece330[] = {
     { { "Skyrim.esm", 0x0EAB24 }, -366.00f, -161.00f, 0.00f, 90.00f, 1.00f, false }
 };
-inline constexpr Count kCount279[] = {
+inline constexpr Count kCount331[] = {
     { { "Skyrim.esm", 0x05AD9E }, 1 },
     { { "Skyrim.esm", 0x0DB5D2 }, 2 }
 };
-inline constexpr Piece kPiece280[] = {
+inline constexpr Piece kPiece332[] = {
     { { "Skyrim.esm", 0x05F227 }, 300.00f, -330.00f, 0.00f, 0.00f, 1.00f, false },
     { { "Skyrim.esm", 0x05F227 }, -200.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount281[] = {
+inline constexpr Count kCount333[] = {
     { { "Skyrim.esm", 0x03AD5E }, 1 },
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
-inline constexpr float kfloat282[] = {
+inline constexpr float kfloat334[] = {
     5.00f,
     25.00f,
     100.00f
 };
-inline constexpr Piece kPiece283[] = {
+inline constexpr Piece kPiece335[] = {
     { { "Skyrim.esm", 0x0267D5 }, -11.00f, 461.00f, 0.00f, 180.00f, 1.00f, false }
 };
-inline constexpr Count kCount284[] = {
+inline constexpr Count kCount336[] = {
     { { "Skyrim.esm", 0x05AD9D }, 1 },
     { { "Skyrim.esm", 0x0B18CD }, 2 }
 };
-inline constexpr Count kCount285[] = {
+inline constexpr Count kCount337[] = {
     { { "Skyrim.esm", 0x03AD76 }, 1 },
     { { "Skyrim.esm", 0x1016B3 }, 1 }
 };
-inline constexpr Piece kPiece286[] = {
+inline constexpr Piece kPiece338[] = {
     { { "Skyrim.esm", 0x10C0E3 }, 440.00f, 110.00f, 0.00f, 0.00f, 1.00f, false },
     { { "Skyrim.esm", 0x10C0E3 }, 460.00f, 50.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount287[] = {
+inline constexpr Count kCount339[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 2 },
     { { "Skyrim.esm", 0x03AD76 }, 2 }
 };
-inline constexpr Count kCount288[] = {
+inline constexpr Count kCount340[] = {
     { { "Skyrim.esm", 0x02F44C }, 2 },
     { { "Skyrim.esm", 0x0516C8 }, 2 }
 };
-inline constexpr Step kStep289[] = {
+inline constexpr Step kStep341[] = {
     { StepT::kKill, 3, 0, {}, {}, { "Skyrim.esm", 0x0B3292 }, true, 0, "Defeat 3 Vigilants of Stendarr" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount288 }, {}, {}, false, 0, "Bring 2 nightshade and 2 deathbell" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount340 }, {}, {}, false, 0, "Bring 2 nightshade and 2 deathbell" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Night Roost" }
 };
-inline constexpr Reward kReward290[] = {
+inline constexpr Reward kReward342[] = {
     { RewT::kBuff, {}, 5, {}, 0, "Hunter Hunted" },
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
-inline constexpr Count kCount291[] = {
+inline constexpr Count kCount343[] = {
     { { "Skyrim.esm", 0x03AD76 }, 2 }
 };
-inline constexpr Count kCount292[] = {
+inline constexpr Count kCount344[] = {
     { { "Renzo-Hearthward.esp", 0x000EB3 }, 1 }
 };
-inline constexpr Step kStep293[] = {
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount291 }, {}, {}, false, 0, "Bring 2 vampire dust" },
+inline constexpr Step kStep345[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount343 }, {}, {}, false, 0, "Bring 2 vampire dust" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Destroy the Elder Vampire" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount292 }, {}, {}, false, 0, "Bring the Ancient Blood to the Blood Altar" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount344 }, {}, {}, false, 0, "Bring the Ancient Blood to the Blood Altar" }
 };
-inline constexpr Reward kReward294[] = {
+inline constexpr Reward kReward346[] = {
     { RewT::kBuff, {}, 20, {}, 0, "Old Blood" },
     { RewT::kBuff, {}, 20, {}, 0, "Old Blood" }
 };
-inline constexpr Form kForm295[] = {
+inline constexpr Form kForm347[] = {
     { "Skyrim.esm", 0x016F85 },
     { "Skyrim.esm", 0x01BDFC },
     { "Dawnguard.esm", 0x004C20 }
 };
-inline constexpr Count kCount296[] = {
+inline constexpr Count kCount348[] = {
     { { "Skyrim.esm", 0x0D8E3F }, 2 },
     { { "Skyrim.esm", 0x02E504 }, 1 }
 };
-inline constexpr Step kStep297[] = {
-    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm295 }, {}, false, 0, "Visit an old vampire court" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount296 }, {}, {}, false, 0, "Bring 2 moon sugar and a filled Black Soul Gem" },
+inline constexpr Step kStep349[] = {
+    { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm347 }, {}, false, 0, "Visit an old vampire court" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount348 }, {}, {}, false, 0, "Bring 2 moon sugar and a filled Black Soul Gem" },
     { StepT::kWait, 1, 0, {}, {}, {}, false, 0, "Wait a day" }
 };
-inline constexpr Reward kReward298[] = {
+inline constexpr Reward kReward350[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Moonless" },
     { RewT::kBuff, {}, 15, {}, 0, "Moonless" }
 };
-inline constexpr Count kCount299[] = {
+inline constexpr Count kCount351[] = {
     { { "Skyrim.esm", 0x034CDD }, 2 }
 };
-inline constexpr Step kStep300[] = {
+inline constexpr Step kStep352[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x027242 }, true, 0, "Destroy 5 rival vampires" },
     { StepT::kBuild, 0, 0, {}, {}, {}, false, 7, "Build the Bone Garden" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Night Roost" }
 };
-inline constexpr Reward kReward301[] = {
+inline constexpr Reward kReward353[] = {
     { RewT::kBuff, {}, 25, {}, 0, "Bone Garden" },
-    { RewT::kProv, {}, 0, std::span<const Count>{ kCount299 }, 3, "" }
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount351 }, 3, "" }
 };
-inline constexpr Count kCount302[] = {
+inline constexpr Count kCount354[] = {
     { { "Skyrim.esm", 0x0B18CD }, 1 },
     { { "Skyrim.esm", 0x1016B3 }, 2 }
 };
-inline constexpr Step kStep303[] = {
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount302 }, {}, {}, false, 0, "Bring a human heart and 2 human flesh" },
+inline constexpr Step kStep355[] = {
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount354 }, {}, {}, false, 0, "Bring a human heart and 2 human flesh" },
     { StepT::kCast, 15, 0, {}, {}, {}, false, 21, "Cast 15 Illusion spells" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the Night Roost" }
 };
-inline constexpr Reward kReward304[] = {
+inline constexpr Reward kReward356[] = {
     { RewT::kCompanion, {}, 0, {}, 0, "" },
     { RewT::kBuff, {}, 5, {}, 0, "Thrall Watch" }
 };
-inline constexpr Offer kOffer305[] = {
+inline constexpr Count kCount357[] = {
+    { { "Skyrim.esm", 0x02F44C }, 3 },
+    { { "Skyrim.esm", 0x0B18CD }, 1 }
+};
+inline constexpr Step kStep358[] = {
+    { StepT::kVisitKw, 1, 0, {}, {}, { "Skyrim.esm", 0x0130EB }, false, 0, "Enter a vampire lair" },
+    { StepT::kKill, 6, 0, {}, {}, { "Skyrim.esm", 0x027242 }, true, 0, "Kill 6 vampires" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount357 }, {}, {}, false, 0, "Bring 3 nightshade and a human heart" }
+};
+inline constexpr Reward kReward359[] = {
+    { RewT::kPoints, {}, 15, {}, 0, "" },
+    { RewT::kItem, { "Skyrim.esm", 0x02E504 }, 1, {}, 0, "" }
+};
+inline constexpr Offer kOffer360[] = {
     { { "Skyrim.esm", 0x1016B3 }, 1, 2 },
     { { "Skyrim.esm", 0x0B18CD }, 1, 4 },
     { { "Skyrim.esm", 0x03AD76 }, 1, 3 },
@@ -1287,196 +1447,226 @@ inline constexpr Offer kOffer305[] = {
     { { "Skyrim.esm", 0x034CDD }, 3, 1 },
     { { "Skyrim.esm", 0x02E504 }, 1, 8 }
 };
-inline constexpr KillPts kKillPts306[] = {
+inline constexpr KillPts kKillPts361[] = {
     { { "Skyrim.esm", 0x0B3292 }, true, 2 },
     { { "Skyrim.esm", 0x027242 }, true, 1 }
 };
-inline constexpr Upgrade kUpgrade307[] = {
-    { "Grave Candles", "Candles flicker among the stones.", 1, 40, std::span<const Count>{ kCount259 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece258 } },
-    { "Crypt Chest", "A chest that packs up with the roost kit. Provisions go here.", 1, 50, std::span<const Count>{ kCount261 }, Eff::kChest, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece260 } },
-    { "Nightshade Bed", "Every 2 days some nightshade and deathbell go to the crypt chest.", 1, 50, std::span<const Count>{ kCount264 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount262 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece263 } },
-    { "Bat Roosts", "Rested here, you move 5% faster.", 2, 100, std::span<const Count>{ kCount267 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat265 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece266 } },
-    { "Blood Font", "Drink to restore Health and Magicka (once an hour).", 2, 200, std::span<const Count>{ kCount269 }, Eff::kStation, -1, {}, {}, 0, StationT::kCure, 1, 0, std::span<const Piece>{ kPiece268 } },
-    { "Shrouded Tapestry", "A tapestry over the back of the tent. Rested here, you sneak 10% better.", 2, 120, std::span<const Count>{ kCount272 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat270 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece271 } },
-    { "Mesmer's Mirror", "Practice your gaze once a day for Illusion practice.", 3, 250, std::span<const Count>{ kCount274 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 21, 1, std::span<const Piece>{ kPiece273 } },
-    { "Bone Garden", "Skulls on stakes ring the roost.", 3, 200, std::span<const Count>{ kCount276 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece275 } },
-    { "Grand Coffin", "Rested here, you regenerate Health 25% faster.", 4, 350, std::span<const Count>{ kCount279 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat277 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece278 } },
-    { "Moonlit Braziers", "Pale braziers either side of the altar.", 4, 250, std::span<const Count>{ kCount281 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece280 } },
-    { "Throne of the Old Blood", "Rested here, +25 Health and immunity to disease.", 5, 600, std::span<const Count>{ kCount284 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat282 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece283 } },
-    { "Blood Cellar", "Every 5 days vampire dust and flesh go to the crypt chest.", 5, 500, std::span<const Count>{ kCount287 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount285 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece286 } }
+inline constexpr Upgrade kUpgrade362[] = {
+    { "Grave Candles", "Candles flicker among the stones.", 1, 40, std::span<const Count>{ kCount311 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece310 } },
+    { "Crypt Chest", "A chest that packs up with the roost kit. Provisions go here.", 1, 50, std::span<const Count>{ kCount313 }, Eff::kChest, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece312 } },
+    { "Nightshade Bed", "Every 2 days some nightshade and deathbell go to the crypt chest.", 1, 50, std::span<const Count>{ kCount316 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount314 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece315 } },
+    { "Bat Roosts", "Rested here, you move 5% faster.", 2, 100, std::span<const Count>{ kCount319 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat317 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece318 } },
+    { "Blood Font", "Drink to restore Health and Magicka (once an hour).", 2, 200, std::span<const Count>{ kCount321 }, Eff::kStation, -1, {}, {}, 0, StationT::kCure, 1, 0, std::span<const Piece>{ kPiece320 } },
+    { "Shrouded Tapestry", "A tapestry over the back of the tent. Rested here, you sneak 10% better.", 2, 120, std::span<const Count>{ kCount324 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat322 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece323 } },
+    { "Mesmer's Mirror", "Practice your gaze once a day for Illusion practice.", 3, 250, std::span<const Count>{ kCount326 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 21, 1, std::span<const Piece>{ kPiece325 } },
+    { "Bone Garden", "Skulls on stakes ring the roost.", 3, 200, std::span<const Count>{ kCount328 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece327 } },
+    { "Grand Coffin", "Rested here, you regenerate Health 25% faster.", 4, 350, std::span<const Count>{ kCount331 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat329 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece330 } },
+    { "Moonlit Braziers", "Pale braziers either side of the altar.", 4, 250, std::span<const Count>{ kCount333 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece332 } },
+    { "Throne of the Old Blood", "Rested here, +25 Health and immunity to disease.", 5, 600, std::span<const Count>{ kCount336 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat334 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece335 } },
+    { "Blood Cellar", "Every 5 days vampire dust and flesh go to the crypt chest.", 5, 500, std::span<const Count>{ kCount339 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount337 }, 5, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece338 } }
 };
-inline constexpr QuestDef kQuestDef308[] = {
-    { "Hunters of the Night", 0, {}, nullptr, std::span<const Step>{ kStep289 }, "The roost is quiet.", std::span<const Reward>{ kReward290 }, 0xEC3 },
-    { "The Old Blood", 1, {}, nullptr, std::span<const Step>{ kStep293 }, "The old blood is yours.", std::span<const Reward>{ kReward294 }, 0xEC4 },
-    { "Moonless Night", 2, {}, nullptr, std::span<const Step>{ kStep297 }, "The rite is done.", std::span<const Reward>{ kReward298 }, 0xEC5 },
-    { "The Bone Garden", 3, {}, nullptr, std::span<const Step>{ kStep300 }, "Rivals keep away now.", std::span<const Reward>{ kReward301 }, 0xEC6 },
-    { "The Thrall", 4, {}, nullptr, std::span<const Step>{ kStep303 }, "The thrall serves the roost.", std::span<const Reward>{ kReward304 }, 0xEC7 }
+inline constexpr QuestDef kQuestDef363[] = {
+    { "Hunters of the Night", 0, {}, nullptr, std::span<const Step>{ kStep341 }, "The roost is quiet.", std::span<const Reward>{ kReward342 }, 0xEC3 },
+    { "The Old Blood", 1, {}, nullptr, std::span<const Step>{ kStep345 }, "The old blood is yours.", std::span<const Reward>{ kReward346 }, 0xEC4 },
+    { "Moonless Night", 2, {}, nullptr, std::span<const Step>{ kStep349 }, "The rite is done.", std::span<const Reward>{ kReward350 }, 0xEC5 },
+    { "The Bone Garden", 3, {}, nullptr, std::span<const Step>{ kStep352 }, "Rivals keep away now.", std::span<const Reward>{ kReward353 }, 0xEC6 },
+    { "The Thrall", 4, {}, nullptr, std::span<const Step>{ kStep355 }, "The thrall serves the roost.", std::span<const Reward>{ kReward356 }, 0xEC7 },
+    { "Edric's Thirst", 4, {}, nullptr, std::span<const Step>{ kStep358 }, "Edric found his peace in the Roost.", std::span<const Reward>{ kReward359 }, 0x000 }
 };
-inline constexpr Unique kUnique309[] = {
+inline constexpr Unique kUnique364[] = {
     { { "Skyrim.esm", 0x0339A9 }, "The Elder Vampire", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xEB3 } }
 };
-inline constexpr Piece kPiece310[] = {
+inline constexpr const char* const kLine365[] = { "The sun... I'll stay in the shade, if you don't mind.", "I aired the furs. Night will come soon." };
+inline constexpr const char* const kLine366[] = { "The night is ours. Go, hunt.", "I hear every heartbeat for a mile." };
+inline constexpr const char* const kLine367[] = { "The Roost smells of dust. It shames me." };
+inline constexpr const char* const kLine368[] = { "Dogs of Hircine. They won't come back." };
+inline constexpr const char* const kLine369[] = { "Even the old bloodlines know this Roost." };
+inline constexpr Dream kDream370[] = {
+    { "You dream of wings over a red moon.", 0 },
+    { "In the dream an old vampire hides a coffer from the hunters, close by.", 1 },
+    { "Night-blooming caps grow where the shadows are deepest.", 2 }
+};
+inline constexpr Form kForm371[] = {
+    { "Skyrim.esm", 0x01E791 }
+};
+inline constexpr Piece kPiece372[] = {
     { { "Skyrim.esm", 0x09151C }, -420.00f, 0.00f, 0.00f, 0.00f, 1.00f, false },
     { { "Skyrim.esm", 0x09151C }, 380.00f, -300.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount311[] = {
+inline constexpr Count kCount373[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr Count kCount312[] = {
+inline constexpr Count kCount374[] = {
     { { "Skyrim.esm", 0x034CDF }, 2 },
     { { "Skyrim.esm", 0x04B0BA }, 1 }
 };
-inline constexpr Piece kPiece313[] = {
+inline constexpr Piece kPiece375[] = {
     { { "Skyrim.esm", 0x0DAE80 }, 463.00f, 156.00f, 0.00f, 20.00f, 1.00f, false },
     { { "Skyrim.esm", 0x0DAE82 }, 380.00f, 348.00f, 0.00f, 340.00f, 1.00f, false }
 };
-inline constexpr Count kCount314[] = {
+inline constexpr Count kCount376[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 }
 };
-inline constexpr Piece kPiece315[] = {
+inline constexpr Piece kPiece377[] = {
     { { "Skyrim.esm", 0x0D987B }, -530.00f, 60.00f, 0.00f, 90.00f, 1.00f, false }
 };
-inline constexpr Count kCount316[] = {
+inline constexpr Count kCount378[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
-inline constexpr Piece kPiece317[] = {
+inline constexpr Piece kPiece379[] = {
     { { "Renzo-Hearthward.esp", 0x000F86 }, 378.00f, -133.00f, 0.00f, 270.00f, 1.00f, false }
 };
-inline constexpr Count kCount318[] = {
+inline constexpr Count kCount380[] = {
     { { "Skyrim.esm", 0x06F993 }, 4 },
     { { "Skyrim.esm", 0x0DB5D2 }, 1 }
 };
-inline constexpr float kfloat319[] = {
+inline constexpr float kfloat381[] = {
     25.00f,
     0.00f
 };
-inline constexpr Piece kPiece320[] = {
+inline constexpr Piece kPiece382[] = {
     { { "Skyrim.esm", 0x01C0C0 }, -480.00f, -150.00f, 0.00f, 60.00f, 1.00f, false }
 };
-inline constexpr Count kCount321[] = {
+inline constexpr Count kCount383[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 },
     { { "Skyrim.esm", 0x0800E4 }, 4 }
 };
-inline constexpr Count kCount322[] = {
+inline constexpr Count kCount384[] = {
     { { "Skyrim.esm", 0x00000F }, 25 }
 };
-inline constexpr Piece kPiece323[] = {
+inline constexpr Piece kPiece385[] = {
     { { "Skyrim.esm", 0x09424C }, 21.00f, 70.00f, 63.00f, 15.00f, 1.00f, false }
 };
-inline constexpr Count kCount324[] = {
+inline constexpr Count kCount386[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
-inline constexpr Piece kPiece325[] = {
+inline constexpr Piece kPiece387[] = {
     { { "Renzo-Hearthward.esp", 0x000F87 }, -405.00f, 293.00f, 0.00f, 150.00f, 1.00f, false }
 };
-inline constexpr Count kCount326[] = {
+inline constexpr Count kCount388[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 },
     { { "Skyrim.esm", 0x05ACE3 }, 1 }
 };
-inline constexpr float kfloat327[] = {
+inline constexpr float kfloat389[] = {
     10.00f
 };
-inline constexpr Count kCount328[] = {
+inline constexpr Count kCount390[] = {
     { { "Skyrim.esm", 0x05AD9E }, 1 }
 };
-inline constexpr Piece kPiece329[] = {
+inline constexpr Piece kPiece391[] = {
     { { "Skyrim.esm", 0x0C18E2 }, -290.00f, -88.00f, 40.00f, 60.00f, 1.00f, false }
 };
-inline constexpr Count kCount330[] = {
+inline constexpr Count kCount392[] = {
     { { "Skyrim.esm", 0x06F993 }, 8 },
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
-inline constexpr float kfloat331[] = {
+inline constexpr float kfloat393[] = {
     25.00f
 };
-inline constexpr Piece kPiece332[] = {
+inline constexpr Piece kPiece394[] = {
     { { "Skyrim.esm", 0x035F4C }, 144.00f, -402.00f, 0.00f, 0.00f, 1.00f, false }
 };
-inline constexpr Count kCount333[] = {
+inline constexpr Count kCount395[] = {
     { { "Skyrim.esm", 0x06F993 }, 6 }
 };
-inline constexpr float kfloat334[] = {
+inline constexpr float kfloat396[] = {
     50.00f,
     20.00f
 };
-inline constexpr Piece kPiece335[] = {
+inline constexpr Piece kPiece397[] = {
     { { "Skyrim.esm", 0x064B87 }, -140.00f, 420.00f, 0.00f, 200.00f, 1.00f, false }
 };
-inline constexpr Count kCount336[] = {
+inline constexpr Count kCount398[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 4 },
     { { "Skyrim.esm", 0x05AD9E }, 1 }
 };
-inline constexpr Count kCount337[] = {
+inline constexpr Count kCount399[] = {
     { { "Skyrim.esm", 0x00000F }, 100 }
 };
-inline constexpr Piece kPiece338[] = {
+inline constexpr Piece kPiece400[] = {
     { { "Skyrim.esm", 0x0C2A05 }, 245.00f, 454.00f, 0.00f, 180.00f, 1.00f, false }
 };
-inline constexpr Count kCount339[] = {
+inline constexpr Count kCount401[] = {
     { { "Skyrim.esm", 0x05AD9E }, 2 },
     { { "Skyrim.esm", 0x068520 }, 1 }
 };
-inline constexpr Step kStep340[] = {
+inline constexpr Step kStep402[] = {
     { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x013168 }, false, 0, "Visit 3 cities" },
     { StepT::kTrips, 1, 0, {}, {}, {}, false, 0, "Travel with the caravan once" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the caravan" }
 };
-inline constexpr Reward kReward341[] = {
+inline constexpr Reward kReward403[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Long Road" },
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
-inline constexpr Count kCount342[] = {
+inline constexpr Count kCount404[] = {
     { { "Renzo-Hearthward.esp", 0x000F83 }, 1 }
 };
-inline constexpr Step kStep343[] = {
+inline constexpr Step kStep405[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 bandits" },
     { StepT::kUnique, 0, 0, {}, {}, {}, false, 0, "Defeat the Tollkeeper" },
-    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount342 }, {}, {}, false, 0, "Bring the Toll Purse to the Trader's Ledger" }
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount404 }, {}, {}, false, 0, "Bring the Toll Purse to the Trader's Ledger" }
 };
-inline constexpr Reward kReward344[] = {
+inline constexpr Reward kReward406[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Toll-Breaker" },
     { RewT::kBuff, {}, 25, {}, 0, "Toll-Breaker" }
 };
-inline constexpr Count kCount345[] = {
+inline constexpr Count kCount407[] = {
     { { "Skyrim.esm", 0x00000F }, 50 }
 };
-inline constexpr Step kStep346[] = {
+inline constexpr Step kStep408[] = {
     { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x01CB87 }, false, 0, "Visit 3 inns" },
     { StepT::kOffer, 0, 300, {}, {}, {}, false, 0, "Pay 300 gold into the Trader's Ledger" },
     { StepT::kTrips, 2, 0, {}, {}, {}, false, 0, "Travel with the caravan twice" }
 };
-inline constexpr Reward kReward347[] = {
+inline constexpr Reward kReward409[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Good Credit" },
-    { RewT::kProv, {}, 0, std::span<const Count>{ kCount345 }, 3, "" }
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount407 }, 3, "" }
 };
-inline constexpr Count kCount348[] = {
+inline constexpr Count kCount410[] = {
     { { "Skyrim.esm", 0x063B42 }, 1 },
     { { "Skyrim.esm", 0x063B44 }, 1 },
     { { "Skyrim.esm", 0x063B43 }, 1 }
 };
-inline constexpr Count kCount349[] = {
+inline constexpr Count kCount411[] = {
     { { "Skyrim.esm", 0x00000F }, 100 }
 };
-inline constexpr Step kStep350[] = {
+inline constexpr Step kStep412[] = {
     { StepT::kBuild, 0, 0, {}, {}, {}, false, 5, "Build the Strongbox" },
-    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount348 }, {}, {}, false, 0, "Bring a ruby, a sapphire, an emerald and 500 gold" },
+    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount410 }, {}, {}, false, 0, "Bring a ruby, a sapphire, an emerald and 500 gold" },
     { StepT::kWait, 3, 0, {}, {}, {}, false, 0, "Wait 3 days" }
 };
-inline constexpr Reward kReward351[] = {
+inline constexpr Reward kReward413[] = {
     { RewT::kBuff, {}, 10, {}, 0, "Deep Pockets" },
-    { RewT::kProv, {}, 0, std::span<const Count>{ kCount349 }, 5, "" }
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount411 }, 5, "" }
 };
-inline constexpr Step kStep352[] = {
+inline constexpr Step kStep414[] = {
     { StepT::kTrips, 3, 0, {}, {}, {}, false, 0, "Travel with the caravan 3 times" },
     { StepT::kOffer, 0, 1000, {}, {}, {}, false, 0, "Pay 1000 gold into the Trader's Ledger" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the caravan" }
 };
-inline constexpr Reward kReward353[] = {
+inline constexpr Reward kReward415[] = {
     { RewT::kCompanion, {}, 0, {}, 0, "" },
     { RewT::kBuff, {}, 5, {}, 0, "Factor's Advice" }
 };
-inline constexpr Offer kOffer354[] = {
+inline constexpr Count kCount416[] = {
+    { { "Skyrim.esm", 0x063B46 }, 1 },
+    { { "Skyrim.esm", 0x063B45 }, 1 }
+};
+inline constexpr Count kCount417[] = {
+    { { "Skyrim.esm", 0x00000F }, 60 }
+};
+inline constexpr Step kStep418[] = {
+    { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x01CB87 }, false, 0, "Visit 3 inns" },
+    { StepT::kTrips, 3, 0, {}, {}, {}, false, 0, "Travel with the caravan 3 times" },
+    { StepT::kOffer, 0, 0, std::span<const Count>{ kCount416 }, {}, {}, false, 0, "Bring an amethyst and a garnet" }
+};
+inline constexpr Reward kReward419[] = {
+    { RewT::kPoints, {}, 15, {}, 0, "" },
+    { RewT::kProv, {}, 0, std::span<const Count>{ kCount417 }, 3, "" }
+};
+inline constexpr Offer kOffer420[] = {
     { { "Skyrim.esm", 0x00000F }, 100, 1 },
     { { "Skyrim.esm", 0x063B45 }, 1, 1 },
     { { "Skyrim.esm", 0x063B46 }, 1, 1 },
@@ -1488,29 +1678,45 @@ inline constexpr Offer kOffer354[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 1, 1 },
     { { "Skyrim.esm", 0x034CDF }, 5, 1 }
 };
-inline constexpr Upgrade kUpgrade355[] = {
-    { "Lantern Posts", "Lanterns hung around the wagon circle.", 1, 40, std::span<const Count>{ kCount311 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece310 } },
-    { "Spice Crates", "Every 2 days salt and grain go to the caravan trunk.", 1, 60, std::span<const Count>{ kCount314 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount312 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece313 } },
-    { "Road Shrine of Zenithar", "A small shrine to the god of trade.", 1, 80, std::span<const Count>{ kCount316 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece315 } },
-    { "Market Stall", "Sell loot at the stall: once a day, sell up to 500 gold of goods at 60% of value.", 2, 200, std::span<const Count>{ kCount318 }, Eff::kStation, -1, {}, {}, 0, StationT::kTrade, 0, 0, std::span<const Piece>{ kPiece317 } },
-    { "Pack Mule Harness", "A handcart rigged for a mule. Rested here, +25 carry weight.", 2, 150, std::span<const Count>{ kCount321 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat319 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece320 } },
-    { "Strongbox", "Interest: every day 25 gold goes to the caravan trunk.", 2, 150, std::span<const Count>{ kCount324 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount322 }, 1, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece323 } },
-    { "Haggler's Table", "Rehearse your patter once a day for Speech practice.", 3, 250, std::span<const Count>{ kCount326 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 17, 1, std::span<const Piece>{ kPiece325 } },
-    { "Zenithar's Favor", "Gild the road shrine. Rested here, prices are better (Speech +10).", 3, 250, std::span<const Count>{ kCount328 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat327 }, {}, 0, StationT::kNone, 0, -1, {} },
-    { "Second Wagon", "A second wagon joins the train.", 4, 400, std::span<const Count>{ kCount330 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece329 } },
-    { "Guards' Fire", "A second fire for the caravan guards. Rested here, +25 armor rating.", 4, 250, std::span<const Count>{ kCount333 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat331 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece332 } },
-    { "Silk Pavilion", "A silk-hung stall. Rested here, +50 carry weight and faster healing.", 5, 600, std::span<const Count>{ kCount336 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat334 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece335 } },
-    { "Factor's Office", "Every 3 days 100 gold of trade profit goes to the caravan trunk.", 5, 500, std::span<const Count>{ kCount339 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount337 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece338 } }
+inline constexpr Upgrade kUpgrade421[] = {
+    { "Lantern Posts", "Lanterns hung around the wagon circle.", 1, 40, std::span<const Count>{ kCount373 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece372 } },
+    { "Spice Crates", "Every 2 days salt and grain go to the caravan trunk.", 1, 60, std::span<const Count>{ kCount376 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount374 }, 2, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece375 } },
+    { "Road Shrine of Zenithar", "A small shrine to the god of trade.", 1, 80, std::span<const Count>{ kCount378 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece377 } },
+    { "Market Stall", "Sell loot at the stall: once a day, sell up to 500 gold of goods at 60% of value.", 2, 200, std::span<const Count>{ kCount380 }, Eff::kStation, -1, {}, {}, 0, StationT::kTrade, 0, 0, std::span<const Piece>{ kPiece379 } },
+    { "Pack Mule Harness", "A handcart rigged for a mule. Rested here, +25 carry weight.", 2, 150, std::span<const Count>{ kCount383 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat381 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece382 } },
+    { "Strongbox", "Interest: every day 25 gold goes to the caravan trunk.", 2, 150, std::span<const Count>{ kCount386 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount384 }, 1, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece385 } },
+    { "Haggler's Table", "Rehearse your patter once a day for Speech practice.", 3, 250, std::span<const Count>{ kCount388 }, Eff::kStation, -1, {}, {}, 0, StationT::kStudy, 17, 1, std::span<const Piece>{ kPiece387 } },
+    { "Zenithar's Favor", "Gild the road shrine. Rested here, prices are better (Speech +10).", 3, 250, std::span<const Count>{ kCount390 }, Eff::kUpbuff, 1, std::span<const float>{ kfloat389 }, {}, 0, StationT::kNone, 0, -1, {} },
+    { "Second Wagon", "A second wagon joins the train.", 4, 400, std::span<const Count>{ kCount392 }, Eff::kNone, -1, {}, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece391 } },
+    { "Guards' Fire", "A second fire for the caravan guards. Rested here, +25 armor rating.", 4, 250, std::span<const Count>{ kCount395 }, Eff::kUpbuff, 2, std::span<const float>{ kfloat393 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece394 } },
+    { "Silk Pavilion", "A silk-hung stall. Rested here, +50 carry weight and faster healing.", 5, 600, std::span<const Count>{ kCount398 }, Eff::kUpbuff, 0, std::span<const float>{ kfloat396 }, {}, 0, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece397 } },
+    { "Factor's Office", "Every 3 days 100 gold of trade profit goes to the caravan trunk.", 5, 500, std::span<const Count>{ kCount401 }, Eff::kProv, -1, {}, std::span<const Count>{ kCount399 }, 3, StationT::kNone, 0, -1, std::span<const Piece>{ kPiece400 } }
 };
-inline constexpr QuestDef kQuestDef356[] = {
-    { "The Long Road", 0, {}, nullptr, std::span<const Step>{ kStep340 }, "The roads know your wheels.", std::span<const Reward>{ kReward341 }, 0xF93 },
-    { "The Bandit Toll", 1, {}, nullptr, std::span<const Step>{ kStep343 }, "No more tolls.", std::span<const Reward>{ kReward344 }, 0xF94 },
-    { "Ledger of Debts", 2, {}, nullptr, std::span<const Step>{ kStep346 }, "Accounts settled.", std::span<const Reward>{ kReward347 }, 0xF95 },
-    { "The Strongbox", 3, {}, nullptr, std::span<const Step>{ kStep350 }, "The strongbox pays.", std::span<const Reward>{ kReward351 }, 0xF96 },
-    { "The Factor", 4, {}, nullptr, std::span<const Step>{ kStep352 }, "The factor joins the caravan.", std::span<const Reward>{ kReward353 }, 0xF97 }
+inline constexpr QuestDef kQuestDef422[] = {
+    { "The Long Road", 0, {}, nullptr, std::span<const Step>{ kStep402 }, "The roads know your wheels.", std::span<const Reward>{ kReward403 }, 0xF93 },
+    { "The Bandit Toll", 1, {}, nullptr, std::span<const Step>{ kStep405 }, "No more tolls.", std::span<const Reward>{ kReward406 }, 0xF94 },
+    { "Ledger of Debts", 2, {}, nullptr, std::span<const Step>{ kStep408 }, "Accounts settled.", std::span<const Reward>{ kReward409 }, 0xF95 },
+    { "The Strongbox", 3, {}, nullptr, std::span<const Step>{ kStep412 }, "The strongbox pays.", std::span<const Reward>{ kReward413 }, 0xF96 },
+    { "The Factor", 4, {}, nullptr, std::span<const Step>{ kStep414 }, "The factor joins the caravan.", std::span<const Reward>{ kReward415 }, 0xF97 },
+    { "Saadia's Ledger", 4, {}, nullptr, std::span<const Step>{ kStep418 }, "Saadia's ledger runs from here to Elsweyr.", std::span<const Reward>{ kReward419 }, 0x000 }
 };
-inline constexpr Unique kUnique357[] = {
+inline constexpr Unique kUnique423[] = {
     { { "Skyrim.esm", 0x03DF16 }, "The Tollkeeper", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0xF83 } }
+};
+inline constexpr const char* const kLine424[] = { "Good weather for the road. Good weather for coin.", "I traded a ribbon for news. Worth it." };
+inline constexpr const char* const kLine425[] = { "Lock the trunk. Always lock the trunk." };
+inline constexpr const char* const kLine426[] = { "The wagons need care, or the road will eat them." };
+inline constexpr const char* const kLine427[] = { "Bandits. Bad for business, good for loot." };
+inline constexpr const char* const kLine428[] = { "Every market from here to Elsweyr knows our banner." };
+inline constexpr Dream kDream429[] = {
+    { "You dream of the long road, and of every market on it.", 0 },
+    { "A trader in the dream buries a strongbox to hide it from bandits. Not far.", 1 },
+    { "You dream of a forager filling a basket by the road.", 2 }
+};
+inline constexpr Form kForm430[] = {
+    { "Skyrim.esm", 0x039CFC },
+    { "Skyrim.esm", 0x01E770 },
+    { "Skyrim.esm", 0x0B83C2 }
 };
 
 inline constexpr TransmuteRow kTransmute[] = {
@@ -1558,69 +1764,120 @@ inline constexpr DomeColour kDomeColours[] = {
 inline constexpr Form kFirewood{ "Skyrim.esm", 0x06F993 };
 inline constexpr std::int32_t kFirewoodN = 2;
 
+inline constexpr TrophyKind kTrophyKinds[] = {
+    { "Dragon", { "Skyrim.esm", 0x035D59 }, { "Skyrim.esm", 0x10CC3C }, 0.55f, "Dragon skull" },
+    { "Giant", { "Skyrim.esm", 0x10E984 }, { "Skyrim.esm", 0x073CE9 }, 0.45f, "Giant's mammoth skull" },
+    { "Named", {}, { "Skyrim.esm", 0x0C49EF }, 2.50f, "Skull of a named foe" }
+};
+
+inline constexpr Form kDreamHerbs[] = {
+    { "Skyrim.esm", 0x04D9FF },
+    { "Skyrim.esm", 0x04DA04 },
+    { "Skyrim.esm", 0x04DA06 },
+    { "Skyrim.esm", 0x04DA08 },
+    { "Skyrim.esm", 0x04DA0A },
+    { "Skyrim.esm", 0x04DA0C }
+};
+
+inline constexpr std::uint32_t kTrophySpell = 0xC40;
+inline constexpr std::int32_t kTrophySlots = 5;
+inline constexpr float kTrophyPer = 5.00f;
+inline constexpr std::int32_t kRaidCooldown = 5;
+inline constexpr std::int32_t kRaidPts = 6, kRaidPtsRank = 3;
+inline constexpr float kDreamChance = 0.35f;
+inline constexpr std::int32_t kDreamDays = 2;
+
 inline constexpr SiteDef kSites[] = {
     { "Restoration", "Sanctuary of Mara's Mercy", "Sanctuary", "Mercy", 0, 0x830, 0,
       0xD40, { { "Renzo-Hearthward.esp", 0xD40 }, 300.00f, -235.00f, 0.00f, 235.00f, 1.00f, false }, { "Wayside Shrine", "Pilgrim's Rest", "Hospice", "Sanctuary", "Temple of Mercy", "Mara's Own Hearth" }, { "Novice of Mercy", "Almsgiver", "Caretaker", "Healer", "Matron of Mercy", "Hand of Mara" },
-      std::span<const Offer>{ kOffer48 }, std::span<const KillPts>{ kKillPts49 }, { 0xD58, 0xD59, 0xD5A },
-      std::span<const Upgrade>{ kUpgrade50 },
-      std::span<const QuestDef>{ kQuestDef51 },
-      std::span<const Unique>{ kUnique52 },
+      std::span<const Offer>{ kOffer52 }, std::span<const KillPts>{ kKillPts53 }, { 0xD58, 0xD59, 0xD5A },
+      std::span<const Upgrade>{ kUpgrade54 },
+      std::span<const QuestDef>{ kQuestDef55 },
+      std::span<const Unique>{ kUnique56 },
       { { "Skyrim.esm", 0x1034FB }, "Acolyte Ilsabet", -300.00f, 120.00f, 0.00f, true },
       { "Healing Font", "Book of Mercy" }, 2,
-      false, 1.00f, { {}, 470.00f, -330.00f, 0.00f, 235.00f, 1.00f, true }, 1.00f, { {}, 229.00f, -83.00f, 0.00f, 235.00f, 1.00f, false }, 0.50f },
+      false, 1.00f, { {}, 470.00f, -330.00f, 0.00f, 235.00f, 1.00f, true }, 1.00f, { {}, 229.00f, -83.00f, 0.00f, 235.00f, 1.00f, false }, 0.50f,
+      "Vampire raiders", std::span<const Form>{ kForm63 }, "Cold figures gather at the edge of the light. Vampires!",
+      { std::span<const char* const>{ kLine57 }, std::span<const char* const>{ kLine58 }, std::span<const char* const>{ kLine59 }, std::span<const char* const>{ kLine60 }, std::span<const char* const>{ kLine61 } }, 0xC42,
+      { { {}, 166.00f, -261.00f, 0.00f, 235.00f, 1.00f, false }, { {}, 476.00f, -90.00f, -64.00f, 235.00f, 1.00f, false }, { {}, 247.00f, -247.00f, 0.00f, 235.00f, 1.00f, false }, { {}, 510.00f, -20.00f, -64.00f, 235.00f, 1.00f, false }, { {}, 206.00f, -27.00f, 0.00f, 235.00f, 1.00f, false } }, { 0.85f, 0.70f, 0.70f, 0.70f, 0.70f },
+      std::span<const Dream>{ kDream62 }, { "Skyrim.esm", 0x020670 } },
     { "Alteration", "Bastion of Stone", "Bastion", "Resonance", 0, 0x831, 0,
       0xD70, { { "Renzo-Hearthward.esp", 0xD70 }, 0.00f, -500.00f, 0.00f, 0.00f, 0.60f, true }, { "Standing Ring", "Stone Circle", "Henge", "Observatory", "Bastion", "Crown of Stone" }, { "Stone-Listener", "Shaper", "Mason of Kynareth", "Stoneward", "Warden of the Ring", "Keeper of the Thirteen" },
-      std::span<const Offer>{ kOffer101 }, {}, { 0xD88, 0xD89, 0xD8A },
-      std::span<const Upgrade>{ kUpgrade102 },
-      std::span<const QuestDef>{ kQuestDef103 },
-      std::span<const Unique>{ kUnique104 },
+      std::span<const Offer>{ kOffer115 }, {}, { 0xD88, 0xD89, 0xD8A },
+      std::span<const Upgrade>{ kUpgrade116 },
+      std::span<const QuestDef>{ kQuestDef117 },
+      std::span<const Unique>{ kUnique118 },
       { { "Skyrim.esm", 0x1034F3 }, "Apprentice Corvin", -60.00f, 160.00f, 0.00f, false },
       { "Transmutation Table", "Stargazer" }, 2,
-      false, 1.00f, { {}, 369.00f, -84.00f, 0.00f, 180.00f, 1.00f, true }, 1.00f, { {}, -8.00f, -210.00f, 0.00f, 0.00f, 1.00f, false }, 1.00f },
+      false, 1.00f, { {}, 369.00f, -84.00f, 0.00f, 180.00f, 1.00f, true }, 1.00f, { {}, -8.00f, -210.00f, 0.00f, 0.00f, 1.00f, false }, 1.00f,
+      "Rogue mages", std::span<const Form>{ kForm125 }, "The stones hum a warning. Mages come for the Bastion.",
+      { std::span<const char* const>{ kLine119 }, std::span<const char* const>{ kLine120 }, std::span<const char* const>{ kLine121 }, std::span<const char* const>{ kLine122 }, std::span<const char* const>{ kLine123 } }, 0xC43,
+      { { {}, -99.00f, -230.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -138.00f, 45.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -99.00f, -142.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -133.00f, -52.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 260.00f, -231.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 0.85f, 0.85f, 0.60f },
+      std::span<const Dream>{ kDream124 }, { "Skyrim.esm", 0x05418E } },
     { "Conjuration", "Daedric Pocket Lair", "Pocket Lair", "Dominion", 0, 0x832, 0,
       0xDA0, { { "Renzo-Hearthward.esp", 0xDA0 }, 150.00f, 10.00f, 0.00f, 270.00f, 0.70f, false }, { "Pocket of Oblivion", "Warded Circle", "Summoning Hall", "Sigil Sanctum", "Dark Bastion", "Throne of Dominion" }, { "Supplicant", "Binder", "Summoner", "Sigil-Keeper", "Daedra-Lord", "Master of the Pact" },
-      std::span<const Offer>{ kOffer153 }, std::span<const KillPts>{ kKillPts154 }, { 0xDB8, 0xDB9, 0 },
-      std::span<const Upgrade>{ kUpgrade155 },
-      std::span<const QuestDef>{ kQuestDef156 },
-      std::span<const Unique>{ kUnique157 },
+      std::span<const Offer>{ kOffer177 }, std::span<const KillPts>{ kKillPts178 }, { 0xDB8, 0xDB9, 0 },
+      std::span<const Upgrade>{ kUpgrade179 },
+      std::span<const QuestDef>{ kQuestDef180 },
+      std::span<const Unique>{ kUnique181 },
       { { "Skyrim.esm", 0x016EF0 }, "Bound Dremora", -60.00f, -60.00f, 0.00f, false },
       { "Altar of Recharging", "Grimoire Stand" }, 2,
-      false, 1.00f, { {}, 430.00f, 197.00f, 0.00f, 90.00f, 1.00f, true }, 1.00f, { {}, -33.00f, -308.00f, 0.00f, 90.00f, 1.00f, false }, 0.85f },
+      false, 1.00f, { {}, 430.00f, 197.00f, 0.00f, 90.00f, 1.00f, true }, 1.00f, { {}, -33.00f, -308.00f, 0.00f, 90.00f, 1.00f, false }, 0.85f,
+      "Daedric hunters", std::span<const Form>{ kForm188 }, "Something has followed your sigils back. Daedra!",
+      { std::span<const char* const>{ kLine182 }, std::span<const char* const>{ kLine183 }, std::span<const char* const>{ kLine184 }, std::span<const char* const>{ kLine185 }, std::span<const char* const>{ kLine186 } }, 0xC44,
+      { { {}, 49.00f, 168.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 66.00f, -7.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -64.00f, 53.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -226.00f, 43.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -228.00f, -29.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+      std::span<const Dream>{ kDream187 }, { "Skyrim.esm", 0x05418E } },
     { "Dwemer", "Dwemer Field Station", "Field Station", "Salvage", 0, 0x833, 0,
       0xDD0, { { "Renzo-Hearthward.esp", 0xDD0 }, 4.00f, -460.00f, 0.00f, 0.00f, 1.00f, true }, { "Field Camp", "Survey Post", "Workshop", "Tonal Lab", "Field Station", "Lost City Outpost" }, { "Scavenger", "Tinker", "Artificer", "Tonal Scholar", "Arch-Artificer", "Heir of the Deep Folk" },
-      std::span<const Offer>{ kOffer205 }, std::span<const KillPts>{ kKillPts206 }, { 0xDE8, 0xDE9, 0xDEA },
-      std::span<const Upgrade>{ kUpgrade207 },
-      std::span<const QuestDef>{ kQuestDef208 },
-      std::span<const Unique>{ kUnique209 },
+      std::span<const Offer>{ kOffer240 }, std::span<const KillPts>{ kKillPts241 }, { 0xDE8, 0xDE9, 0xDEA },
+      std::span<const Upgrade>{ kUpgrade242 },
+      std::span<const QuestDef>{ kQuestDef243 },
+      std::span<const Unique>{ kUnique244 },
       { { "Skyrim.esm", 0x10EC86 }, "Spider Worker", 60.00f, -60.00f, 0.00f, false },
       { "Smelting Crucible", "Lexicon Reader" }, 2,
-      false, 1.00f, { {}, 164.00f, -470.00f, 0.00f, 180.00f, 1.00f, true }, 1.00f, { {}, 26.00f, -172.00f, 0.00f, 0.00f, 1.00f, false }, 0.85f },
+      false, 1.00f, { {}, 164.00f, -470.00f, 0.00f, 180.00f, 1.00f, true }, 1.00f, { {}, 26.00f, -172.00f, 0.00f, 0.00f, 1.00f, false }, 0.85f,
+      "Rogue automatons", std::span<const Form>{ kForm251 }, "Gears grind in the dark. The old machines have found the station.",
+      { std::span<const char* const>{ kLine245 }, std::span<const char* const>{ kLine246 }, std::span<const char* const>{ kLine247 }, std::span<const char* const>{ kLine248 }, std::span<const char* const>{ kLine249 } }, 0xC45,
+      { { {}, 209.00f, -201.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 161.00f, -48.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -58.00f, -178.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -57.00f, -63.00f, 0.00f, 0.00f, 1.00f, false }, { {}, -212.00f, -9.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+      std::span<const Dream>{ kDream250 }, { "Skyrim.esm", 0x020659 } },
     { "War", "War Camp", "War Camp", "Renown", 1, 0xE21, 1,
       0xE80, { { "Renzo-Hearthward.esp", 0xE80 }, 400.00f, 40.00f, 0.00f, 270.00f, 1.00f, false }, { "Bivouac", "Picket Line", "Fortified Camp", "Stockade", "Garrison", "Warlord's Hold" }, { "Sellsword", "Sergeant", "Captain", "Commander", "Marshal", "Warlord" },
-      std::span<const Offer>{ kOffer253 }, std::span<const KillPts>{ kKillPts254 }, { 0xE98, 0xE99, 0xE9A },
-      std::span<const Upgrade>{ kUpgrade255 },
-      std::span<const QuestDef>{ kQuestDef256 },
-      std::span<const Unique>{ kUnique257 },
+      std::span<const Offer>{ kOffer298 }, std::span<const KillPts>{ kKillPts299 }, { 0xE98, 0xE99, 0xE9A },
+      std::span<const Upgrade>{ kUpgrade300 },
+      std::span<const QuestDef>{ kQuestDef301 },
+      std::span<const Unique>{ kUnique302 },
       { { "Skyrim.esm", 0x103503 }, "Recruit Hilde", 250.00f, -330.00f, 0.00f, false },
       { "Tactician's Table" }, 1,
-      true, 1.00f, { {}, 191.00f, -230.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 48.00f, -158.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f },
+      true, 1.00f, { {}, 191.00f, -230.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 48.00f, -158.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f,
+      "Bandit reprisal", std::span<const Form>{ kForm309 }, "Torches on the ridge. The bandits want their revenge.",
+      { std::span<const char* const>{ kLine303 }, std::span<const char* const>{ kLine304 }, std::span<const char* const>{ kLine305 }, std::span<const char* const>{ kLine306 }, std::span<const char* const>{ kLine307 } }, 0xC46,
+      { { {}, 334.00f, -170.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 433.00f, -151.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 267.00f, -91.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 130.00f, -252.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 17.00f, -392.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+      std::span<const Dream>{ kDream308 }, { "Skyrim.esm", 0x03AC21 } },
     { "Roost", "Night Roost", "Roost", "Blood Tithe", 2, 0xE22, 1,
       0xEB0, { { "Renzo-Hearthward.esp", 0xEB0 }, 0.00f, -330.00f, 0.00f, 0.00f, 0.50f, false }, { "Hidden Roost", "Shadowed Den", "Crypt Hollow", "Blood Court", "Night Manor", "Court of the Old Blood" }, { "Fledgling", "Stalker", "Night-Blooded", "Shadow Courtier", "Elder of the Roost", "Lord of the Night" },
-      std::span<const Offer>{ kOffer305 }, std::span<const KillPts>{ kKillPts306 }, { 0xEC8, 0xEC9, 0xECA },
-      std::span<const Upgrade>{ kUpgrade307 },
-      std::span<const QuestDef>{ kQuestDef308 },
-      std::span<const Unique>{ kUnique309 },
+      std::span<const Offer>{ kOffer360 }, std::span<const KillPts>{ kKillPts361 }, { 0xEC8, 0xEC9, 0xECA },
+      std::span<const Upgrade>{ kUpgrade362 },
+      std::span<const QuestDef>{ kQuestDef363 },
+      std::span<const Unique>{ kUnique364 },
       { { "Skyrim.esm", 0x0BF33F }, "Thrall Edric", -250.00f, -150.00f, 0.00f, false },
       { "Blood Font", "Mesmer's Mirror" }, 2,
-      false, 1.25f, { {}, 160.00f, -420.00f, 0.00f, 180.00f, 1.00f, false }, 1.00f, { {}, 20.00f, -200.00f, 0.00f, 0.00f, 1.00f, false }, 1.00f },
+      false, 1.25f, { {}, 160.00f, -420.00f, 0.00f, 180.00f, 1.00f, false }, 1.00f, { {}, 20.00f, -200.00f, 0.00f, 0.00f, 1.00f, false }, 1.00f,
+      "The Hunt", std::span<const Form>{ kForm371 }, "Howls answer the night. The hunt has come to the Roost.",
+      { std::span<const char* const>{ kLine365 }, std::span<const char* const>{ kLine366 }, std::span<const char* const>{ kLine367 }, std::span<const char* const>{ kLine368 }, std::span<const char* const>{ kLine369 } }, 0xC47,
+      { { {}, 231.00f, -260.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 305.00f, -247.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 159.00f, -256.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 376.00f, -242.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 144.00f, -358.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+      std::span<const Dream>{ kDream370 }, { "Skyrim.esm", 0x020662 } },
     { "Caravan", "Nomad's Caravan", "Caravan", "Fortune", 3, 0xFB0, 2,
       0xF80, { { "Renzo-Hearthward.esp", 0xF80 }, 430.00f, 50.00f, 0.00f, 270.00f, 1.00f, false }, { "Peddler's Cart", "Trade Caravan", "Merchant Train", "Market Caravan", "Grand Caravan", "Caravan of the Sands" }, { "Peddler", "Trader", "Merchant", "Caravan Master", "Merchant Prince", "Lord of the Roads" },
-      std::span<const Offer>{ kOffer354 }, {}, { 0xF98, 0xF99, 0xF9A },
-      std::span<const Upgrade>{ kUpgrade355 },
-      std::span<const QuestDef>{ kQuestDef356 },
-      std::span<const Unique>{ kUnique357 },
+      std::span<const Offer>{ kOffer420 }, {}, { 0xF98, 0xF99, 0xF9A },
+      std::span<const Upgrade>{ kUpgrade421 },
+      std::span<const QuestDef>{ kQuestDef422 },
+      std::span<const Unique>{ kUnique423 },
       { { "Skyrim.esm", 0x0B5D5A }, "Factor Saadia", 120.00f, 60.00f, 0.00f, false },
       { "Market Stall", "Haggler's Table" }, 2,
-      false, 1.00f, { {}, 504.00f, -56.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 251.00f, 5.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f }
+      false, 1.00f, { {}, 504.00f, -56.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 251.00f, 5.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f,
+      "Road bandits", std::span<const Form>{ kForm430 }, "Raiders on the road, after the caravan goods!",
+      { std::span<const char* const>{ kLine424 }, std::span<const char* const>{ kLine425 }, std::span<const char* const>{ kLine426 }, std::span<const char* const>{ kLine427 }, std::span<const char* const>{ kLine428 } }, 0xC48,
+      { { {}, 320.00f, -268.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 369.00f, -339.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 304.00f, -401.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 276.00f, -101.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 161.00f, -86.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+      std::span<const Dream>{ kDream429 }, { "Skyrim.esm", 0x03AC21 } }
 };
 }

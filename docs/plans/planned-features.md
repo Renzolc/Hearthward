@@ -17,9 +17,16 @@ riding on the host's own sleep buff), nothing the player built is ever destroyed
 | 16 | Customization | Board > "Customize": banner (none / four standing banners), rug (none / eight rugs and pelts), dome colour (lairs: own colour / eight presets). Cosmetic only: one banner slot and one rug slot per site, placed by `tools/cosmetic_place.py` against every existing piece (`sites_layout.py` overlap rules). `bSiteCosmetics`. |
 
 ## 0.18.0 (batch 2)
-3 raids (themed attackers, barrier siege, navmesh), 4 companion life (stations, beds, comments, a follow-up quest each),
-7 trophy wall (named-enemy trophies mounted at the site, small rested-only bonus each), 12 rested dreams (site lore, some
-with a nearby cache or ingredient spot).
+
+| # | Feature | How |
+|---|---------|-----|
+| 3 | Raids | `RAIDS` per site: themed leveled lists (vampires at the Sanctuary, storm/ice mages at the Bastion, dremora and conjurers at the Pocket Lair, Dwemer spiders/spheres at the Field Station, a bandit reprisal at the War Camp, werewolves at the Night Roost, road bandits and wolves at the Caravan). When you arrive at an established site (rank I+), `fSiteRaidChance` (0.25) of a raid, at most one per site every 5 days: a warning, then 2 + rank/2 attackers (max 4) 25 m out (camps) or just outside the dome (lairs), told to attack you. Barrier siege: at a lair the dome throws each attacker back once as it crosses in (30% of its Health). All dead: 6 + 3 x rank points, comfort +10. Leave and they scatter. Nothing is ever destroyed; bodies are cleared when you leave. Lairs keep their 0.16.4 runtime navmesh, so attackers path up the stairs. `bSiteRaids`. |
+| 4 | Companion life | When the site companion is not walking with you and you are at the site: at night (22-6 h) it activates the bed farthest from you, by day a random chair, bench or work station of the site (re-picked every 2 game hours). Close by, a line every 2 game hours (`COMPANION_LINES`: day, night, low comfort, after a raid, rank IV+; a notification, no new voiced dialogue). A sixth ledger entry per site (`FOLLOWUP`, QUST 0xC42-0xC48) opens once the companion has joined (quest 5 done), with the same step engine; rewards are points, an item or provisions. `bSiteCompanionLife`. |
+| 7 | Trophy wall | Dragons, giants and named foes (unique actors hostile to you, and the sites' trail foes) leave a trophy credit (max 9 of each kind). Site care > Trophy wall mounts up to 5 at a site (dragon skull, mammoth skull, a named foe's skull; five display slots placed by `tools/cosmetic_place.py`, keys `<Site>/trophy/<n>`) or takes the last one down again (back to your credits, nothing lost). One shared rested spell, HW_TrophyWall (SPEL 0xC40, MGEF 0xC41): +5 Health per trophy at the best site you are rested at; it never stacks. `bSiteTrophies`. |
+| 12 | Rested dreams | After 6+ hours of sleep at a site (comfort 50+, at most one every 2 days, 35%): a dream of the site's past in a message box (`DREAMS`, three per site). The cache dream places a vanilla treasure chest (leveled loot; `DREAM_CACHE`), the herb dream four mushroom flora, 40-80 m out, and tells you the direction and distance. They stay 3 days (never vanishing in front of you). Comfort +5. `bSiteDreams`. |
+
+Menus: Site care now holds the bounty board, "Tend the site" (tidy, leave supplies, the companion's walk-with-me), Customize, Trophy wall and Back (six buttons at most).
+Co-save HWS1 version 3: six quests, 18 provision slots, raid (day, out, won, attackers), five trophy slots, dream (day, until, refs) per site, then the unmounted trophy credits. Versions 1 and 2 load with the defaults.
 
 ## 0.19.0 (batch 3)
 5 seasons (Seasonal Landscapes / Seasons of Skyrim soft-detected; winter frost resist and fire warmth, summer yields),
@@ -29,5 +36,5 @@ Dwemer gear repair and one per camp), 13 pets and mounts (horse stamina rest at 
 14 visitors (pilgrim, scholar, trader with trades or rumours).
 
 ## Co-save
-HWS1 version 2 appends per site: comfort, last visit day, decay day, tidy day, bounty (location, kind, day, done
+HWS1 version 3 (0.18.0) is described under 0.18.0. Version 2 appends per site: comfort, last visit day, decay day, tidy day, bounty (location, kind, day, done
 count), cosmetics (banner, rug, dome). Version 1 records load with the defaults.

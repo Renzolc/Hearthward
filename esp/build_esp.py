@@ -25,6 +25,8 @@ File-local IDs (index 01 = this plugin):
   0xC00       BOOK  HW_SpellTomePocketLair: Spell Tome: Daedric Pocket Lair (teaches the Conjuration lair power)
   0xC01       LVLI  HW_LItemTomePocketLair: the tome; the DLL adds it to court-wizard and Phinis merchant chests
   0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
+  0xC40-0xC4F       0.18.0 planned features (esp/sites_data.PF_BLOCK): 0xC40 SPEL HW_TrophyWall (+ MGEF 0xC41; one shared
+                    rested spell, the DLL sets its magnitude), 0xC42-0xC48 QUST HW_<Site>Q6_*: the follow-up ledger entries
   0xE00-0xE7F       0.7.0 camp bundles (crafted at any tanning rack; the DLL sets the camps up and packs them away):
     0xE00 MISC HW_Bundle_Hunter (Field Manual), 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter,
     0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29; kept for old saves),

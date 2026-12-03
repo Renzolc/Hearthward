@@ -40,7 +40,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 2;  // 0.17.0: + comfort, bounty, cosmetics
+        constexpr std::uint32_t kVersion = 3;  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -48,7 +48,8 @@ namespace HW::Sites
         constexpr RE::FormID    kPlayerFaction = 0x00000DB1, kMarriedFaction = 0x000C6472, kLoversComfort = 0x000CDA1D, kGold = 0x0000000F;
         constexpr float         kUnitsPerM = 70.0f;
         constexpr std::size_t   kN = std::size(kSites);
-        constexpr std::size_t   kProvSlots = 17;  // 12 upgrades + 5 quests
+        constexpr std::size_t   kQ = 6;           // 0.18.0: five quests + the companion's follow-up
+        constexpr std::size_t   kProvSlots = 18;  // 12 upgrades + 6 quests (17 before co-save v3)
 
         struct Trail
         {
@@ -65,10 +66,10 @@ namespace HW::Sites
         {
             std::int32_t                           points{ 0 };
             std::uint32_t                          mask{ 0 };
-            std::array<std::uint16_t, 5>           stage{};
-            std::array<std::int32_t, 5>            count{};
-            std::array<std::int32_t, 5>            since{};  // game day the current step began
-            std::array<std::vector<RE::FormID>, 5> seen;     // distinct locations / objects of the current step
+            std::array<std::uint16_t, kQ>           stage{};
+            std::array<std::int32_t, kQ>            count{};
+            std::array<std::int32_t, kQ>            since{};  // game day the current step began
+            std::array<std::vector<RE::FormID>, kQ> seen;     // distinct locations / objects of the current step
             Trail                                  trail;
             std::array<std::int32_t, kProvSlots>   provDay{};
             std::array<float, 3>                   stationAt{};  // game hours (cure) / day + 1 (study) of the last use
@@ -93,6 +94,23 @@ namespace HW::Sites
             std::int32_t                           bountiesDone{ 0 };
             std::uint8_t                           banner{ 0 }, rug{ 0 }, dome{ 0 };  // 16: style index + 1 (0 = none / own colour)
             std::uint32_t                          builtCos{ 0 };
+            // 0.18.0 (saved, HWS1 v3)
+            std::int32_t                           raidDay{ -100 };  // 3: the last raid (start day)
+            std::uint8_t                           raidOn{ 0 };      //    attackers out
+            std::uint8_t                           raidWon{ 0 };
+            std::vector<RE::FormID>                raiders;          //    attackers (live and dead; cleaned up when you leave)
+            std::array<std::uint8_t, 5>            trophies{};       // 7: kind + 1 per display slot
+            std::int32_t                           dreamDay{ -100 }; // 12
+            std::int32_t                           dreamUntil{ 0 };
+            std::vector<RE::FormID>                dreamRefs;        //    the cache chest / ingredient spot
+            // not saved (0.18.0)
+            bool                                   wasAt{ false };
+            clock::time_point                      raidAt{};         // the attackers come at this time (0: none pending)
+            clock::time_point                      raidPoke{};
+            std::vector<RE::FormID>                shocked;          // attackers the dome threw back
+            float                                  lifeAt{ -1.0f };  // 4: game hours of the companion's last errand
+            float                                  sayAt{ -100.0f }; //    and of its last line
+            std::int32_t                           lifePhase{ -1 };
             // not saved
             float                                  nightMul{ 1.0f };  // 15: the magnitude multiplier last applied
             std::int32_t                           domeSent{ -1 };
@@ -101,6 +119,8 @@ namespace HW::Sites
             bool                                   verify{ true };
         };
         std::array<State, kN> g_s{};
+        std::array<std::int32_t, std::size(kTrophyKinds)> g_trophyPending{};  // 0.18.0 #7: trophies taken, not yet mounted (saved)
+        std::int32_t          g_trophyApplied{ -1 };                              //            the trophy spell's current count
         float                 g_sleepStart{ 0.0f };
         RE::FormID            g_lastLocation{ 0 };
         clock::time_point     g_lastSlow{};
@@ -228,7 +248,16 @@ namespace HW::Sites
         constexpr std::int32_t kGraceDays = 5;
         constexpr float        kDecayPerDay = 4.0f, kComfortFloor = 25.0f, kComfortLow = 50.0f;
         bool                   UpkeepOn() { return Settings::Get().siteUpkeep; }
-        std::uint32_t          CosKey(const State& s) { return Settings::Get().siteCosmetics ? (static_cast<std::uint32_t>(s.banner) | (static_cast<std::uint32_t>(s.rug) << 8)) : 0u; }
+        std::uint32_t          CosKey(const State& s)
+        {
+            std::uint32_t k = Settings::Get().siteCosmetics ? (static_cast<std::uint32_t>(s.banner) | (static_cast<std::uint32_t>(s.rug) << 8)) : 0u;
+            if (Settings::Get().siteTrophies) {  // 0.18.0 #7: the mounted trophies rebuild the site too
+                for (std::size_t n = 0; n < s.trophies.size(); ++n) {
+                    k |= (static_cast<std::uint32_t>(s.trophies[n]) & 3u) << (16 + 2 * n);
+                }
+            }
+            return k;
+        }
         float ComfortMul(const State& s)  // study XP: 60% at the floor, 100% from comfort 100
         {
             return UpkeepOn() ? 0.6f + 0.4f * std::clamp((s.comfort - kComfortFloor) / (100.0f - kComfortFloor), 0.0f, 1.0f) : 1.0f;
@@ -358,7 +387,10 @@ namespace HW::Sites
             }
             return ok;
         }
-        RE::TESQuest* QuestOf(const SiteDef& d, std::int32_t a_q) { return Own<RE::TESQuest>(d.block + kOffQuest + static_cast<RE::FormID>(a_q)); }
+        RE::TESQuest* QuestOf(const SiteDef& d, std::int32_t a_q)
+        {
+            return Own<RE::TESQuest>(a_q < 5 ? d.block + kOffQuest + static_cast<RE::FormID>(a_q) : d.followQuest);  // 0.18.0: the sixth entry
+        }
         void          Alias(const SiteDef& d, std::int32_t a_q, RE::TESObjectREFR* a_ref)
         {
             if (auto* q = QuestOf(d, a_q); q && a_ref && q->IsRunning()) {
@@ -639,6 +671,9 @@ namespace HW::Sites
             auto&       s = g_s[a_i];
             const auto  rank = RankNow(a_i);
             for (std::int32_t q = 0; q < static_cast<std::int32_t>(d.quests.size()); ++q) {
+                if (q == 5 && (!Settings::Get().siteCompanionLife || s.stage[4] < 100)) {
+                    continue;  // 0.18.0 #4: the follow-up opens once the companion has joined
+                }
                 if (s.stage[q] == 0 && rank >= d.quests[q].start) {
                     SetStage(a_i, q, 10);
                     BeginStep(a_i, q);
@@ -879,6 +914,20 @@ namespace HW::Sites
                 };
                 cos(d.bannerSlot, d.bannerMul, kBanners, std::size(kBanners), s.banner);
                 cos(d.rugSlot, d.rugMul, kRugs, std::size(kRugs), s.rug);
+            }
+            if (Settings::Get().siteTrophies) {  // 0.18.0 #7: the trophy displays
+                for (std::size_t n = 0; n < s.trophies.size() && n < std::size(d.trophySlot); ++n) {
+                    const auto k = s.trophies[n];
+                    if (k == 0 || k > std::size(kTrophyKinds)) {
+                        continue;
+                    }
+                    Piece p = d.trophySlot[n];
+                    p.base = kTrophyKinds[k - 1].display;
+                    p.scale = kTrophyKinds[k - 1].scale * d.trophyMul[n];
+                    if (const auto id = PlacePiece(f, p)) {
+                        s.refs.push_back(id);
+                    }
+                }
             }
             s.builtCos = CosKey(s);
             s.builtMask = s.mask;
@@ -1541,6 +1590,33 @@ namespace HW::Sites
         }
 
         // ---- 0.17.0: the care menu (tend, customize, bounties, the companion) ----
+        bool         Matches(RE::Actor* a_actor, const Form& a_form, bool a_faction);
+        void         OpenTrophies(std::size_t a_i);
+        std::int32_t Mounted(const State& s);
+        void         OpenCare(std::size_t a_i);
+        void         OpenTend(std::size_t a_i)
+        {
+            const auto& d = kSites[a_i];
+            auto&       s = g_s[a_i];
+            g_acts.clear();
+            std::vector<std::string> labels;
+            auto add = [&](std::string a_label, std::function<void()> a_fn) {
+                labels.push_back(std::move(a_label));
+                g_acts.push_back(std::move(a_fn));
+            };
+            if (UpkeepOn()) {
+                add(std::format("Tidy up (comfort {:.0f}){}", s.comfort, s.tidyDay == DayNow() ? ", done today" : ""), [a_i] { Tidy(a_i); });
+                add(std::format("Leave supplies ({} {}, 2 food)", kFirewoodN, Name(kFirewood)), [a_i] { LeaveSupplies(a_i); });
+            }
+            if (Settings::Get().siteCompanionsFollow && LiveActor(s.companion)) {
+                add(s.follow ? std::format("{}: stay here", d.companion.name) : std::format("{}: walk with me", d.companion.name), [a_i] {
+                    g_s[a_i].follow = g_s[a_i].follow ? 0 : 1;
+                    ApplyFollow(a_i);
+                });
+            }
+            add("Back", [a_i] { OpenCare(a_i); });
+            ShowButtons(std::format("{}: {} (comfort {:.0f}).", d.title, ComfortWord(s.comfort), s.comfort), labels);
+        }
         void OpenCare(std::size_t a_i)
         {
             const auto& d = kSites[a_i];
@@ -1560,18 +1636,15 @@ namespace HW::Sites
             if (d.bounties && Settings::Get().siteBounties) {
                 add(s.bountyLoc ? std::string("Bounty board (contract taken)") : std::string("Bounty board"), [a_i] { OpenBounties(a_i); });
             }
-            if (UpkeepOn()) {
-                add(std::format("Tidy up (comfort {:.0f}){}", s.comfort, s.tidyDay == DayNow() ? ", done today" : ""), [a_i] { Tidy(a_i); });
-                add(std::format("Leave supplies ({} {}, 2 food)", kFirewoodN, Name(kFirewood)), [a_i] { LeaveSupplies(a_i); });
+            const bool companion = Settings::Get().siteCompanionsFollow && LiveActor(s.companion);
+            if (UpkeepOn() || companion) {
+                add("Tend the site", [a_i] { OpenTend(a_i); });  // 0.18.0: tidy, supplies and the companion (six buttons at most)
             }
             if (Settings::Get().siteCosmetics) {
                 add("Customize", [a_i] { OpenCustomize(a_i); });
             }
-            if (labels.size() < 5 && Settings::Get().siteCompanionsFollow && LiveActor(s.companion)) {
-                add(s.follow ? std::format("{}: stay here", d.companion.name) : std::format("{}: walk with me", d.companion.name), [a_i] {
-                    g_s[a_i].follow = g_s[a_i].follow ? 0 : 1;
-                    ApplyFollow(a_i);
-                });
+            if (Settings::Get().siteTrophies) {
+                add(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots), [a_i] { OpenTrophies(a_i); });
             }
             add("Back", [a_i] { OpenBoard(a_i); });
             ShowButtons(std::format("{}: {} (comfort {:.0f}).", d.title, ComfortWord(s.comfort), s.comfort), labels);
@@ -1792,6 +1865,417 @@ namespace HW::Sites
             }
             return out;
         }
+        // ======== 0.18.0 planned features, batch 2 (docs/plans/planned-features.md) ========
+        float Rand01() { return static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
+        std::string Metres(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to)
+        {
+            static constexpr const char* kDir[8] = { "east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east" };
+            const float ang = std::atan2(a_to.y - a_from.y, a_to.x - a_from.x);
+            const auto  oct = static_cast<std::int32_t>(std::lround(ang / (std::numbers::pi_v<float> / 4.0f)) + 8) % 8;
+            return std::format("about {:.0f} m {}", Dist2D(a_from, a_to) / kUnitsPerM, kDir[oct]);
+        }
+
+        // ---- #3 raids: themed attackers come to an established site while you are there; nothing is destroyed ----
+        void EndRaid(std::size_t a_i, bool a_scatter)
+        {
+            auto& s = g_s[a_i];
+            if (a_scatter) {
+                for (auto& id : s.raiders) {
+                    Unplace(id);
+                }
+                s.raiders.clear();
+            }
+            s.raidOn = 0;
+            s.raidAt = {};
+            s.shocked.clear();
+        }
+        void SpawnRaid(std::size_t a_i, const Frame& f)
+        {
+            const auto& d = kSites[a_i];
+            auto&       s = g_s[a_i];
+            if (d.raiders.empty()) {
+                return;
+            }
+            const auto  rank = RankNow(a_i);
+            const auto  n = std::min(4, 2 + rank / 2);
+            const float base = RandAngle();
+            const float out = d.host == 0 ? 15.0f * kUnitsPerM : 25.0f * kUnitsPerM;  // lairs: just outside the dome
+            for (auto& id : s.raiders) {
+                Unplace(id);  // bodies of an earlier raid
+            }
+            s.raiders.clear();
+            for (std::int32_t k = 0; k < n; ++k) {
+                const float a = base + 0.45f * static_cast<float>(k - n / 2);
+                auto        pos = Toward(f.center, a, f.radius + out);
+                if (!GroundAt(pos.x, pos.y, f.center.z, pos.z)) {
+                    continue;
+                }
+                pos.z += 16.0f;
+                if (auto* r = PlaceAt(Bound(d.raiders[static_cast<std::size_t>(k) % d.raiders.size()]), pos, false)) {
+                    s.raiders.push_back(r->GetFormID());
+                }
+            }
+            s.raidOn = s.raiders.empty() ? 0 : 1;
+            s.raidWon = 0;
+            s.raidDay = DayNow();
+            logger::info("Sites: {} raid ({}): {} attacker(s)", d.key, d.raidLabel, s.raiders.size());
+            if (s.raidOn) {
+                Notify(std::format("{}: {}!", d.title, d.raidLabel));
+            }
+        }
+        void RaidTick(std::size_t a_i, RE::PlayerCharacter* a_player)
+        {
+            const auto& d = kSites[a_i];
+            auto&       s = g_s[a_i];
+            Frame       f;
+            const bool  standing = HostFrame(d, f);
+            auto*       ws = a_player->GetWorldspace();
+            const bool  here = standing && ws && ws->GetFormID() == f.worldspace;
+            const float dist = here ? Dist2D(a_player->GetPosition(), f.center) : 1.0e9f;
+            const bool  at = here && dist < f.radius;
+            const bool  arrived = at && !s.wasAt;
+            s.wasAt = at;
+            if (!Settings::Get().siteRaids || !On()) {
+                if (s.raidOn || !s.raiders.empty()) {
+                    EndRaid(a_i, true);
+                }
+                return;
+            }
+            const auto now = clock::now();
+            if (s.raidOn) {
+                if (!here || dist > f.radius + 3000.0f) {
+                    EndRaid(a_i, true);
+                    Notify(std::format("The raiders at the {} scatter.", d.shortName));
+                    return;
+                }
+                std::size_t alive = 0;
+                const bool  poke = now - s.raidPoke >= 2s;
+                for (const auto id : s.raiders) {
+                    auto* a = LiveActor(id);
+                    if (!a) {
+                        continue;
+                    }
+                    ++alive;
+                    if (poke && a->Is3DLoaded() && !a->IsInCombat()) {
+                        Native(a, "Actor", "StartCombat", static_cast<RE::Actor*>(a_player));
+                    }
+                    // the barrier siege: the dome throws back each attacker once as it crosses in
+                    if (d.host == 0 && Dist2D(a->GetPosition(), f.center) < f.radius && std::ranges::find(s.shocked, id) == s.shocked.end()) {
+                        s.shocked.push_back(id);
+                        auto*       av = a->AsActorValueOwner();
+                        const float hp = av->GetPermanentActorValue(RE::ActorValue::kHealth);
+                        av->DamageActorValue(RE::ActorValue::kHealth, 0.3f * hp);
+                        Notify(std::format("The dome flares: {} is thrown back!", a->GetDisplayFullName()));
+                    }
+                }
+                if (poke) {
+                    s.raidPoke = now;
+                }
+                if (alive == 0) {
+                    const auto pts = kRaidPts + kRaidPtsRank * RankNow(a_i);
+                    s.raidOn = 0;
+                    s.raidWon = 1;
+                    s.shocked.clear();
+                    if (UpkeepOn()) {
+                        s.comfort = std::min(100.0f, s.comfort + 10.0f);
+                    }
+                    Notify(std::format("The raid on the {} is broken. +{} {}.", d.shortName, pts, d.points));
+                    AddPoints(a_i, pts);
+                }
+                return;
+            }
+            if (!s.raiders.empty() && (!here || dist > f.radius + 4000.0f)) {
+                for (auto& id : s.raiders) {
+                    Unplace(id);  // the fallen are gone when you come back
+                }
+                s.raiders.clear();
+            }
+            if (s.raidAt != clock::time_point{}) {
+                if (!at) {
+                    s.raidAt = {};
+                } else if (now >= s.raidAt) {
+                    s.raidAt = {};
+                    SpawnRaid(a_i, f);
+                }
+                return;
+            }
+            if (arrived && RankNow(a_i) >= 1 && DayNow() - s.raidDay >= kRaidCooldown && !a_player->IsInCombat() &&
+                Rand01() < Settings::Get().siteRaidChance) {
+                s.raidDay = DayNow();
+                s.raidAt = now + 12s;
+                Notify(d.raidLine);
+            }
+        }
+
+        // ---- #4 companion life: beds at night, stations by day, a word now and then ----
+        bool ForFurniture(const Frame& f, const std::function<void(RE::TESObjectREFR*, RE::TESFurniture*)>& a_fn)
+        {
+            auto* tes = RE::TES::GetSingleton();
+            if (!tes || !f.anchor) {
+                return false;
+            }
+            tes->ForEachReferenceInRange(f.anchor, f.radius + 200.0f, [&](RE::TESObjectREFR* a_ref) {
+                auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
+                auto* furn = base ? base->As<RE::TESFurniture>() : nullptr;
+                if (furn && !a_ref->IsDisabled() && !a_ref->IsDeleted()) {
+                    a_fn(a_ref, furn);
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+            return true;
+        }
+        void CompanionTick(std::size_t a_i, RE::PlayerCharacter* a_player)
+        {
+            const auto& d = kSites[a_i];
+            auto&       s = g_s[a_i];
+            auto*       c = LiveActor(s.companion);
+            if (!Settings::Get().siteCompanionLife || !c || s.follow || !c->Is3DLoaded() || !PlayerAt(d, 1500.0f)) {
+                return;
+            }
+            Frame f;
+            if (!HostFrame(d, f)) {
+                return;
+            }
+            const float hours = HoursNow();
+            const float hour = std::fmod(hours, 24.0f);
+            const bool  night = hour >= 22.0f || hour < 6.0f;
+            const auto  phase = night ? 1 : 0;
+            const bool  idle = c->AsActorState()->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal && !c->IsInCombat();
+            if (idle && (phase != s.lifePhase || hours - s.lifeAt >= 2.0f || hours < s.lifeAt)) {
+                RE::TESObjectREFR* pick = nullptr;
+                float              best = -1.0f;
+                std::vector<RE::TESObjectREFR*> day;
+                ForFurniture(f, [&](RE::TESObjectREFR* a_ref, RE::TESFurniture* a_furn) {
+                    const bool bed = a_furn->furnFlags.all(RE::TESFurniture::ActiveMarker::kCanSleep);
+                    if (night && bed) {
+                        const float away = Dist2D(a_ref->GetPosition(), a_player->GetPosition());  // leave the bed nearest you
+                        if (away > best) {
+                            best = away;
+                            pick = a_ref;
+                        }
+                    } else if (!night && !bed) {
+                        day.push_back(a_ref);
+                    }
+                });
+                if (!night && !day.empty()) {
+                    pick = day[static_cast<std::size_t>(std::rand()) % day.size()];
+                }
+                s.lifeAt = hours;
+                s.lifePhase = phase;
+                if (pick) {
+                    Native(pick, "ObjectReference", "Activate", static_cast<RE::TESObjectREFR*>(c), false);
+                    logger::info("Sites: {} companion to {:08X} ({})", d.key, pick->GetFormID(), night ? "bed" : "station");
+                }
+            }
+            // a line when you are close (once every 2 game hours)
+            if (Dist2D(c->GetPosition(), a_player->GetPosition()) < 250.0f && !a_player->IsInCombat() && (hours - s.sayAt >= 2.0f || hours < s.sayAt)) {
+                std::size_t kind = night ? 1 : 0;
+                if (s.raidWon && DayNow() - s.raidDay <= 1) {
+                    kind = 3;
+                } else if (UpkeepOn() && s.comfort < kComfortLow) {
+                    kind = 2;
+                } else if (RankNow(a_i) >= 4 && Rand01() < 0.35f) {
+                    kind = 4;
+                }
+                const auto& lines = d.lines[kind];
+                if (!lines.empty()) {
+                    s.sayAt = hours;
+                    Notify(std::format("{}: \"{}\"", d.companion.name, lines[static_cast<std::size_t>(std::rand()) % lines.size()]));
+                }
+            }
+        }
+
+        // ---- #7 trophy wall ----
+        std::int32_t Mounted(const State& s)
+        {
+            std::int32_t n = 0;
+            for (const auto k : s.trophies) {
+                n += (k > 0 && k <= std::size(kTrophyKinds)) ? 1 : 0;
+            }
+            return n;
+        }
+        void OnTrophyKill(RE::Actor* a_dead)
+        {
+            if (!Settings::Get().siteTrophies || !a_dead) {
+                return;
+            }
+            std::int32_t kind = -1;
+            for (std::size_t k = 0; k < std::size(kTrophyKinds) && kind < 0; ++k) {
+                const auto& tk = kTrophyKinds[k];
+                if (tk.kw.plugin) {
+                    if (Matches(a_dead, tk.kw, false)) {
+                        kind = static_cast<std::int32_t>(k);
+                    }
+                    continue;
+                }
+                // named: the sites' trail foes, or a unique actor that was hostile to you
+                bool named = std::ranges::any_of(g_s, [&](const State& s) { return s.trail.foe && s.trail.foe == a_dead->GetFormID(); });
+                if (!named) {
+                    auto* npc = a_dead->GetActorBase();
+                    named = npc && npc->IsUnique() && a_dead->IsHostileToActor(RE::PlayerCharacter::GetSingleton());
+                }
+                if (named) {
+                    kind = static_cast<std::int32_t>(k);
+                }
+            }
+            if (kind < 0) {
+                return;
+            }
+            auto& n = g_trophyPending[static_cast<std::size_t>(kind)];
+            n = std::min(n + 1, 9);
+            Notify(std::format("Trophy taken: {}. Mount it at a site's board (Site care > Trophy wall).", kTrophyKinds[kind].label));
+        }
+        void OpenTrophies(std::size_t a_i);
+        void Mount(std::size_t a_i, std::size_t a_kind)
+        {
+            auto& s = g_s[a_i];
+            for (auto& slot : s.trophies) {
+                if (slot == 0 && g_trophyPending[a_kind] > 0) {
+                    slot = static_cast<std::uint8_t>(a_kind + 1);
+                    --g_trophyPending[a_kind];
+                    Notify(std::format("{} mounted at the {}.", kTrophyKinds[a_kind].label, kSites[a_i].shortName));
+                    g_trophyApplied = -1;
+                    break;
+                }
+            }
+            OpenTrophies(a_i);
+        }
+        void TakeDown(std::size_t a_i)
+        {
+            auto& s = g_s[a_i];
+            for (auto it = s.trophies.rbegin(); it != s.trophies.rend(); ++it) {
+                if (*it > 0 && *it <= std::size(kTrophyKinds)) {
+                    auto& n = g_trophyPending[*it - 1];
+                    n = std::min(n + 1, 9);  // back in your pack, nothing lost
+                    *it = 0;
+                    g_trophyApplied = -1;
+                    break;
+                }
+            }
+            OpenTrophies(a_i);
+        }
+        void OpenTrophies(std::size_t a_i)
+        {
+            const auto& d = kSites[a_i];
+            auto&       s = g_s[a_i];
+            g_acts.clear();
+            std::vector<std::string> labels;
+            auto add = [&](std::string a_label, std::function<void()> a_fn) {
+                labels.push_back(std::move(a_label));
+                g_acts.push_back(std::move(a_fn));
+            };
+            const auto mounted = Mounted(s);
+            for (std::size_t k = 0; k < std::size(kTrophyKinds) && mounted < kTrophySlots; ++k) {
+                if (g_trophyPending[k] > 0) {
+                    add(std::format("Mount: {} ({})", kTrophyKinds[k].label, g_trophyPending[k]), [a_i, k] { Mount(a_i, k); });
+                }
+            }
+            if (mounted > 0) {
+                add("Take down the last trophy", [a_i] { TakeDown(a_i); });
+            }
+            add("Back", [a_i] { OpenCare(a_i); });
+            ShowButtons(std::format("{} trophy wall: {}/{} mounted. Rested here: +{:.0f} Health per trophy (one Trophy Wall effect, whichever site you rested at).",
+                            d.shortName, mounted, kTrophySlots, kTrophyPer),
+                labels);
+        }
+        void SyncTrophySpell(RE::PlayerCharacter* a_player)
+        {
+            auto* sp = Own<RE::SpellItem>(kTrophySpell);
+            if (!sp) {
+                return;
+            }
+            std::int32_t best = 0;  // the best wall among the sites you are rested at: one spell, never stacks
+            if (Settings::Get().siteTrophies) {
+                for (std::size_t i = 0; i < kN; ++i) {
+                    if (Rested(kSites[i])) {
+                        best = std::max(best, Mounted(g_s[i]));
+                    }
+                }
+            }
+            const bool has = a_player->HasSpell(sp);
+            if (best == g_trophyApplied && has == (best > 0)) {
+                return;
+            }
+            if (has) {
+                a_player->RemoveSpell(sp);
+            }
+            if (best > 0) {
+                for (auto* e : sp->effects) {
+                    if (e) {
+                        e->effectItem.magnitude = kTrophyPer * static_cast<float>(best);
+                    }
+                }
+                a_player->AddSpell(sp);
+            }
+            g_trophyApplied = best;
+        }
+
+        // ---- #12 rested dreams ----
+        void ClearDream(State& s)
+        {
+            for (auto& id : s.dreamRefs) {
+                Unplace(id);
+            }
+            s.dreamRefs.clear();
+            s.dreamUntil = 0;
+        }
+        void DreamUpkeep(std::size_t a_i, RE::PlayerCharacter* a_player)
+        {
+            auto& s = g_s[a_i];
+            if (s.dreamRefs.empty() || DayNow() < s.dreamUntil) {
+                return;
+            }
+            for (const auto id : s.dreamRefs) {
+                if (auto* r = Ref(id); r && r->GetParentCell() == a_player->GetParentCell() && a_player->GetPosition().GetDistance(r->GetPosition()) < 3000.0f) {
+                    return;  // never vanish in front of you
+                }
+            }
+            ClearDream(s);
+        }
+        void Dream(std::size_t a_i, const Frame& f, float a_slept)
+        {
+            const auto& d = kSites[a_i];
+            auto&       s = g_s[a_i];
+            const auto  day = DayNow();
+            if (!Settings::Get().siteDreams || a_slept < 6.0f || d.dreams.empty() || day - s.dreamDay < kDreamDays || (UpkeepOn() && s.comfort < kComfortLow) ||
+                Rand01() >= kDreamChance) {
+                return;
+            }
+            s.dreamDay = day;
+            const auto& dr = d.dreams[static_cast<std::size_t>(std::rand()) % d.dreams.size()];
+            std::string text = dr.text;
+            if (dr.kind != 0) {
+                ClearDream(s);
+                auto pos = Toward(f.center, RandAngle(), f.radius + (40.0f + 40.0f * Rand01()) * kUnitsPerM);
+                if (GroundAt(pos.x, pos.y, f.center.z, pos.z)) {
+                    if (dr.kind == 1) {
+                        if (auto* r = PlaceAt(Bound(d.dreamCache), pos, true)) {
+                            r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, RandAngle() });
+                            s.dreamRefs.push_back(r->GetFormID());
+                        }
+                    } else {
+                        for (std::int32_t k = 0; k < 4; ++k) {
+                            auto p = Toward(pos, RandAngle(), 40.0f + 60.0f * Rand01());
+                            if (GroundAt(p.x, p.y, pos.z, p.z)) {
+                                if (auto* r = PlaceAt(Bound(kDreamHerbs[static_cast<std::size_t>(std::rand()) % std::size(kDreamHerbs)]), p, true)) {
+                                    s.dreamRefs.push_back(r->GetFormID());
+                                }
+                            }
+                        }
+                    }
+                    if (!s.dreamRefs.empty()) {
+                        s.dreamUntil = day + 3;
+                        text += std::format(" (On waking you are sure of it: {} of the {}.)", Metres(f.center, pos), d.shortName);
+                    }
+                }
+            }
+            if (UpkeepOn()) {
+                s.comfort = std::min(100.0f, s.comfort + 5.0f);
+            }
+            logger::info("Sites: {} dream (kind {}), {} ref(s)", d.key, dr.kind, s.dreamRefs.size());
+            Message(text);
+        }
+
         void OnSleptAt(std::size_t a_i, float a_slept)
         {
             const auto& d = kSites[a_i];
@@ -1845,6 +2329,7 @@ namespace HW::Sites
                     }
                 }
             }
+            Dream(a_i, f, a_slept);  // 0.18.0 #12
         }
         bool Matches(RE::Actor* a_actor, const Form& a_form, bool a_faction)
         {
@@ -1861,6 +2346,7 @@ namespace HW::Sites
         }
         void OnKill(RE::Actor* a_dead)
         {
+            OnTrophyKill(a_dead);  // 0.18.0 #7 (before the trail is cleared: trail foes are named foes)
             for (std::size_t i = 0; i < kN; ++i) {
                 const auto& d = kSites[i];
                 if (auto& t = g_s[i].trail; t.foe && t.foe == a_dead->GetFormID() && t.quest >= 0) {
@@ -2104,7 +2590,8 @@ namespace HW::Sites
                 }
                 for (std::int32_t q = 0; q < static_cast<std::int32_t>(d.quests.size()); ++q) {
                     const auto& qd = d.quests[q];
-                    v.quests.push_back(std::format("{}: {}", qd.name, s.stage[q] == 0 ? std::format("opens at rank {}", Roman(qd.start)) : s.stage[q] >= 100 ? std::string("done") : StepText(i, q)));
+                    const auto closed = q == 5 ? std::format("opens when {} has joined (rank {})", d.companion.name, Roman(qd.start)) : std::format("opens at rank {}", Roman(qd.start));
+                    v.quests.push_back(std::format("{}: {}", qd.name, s.stage[q] == 0 ? closed : s.stage[q] >= 100 ? std::string("done") : StepText(i, q)));
                 }
                 for (std::size_t b = 0; b < d.upgrades.size(); ++b) {
                     const auto& u = d.upgrades[b];
@@ -2123,7 +2610,32 @@ namespace HW::Sites
                     v.extra.push_back(std::format("Banner: {}, rug: {}{}", pick(kBanners, std::size(kBanners), s.banner), pick(kRugs, std::size(kRugs), s.rug),
                         d.host == 0 ? std::format(", dome: {}", s.dome == 0 || s.dome > std::size(kDomeColours) ? "its own colour" : kDomeColours[s.dome - 1].label) : std::string()));
                 }
+                if (Settings::Get().siteRaids) {  // 0.18.0
+                    v.extra.push_back(s.raidOn ? std::format("Raid: {} at the site now!", d.raidLabel) :
+                                                 std::format("Raids: {} (last on day {}; at most one every {} days)", d.raidLabel, s.raidDay < 0 ? 0 : s.raidDay, kRaidCooldown));
+                }
+                if (Settings::Get().siteTrophies) {
+                    std::string t;
+                    for (const auto k : s.trophies) {
+                        if (k > 0 && k <= std::size(kTrophyKinds)) {
+                            t += (t.empty() ? "" : ", ") + std::string(kTrophyKinds[k - 1].label);
+                        }
+                    }
+                    v.extra.push_back(std::format("Trophy wall {}/{}: {}", Mounted(s), kTrophySlots, t.empty() ? std::string("empty") : t));
+                }
+                if (!s.dreamRefs.empty()) {
+                    v.extra.push_back("A dream pointed to something nearby.");
+                }
                 out.push_back(std::move(v));
+            }
+            if (Settings::Get().siteTrophies) {
+                std::string p;
+                for (std::size_t k = 0; k < std::size(kTrophyKinds); ++k) {
+                    if (g_trophyPending[k] > 0) {
+                        p += std::format("{}{} x{}", p.empty() ? "" : ", ", kTrophyKinds[k].label, g_trophyPending[k]);
+                    }
+                }
+                out.front().extra.push_back(std::format("Trophies to mount: {}", p.empty() ? std::string("none") : p));
             }
             std::scoped_lock l(g_viewLock);
             g_view.swap(out);
@@ -2245,6 +2757,7 @@ namespace HW::Sites
                 missing += QuestOf(d, q) == nullptr;
             }
         }
+        missing += Own<RE::SpellItem>(kTrophySpell) == nullptr;  // 0.18.0
         logger::info("Sites: {} site ledger(s) installed ({} records missing)", kN, missing);
     }
 
@@ -2255,7 +2768,14 @@ namespace HW::Sites
             s.verify = true;
             s.domeSent = -1;
             s.nightMul = 1.0f;
+            s.wasAt = false;
+            s.raidAt = {};
+            s.shocked.clear();
+            s.lifePhase = -1;
+            s.lifeAt = -1.0f;
+            s.sayAt = -100.0f;
         }
+        g_trophyApplied = -1;
         g_lastLocation = 0;
     }
 
@@ -2289,6 +2809,9 @@ namespace HW::Sites
             UpkeepTick(i);   // 0.17.0 #9
             BountyTick(i);   // 0.17.0 #2
             SyncDome(i);     // 0.17.0 #16
+            RaidTick(i, player);       // 0.18.0 #3
+            CompanionTick(i, player);  // 0.18.0 #4
+            DreamUpkeep(i, player);    // 0.18.0 #12
             if (s.loverUntil > 0.0f && HoursNow() >= s.loverUntil) {
                 if (auto* lover = RE::TESForm::LookupByID<RE::SpellItem>(kLoversComfort); lover && player->HasSpell(lover)) {
                     player->RemoveSpell(lover);
@@ -2296,6 +2819,7 @@ namespace HW::Sites
                 s.loverUntil = 0.0f;
             }
         }
+        SyncTrophySpell(player);  // 0.18.0 #7
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -2318,7 +2842,7 @@ namespace HW::Sites
             W(a_intfc, static_cast<std::uint32_t>(key.size()));
             a_intfc->WriteRecordData(key.data(), static_cast<std::uint32_t>(key.size()));
             W(a_intfc, s.points), W(a_intfc, s.mask);
-            for (std::size_t q = 0; q < 5; ++q) {
+            for (std::size_t q = 0; q < kQ; ++q) {  // v3: six quests
                 W(a_intfc, s.stage[q]), W(a_intfc, s.count[q]), W(a_intfc, s.since[q]);
                 WIds(a_intfc, s.seen[q]);
             }
@@ -2342,6 +2866,16 @@ namespace HW::Sites
             W(a_intfc, s.comfort), W(a_intfc, s.visitDay), W(a_intfc, s.decayDay), W(a_intfc, s.tidyDay);
             W(a_intfc, s.bountyLoc), W(a_intfc, s.bountyFort), W(a_intfc, s.bountyDay), W(a_intfc, s.bountiesDone);
             W(a_intfc, s.banner), W(a_intfc, s.rug), W(a_intfc, s.dome), W(a_intfc, s.builtCos);
+            // v3 (0.18.0)
+            W(a_intfc, s.raidDay), W(a_intfc, s.raidOn), W(a_intfc, s.raidWon);
+            WIds(a_intfc, s.raiders);
+            W(a_intfc, s.trophies);
+            W(a_intfc, s.dreamDay), W(a_intfc, s.dreamUntil);
+            WIds(a_intfc, s.dreamRefs);
+        }
+        W(a_intfc, static_cast<std::uint32_t>(g_trophyPending.size()));  // v3: trophies not yet mounted
+        for (const auto v : g_trophyPending) {
+            W(a_intfc, v);
         }
     }
 
@@ -2350,7 +2884,7 @@ namespace HW::Sites
         if (a_type != kRecord) {
             return false;
         }
-        if (a_version != 1 && a_version != kVersion) {
+        if (a_version < 1 || a_version > kVersion) {
             logger::warn("Co-save: HWS1 version {} not understood; skipped", a_version);
             return true;
         }
@@ -2367,7 +2901,8 @@ namespace HW::Sites
             a_intfc->ReadRecordData(key.data(), len);
             State s;
             R(a_intfc, s.points), R(a_intfc, s.mask);
-            for (std::size_t q = 0; q < 5; ++q) {
+            const std::size_t nq = a_version >= 3 ? kQ : 5;
+            for (std::size_t q = 0; q < nq; ++q) {
                 R(a_intfc, s.stage[q]), R(a_intfc, s.count[q]), R(a_intfc, s.since[q]);
                 RIds(a_intfc, s.seen[q]);
             }
@@ -2377,8 +2912,9 @@ namespace HW::Sites
                 R(a_intfc, p);
             }
             R(a_intfc, t.marker), R(a_intfc, t.foe), R(a_intfc, t.quest), R(a_intfc, t.found), R(a_intfc, t.boosted), R(a_intfc, t.planned);
-            for (auto& v : s.provDay) {
-                R(a_intfc, v);
+            const std::size_t np = a_version >= 3 ? kProvSlots : 17;
+            for (std::size_t k = 0; k < np; ++k) {
+                R(a_intfc, s.provDay[k]);
             }
             for (auto& v : s.stationAt) {
                 R(a_intfc, v);
@@ -2393,6 +2929,13 @@ namespace HW::Sites
                 R(a_intfc, s.banner), R(a_intfc, s.rug), R(a_intfc, s.dome), R(a_intfc, s.builtCos);
                 s.comfort = std::clamp(s.comfort, kComfortFloor, 100.0f);
                 s.bountyLoc = Fix(a_intfc, s.bountyLoc);
+            }
+            if (a_version >= 3) {
+                R(a_intfc, s.raidDay), R(a_intfc, s.raidOn), R(a_intfc, s.raidWon);
+                RIds(a_intfc, s.raiders);
+                R(a_intfc, s.trophies);
+                R(a_intfc, s.dreamDay), R(a_intfc, s.dreamUntil);
+                RIds(a_intfc, s.dreamRefs);
             }
             t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
             s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
@@ -2410,6 +2953,17 @@ namespace HW::Sites
                 logger::warn("Co-save: HWS1 site {} is not in this build; its state is dropped", key);
             }
         }
+        if (a_version >= 3) {
+            std::uint32_t nk = 0;
+            R(a_intfc, nk);
+            for (std::uint32_t k = 0; k < nk && k < 16; ++k) {
+                std::int32_t v = 0;
+                R(a_intfc, v);
+                if (k < g_trophyPending.size()) {
+                    g_trophyPending[k] = std::clamp(v, 0, 9);
+                }
+            }
+        }
         return true;
     }
 
@@ -2419,6 +2973,8 @@ namespace HW::Sites
     void Revert()
     {
         g_s = {};
+        g_trophyPending = {};
+        g_trophyApplied = -1;
         g_lastLocation = 0;
     }
 

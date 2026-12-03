@@ -156,6 +156,18 @@ def records(B):
         w = SD.WAYFARER
         out['MGEF'] += [B.buff_mgef(f, f'HW_Wayfarer_{ident(n.split(":")[-1])}', n, SD.AV[av], PHRASE[av]) for f, n, av, m in w['effects']]
         out['SPEL'].append(B.ability(w['spell'], 'HW_CampBuff_WayfarersRest', w['name'], w['desc'], [(f, m) for f, n, av, m in w['effects']]))
+    # 0.18.0 planned features (PF_BLOCK): the shared trophy-wall rested spell and one follow-up QUST per site
+    pf = SD.PF_BLOCK
+    av, per = SD.TROPHY_BONUS
+    out['MGEF'].append(B.buff_mgef(pf['trophy_mgef'], f'HW_TrophyWall_{av}', 'Trophy Wall', SD.AV[av], PHRASE[av]))
+    out['SPEL'].append(B.ability(pf['trophy_spell'], 'HW_TrophyWall', 'Trophy Wall',
+                                 f"Trophies mounted at the site you rested at: {PHRASE[av].replace('<mag>', str(per))} per trophy (the DLL sets the total).",
+                                 [(pf['trophy_mgef'], per)]))
+    for n, key in enumerate(SD.ENABLED):
+        q = SD.FOLLOWUP[key]
+        k = ident(SD.site(key)['short'])
+        objs = [(10 * (i + 1), step[-1], None) for i, step in enumerate(q['steps'])]
+        out['QUST'].append(B.qust(pf['followup_quest'] + n, f'HW_{k}Q6_{ident(q["name"])}', q['name'], stage_list(q), objs, []))
     for tag, recs in out.items():
         for r in recs:
             fid = int.from_bytes(r[12:16], 'little') & 0xFFFFFF

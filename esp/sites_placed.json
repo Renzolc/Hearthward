@@ -65,6 +65,31 @@
 -210,
 1.0
 ],
+"Alteration/trophy/0": [
+-99,
+-230,
+1.0
+],
+"Alteration/trophy/1": [
+-138,
+45,
+1.0
+],
+"Alteration/trophy/2": [
+-99,
+-142,
+0.85
+],
+"Alteration/trophy/3": [
+-133,
+-52,
+0.85
+],
+"Alteration/trophy/4": [
+260,
+-231,
+0.6
+],
 "Caravan/Factor's Office/0": [
 245,
 454
@@ -129,6 +154,31 @@
 "Caravan/cosmetic-rug/0": [
 251,
 5,
+1.0
+],
+"Caravan/trophy/0": [
+320,
+-268,
+1.0
+],
+"Caravan/trophy/1": [
+369,
+-339,
+1.0
+],
+"Caravan/trophy/2": [
+304,
+-401,
+1.0
+],
+"Caravan/trophy/3": [
+276,
+-101,
+1.0
+],
+"Caravan/trophy/4": [
+161,
+-86,
 1.0
 ],
 "Conjuration/Altar of Recharging/0": [
@@ -197,6 +247,31 @@
 -308,
 0.85
 ],
+"Conjuration/trophy/0": [
+49,
+168,
+1.0
+],
+"Conjuration/trophy/1": [
+66,
+-7,
+1.0
+],
+"Conjuration/trophy/2": [
+-64,
+53,
+1.0
+],
+"Conjuration/trophy/3": [
+-226,
+43,
+1.0
+],
+"Conjuration/trophy/4": [
+-228,
+-29,
+1.0
+],
 "Dwemer/Aetherial Lens/0": [
 381,
 -315
@@ -262,6 +337,31 @@
 26,
 -172,
 0.85
+],
+"Dwemer/trophy/0": [
+209,
+-201,
+1.0
+],
+"Dwemer/trophy/1": [
+161,
+-48,
+1.0
+],
+"Dwemer/trophy/2": [
+-58,
+-178,
+1.0
+],
+"Dwemer/trophy/3": [
+-57,
+-63,
+1.0
+],
+"Dwemer/trophy/4": [
+-212,
+-9,
+1.0
 ],
 "Restoration/Apothecary's Shelf/0": [
 405,
@@ -349,6 +449,31 @@
 -83,
 0.5
 ],
+"Restoration/trophy/0": [
+166,
+-261,
+0.85
+],
+"Restoration/trophy/1": [
+476,
+-90,
+0.7
+],
+"Restoration/trophy/2": [
+247,
+-247,
+0.7
+],
+"Restoration/trophy/3": [
+510,
+-20,
+0.7
+],
+"Restoration/trophy/4": [
+206,
+-27,
+0.7
+],
 "Roost/Bat Roosts/0": [
 -414,
 235
@@ -427,6 +552,31 @@
 -200,
 1.0
 ],
+"Roost/trophy/0": [
+231,
+-260,
+1.0
+],
+"Roost/trophy/1": [
+305,
+-247,
+1.0
+],
+"Roost/trophy/2": [
+159,
+-256,
+1.0
+],
+"Roost/trophy/3": [
+376,
+-242,
+1.0
+],
+"Roost/trophy/4": [
+144,
+-358,
+1.0
+],
 "War/Archery Butts/0": [
 480,
 -71
@@ -503,6 +653,31 @@
 "War/cosmetic-rug/0": [
 48,
 -158,
+1.0
+],
+"War/trophy/0": [
+334,
+-170,
+1.0
+],
+"War/trophy/1": [
+433,
+-151,
+1.0
+],
+"War/trophy/2": [
+267,
+-91,
+1.0
+],
+"War/trophy/3": [
+130,
+-252,
+1.0
+],
+"War/trophy/4": [
+17,
+-392,
 1.0
 ]
 }

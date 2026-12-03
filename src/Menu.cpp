@@ -134,6 +134,12 @@ namespace HW::Menu
             Check("Site upkeep", s.siteUpkeep, "A site left alone for more than 5 days slowly loses comfort; under 50 its provisions wait and study XP drops. Tend it at the board. Nothing is ever destroyed.");
             Check("Day and night", s.siteDayNight, "The dome and Hearthward's lights glow brighter at night; the Night Roost's buffs are 25% stronger after dark.");
             Check("Banners, rugs and dome colours", s.siteCosmetics, "Pick them at each site's board (Site care > Customize). Cosmetic only.");
+            ImGui::SeparatorText("Site Ledgers (0.18.0)");
+            Check("Raids", s.siteRaids, "Themed attackers sometimes come to an established site while you are there. At the lairs they meet the dome first. Nothing is ever destroyed.");
+            SliderF("Raid chance per arrival", s.siteRaidChance, 0.0f, 1.0f, "%.2f", "At most one raid per site every 5 game days.");
+            Check("Companion life", s.siteCompanionLife, "Site companions sleep in the beds at night, use the stations by day, talk to you, and open a follow-up ledger entry.");
+            Check("Trophy wall", s.siteTrophies, "Named foes, dragons and giants leave a trophy. Mount up to 5 at a site's board; rested there, +5 Health each (one spell, never stacks).");
+            Check("Rested dreams", s.siteDreams, "Sleeping 6+ hours at a site may bring a dream of its past; some point to a cache or an ingredient spot nearby.");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");

@@ -776,6 +776,143 @@ COSMETIC = {
 EXTRA_EDIDS = [e for e, l, f in BOUNTY_KW] + [UPKEEP_FIREWOOD[0]] + [e for e, l, sc in BANNERS] + [e for e, l, sc in RUGS]
 
 
+# ===== 0.18.0 planned features, batch 2 (docs/plans/planned-features.md) =====
+# Shared planned-features FormID block (free ESL range 0xC40-0xC4F; 0xC00-0xC02 are the tome records)
+PF_BLOCK = dict(trophy_spell=0xC40, trophy_mgef=0xC41, followup_quest=0xC42)  # 0xC42-0xC48: one follow-up QUST per site (ENABLED order)
+# 3. raids: themed attackers (leveled lists) that come to an established site (rank I+) while you are there.
+#    label, attackers (cycled), arrival line. The DLL: at most one raid per site every RAID_COOLDOWN days, a chance
+#    per arrival (fSiteRaidChance), 2 + rank/2 attackers (max 4) at the site's edge; at the lairs they meet the dome first.
+RAIDS = {
+    'Restoration': ('Vampire raiders', ['LCharVampire'], 'Cold figures gather at the edge of the light. Vampires!'),
+    'Alteration': ('Rogue mages', ['LCharWarlockStorm', 'LCharWarlockIce'], 'The stones hum a warning. Mages come for the Bastion.'),
+    'Conjuration': ('Daedric hunters', ['LCharDremoraMelee', 'LCharWarlockConjurer'], 'Something has followed your sigils back. Daedra!'),
+    'Dwemer': ('Rogue automatons', ['LCharDwarvenSpider', 'LCharDwarvenSphere'], 'Gears grind in the dark. The old machines have found the station.'),
+    'War': ('Bandit reprisal', ['LCharBanditMelee1H', 'LCharBanditMissile', 'LCharBanditMelee2H'], 'Torches on the ridge. The bandits want their revenge.'),
+    'Roost': ('The Hunt', ['LCharWerewolf'], 'Howls answer the night. The hunt has come to the Roost.'),
+    'Caravan': ('Road bandits', ['LCharBanditMelee1H', 'LCharBanditMissile', 'LCharWolf'], 'Raiders on the road, after the caravan goods!'),
+}
+RAID_COOLDOWN = 5   # game days between raids at one site
+RAID_REWARD = (6, 3)  # points = 6 + 3 x rank; comfort +10
+# 4. companion life: lines the companion says (shown as a subtitle-style notification; no new voiced dialogue).
+#    keys: day, night, low (comfort under 50), raid (after a raid), high (rank IV+)
+COMPANION_LINES = {
+    'Restoration': dict(day=["The candles want trimming again. I don't mind.", "A traveller left a coin at the steps. Mara provides."],
+                        night=["Sleep. I'll keep the vigil.", "The stars are kind tonight."],
+                        low=["The sanctuary feels cold. It needs tending."], raid=["They will not touch this place while I stand."],
+                        high=["Pilgrims speak of this place in Riften now."]),
+    'Alteration': dict(day=["I moved the stones a hair's breadth. Feel the difference?", "The wards hold. I checked them twice."],
+                       night=["The Bastion sings quieter at night."], low=["Dust in the runes. We should tend the place."],
+                       raid=["Shields up next time. I was ready."], high=["I could teach here, one day."]),
+    'Conjuration': dict(day=["Your sigils are sloppy, mortal. Still, they hold.", "I have counted the candles. Eleven. Again."],
+                        night=["Oblivion is never dark like this."], low=["This place grows shabby. It reflects on you."],
+                        raid=["Pathetic. Send more."], high=["Even my lord would call this a fine pocket."]),
+    'Dwemer': dict(day=["*click* *whirr* (the spider polishes a gear)", "*a pleased chime*"],
+                   night=["*the spider folds its legs and hums*"], low=["*a sad, grinding click*"], raid=["*an angry, rising whine*"],
+                   high=["*a bright, triumphant chime*"]),
+    'War': dict(day=["Sharpened every blade in the rack. Twice.", "The recruits drill better when you're here."],
+                night=["I'll take first watch."], low=["Camp's going to seed. Bad for discipline."],
+                raid=["Ha! Did you see them run?"], high=["They sing about this camp in the inns now."]),
+    'Roost': dict(day=["The sun... I'll stay in the shade, if you don't mind.", "I aired the furs. Night will come soon."],
+                  night=["The night is ours. Go, hunt.", "I hear every heartbeat for a mile."], low=["The Roost smells of dust. It shames me."],
+                  raid=["Dogs of Hircine. They won't come back."], high=["Even the old bloodlines know this Roost."]),
+    'Caravan': dict(day=["Good weather for the road. Good weather for coin.", "I traded a ribbon for news. Worth it."],
+                    night=["Lock the trunk. Always lock the trunk."], low=["The wagons need care, or the road will eat them."],
+                    raid=["Bandits. Bad for business, good for loot."], high=["Every market from here to Elsweyr knows our banner."]),
+}
+# 4. follow-up quests: a sixth ledger entry per site that opens when its companion has joined (quest 5 done).
+#    Same step engine and record shape as the five (QUST at PF_BLOCK['followup_quest'] + site index).
+FOLLOWUP = {
+    'Restoration': dict(name="Ilsabet's Pilgrimage", start=4, steps=[
+        ('visitkw', 'LocTypeDraugrCrypt', 2, 'Ilsabet wants to bless the restless tombs. Walk two crypts with her in mind.', 'Enter 2 Draugr crypts'),
+        ('kill', 'kw', 'ActorTypeUndead', 15, 'Lay the dead of those crypts to rest.', 'Lay 15 undead to rest'),
+        ('offer', [('RestoreHealth02', 3), ('Garlic', 3)], 0, 'She asks for potions and garlic for the next pilgrims.', 'Bring 3 Potions of Healing and 3 Garlic')],
+        done='Ilsabet keeps a pilgrims\' shelf now.', reward=[('points', 15), ('prov', [('RestoreHealth02', 1), ('Garlic', 1)], 3)]),
+    'Alteration': dict(name="Corvin's Ward", start=4, steps=[
+        ('visitkw', 'LocTypeWarlockLair', 1, 'Corvin needs a rune etched by a hedge mage. Find a warlock lair.', 'Enter a warlock lair'),
+        ('cast', 'Alteration', 30, 'Show him how a ward should hold.', 'Cast 30 Alteration spells'),
+        ('offer', [('SoulGemCommon', 1), ('IngotCorundum', 2)], 0, 'He needs a soul gem and corundum to bind the rune.', 'Bring a common soul gem and 2 corundum ingots')],
+        done='Corvin set a new ward stone in the Bastion.', reward=[('points', 15), ('item', 'SoulGemCommon', 2)]),
+    'Conjuration': dict(name="The Dremora's Due", start=4, steps=[
+        ('kill', 'kw', 'ActorTypeDaedra', 10, 'Your bound dremora wants rivals humbled.', 'Banish 10 Daedra'),
+        ('offer', [('DaedraHeart', 1), ('VoidSalts', 2)], 0, 'It demands a tribute fit for its rank.', "Bring a daedra heart and 2 void salts"),
+        ('sleep', 1, 'Let it stand guard over your sleep, as an equal.', 'Sleep at the Pocket Lair')],
+        done='The dremora deigns to call this place its post.', reward=[('points', 15), ('item', 'SoulGemGreater', 1)]),
+    'Dwemer': dict(name="Spare Parts", start=4, steps=[
+        ('visitkw', 'LocTypeDwarvenAutomatons', 2, 'The spider worker chirps at a map. It wants parts from the old ruins.', 'Enter 2 Dwemer ruins'),
+        ('offer', [('DwarvenGear', 2), ('DwarvenOil', 2)], 0, 'Gears and oil for its joints.', 'Bring 2 Dwemer gears and 2 Dwarven oil'),
+        ('wait', 2, 'Let it rebuild itself.', 'Let the spider tinker (2 days)')],
+        done='The spider worker hums with new gears.', reward=[('points', 15), ('prov', [('IngotDwarven', 1)], 3)]),
+    'War': dict(name="Hilde's Oath", start=4, steps=[
+        ('visitkw', 'LocTypeGiantCamp', 1, 'Hilde wants to prove herself against a giant. Find a giant camp.', 'Enter a giant camp'),
+        ('kill', 'fac', 'BanditFaction', 15, 'Then thin the bandits on the roads.', 'Kill 15 bandits'),
+        ('offer', [('IngotSteel', 3), ('LeatherStrips', 3)], 0, 'Steel and strips to forge her own blade.', 'Bring 3 steel ingots and 3 leather strips')],
+        done='Hilde swore her blade to the War Camp.', reward=[('points', 15), ('item', 'Gold001', 300)]),
+    'Roost': dict(name="Edric's Thirst", start=4, steps=[
+        ('visitkw', 'LocTypeVampireLair', 1, 'Edric remembers an old lair of his kind. Find one.', 'Enter a vampire lair'),
+        ('kill', 'fac', 'VampireFaction', 6, 'Rivals hold it. Clear them out.', 'Kill 6 vampires'),
+        ('offer', [('Nightshade', 3), ('HumanHeart', 1)], 0, 'He asks for nightshade and a heart, for an old rite.', 'Bring 3 nightshade and a human heart')],
+        done='Edric found his peace in the Roost.', reward=[('points', 15), ('item', 'SoulGemBlackFilled', 1)]),
+    'Caravan': dict(name="Saadia's Ledger", start=4, steps=[
+        ('visitkw', 'LocTypeInn', 3, 'Saadia wants the gossip of three inns before she sets prices.', 'Visit 3 inns'),
+        ('trips', 3, 'Then take the caravan on the road.', 'Travel with the caravan 3 times'),
+        ('offer', [('GemAmethyst', 1), ('GemGarnet', 1)], 0, 'Two gems to open a new trade line.', 'Bring an amethyst and a garnet')],
+        done="Saadia's ledger runs from here to Elsweyr.", reward=[('points', 15), ('prov', [('Gold001', 60)], 3)]),
+}
+# 7. trophy wall: named foes (unique actors, the sites' trail foes, dragons, giants) leave a trophy credit; mount
+#    up to TROPHY_SLOTS at any site's board. Kinds: (key, match 'kw' keyword / 'named', edid, display STAT, scale, label)
+TROPHY_KINDS = [('Dragon', 'kw', 'ActorTypeDragon', 'LoadScreenDragonSkull', 0.55, 'Dragon skull'),
+                ('Giant', 'kw', 'ActorTypeGiant', 'BoneMammothSkull2', 0.45, "Giant's mammoth skull"),
+                ('Named', 'named', None, 'BoneHumanSkullFullStatic', 2.5, 'Skull of a named foe')]
+TROPHY_SLOTS = 5
+TROPHY_BONUS = ('Health', 5)  # per trophy mounted at the site you are rested at (one shared SPEL, never stacks)
+# preferred spots for the five trophy displays (tools/cosmetic_place.py moves them clear; keys <Site>/trophy/<n>)
+TROPHY_AT = {
+    'Restoration': (360, -120, 235), 'Alteration': (220, -260, 0), 'Conjuration': (180, 260, 90), 'Dwemer': (220, -260, 0),
+    'War': (330, -260, 90), 'Roost': (260, -300, 0), 'Caravan': (380, -260, 90),
+}
+# 12. rested dreams: on waking at a site (6+ hours, comfort 50+), a chance of a dream; some reveal a cache (a chest
+#     with leveled loot) or an ingredient spot 40-80 m out, told by direction. (text, kind None|'cache'|'herbs')
+DREAMS = {
+    'Restoration': [("You dream of a priestess walking these steps long ago, a lantern in her hand.", None),
+                    ("In the dream, Mara's bell rings once, and someone buried an offering beneath the stones nearby.", 'cache'),
+                    ("You dream of a garden of mushrooms in the dark, glowing like candles.", 'herbs')],
+    'Alteration': [("You dream of the Bastion rising from the earth, stone answering a single word.", None),
+                   ("A mage in the dream hides a coffer under a cairn, close by.", 'cache'),
+                   ("You dream of moss and caps growing where the wards touch the ground.", 'herbs')],
+    'Conjuration': [("You dream of a black sky and a voice counting your sigils.", None),
+                    ("In the dream a Daedra laughs and buries a chest of tribute, not far away.", 'cache'),
+                    ("Strange fungi bloom where the summoning circles once burned.", 'herbs')],
+    'Dwemer': [("You dream of brass halls and a song of gears.", None),
+               ("A dwarf in the dream locks away a strongbox near the station.", 'cache'),
+               ("You dream of mushrooms around a cracked steam vent.", 'herbs')],
+    'War': [("You dream of an old battle on this ground, banners in the rain.", None),
+            ("A soldier in the dream buries his pay before the charge. Nearby.", 'cache'),
+            ("You dream of a healer gathering mushrooms after the battle.", 'herbs')],
+    'Roost': [("You dream of wings over a red moon.", None),
+              ("In the dream an old vampire hides a coffer from the hunters, close by.", 'cache'),
+              ("Night-blooming caps grow where the shadows are deepest.", 'herbs')],
+    'Caravan': [("You dream of the long road, and of every market on it.", None),
+                ("A trader in the dream buries a strongbox to hide it from bandits. Not far.", 'cache'),
+                ("You dream of a forager filling a basket by the road.", 'herbs')],
+}
+DREAM_CACHE = {'Restoration': 'TreasDraugrChest', 'Alteration': 'TreasWarlockChest', 'Conjuration': 'TreasWarlockChest',
+               'Dwemer': 'TreasFalmerChest', 'War': 'TreasBanditChest', 'Roost': 'TreasVampireChest', 'Caravan': 'TreasBanditChest'}
+DREAM_HERBS = ['FloraMushroom01', 'FloraMushroom02', 'FloraMushroom03', 'FloraMushroom04', 'FloraMushroom05', 'FloraMushroom06']
+DREAM_CHANCE, DREAM_DAYS = 0.35, 2  # chance per qualifying sleep; at most one dream per site every 2 days
+EXTRA_EDIDS += sorted({e for v in RAIDS.values() for e in v[1]}) + [k[2] for k in TROPHY_KINDS if k[2]] + [k[3] for k in TROPHY_KINDS] \
+    + sorted(set(DREAM_CACHE.values())) + DREAM_HERBS
+for _f in FOLLOWUP.values():
+    for _st in _f['steps']:
+        if _st[0] in ('visitkw',):
+            EXTRA_EDIDS.append(_st[1])
+        elif _st[0] == 'kill':
+            EXTRA_EDIDS.append(_st[2])
+        elif _st[0] == 'offer':
+            EXTRA_EDIDS += [e for e, n in _st[1]]
+    EXTRA_EDIDS += [r[1] for r in _f['reward'] if r[0] == 'item'] + [e for r in _f['reward'] if r[0] == 'prov' for e, n in r[1]]
+EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
+
+
 def site(key):
     return next(s for s in SITES if s['key'] == key)
 
@@ -818,6 +955,17 @@ def check():
                     errs.append(f"{s['key']}: unique {st[1]}")
                 if st[0] == 'build' and st[1] >= len(s['upgrades']):
                     errs.append(f"{s['key']}: build bit {st[1]}")
+    for key, f in FOLLOWUP.items():  # 0.18.0 follow-up quests (the sixth entry)
+        for st in f['steps']:
+            n = {'offer': 5, 'kill': 6, 'visit': 5, 'visitkw': 5, 'activate': 5, 'sleep': 4, 'build': 4, 'cast': 5, 'hits': 4, 'trips': 4, 'wait': 4}[st[0]]
+            if len(st) != n:
+                errs.append(f"{key} {f['name']}: step {st[0]} has {len(st)} fields")
+        if any(r[0] in ('buff', 'companion') for r in f['reward']):
+            errs.append(f"{key} {f['name']}: follow-up rewards are points, items or provisions")
+    if set(FOLLOWUP) != set(ENABLED) or set(RAIDS) != set(ENABLED) or set(DREAMS) != set(ENABLED) or set(TROPHY_AT) != set(ENABLED):
+        errs.append('0.18.0 tables must cover every enabled site')
+    if PF_BLOCK['followup_quest'] + len(ENABLED) > 0xC50:
+        errs.append('planned-features block overflow')
     return errs
 
 

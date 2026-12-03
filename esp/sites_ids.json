@@ -13,6 +13,20 @@
 "p": "Skyrim.esm",
 "t": "KYWD"
 },
+"ActorTypeDragon": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 220505,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
 "ActorTypeDwarven": {
 "b": [
 0,
@@ -23,6 +37,20 @@
 0
 ],
 "id": 80250,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"ActorTypeGiant": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 1108356,
 "m": "",
 "p": "Skyrim.esm",
 "t": "KYWD"
@@ -136,6 +164,20 @@
 ],
 "id": 805359,
 "m": "Clutter\\Bones\\HumanSkullFullStatic.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"BoneMammothSkull2": {
+"b": [
+-68,
+-99,
+-96,
+68,
+99,
+96
+],
+"id": 474345,
+"m": "Clutter\\Bones\\MammothSkull2.nif",
 "p": "Skyrim.esm",
 "t": "STAT"
 },
@@ -587,6 +629,20 @@
 "p": "Skyrim.esm",
 "t": "MISC"
 },
+"DwarvenGear": {
+"b": [
+-9,
+-9,
+0,
+9,
+9,
+0
+],
+"id": 821345,
+"m": "Clutter\\Dwemer\\DwarvenGear.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
 "DwarvenGyro": {
 "b": [
 -11,
@@ -923,6 +979,90 @@
 "p": "Skyrim.esm",
 "t": "MISC"
 },
+"FloraMushroom01": {
+"b": [
+-102,
+-66,
+0,
+84,
+72,
+39
+],
+"id": 317951,
+"m": "Plants\\FloraMushroom01.nif",
+"p": "Skyrim.esm",
+"t": "FLOR"
+},
+"FloraMushroom02": {
+"b": [
+-99,
+-66,
+0,
+84,
+72,
+44
+],
+"id": 317956,
+"m": "Plants\\FloraMushroom02.nif",
+"p": "Skyrim.esm",
+"t": "FLOR"
+},
+"FloraMushroom03": {
+"b": [
+-102,
+-66,
+0,
+84,
+72,
+41
+],
+"id": 317958,
+"m": "Plants\\FloraMushroom03.nif",
+"p": "Skyrim.esm",
+"t": "FLOR"
+},
+"FloraMushroom04": {
+"b": [
+-99,
+-66,
+0,
+84,
+72,
+33
+],
+"id": 317960,
+"m": "Plants\\FloraMushroom04.nif",
+"p": "Skyrim.esm",
+"t": "FLOR"
+},
+"FloraMushroom05": {
+"b": [
+-102,
+-66,
+0,
+84,
+72,
+39
+],
+"id": 317962,
+"m": "Plants\\FloraMushroom05.nif",
+"p": "Skyrim.esm",
+"t": "FLOR"
+},
+"FloraMushroom06": {
+"b": [
+-102,
+-66,
+0,
+84,
+72,
+39
+],
+"id": 317964,
+"m": "Plants\\FloraMushroom06.nif",
+"p": "Skyrim.esm",
+"t": "FLOR"
+},
 "FoodBread01A": {
 "b": [
 -12,
@@ -976,6 +1116,20 @@
 ],
 "id": 240991,
 "m": "Clutter\\Ingredients\\FrostSalts.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
+"Garlic": {
+"b": [
+-4,
+-4,
+-2,
+4,
+4,
+4
+],
+"id": 216354,
+"m": "Plants\\Garlic01.nif",
 "p": "Skyrim.esm",
 "t": "INGR"
 },
@@ -1861,6 +2015,104 @@
 "p": "Skyrim.esm",
 "t": "LVLN"
 },
+"LCharBanditMelee1H": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 236796,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharBanditMelee2H": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 253640,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharBanditMissile": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 124784,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharDremoraMelee": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 124827,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharDwarvenSphere": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 1109135,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharDwarvenSpider": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 1109136,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharVampire": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 211315,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
 "LCharVampireBoss": {
 "b": [
 0,
@@ -1899,6 +2151,76 @@
 0
 ],
 "id": 921679,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWarlockConjurer": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 447081,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWarlockIce": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 124882,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWarlockStorm": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 124883,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWerewolf": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 124817,
+"m": "",
+"p": "Skyrim.esm",
+"t": "LVLN"
+},
+"LCharWolf": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 754626,
 "m": "",
 "p": "Skyrim.esm",
 "t": "LVLN"
@@ -1959,6 +2281,20 @@
 "p": "Skyrim.esm",
 "t": "MISC"
 },
+"LoadScreenDragonSkull": {
+"b": [
+-43,
+-72,
+-74,
+43,
+72,
+74
+],
+"id": 1100860,
+"m": "Clutter\\DeadAnimals\\DragonBonesSkull01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
 "LocTypeBanditCamp": {
 "b": [
 0,
@@ -1983,6 +2319,20 @@
 0
 ],
 "id": 78184,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeDraugrCrypt": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78050,
 "m": "",
 "p": "Skyrim.esm",
 "t": "KYWD"
@@ -2015,6 +2365,20 @@
 "p": "Skyrim.esm",
 "t": "KYWD"
 },
+"LocTypeGiantCamp": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78053,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
 "LocTypeInn": {
 "b": [
 0,
@@ -2039,6 +2403,34 @@
 0
 ],
 "id": 78055,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeVampireLair": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78059,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeWarlockLair": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78060,
 "m": "",
 "p": "Skyrim.esm",
 "t": "KYWD"
@@ -2966,6 +3358,76 @@
 "m": "Traps\\NorPlatformTrap\\TrapWoodSpikeBed01.nif",
 "p": "Skyrim.esm",
 "t": "ACTI"
+},
+"TreasBanditChest": {
+"b": [
+-48,
+-25,
+0,
+48,
+24,
+48
+],
+"id": 240673,
+"m": "Clutter\\Containers\\Chest01\\Chest01.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
+},
+"TreasDraugrChest": {
+"b": [
+-49,
+-26,
+0,
+49,
+27,
+58
+],
+"id": 132720,
+"m": "Clutter\\Ruins\\Ruins_SmallChest.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
+},
+"TreasFalmerChest": {
+"b": [
+-38,
+-66,
+0,
+42,
+65,
+93
+],
+"id": 132697,
+"m": "Clutter\\Falmer\\FalmerContainer.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
+},
+"TreasVampireChest": {
+"b": [
+-48,
+-23,
+0,
+48,
+26,
+49
+],
+"id": 132706,
+"m": "Clutter\\Upperclass\\UpperChest01.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
+},
+"TreasWarlockChest": {
+"b": [
+-48,
+-25,
+0,
+48,
+24,
+48
+],
+"id": 344462,
+"m": "Clutter\\Containers\\Chest01\\Chest01.nif",
+"p": "Skyrim.esm",
+"t": "CONT"
 },
 "UpperShelf02": {
 "b": [

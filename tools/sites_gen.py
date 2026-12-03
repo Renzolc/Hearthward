@@ -114,7 +114,7 @@ def site(w, s):
                         f'{prov}, {days}, StationT::{station}, {arg}, {sidx}, {pieces} }}')
     quests = []
     ukeys = list(s['uniques'])
-    for qi, q in enumerate(s['quests']):
+    for qi, q in enumerate(s['quests'] + [SD.FOLLOWUP[key]]):  # 0.18.0: the follow-up entry is the sixth
         steps = []
         for st in q['steps']:
             t = st[0]
@@ -149,7 +149,7 @@ def site(w, s):
                 rewards.append(f'{{ RewT::kItem, {form(r[1])}, {r[2]}, {{}}, 0, "" }}')
             elif r[0] == 'points':
                 rewards.append(f'{{ RewT::kPoints, {{}}, {r[1]}, {{}}, 0, "" }}')
-        has_buff = any(r[0] == 'buff' for r in q['reward'])
+        has_buff = qi < 5 and any(r[0] == 'buff' for r in q['reward'])
         npc = q.get('npc')
         quests.append(f'{{ {cstr(q["name"])}, {q["start"]}, {form(npc[0]) if npc else "{}"}, {cstr(npc[1]) if npc else "nullptr"}, '
                       f'{w.arr("Step", steps)}, {cstr(q["done"])}, {w.arr("Reward", rewards)}, 0x{(b + o["reward"] + qi) if has_buff else 0:03X} }}')
@@ -171,7 +171,8 @@ def site(w, s):
             f'      {w.arr("Upgrade", upgrades)},\n      {w.arr("QuestDef", quests)},\n      {w.arr("Unique", uniques)},\n'
             f'      {{ {form(c["base"])}, {cstr(c["name"])}, {fl(c["home"][0])}, {fl(c["home"][1])}, {fl(floor_z(key, *c["home"]))}, {"true" if c.get("heals") else "false"} }},\n'
             f'      {{ {stations} }}, {len(s["stations"])},\n'
-            f'      {"true" if key in SD.BOUNTY_SITES else "false"}, {fl(SD.NIGHT_BOOST.get(key, 1.0))}, {cosmetic(s, "banner")}, {cosmetic(s, "rug")} }}')
+            f'      {"true" if key in SD.BOUNTY_SITES else "false"}, {fl(SD.NIGHT_BOOST.get(key, 1.0))}, {cosmetic(s, "banner")}, {cosmetic(s, "rug")},\n'
+            f'      {batch2(w, s)} }}')
 
 
 def cosmetic(s, slot):
@@ -181,6 +182,33 @@ def cosmetic(s, slot):
     x, y, mul = PLACED[f'{key}/cosmetic-{slot}/0']
     z = p['z'] if p['z'] is not None else (0.0 if p['yard'] else floor_z(key, x, y))
     return f'{{ {{}}, {fl(x)}, {fl(y)}, {fl(z)}, {fl(p["yaw"])}, 1.00f, {"true" if p["yard"] else "false"} }}, {fl(mul)}'
+
+
+def batch2(w, s):
+    """0.18.0: raids, companion lines, the follow-up QUST id, trophy slots, dreams."""
+    key = s['key']
+    label, raiders, line = SD.RAIDS[key]
+    lines = SD.COMPANION_LINES[key]
+    spans = []
+    for k in ('day', 'night', 'low', 'raid', 'high'):
+        w.n += 1
+        name = f'kLine{w.n}'
+        w.lines.append(f'inline constexpr const char* const {name}[] = {{ ' + ', '.join(cstr(t) for t in lines[k]) + ' };')
+        spans.append(f'std::span<const char* const>{{ {name} }}')
+    spans = ', '.join(spans)
+    fq = SD.PF_BLOCK['followup_quest'] + SD.ENABLED.index(key)
+    slots, muls = [], []
+    tx, ty, tyaw = SD.TROPHY_AT[key]
+    for n in range(SD.TROPHY_SLOTS):
+        x, y, mul = PLACED[f'{key}/trophy/{n}']
+        z = 0.0 if s['host'] != 'lair' else floor_z(key, x, y)
+        slots.append(f'{{ {{}}, {fl(x)}, {fl(y)}, {fl(z)}, {fl(tyaw)}, 1.00f, false }}')
+        muls.append(fl(mul))
+    dreams = w.arr('Dream', [f'{{ {cstr(t)}, {dict([(None, 0), ("cache", 1), ("herbs", 2)])[k]} }}' for t, k in SD.DREAMS[key]])
+    return (f'{cstr(label)}, {w.arr("Form", [form(e) for e in raiders])}, {cstr(line)},\n'
+            f'      {{ {spans} }}, 0x{fq:03X},\n'
+            f'      {{ {", ".join(slots)} }}, {{ {", ".join(muls)} }},\n'
+            f'      {dreams}, {form(SD.DREAM_CACHE[key])}')
 
 
 def main():
@@ -197,6 +225,13 @@ def main():
     out += '\ninline constexpr Style kRugs[] = {\n    ' + ',\n    '.join(f'{{ {form(e)}, {cstr(l)}, {fl(sc)} }}' for e, l, sc in SD.RUGS) + '\n};\n'
     out += '\ninline constexpr DomeColour kDomeColours[] = {\n    ' + ',\n    '.join(f'{{ {cstr(l)}, {fl(r)}, {fl(g)}, {fl(b)} }}' for l, r, g, b in SD.DOME_COLOURS) + '\n};\n'
     out += f'\ninline constexpr Form kFirewood{{ {form(SD.UPKEEP_FIREWOOD[0])[2:-2]} }};\ninline constexpr std::int32_t kFirewoodN = {SD.UPKEEP_FIREWOOD[1]};\n'
+    kinds = [f'{{ {cstr(k)}, {form(e) if e else "{}"}, {form(st)}, {fl(sc)}, {cstr(lbl)} }}' for k, m, e, st, sc, lbl in SD.TROPHY_KINDS]
+    out += '\ninline constexpr TrophyKind kTrophyKinds[] = {\n    ' + ',\n    '.join(kinds) + '\n};\n'
+    out += '\ninline constexpr Form kDreamHerbs[] = {\n    ' + ',\n    '.join(form(e) for e in SD.DREAM_HERBS) + '\n};\n'
+    out += (f'\ninline constexpr std::uint32_t kTrophySpell = 0x{SD.PF_BLOCK["trophy_spell"]:03X};\ninline constexpr std::int32_t kTrophySlots = {SD.TROPHY_SLOTS};\n'
+            f'inline constexpr float kTrophyPer = {fl(SD.TROPHY_BONUS[1])};\ninline constexpr std::int32_t kRaidCooldown = {SD.RAID_COOLDOWN};\n'
+            f'inline constexpr std::int32_t kRaidPts = {SD.RAID_REWARD[0]}, kRaidPtsRank = {SD.RAID_REWARD[1]};\n'
+            f'inline constexpr float kDreamChance = {fl(SD.DREAM_CHANCE)};\ninline constexpr std::int32_t kDreamDays = {SD.DREAM_DAYS};\n')
     out += '\ninline constexpr SiteDef kSites[] = {\n' + ',\n'.join(sites) + '\n};\n}\n'
     (R / 'src' / 'SiteDefs.inl').write_text(out)
     print(f'wrote src/SiteDefs.inl ({len(sites)} sites, {w.n} tables)')

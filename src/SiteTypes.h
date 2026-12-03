@@ -128,6 +128,11 @@ namespace HW::Sites::Data
         std::int32_t nTo;
         std::int32_t cap;  // conversions per game day
     };
+    struct Dream
+    {
+        const char*  text;
+        std::uint8_t kind;  // 0 lore, 1 cache, 2 herbs
+    };
     struct SiteDef
     {
         const char*               key;  // lair id / camp name
@@ -157,6 +162,24 @@ namespace HW::Sites::Data
         float                     bannerMul;  //     style scale x this (fits the slot)
         Piece                     rugSlot;    // 16: cosmetic rug slot
         float                     rugMul;
+        // 0.18.0 planned features, batch 2
+        const char*               raidLabel;    // 3: themed attackers
+        std::span<const Form>     raiders;      //    leveled lists, cycled
+        const char*               raidLine;     //    the warning
+        std::span<const char* const> lines[5];  // 4: companion lines: day, night, low comfort, after a raid, rank IV+
+        std::uint32_t             followQuest;  // 4: local QUST id of the sixth (follow-up) entry
+        Piece                     trophySlot[5];// 7: trophy displays (base unused; the kind picks it)
+        float                     trophyMul[5];
+        std::span<const Dream>    dreams;      // 12
+        Form                      dreamCache;   //    the cache chest (leveled loot)
+    };
+    struct TrophyKind
+    {
+        const char* key;
+        Form        kw;     // keyword match (none: named foes)
+        Form        display;
+        float       scale;
+        const char* label;
     };
     struct BountyKw
     {

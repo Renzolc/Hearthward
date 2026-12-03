@@ -417,3 +417,10 @@ InventoryEntryData::GetValue
 InventoryEntryData::IsQuestObject
 InventoryEntryData::IsFavorited
 InventoryEntryData::IsWorn
+# 0.18.0 planned features (batch 2)
+TESActorBaseData::IsUnique
+ActorState::GetSitSleepState
+TESObjectREFR::IsDisabled
+ActorValueOwner::GetPermanentActorValue
+TESObjectREFR::SetAngle
+NiPoint3::GetDistance

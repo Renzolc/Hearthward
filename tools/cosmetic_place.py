@@ -51,12 +51,17 @@ def occupied(s):
 
 def fits(s, ol, solid, placed, p, styles, rug, mul=1.0):
     for ed, label, sc in styles:
+        if rug == 'level' and s['host'] == 'lair':
+            q = dict(p, ed=ed, s=sc * mul)
+            fp = SL.footprint(q, SL.piece_bounds(ed))
+            if len({SG.floor_z(s['key'], x, y) for x, y in fp + [(q['x'], q['y'])]}) != 1:
+                return False  # 0.18.0 trophies: one floor level under each display
         q = dict(p, ed=ed, s=sc * mul)
         b = SL.piece_bounds(ed)
         fp = SL.footprint(q, b)
         if SL.site_ok(s, ol, q, fp, solid, placed):
             return False
-        if rug and s['key'] == 'Restoration' and len({SG.floor_z('Restoration', x, y) for x, y in fp + [(q['x'], q['y'])]}) != 1:
+        if rug is True and s['key'] == 'Restoration' and len({SG.floor_z('Restoration', x, y) for x, y in fp + [(q['x'], q['y'])]}) != 1:
             return False  # one floor level under the whole rug
     return True
 
@@ -73,9 +78,12 @@ def main():
     for key, slots in SD.COSMETIC.items():
         s = SD.site(key)
         ol, solid, placed = occupied(s)
-        for slot, styles, rug in (('rug', SD.RUGS, True), ('banner', SD.BANNERS, False)):
-            p = slots[slot]
-            k = f'{key}/cosmetic-{slot}/0'
+        tx, ty, tyaw = SD.TROPHY_AT[key]
+        trophies = [(k3, st, sc, lbl) for k3, m, e, st, sc, lbl in SD.TROPHY_KINDS]
+        jobs = [('rug', SD.RUGS, True, slots['rug'], f'{key}/cosmetic-rug/0'), ('banner', SD.BANNERS, False, slots['banner'], f'{key}/cosmetic-banner/0')]
+        jobs += [('trophy', [(st, lbl, sc) for k3, st, sc, lbl in trophies], 'level', SD.P(trophies[0][1], tx, ty, tyaw), f'{key}/trophy/{n}')
+                 for n in range(SD.TROPHY_SLOTS)]  # 0.18.0 #7: five trophy displays, every kind must fit each
+        for slot, styles, rug, p, k in jobs:
             if check:
                 x, y, mul = placed_all.get(k, (None, None, 1.0))
                 ok = x is not None and fits(s, ol, solid, placed, dict(p, x=x, y=y), styles, rug, mul)
@@ -84,6 +92,12 @@ def main():
                 if ok:
                     placed.append((dict(p, tag=k), biggest(styles, dict(p, x=x, y=y), mul)))
                 continue
+            if k in placed_all:  # 0.18.0: a slot that still fits keeps its spot (new slots never move old ones)
+                x, y, mul = placed_all[k]
+                if fits(s, ol, solid, placed, dict(p, x=x, y=y), styles, rug, mul):
+                    placed.append((dict(p, tag=k), biggest(styles, dict(p, x=x, y=y), mul)))
+                    print(f'{k}: kept ({x},{y}) x{mul}')
+                    continue
             best = None
             for mul in (1.0, 0.85, 0.7, 0.6, 0.5, 0.42):  # every style scaled down together until one spot fits them all
                 for rad in range(0, 700, 10):
