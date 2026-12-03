@@ -148,7 +148,7 @@ def records(B):
     """{group tag: [records]} for every enabled site (plus the shared Wayfarer's Rest once the Caravan is in)."""
     errs = SD.check()
     assert not errs, errs
-    out = dict(MGEF=[], SPEL=[], ACTI=[], MISC=[], CONT=[], QUST=[])
+    out = dict(MGEF=[], SPEL=[], ACTI=[], MISC=[], CONT=[], QUST=[], GLOB=[], ALCH=[], COBJ=[])
     for key in SD.ENABLED:
         for tag, recs in site_records(B, SD.site(key)).items():
             out[tag] += recs
@@ -168,11 +168,58 @@ def records(B):
         k = ident(SD.site(key)['short'])
         objs = [(10 * (i + 1), step[-1], None) for i, step in enumerate(q['steps'])]
         out['QUST'].append(B.qust(pf['followup_quest'] + n, f'HW_{k}Q6_{ident(q["name"])}', q['name'], stage_list(q), objs, []))
+    season_recipe_records(B, out)  # 0.18.1 #5 and #11
     for tag, recs in out.items():
         for r in recs:
             fid = int.from_bytes(r[12:16], 'little') & 0xFFFFFF
             assert 0x800 <= fid <= 0xFFF, hex(fid)
     return out
+
+
+TIMED = {'DamageResist': 'Armor rating +<mag> for <dur> seconds.', 'Stamina': 'Stamina +<mag> for <dur> seconds.',
+         'CarryWeight': 'Carry weight +<mag> for <dur> seconds.'}
+
+
+def timed_mgef(B, fid, edid, name, av):
+    """A fire-and-forget value modifier on self, for the recipe consumables (recover, no area, timed)."""
+    desc = TIMED.get(av, PHRASE[av].rstrip('.') + ' for <dur> seconds.')
+    return B.record('MGEF', B.OWN | fid, [B.sub('EDID', B.z(edid)), B.sub('FULL', B.z(name)),
+                                          B.sub('DATA', B.mgef_data(0x2 | 0x800, 0, SD.AV[av], 1, 0)), B.sub('DNAM', B.z(desc))])
+
+
+def vid(ed):
+    d = IDS[ed]
+    assert d['p'] == 'Skyrim.esm', ed  # recipes use Skyrim.esm forms only (no new masters)
+    return d['id']
+
+
+def season_recipe_records(B, out):
+    sb = SD.SEASON_BLOCK
+    for n, (name, label, (av, mag), extra) in enumerate(SD.SEASONS):
+        out['MGEF'].append(B.buff_mgef(sb['mgef'] + n, f'HW_Season{name}_{av}', label, SD.AV[av], PHRASE[av]))
+        desc = f"{name}, rested at a Hearthward site: {PHRASE[av].replace('<mag>', str(mag))}" + (f' {extra}' if extra else '')
+        out['SPEL'].append(B.ability(sb['spell'] + n, f'HW_Season{name}', label, desc, [(sb['mgef'] + n, mag)]))
+    out['GLOB'].append(B.glob(sb['site_here'], 'HW_SiteHere'))
+    own = {av: sb['recipe_mgef'] + i for i, (av, lbl) in enumerate(SD.recipe_mgefs())}
+    for av, fid in own.items():
+        out['MGEF'].append(timed_mgef(B, fid, f'HW_RecipeFx_{av}', {'DamageResist': 'Rune-Etched Plate', 'Stamina': 'Rations of the Line'}.get(av, 'Site Recipe'), av))
+    for i, (key, edid, name, model_of, food, count, value, comps, effs) in enumerate(SD.RECIPES):
+        flags = 0x1 | (0x2 if food else 0)  # manual value (+ food)
+        enit = B.struct.pack('<IIIfI', value, flags, 0, 0.0, 0x000CAF94 if food else 0)
+        subs = [B.sub('EDID', B.z(edid)), B.sub('OBND', B.struct.pack('<6h', *bounds(model_of))), B.sub('FULL', B.z(name)),
+                B.sub('KSIZ', B.struct.pack('<I', 1)), B.sub('KWDA', B.struct.pack('<I', vid('VendorItemFood' if food else 'VendorItemPotion'))),
+                B.sub('MODL', B.z(model(model_of))), B.sub('DATA', B.struct.pack('<f', 0.2 if food else 0.1)), B.sub('ENIT', enit)]
+        for e, mag, dur in effs:
+            fid = vid(e) if e in SD.VANILLA_MGEFS else B.OWN | own[e]
+            subs += [B.sub('EFID', B.struct.pack('<I', fid)), B.sub('EFIT', B.struct.pack('<fII', float(mag), 0, dur))]
+        out['ALCH'].append(B.record('ALCH', B.OWN | (sb['alch'] + i), subs))
+        here = SD.RECIPE_HUNTER if key == 'Hunter' else SD.ENABLED.index(key) + 1
+        csubs = [B.sub('EDID', B.z(f'HW_Recipe_{edid[3:]}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
+        csubs += [B.sub('CNTO', B.struct.pack('<Ii', vid(c), k)) for c, k in comps]
+        csubs += [B.ctda(B.OWN | sb['site_here'], 0, here),
+                  B.sub('CNAM', B.struct.pack('<I', B.OWN | (sb['alch'] + i))), B.sub('BNAM', B.struct.pack('<I', vid('CraftingCookpot'))),
+                  B.sub('NAM1', B.struct.pack('<H', count))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | (sb['cobj'] + i), csubs))
 
 
 def chest_refs():

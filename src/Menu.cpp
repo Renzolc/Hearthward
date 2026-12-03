@@ -140,6 +140,9 @@ namespace HW::Menu
             Check("Companion life", s.siteCompanionLife, "Site companions sleep in the beds at night, use the stations by day, talk to you, and open a follow-up ledger entry.");
             Check("Trophy wall", s.siteTrophies, "Named foes, dragons and giants leave a trophy. Mount up to 5 at a site's board; rested there, +5 Health each (one spell, never stacks).");
             Check("Rested dreams", s.siteDreams, "Sleeping 6+ hours at a site may bring a dream of its past; some point to a cache or an ingredient spot nearby.");
+            ImGui::SeparatorText("Site Ledgers (0.18.1)");
+            Check("Seasons", s.siteSeasons, "One seasonal effect while rested at a site: winter Resist Frost and warmer fires, spring health regen, summer stamina regen and fuller provisions, autumn carry weight. Uses Seasons of Skyrim's month map when installed.");
+            Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea).");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");

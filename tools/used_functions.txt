@@ -424,3 +424,8 @@ TESObjectREFR::IsDisabled
 ActorValueOwner::GetPermanentActorValue
 TESObjectREFR::SetAngle
 NiPoint3::GetDistance
+# 0.18.1 seasons and site recipes
+TESDataHandler::LookupLoadedModByName
+TESDataHandler::GetLoadedMods
+TESDataHandler::GetLoadedModCount
+Calendar::GetMonth

@@ -1787,6 +1787,16 @@ inline constexpr std::int32_t kRaidPts = 6, kRaidPtsRank = 3;
 inline constexpr float kDreamChance = 0.35f;
 inline constexpr std::int32_t kDreamDays = 2;
 
+inline constexpr std::uint32_t kSeasonSpell = 0xC50;  // + season - 1 (1 winter .. 4 autumn)
+inline constexpr const char* const kSeasonNames[] = { "None", "Winter", "Spring", "Summer", "Autumn" };
+inline constexpr std::int32_t kSeasonMonths[] = { 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 1 };
+inline constexpr float kSeasonWarmthMul = 1.50f;
+inline constexpr std::int32_t kSeasonSummerYield = 1;
+inline constexpr std::uint32_t kSiteHereGlob = 0xC58;
+inline constexpr std::int32_t kRecipeHunter = 8, kRecipeRank = 2;
+inline constexpr const char* const kRecipeNames[] = { "Blessed Bandages", "Rune-Etched Plate", "Bound Weapon Tuning", "Dwemer Gear Repair Kit", "Rations of the Line", "Nightwatch Draught", "Trail Bread", "Tracker's Tea" };
+inline constexpr const char* const kRecipeSites[] = { "Restoration", "Alteration", "Conjuration", "Dwemer", "War", "Roost", "Caravan", "Hunter" };
+
 inline constexpr SiteDef kSites[] = {
     { "Restoration", "Sanctuary of Mara's Mercy", "Sanctuary", "Mercy", 0, 0x830, 0,
       0xD40, { { "Renzo-Hearthward.esp", 0xD40 }, 300.00f, -235.00f, 0.00f, 235.00f, 1.00f, false }, { "Wayside Shrine", "Pilgrim's Rest", "Hospice", "Sanctuary", "Temple of Mercy", "Mara's Own Hearth" }, { "Novice of Mercy", "Almsgiver", "Caretaker", "Healer", "Matron of Mercy", "Hand of Mara" },

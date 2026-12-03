@@ -28,11 +28,16 @@ riding on the host's own sleep buff), nothing the player built is ever destroyed
 Menus: Site care now holds the bounty board, "Tend the site" (tidy, leave supplies, the companion's walk-with-me), Customize, Trophy wall and Back (six buttons at most).
 Co-save HWS1 version 3: six quests, 18 provision slots, raid (day, out, won, attackers), five trophy slots, dream (day, until, refs) per site, then the unmounted trophy credits. Versions 1 and 2 load with the defaults.
 
-## 0.19.0 (batch 3)
-5 seasons (Seasonal Landscapes / Seasons of Skyrim soft-detected; winter frost resist and fire warmth, summer yields),
+## 0.18.1 (#5 and #11, ahead of batch 3)
+
+| # | Feature | How |
+|---|---------|-----|
+| 5 | Seasons | `SEASONS`, SPEL 0xC50-0xC53 (MGEF 0xC54-0xC57). Source: Seasons of Skyrim (`po3_SeasonsOfSkyrim.dll`; its INI `Season Type` 1-4 = permanent, 5 = the month map; 0 = off, then the calendar), else the calendar (`SEASON_MONTHS`). Seasonal Landscapes.esp is detected and logged. While rested at any site exactly one season ability is on: winter Resist Frost +20 (+ warming at a site x1.5), spring HealRate +15, summer StaminaRate +15 (+ provisions +1 of each item), autumn carry weight +20. `bSiteSeasons`. |
+| 11 | Site recipes | `RECIPES`: one per site plus the Hunter's Camp, COBJ 0xC78-0xC7F at the vanilla CraftingCookpot keyword (every site has a cooking fire or pot), condition GetGlobalValue HW_SiteHere (GLOB 0xC58) == site (ENABLED index + 1, 8 = Hunter). The DLL writes HW_SiteHere while you stand in a site of rank II+ (Hunter: HW_HunterRank 2+), else 0. Outputs ALCH 0xC70-0xC77, own timed MGEFs 0xC60-0xC6A plus vanilla restore/cure effects; ingredients all Skyrim.esm. `bSiteRecipes`. |
+
+## 0.19.0+ (batch 3, held for the lair specialization redesign)
 6 rank V portal stones between fully upgraded sites (cooldown), 10 hired staff at rank III+ (cook, guard, smith via
-Factor Saadia; goods into storage), 11 site recipes (blessed bandages, rune-etched plates, bound weapon tuning,
-Dwemer gear repair and one per camp), 13 pets and mounts (horse stamina rest at camps, an idle pet per lair),
+Factor Saadia; goods into storage), 13 pets and mounts (horse stamina rest at camps, an idle pet per lair),
 14 visitors (pilgrim, scholar, trader with trades or rumours).
 
 ## Co-save

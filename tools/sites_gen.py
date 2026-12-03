@@ -232,6 +232,14 @@ def main():
             f'inline constexpr float kTrophyPer = {fl(SD.TROPHY_BONUS[1])};\ninline constexpr std::int32_t kRaidCooldown = {SD.RAID_COOLDOWN};\n'
             f'inline constexpr std::int32_t kRaidPts = {SD.RAID_REWARD[0]}, kRaidPtsRank = {SD.RAID_REWARD[1]};\n'
             f'inline constexpr float kDreamChance = {fl(SD.DREAM_CHANCE)};\ninline constexpr std::int32_t kDreamDays = {SD.DREAM_DAYS};\n')
+    sb = SD.SEASON_BLOCK  # 0.18.1 #5 seasons, #11 site recipes
+    out += (f'\ninline constexpr std::uint32_t kSeasonSpell = 0x{sb["spell"]:03X};  // + season - 1 (1 winter .. 4 autumn)\n'
+            f'inline constexpr const char* const kSeasonNames[] = {{ "None", ' + ', '.join(cstr(n) for n, l, e, x in SD.SEASONS) + ' };\n'
+            f'inline constexpr std::int32_t kSeasonMonths[] = {{ ' + ', '.join(str(m) for m in SD.SEASON_MONTHS) + ' };\n'
+            f'inline constexpr float kSeasonWarmthMul = {fl(SD.SEASON_WARMTH_MUL)};\ninline constexpr std::int32_t kSeasonSummerYield = {SD.SEASON_SUMMER_YIELD};\n'
+            f'inline constexpr std::uint32_t kSiteHereGlob = 0x{sb["site_here"]:03X};\ninline constexpr std::int32_t kRecipeHunter = {SD.RECIPE_HUNTER}, kRecipeRank = {SD.RECIPE_RANK};\n'
+            f'inline constexpr const char* const kRecipeNames[] = {{ ' + ', '.join(cstr(r[2]) for r in SD.RECIPES) + ' };\n'
+            f'inline constexpr const char* const kRecipeSites[] = {{ ' + ', '.join(cstr(r[0]) for r in SD.RECIPES) + ' };\n')
     out += '\ninline constexpr SiteDef kSites[] = {\n' + ',\n'.join(sites) + '\n};\n}\n'
     (R / 'src' / 'SiteDefs.inl').write_text(out)
     print(f'wrote src/SiteDefs.inl ({len(sites)} sites, {w.n} tables)')

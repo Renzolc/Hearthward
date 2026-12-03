@@ -36,6 +36,8 @@ namespace HW::Sites
 
     std::string StatusText();  // main thread: one line per site
 
+    float SeasonWarmthMul();  // 0.18.1 #5: 1.5 in winter (Seasons on), else 1
+
     // 0.17.0 #8: the Site Ledgers page of the SKSE menu. A main-thread snapshot, refreshed every second; safe to read
     // from the menu's render thread.
     struct LedgerView

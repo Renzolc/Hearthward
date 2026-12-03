@@ -18,6 +18,7 @@
 
 #include "Warmth.h"
 #include "Settings.h"
+#include "Sites.h"
 
 namespace HW::Warmth
 {
@@ -50,7 +51,7 @@ namespace HW::Warmth
 
     void Restore(bool a_entry)
     {
-        const auto amount = Settings::Get().coldRestoreAmount;
+        const auto amount = Settings::Get().coldRestoreAmount * Sites::SeasonWarmthMul();  // 0.18.1 #5: winter fires warm more
         switch (g_kind) {
         case Kind::kSMI:
             {

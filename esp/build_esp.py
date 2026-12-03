@@ -27,6 +27,10 @@ File-local IDs (index 01 = this plugin):
   0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
   0xC40-0xC4F       0.18.0 planned features (esp/sites_data.PF_BLOCK): 0xC40 SPEL HW_TrophyWall (+ MGEF 0xC41; one shared
                     rested spell, the DLL sets its magnitude), 0xC42-0xC48 QUST HW_<Site>Q6_*: the follow-up ledger entries
+  0xC50-0xC7F       0.18.1 seasons and site recipes (esp/sites_data.SEASON_BLOCK): 0xC50-0xC53 SPEL HW_Season<Name> (one rested
+                    ability per season; the DLL adds only the current one), 0xC54-0xC57 their MGEFs, 0xC58 GLOB HW_SiteHere
+                    (ENABLED index + 1 / 8 Hunter while you stand in a rank II+ site; the recipe condition), 0xC60- MGEF
+                    HW_RecipeFx_* (timed), 0xC70-0xC77 ALCH site consumables, 0xC78-0xC7F COBJ at CraftingCookpot
   0xE00-0xE7F       0.7.0 camp bundles (crafted at any tanning rack; the DLL sets the camps up and packs them away):
     0xE00 MISC HW_Bundle_Hunter (Field Manual), 0xE04 COBJ HW_Recipe_Bundle_Hunter, 0xE10 ACTI HW_CampKit_Hunter,
     0xE14 ACTI HW_DryingRack, 0xE16 ALCH HW_Jerky, 0xE20 SPEL HW_CampBuff_HuntersRest (+ MGEF 0xE28-0xE29; kept for old saves),
@@ -732,6 +736,7 @@ def main(out):
     import sites_records  # 0.10.0+ Site Ledgers (esp/sites_records.py; only the sites in sites_data.ENABLED)
     sr = sites_records.records(sys.modules[__name__])
     mgefs += sr['MGEF']; spels += sr['SPEL']; b_acti += sr['ACTI']; toks += sr['MISC']; b_cont += sr['CONT']; h_qust += sr['QUST']
+    globs += sr['GLOB']; b_alch += sr['ALCH']; cobjs += sr['COBJ']  # 0.18.1 seasons + site recipes
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)

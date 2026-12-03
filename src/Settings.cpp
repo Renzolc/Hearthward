@@ -137,6 +137,8 @@ namespace HW
             else if (key == "bsitecompanionlife") siteCompanionLife = b;
             else if (key == "bsitetrophies") siteTrophies = b;
             else if (key == "bsitedreams") siteDreams = b;
+            else if (key == "bsiteseasons") siteSeasons = b;
+            else if (key == "bsiterecipes") siteRecipes = b;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
             else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')
@@ -255,6 +257,8 @@ namespace HW
             { "Bundles", "bSiteCompanionLife", fb(siteCompanionLife) },
             { "Bundles", "bSiteTrophies", fb(siteTrophies) },
             { "Bundles", "bSiteDreams", fb(siteDreams) },
+            { "Bundles", "bSiteSeasons", fb(siteSeasons) },
+            { "Bundles", "bSiteRecipes", fb(siteRecipes) },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },
             { "Bundles", "iHunterRank2", fi(hunterRankPoints[2]) },

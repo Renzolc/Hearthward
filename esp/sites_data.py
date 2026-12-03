@@ -913,6 +913,70 @@ for _f in FOLLOWUP.values():
 EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
 
 
+# ---- 0.18.1 planned features #5 seasons and #11 site recipes (FormIDs 0xC50-0xC7F, SEASON_BLOCK) ----
+SEASON_BLOCK = dict(spell=0xC50, mgef=0xC54, site_here=0xC58, recipe_mgef=0xC60, alch=0xC70, cobj=0xC78)
+# 5. seasons: one rested spell per season (only the current one is on, only while rested at a site, never stacks).
+#    Season source: Seasons of Skyrim (po3_SeasonsOfSkyrim.dll + its INI month map), else the calendar
+#    (Evening Star to Sun's Dawn winter, First Seed to Second Seed spring, Mid Year to Last Seed summer, the rest autumn).
+#    name, label, (av, magnitude), extra rule shown in the description
+SEASONS = [
+    ('Winter', 'Winter Hearth', ('ResistFrost', 20), 'Warming at a site restores 50% more cold.'),
+    ('Spring', 'Spring Thaw', ('HealRateMult', 15), ''),
+    ('Summer', 'Summer Plenty', ('StaminaRateMult', 15), 'Site provisions yield one more of each item.'),
+    ('Autumn', 'Harvest Moon', ('CarryWeight', 20), ''),
+]
+SEASON_WARMTH_MUL, SEASON_SUMMER_YIELD = 1.5, 1
+SEASON_MONTHS = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 1]  # calendar fallback, Morning Star (0) .. Evening Star (11); 1 winter .. 4 autumn
+# 11. site recipes: crafted at the site's own cooking fire or pot (vanilla CraftingCookpot keyword) while you stand in an
+#    established site (rank II+). The DLL sets HW_SiteHere (SEASON_BLOCK['site_here']) to the ENABLED index + 1, or
+#    RECIPE_HUNTER for the Hunter's Camp (Hunter rank II+), else 0.
+#    site, edid, name, model (EDID of a vanilla form), food, yield, value, components [(edid, n)],
+#    effects [(vanilla MGEF edid, mag, dur) or (own av, mag, dur)]
+RECIPE_HUNTER = 8
+RECIPE_RANK = 2
+RECIPES = [
+    ('Restoration', 'HW_BlessedBandages', 'Blessed Bandages', 'RuinsLinenPile01', False, 2, 40,
+     [('RuinsLinenPile01', 1), ('SaltPile', 1), ('MountainFlower01Blue', 1)],
+     [('AlchRestoreHealth', 50, 0), ('AlchCureDisease', 5, 0)]),
+    ('Alteration', 'HW_RuneEtchedPlate', 'Rune-Etched Plate', 'IngotCorundum', False, 2, 60,
+     [('IngotIron', 1), ('IngotCorundum', 1), ('SoulGemPettyFilled', 1)],
+     [('DamageResist', 60, 300)]),
+    ('Conjuration', 'HW_BoundWeaponTuning', 'Bound Weapon Tuning', 'VoidSalts', False, 2, 60,
+     [('VoidSalts', 1), ('SoulGemPetty', 1), ('Nightshade', 1)],
+     [('OneHandedMod', 15, 300), ('TwoHandedMod', 15, 300), ('MarksmanMod', 15, 300)]),
+    ('Dwemer', 'HW_DwemerGearRepair', 'Dwemer Gear Repair Kit', 'DwarvenGear', False, 2, 60,
+     [('DwarvenGear', 1), ('DwarvenOil', 1), ('Leather01', 1)],
+     [('SmithingMod', 20, 600), ('HeavyArmorMod', 10, 600), ('LightArmorMod', 10, 600)]),
+    ('War', 'HW_RationsOfTheLine', 'Rations of the Line', 'FoodBread01A', True, 2, 20,
+     [('FoodBeef', 1), ('FoodBread01A', 1), ('SaltPile', 1)],
+     [('FoodRestoreStamina', 50, 0), ('Stamina', 25, 600)]),
+    ('Roost', 'HW_NightwatchDraught', 'Nightwatch Draught', 'FoodWineAlto', True, 2, 30,
+     [('FoodWineAlto', 1), ('Nightshade', 1), ('deathBell', 1)],
+     [('SneakMod', 20, 600), ('IllusionMod', 10, 600)]),
+    ('Caravan', 'HW_TrailBread', 'Trail Bread', 'FoodBread01A', True, 3, 15,
+     [('Wheat', 2), ('SaltPile', 1), ('FoodHoney', 1)],
+     [('FoodRestoreHealth', 10, 0), ('CarryWeight', 25, 900)]),
+    ('Hunter', 'HW_TrackersTea', "Tracker's Tea", 'FoodMead', True, 2, 20,
+     [('Snowberry', 1), ('JuniperBerries', 1), ('CanisRoot01', 1)],
+     [('MarksmanMod', 15, 600), ('SneakMod', 10, 600)]),
+]
+VANILLA_MGEFS = {'AlchRestoreHealth', 'AlchCureDisease', 'FoodRestoreStamina', 'FoodRestoreHealth'}
+
+
+def recipe_mgefs():
+    """[(av, label)] own timed effects of the recipes, in id order (one MGEF per actor value)."""
+    out = []
+    for r in RECIPES:
+        for e, m, d in r[8]:
+            if e not in VANILLA_MGEFS and e not in [a for a, l in out]:
+                out.append((e, r[2]))
+    return out
+
+
+EXTRA_EDIDS += [r[3] for r in RECIPES] + [c for r in RECIPES for c, n in r[7]] + sorted(VANILLA_MGEFS) + ['CraftingCookpot', 'VendorItemPotion', 'VendorItemFood']
+EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
+
+
 def site(key):
     return next(s for s in SITES if s['key'] == key)
 
@@ -966,6 +1030,20 @@ def check():
         errs.append('0.18.0 tables must cover every enabled site')
     if PF_BLOCK['followup_quest'] + len(ENABLED) > 0xC50:
         errs.append('planned-features block overflow')
+    sb = SEASON_BLOCK  # 0.18.1
+    if len(SEASONS) != 4 or sb['spell'] + 4 > sb['mgef'] or sb['mgef'] + 4 > sb['site_here'] or len(SEASON_MONTHS) != 12:
+        errs.append('season block layout')
+    if sb['recipe_mgef'] + len(recipe_mgefs()) > sb['alch'] or sb['alch'] + len(RECIPES) > sb['cobj'] or sb['cobj'] + len(RECIPES) > 0xC80:
+        errs.append('recipe block overflow')
+    if [r[0] for r in RECIPES] != ENABLED + ['Hunter']:
+        errs.append('one site recipe per site (plus the Hunter)')
+    for r in RECIPES:
+        for e, m, d in r[8]:
+            if e not in VANILLA_MGEFS and e not in AV:
+                errs.append(f'recipe {r[1]}: unknown effect {e}')
+    for name, label, (av, mag), extra in SEASONS:
+        if av not in AV:
+            errs.append(f'season {name}: {av}')
     return errs
 
 

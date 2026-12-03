@@ -69,6 +69,34 @@
 "p": "Skyrim.esm",
 "t": "KYWD"
 },
+"AlchCureDisease": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 714530,
+"m": "",
+"p": "Skyrim.esm",
+"t": "MGEF"
+},
+"AlchRestoreHealth": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 256789,
+"m": "",
+"p": "Skyrim.esm",
+"t": "MGEF"
+},
 "ArcheryTarget": {
 "b": [
 -49,
@@ -251,6 +279,20 @@
 "p": "Skyrim.esm",
 "t": "STAT"
 },
+"CanisRoot01": {
+"b": [
+-2,
+-10,
+-1,
+7,
+0,
+15
+],
+"id": 437195,
+"m": "Plants\\CanisRoot01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
+},
 "CivilWarBanner01": {
 "b": [
 -9,
@@ -320,6 +362,20 @@
 "m": "Clutter\\Common\\CommonTableSquare01.nif",
 "p": "Skyrim.esm",
 "t": "STAT"
+},
+"CraftingCookpot": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 679091,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
 },
 "CureDisease": {
 "b": [
@@ -1063,6 +1119,20 @@
 "p": "Skyrim.esm",
 "t": "FLOR"
 },
+"FoodBeef": {
+"b": [
+-11,
+-12,
+-1,
+14,
+10,
+9
+],
+"id": 416921,
+"m": "Clutter\\Ingredients\\BeefMeat.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
 "FoodBread01A": {
 "b": [
 -12,
@@ -1077,6 +1147,62 @@
 "p": "Skyrim.esm",
 "t": "ALCH"
 },
+"FoodHoney": {
+"b": [
+-21,
+-21,
+0,
+21,
+21,
+40
+],
+"id": 1063245,
+"m": "Clutter\\HoneyPot01.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"FoodMead": {
+"b": [
+-3,
+-2,
+2,
+3,
+3,
+24
+],
+"id": 216157,
+"m": "Clutter\\Ingredients\\Mead01.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"FoodRestoreHealth": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 996299,
+"m": "",
+"p": "Skyrim.esm",
+"t": "MGEF"
+},
+"FoodRestoreStamina": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 996300,
+"m": "",
+"p": "Skyrim.esm",
+"t": "MGEF"
+},
 "FoodSalmonCooked": {
 "b": [
 -4,
@@ -1088,6 +1214,20 @@
 ],
 "id": 412475,
 "m": "Clutter\\Food\\CookedSalmonSteak01.nif",
+"p": "Skyrim.esm",
+"t": "ALCH"
+},
+"FoodWineAlto": {
+"b": [
+-8,
+-8,
+0,
+8,
+8,
+27
+],
+"id": 201531,
+"m": "Clutter\\Wine\\WineBottle01B.nif",
 "p": "Skyrim.esm",
 "t": "ALCH"
 },
@@ -2000,6 +2140,20 @@
 "m": "Dungeons\\Mines\\Ore\\IngotSteel.nif",
 "p": "Skyrim.esm",
 "t": "MISC"
+},
+"JuniperBerries": {
+"b": [
+-9,
+-16,
+-1,
+1,
+6,
+16
+],
+"id": 329582,
+"m": "Plants\\Juniper01.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
 },
 "LCharBanditBoss": {
 "b": [
@@ -3037,6 +3191,20 @@
 "p": "Skyrim.esm",
 "t": "STAT"
 },
+"RuinsLinenPile01": {
+"b": [
+-6,
+-30,
+-7,
+6,
+31,
+5
+],
+"id": 216278,
+"m": "Clutter\\Ruins\\RuinsLinenWrap01.nif",
+"p": "Skyrim.esm",
+"t": "MISC"
+},
 "SMarketStall01": {
 "b": [
 -117,
@@ -3134,6 +3302,20 @@
 "m": "Clutter\\Shrines\\ShrineZenithar.nif",
 "p": "Skyrim.esm",
 "t": "ACTI"
+},
+"Snowberry": {
+"b": [
+-9,
+-4,
+0,
+11,
+7,
+29
+],
+"id": 111549,
+"m": "Plants\\Snowberry.nif",
+"p": "Skyrim.esm",
+"t": "INGR"
 },
 "SoulGemBlack": {
 "b": [
@@ -3498,6 +3680,34 @@
 "m": "Clutter\\Carts\\VendorCartStatic01.nif",
 "p": "Skyrim.esm",
 "t": "STAT"
+},
+"VendorItemFood": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 577002,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"VendorItemPotion": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 577004,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
 },
 "VigilantOfStendarrFaction": {
 "b": [

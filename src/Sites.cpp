@@ -30,6 +30,8 @@
 #include "SleepEvent.h"
 #include "SiteDefs.inl"
 
+#include <fstream>
+
 namespace HW::Sites
 {
     namespace
@@ -47,6 +49,7 @@ namespace HW::Sites
         constexpr RE::FormID    kOffMarker = 0x02, kOffStation = 0x06, kOffQuest = 0x09, kOffRank = 0x0E;
         constexpr RE::FormID    kPlayerFaction = 0x00000DB1, kMarriedFaction = 0x000C6472, kLoversComfort = 0x000CDA1D, kGold = 0x0000000F;
         constexpr float         kUnitsPerM = 70.0f;
+        constexpr RE::FormID    kHunterRankGlobal = 0xE6A;  // HW_HunterRank (Bundles keeps it current)
         constexpr std::size_t   kN = std::size(kSites);
         constexpr std::size_t   kQ = 6;           // 0.18.0: five quests + the companion's follow-up
         constexpr std::size_t   kProvSlots = 18;  // 12 upgrades + 6 quests (17 before co-save v3)
@@ -120,6 +123,8 @@ namespace HW::Sites
         };
         std::array<State, kN> g_s{};
         std::array<std::int32_t, std::size(kTrophyKinds)> g_trophyPending{};  // 0.18.0 #7: trophies taken, not yet mounted (saved)
+        std::int32_t          g_seasonApplied{ -1 };                              // 0.18.1 #5: the season whose rested spell is on (0 none)
+        std::int32_t          g_siteHere{ -1 };                                   // 0.18.1 #11: the HW_SiteHere value last written
         std::int32_t          g_trophyApplied{ -1 };                              //            the trophy spell's current count
         float                 g_sleepStart{ 0.0f };
         RE::FormID            g_lastLocation{ 0 };
@@ -243,6 +248,87 @@ namespace HW::Sites
             return player && buff && player->HasSpell(buff);
         }
         bool On() { return Settings::Get().siteLedgers; }
+
+        // ---- 0.18.1 #5 seasons: Seasons of Skyrim's own month map when it is installed, else the calendar ----
+        struct SeasonSource
+        {
+            bool         po3{ false };         // po3_SeasonsOfSkyrim.dll loaded
+            bool         landscapes{ false };  // Seasonal Landscapes.esp loaded (report only; it follows po3's seasons)
+            std::int32_t type{ 5 };            // po3 "Season Type": 0 off, 1-4 permanent, 5 seasonal
+            std::int32_t months[12]{ 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 1 };
+        };
+        SeasonSource g_seasonSrc;
+        std::string  Trim(std::string a_s)
+        {
+            const auto b = a_s.find_first_not_of(" \t\r\n");
+            const auto e = a_s.find_last_not_of(" \t\r\n");
+            return b == std::string::npos ? std::string{} : a_s.substr(b, e - b + 1);
+        }
+        void DetectSeasons()
+        {
+            g_seasonSrc = {};
+            for (std::size_t m = 0; m < 12; ++m) {
+                g_seasonSrc.months[m] = kSeasonMonths[m];
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                g_seasonSrc.landscapes = dh->LookupLoadedModByName("Seasonal Landscapes.esp"sv) != nullptr;
+            }
+            g_seasonSrc.po3 = REX::W32::GetModuleHandleW(L"po3_SeasonsOfSkyrim.dll") != nullptr;
+            if (g_seasonSrc.po3) {
+                static constexpr const char* kMonthKeys[12] = { "Morning Star", "Sun's Dawn", "First Seed", "Rain's Hand", "Second Seed", "Mid Year",
+                    "Sun's Height", "Last Seed", "Hearthfire", "Frost Fall", "Sun's Dusk", "Evening Star" };
+                std::ifstream in("Data/SKSE/Plugins/po3_SeasonsOfSkyrim.ini");
+                std::string   line, section;
+                while (in && std::getline(in, line)) {
+                    if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF) {
+                        line = line.substr(3);  // UTF-8 BOM
+                    }
+                    line = Trim(line);
+                    if (line.empty() || line[0] == ';' || line[0] == '#') {
+                        continue;
+                    }
+                    if (line[0] == '[') {
+                        section = line;
+                        continue;
+                    }
+                    const auto eq = line.find('=');
+                    if (section != "[Settings]" || eq == std::string::npos) {
+                        continue;
+                    }
+                    const auto key = Trim(line.substr(0, eq));
+                    const auto val = std::atoi(Trim(line.substr(eq + 1)).c_str());
+                    if (key == "Season Type") {
+                        g_seasonSrc.type = std::clamp(val, 0, 5);
+                    }
+                    for (std::size_t m = 0; m < 12; ++m) {
+                        if (key == kMonthKeys[m]) {
+                            g_seasonSrc.months[m] = std::clamp(val, 0, 4);
+                        }
+                    }
+                }
+            }
+            logger::info("Sites: seasons from {} (type {}){}", g_seasonSrc.po3 ? "Seasons of Skyrim" : "the calendar", g_seasonSrc.type,
+                g_seasonSrc.landscapes ? ", Seasonal Landscapes loaded" : "");
+        }
+        std::int32_t SeasonNow()  // 0 none, 1 winter, 2 spring, 3 summer, 4 autumn
+        {
+            if (!Settings::Get().siteSeasons) {
+                return 0;
+            }
+            if (g_seasonSrc.po3 && g_seasonSrc.type >= 1 && g_seasonSrc.type <= 4) {
+                return g_seasonSrc.type;  // a permanent season in Seasons of Skyrim
+            }
+            auto*      cal = RE::Calendar::GetSingleton();
+            const auto m = cal ? std::min<std::uint32_t>(cal->GetMonth(), 11u) : 0u;
+            if (g_seasonSrc.po3 && g_seasonSrc.type == 5) {
+                return g_seasonSrc.months[m];  // 0 = that month has no season in its INI
+            }
+            return kSeasonMonths[m];  // no Seasons of Skyrim, or its seasons are switched off
+        }
+        const char* SeasonSourceName()
+        {
+            return g_seasonSrc.po3 ? (g_seasonSrc.landscapes ? "Seasons of Skyrim + Seasonal Landscapes" : "Seasons of Skyrim") : "the calendar";
+        }
 
         // ---- 0.17.0 helpers ----
         constexpr std::int32_t kGraceDays = 5;
@@ -1014,9 +1100,10 @@ namespace HW::Sites
             if (!box) {
                 return;
             }
+            const std::int32_t extra = SeasonNow() == 3 ? kSeasonSummerYield : 0;  // 0.18.1 #5: summer plenty
             for (const auto& c : a_items) {
                 if (auto* it = Bound(c.form)) {
-                    box->AddObjectToContainer(it, nullptr, c.n, nullptr);
+                    box->AddObjectToContainer(it, nullptr, c.n + extra, nullptr);
                 }
             }
             s.provDay[a_slot] = day;
@@ -1615,7 +1702,14 @@ namespace HW::Sites
                 });
             }
             add("Back", [a_i] { OpenCare(a_i); });
-            ShowButtons(std::format("{}: {} (comfort {:.0f}).", d.title, ComfortWord(s.comfort), s.comfort), labels);
+            std::string season;
+            if (const auto sn = SeasonNow(); sn > 0) {
+                season = std::format(" Season: {}.", kSeasonNames[sn]);  // 0.18.1 #5
+            }
+            if (Settings::Get().siteRecipes && RankNow(a_i) >= kRecipeRank) {
+                season += std::format(" Cook here: {}.", kRecipeNames[a_i]);  // 0.18.1 #11 (kRecipeNames follows ENABLED order)
+            }
+            ShowButtons(std::format("{}: {} (comfort {:.0f}).{}", d.title, ComfortWord(s.comfort), s.comfort, season), labels);
         }
         void OpenCare(std::size_t a_i)
         {
@@ -2210,6 +2304,65 @@ namespace HW::Sites
             g_trophyApplied = best;
         }
 
+        // ---- 0.18.1 #5: one season spell, only while rested at a site, never stacks ----
+        void SyncSeasonSpell(RE::PlayerCharacter* a_player)
+        {
+            bool rested = false;
+            for (std::size_t i = 0; i < kN && !rested; ++i) {
+                rested = Rested(kSites[i]);
+            }
+            const auto want = rested ? SeasonNow() : 0;
+            if (want == g_seasonApplied) {
+                return;
+            }
+            for (std::int32_t k = 0; k < 4; ++k) {
+                auto* sp = Own<RE::SpellItem>(kSeasonSpell + static_cast<RE::FormID>(k));
+                if (!sp) {
+                    continue;
+                }
+                const bool has = a_player->HasSpell(sp);
+                if (k + 1 == want && !has) {
+                    a_player->AddSpell(sp);
+                } else if (k + 1 != want && has) {
+                    a_player->RemoveSpell(sp);
+                }
+            }
+            if (g_seasonApplied >= 0 || want > 0) {
+                logger::info("Sites: season effect {} -> {} ({})", g_seasonApplied, want, SeasonSourceName());
+            }
+            g_seasonApplied = want;
+        }
+
+        // ---- 0.18.1 #11: HW_SiteHere tells the cooking-fire recipes which established site you stand in ----
+        void SyncSiteHere(RE::PlayerCharacter* a_player)
+        {
+            std::int32_t here = 0;
+            if (Settings::Get().siteRecipes && On()) {
+                for (std::size_t i = 0; i < kN && here == 0; ++i) {
+                    if (RankNow(i) >= kRecipeRank && PlayerAt(kSites[i], 200.0f)) {
+                        here = static_cast<std::int32_t>(i) + 1;
+                    }
+                }
+                Bundles::CampInfo ci;
+                auto*             rank = Own<RE::TESGlobal>(kHunterRankGlobal);
+                auto*             ws = a_player->GetWorldspace();
+                if (here == 0 && rank && rank->value >= static_cast<float>(kRecipeRank) && Bundles::CampFrame(0, ci) && ws && ws->GetFormID() == ci.worldspace &&
+                    Dist2D(a_player->GetPosition(), ci.center) < ci.radius + 200.0f) {
+                    here = kRecipeHunter;  // the Hunter's Camp (Bundles kind 0)
+                }
+            }
+            if (here == g_siteHere) {
+                return;
+            }
+            if (auto* g = Own<RE::TESGlobal>(kSiteHereGlob)) {
+                g->value = static_cast<float>(here);
+                g_siteHere = here;
+                if (Settings::Get().verboseLog) {
+                    logger::info("Sites: HW_SiteHere = {}", here);
+                }
+            }
+        }
+
         // ---- #12 rested dreams ----
         void ClearDream(State& s)
         {
@@ -2758,7 +2911,17 @@ namespace HW::Sites
             }
         }
         missing += Own<RE::SpellItem>(kTrophySpell) == nullptr;  // 0.18.0
+        for (RE::FormID k = 0; k < 4; ++k) {
+            missing += Own<RE::SpellItem>(kSeasonSpell + k) == nullptr;  // 0.18.1
+        }
+        missing += Own<RE::TESGlobal>(kSiteHereGlob) == nullptr;
+        DetectSeasons();
         logger::info("Sites: {} site ledger(s) installed ({} records missing)", kN, missing);
+    }
+
+    float SeasonWarmthMul()
+    {
+        return SeasonNow() == 1 ? kSeasonWarmthMul : 1.0f;  // 0.18.1 #5: winter fires warm more
     }
 
     void OnGameReady()
@@ -2776,6 +2939,8 @@ namespace HW::Sites
             s.sayAt = -100.0f;
         }
         g_trophyApplied = -1;
+        g_seasonApplied = -1;
+        g_siteHere = -1;
         g_lastLocation = 0;
     }
 
@@ -2820,6 +2985,8 @@ namespace HW::Sites
             }
         }
         SyncTrophySpell(player);  // 0.18.0 #7
+        SyncSeasonSpell(player);  // 0.18.1 #5
+        SyncSiteHere(player);     // 0.18.1 #11
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
