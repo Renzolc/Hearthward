@@ -23,16 +23,17 @@ USES
   - CommonLibSSE-NG (https://github.com/alandtse/CommonLibSSE-NG), GPL-3.0-or-later with
     its modding exception. The exact copy the plugin was built against is included as
     Source/external/CommonLibSSE-NG.
-  - SkyBuild terrain code by Sokco (https://github.com/Sokco/SkyBuild), GPL-3.0-or-later
-    (src/skybuild/, ported and modified).
-  - MinHook (BSD-2-Clause) and MC33 (MIT), see THIRD_PARTY_NOTICES.md.
+  - SkyBuild terrain and runtime navmesh code by Sokco (https://github.com/Sokco/SkyBuild),
+    GPL-3.0-or-later (src/skybuild/, ported and modified).
+  - Recast 1.6.0 (zlib license, third_party/recast), used by the navmesh code.
+  - MinHook (BSD-2-Clause) and MC33 (MIT), third-party components with their own licenses;
+    see THIRD_PARTY_NOTICES.md. Hearthward itself is GPL-3.0-or-later only.
   - The SKSE Menu Framework 3 API header (LGPL-2.1, third_party/skse-menu-framework).
 
 SOURCE CODE
   The complete corresponding source of this release is included:
   - in the Source/ folder of the main download,
-  - in the optional file Renzo-Hearthward-<version>-source.zip on the mod page's Files tab, and
-  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward
+  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag <version>)
   It contains the CMake project (CMakeLists.txt, vcpkg.json manifest, build.sh), src/,
   tests/, third_party/, the plugin and layout build scripts (esp/build_esp.py,
   tools/layouts.py, tools/package.sh, tools/iddb_check.py, tools/verify_ids.py) and the
@@ -45,7 +46,17 @@ BUILDING
   CMakeLists.txt with MSVC or clang-cl and -DCOMMONLIB_PATH=external/CommonLibSSE-NG.
   See README.md, section "Build", for the plugin (.esp) and layout scripts.
 
+REQUIREMENTS
+  Skyrim Special Edition / Anniversary Edition 1.7.104, SKSE64, Address Library for SKSE
+  Plugins. Optional: Predator Vision (Cat's Eye toggle), Campfire, SKSE Menu Framework and
+  the other integrations listed on the mod page. Tentapalooza is NOT needed.
+
 INSTALLING
   Install the main file with Vortex or Mod Organizer 2 as usual. The game uses
-  Renzo-Hearthward.esp, SKSE/Plugins/Renzo-Hearthward.dll + .ini and textures/.
+  Renzo-Hearthward.esp, SKSE/Plugins/Renzo-Hearthward.dll + .ini, meshes/ and textures/.
   LICENSE.txt, README.txt and Source/ are documentation only; the game ignores them.
+
+UNINSTALLING
+  Empty Lair Storage and any site chests, set bPrepareUninstall=1 in SKSE/Plugins/Renzo-Hearthward.ini and load
+  your save: standing lairs and camps are packed up and everything they cleared is put back.
+  Wait a few seconds, save, then remove the mod.
