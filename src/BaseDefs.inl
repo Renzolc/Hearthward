@@ -23,19 +23,28 @@ namespace HW::Sites::BaseData
 using HW::Sites::Data::Form;
 using HW::Sites::Data::Piece;
 inline constexpr RE::FormID kAnchor = 0xC03, kLocation = 0xC06, kQuest = 0xC12, kGlob = 0xC13, kToken = 0xC1A;
-inline constexpr std::int32_t kSlots = 3, kKids = 6, kFollowers = 3, kAliasesPerSlot = 10, kTokens = 5, kQuestPriority = 95;
-enum Glob : std::int32_t { kGHere = 0, kGStage = 1, kGHallOK = 2, kGWingsOK = 3, kGDouble = 4, kGChildBeds = 5, kGFollowerBeds = 6 };
-enum Tok : std::int32_t { kTHall = 0, kTWings = 1, kTDoubleBed = 2, kTChildBed = 3, kTFollowerBed = 4 };
-inline constexpr const char* kStageName[3] = { "Hearth", "Hall", "Wings" };
-inline constexpr std::int32_t kStageRank[3] = { 3, 4, 4 };
-inline constexpr float kRingR[3] = { 1400.0f, 2100.0f, 2800.0f };
-inline constexpr float kSpread[3] = { 210.0f, 210.0f, 315.0f };
+inline constexpr std::int32_t kSlots = 3, kKids = 6, kFollowers = 3, kAliasesPerSlot = 10, kTokens = 5, kTokens2 = 2, kQuestPriority = 95;
+inline constexpr RE::FormID kGlob2 = 0xC24, kToken2 = 0xC26, kPortalStone = 0xC2A;
+enum Glob : std::int32_t { kGHere = 0, kGStage = 1, kGHallOK = 2, kGWingsOK = 3, kGDouble = 4, kGChildBeds = 5, kGFollowerBeds = 6, kGWallsOK = 7, kGKeepOK = 8 };
+enum Tok : std::int32_t { kTHall = 0, kTWings = 1, kTDoubleBed = 2, kTChildBed = 3, kTFollowerBed = 4, kTWalls = 5, kTKeep = 6 };
+inline constexpr std::int32_t kGlobs = 9, kAllTokens = 7;
+inline constexpr RE::FormID kGlobId[9] = { 0xC13, 0xC14, 0xC15, 0xC16, 0xC17, 0xC18, 0xC19, 0xC24, 0xC25 };
+inline constexpr RE::FormID kTokenId[7] = { 0xC1A, 0xC1B, 0xC1C, 0xC1D, 0xC1E, 0xC26, 0xC27 };
+inline constexpr std::size_t kStages = 5, kWallStage = 3;
+inline constexpr const char* kStageName[5] = { "Hearth", "Hall", "Wings", "Walls", "Keep" };
+inline constexpr std::int32_t kStageRank[5] = { 3, 4, 4, 5, 5 };
+inline constexpr std::int32_t kStageRenown[5] = { 0, 0, 0, 0, 800 };
+inline constexpr float kRingR[5] = { 1400.0f, 2100.0f, 2800.0f, 3500.0f, 3500.0f };
+inline constexpr float kSpread[5] = { 210.0f, 210.0f, 315.0f, 420.0f, 420.0f };
+inline constexpr Piece kPortalPiece{ { "Skyrim.esm", 0x0BB9A3 }, -707.1f, -707.1f, 0.0f, 45.0f, 1.0f, true };  // the spot (the DLL places the plugin's stone)
+inline constexpr RE::FormID kPortalMarkBase = 0x000034;  // Skyrim.esm XMarkerHeading: the arrival mark
+inline constexpr float kPortalTempRMin = 900.0f, kPortalTempExtra = 250.0f, kPortalTempTheta = 225.0f, kPortalMarkOut = 170.0f;
 inline constexpr const char* kThemeName[3] = { "Imperial", "Nordic", "Wild" };
 inline constexpr std::int32_t kTypeTheme[12] = { 0, 0, 0, 2, 1, 0, 1, 2, 1, 2, 0, 0 };
 inline constexpr bool kForgeType[12] = { false, false, true, true, true, false, false, false, true, true, false, false };
 inline constexpr float kKeepOut = 820.0f, kGateAngle = 270.0f, kGateHalf = 170.0f, kSlopeP90 = 12.0f, kGrid = 280.0f, kWaterDepth = 35.0f;
 inline constexpr float kClearRoadM = 20.0f, kClearMarkerM = 40.0f, kClearDoorM = 40.0f, kClearAliasM = 40.0f, kClearBaseM = 60.0f, kSuggestM = 150.0f;
-inline constexpr std::int32_t kRefsPerStage = 110, kRefsTotal = 170;
+inline constexpr std::int32_t kRefsPerStage = 110, kRefsTotal = 190;
 inline constexpr Form kSpouseQuest{ "Skyrim.esm", 0x021382 }, kAdoptionQuest{ "HearthFires.esm", 0x0042B4 }, kFollowerQuest{ "Skyrim.esm", 0x0750BA };
 inline constexpr const char* kSpouseAlias = "LoveInterest", *kChildAliasPrefix = "Child", *kFollowerAlias = "Follower";
 inline constexpr RE::FormID kPotentialFollowerFaction = 0x05C84D, kCurrentFollowerFaction = 0x05C84E;
@@ -81,6 +90,32 @@ inline constexpr Piece kP6[] = {
     { { "Skyrim.esm", 0x01A2AD }, 2245.8f, 950.2f, 0.0f, 240.0f, 1.00f, true }
 };
 inline constexpr Piece kP7[] = {
+    { { "Skyrim.esm", 0x060166 }, -319.3f, -2832.1f, 0.0f, 6.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x060166 }, 319.3f, -2832.1f, 0.0f, 353.6f, 1.00f, true }
+};
+inline constexpr Piece kP8[] = {
+    { { "Skyrim.esm", 0x060166 }, -319.3f, -2832.1f, 0.0f, 6.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x060166 }, 319.3f, -2832.1f, 0.0f, 353.6f, 1.00f, true }
+};
+inline constexpr Piece kP9[] = {
+    { { "Skyrim.esm", 0x03F1F9 }, 0.0f, 2700.0f, 0.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0800D9 }, 2295.0f, -1325.0f, 0.0f, 30.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2200.0f, -1489.5f, 0.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2295.0f, -1325.0f, 0.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2390.0f, -1160.5f, 0.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060166 }, 760.2f, 2486.4f, 0.0f, 197.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060166 }, -760.2f, 2486.4f, 0.0f, 163.0f, 1.00f, true }
+};
+inline constexpr Piece kP10[] = {
+    { { "Skyrim.esm", 0x03F1F9 }, 0.0f, 2700.0f, 0.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0800D9 }, 2295.0f, -1325.0f, 0.0f, 30.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2200.0f, -1489.5f, 0.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2295.0f, -1325.0f, 0.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2390.0f, -1160.5f, 0.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060166 }, 760.2f, 2486.4f, 0.0f, 197.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060166 }, -760.2f, 2486.4f, 0.0f, 163.0f, 1.00f, true }
+};
+inline constexpr Piece kP11[] = {
     { { "Skyrim.esm", 0x06EAAD }, 380.0f, -1347.5f, 48.0f, 73.6f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, 628.2f, -1251.2f, 48.0f, 62.7f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, 853.6f, -1109.7f, 48.0f, 51.8f, 1.00f, true },
@@ -113,7 +148,7 @@ inline constexpr Piece kP7[] = {
     { { "Skyrim.esm", 0x06EAAD }, -654.8f, -1237.5f, 48.0f, 117.3f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, -408.8f, -1339.1f, 48.0f, 106.4f, 1.00f, true }
 };
-inline constexpr Piece kP8[] = {
+inline constexpr Piece kP12[] = {
     { { "Skyrim.esm", 0x06EAAD }, 386.7f, -2064.1f, 48.0f, 79.0f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, 647.5f, -1997.7f, 48.0f, 71.6f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, 897.6f, -1898.5f, 48.0f, 64.3f, 1.00f, true },
@@ -162,7 +197,7 @@ inline constexpr Piece kP8[] = {
     { { "Skyrim.esm", 0x06EAAD }, -676.0f, -1988.3f, 48.0f, 108.4f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, -416.2f, -2058.4f, 48.0f, 101.0f, 1.00f, true }
 };
-inline constexpr Piece kP9[] = {
+inline constexpr Piece kP13[] = {
     { { "Skyrim.esm", 0x06EAAD }, 389.7f, -2772.8f, 48.0f, 81.7f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, 655.5f, -2722.2f, 48.0f, 76.2f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, 915.2f, -2646.3f, 48.0f, 70.6f, 1.00f, true },
@@ -227,10 +262,94 @@ inline constexpr Piece kP9[] = {
     { { "Skyrim.esm", 0x06EAAD }, -684.6f, -2715.0f, 48.0f, 103.8f, 1.00f, true },
     { { "Skyrim.esm", 0x06EAAD }, -419.4f, -2768.5f, 48.0f, 98.3f, 1.00f, true }
 };
-inline constexpr Piece kP10[] = {
+inline constexpr Piece kP14[] = {
+    { { "Skyrim.esm", 0x03F201 }, 1278.7f, -3258.1f, -30.0f, 68.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 1750.0f, -3031.1f, -30.0f, 60.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2182.2f, -2736.4f, -30.0f, 51.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2565.7f, -2380.6f, -30.0f, 42.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2891.8f, -1971.6f, -30.0f, 34.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3153.4f, -1518.6f, -30.0f, 25.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3344.5f, -1031.6f, -30.0f, 17.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3460.9f, -521.6f, -30.0f, 8.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3500.0f, -0.0f, -30.0f, 0.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3460.9f, 521.6f, -30.0f, 351.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3344.5f, 1031.6f, -30.0f, 342.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3153.4f, 1518.6f, -30.0f, 334.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2891.8f, 1971.6f, -30.0f, 325.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2565.7f, 2380.6f, -30.0f, 317.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2182.2f, 2736.4f, -30.0f, 308.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 1750.0f, 3031.1f, -30.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 1278.7f, 3258.1f, -30.0f, 291.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 778.8f, 3412.2f, -30.0f, 282.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 261.6f, 3490.2f, -30.0f, 274.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -261.6f, 3490.2f, -30.0f, 265.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -778.8f, 3412.2f, -30.0f, 257.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1278.7f, 3258.1f, -30.0f, 248.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1750.0f, 3031.1f, -30.0f, 240.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2182.2f, 2736.4f, -30.0f, 231.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2565.7f, 2380.6f, -30.0f, 222.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2891.8f, 1971.6f, -30.0f, 214.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3153.4f, 1518.6f, -30.0f, 205.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3344.5f, 1031.6f, -30.0f, 197.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3460.9f, 521.6f, -30.0f, 188.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3500.0f, 0.0f, -30.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3460.9f, -521.6f, -30.0f, 171.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3344.5f, -1031.6f, -30.0f, 162.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3153.4f, -1518.6f, -30.0f, 154.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2891.8f, -1971.6f, -30.0f, 145.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2565.7f, -2380.6f, -30.0f, 137.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2182.2f, -2736.4f, -30.0f, 128.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1750.0f, -3031.1f, -30.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1278.7f, -3258.1f, -30.0f, 111.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x06F729 }, -820.3f, -3402.5f, 0.0f, 193.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x06F729 }, 820.3f, -3402.5f, 0.0f, 166.4f, 1.00f, true }
+};
+inline constexpr Piece kP15[] = {
+    { { "Skyrim.esm", 0x03F201 }, 1278.7f, -3258.1f, -30.0f, 68.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 1750.0f, -3031.1f, -30.0f, 60.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2182.2f, -2736.4f, -30.0f, 51.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2565.7f, -2380.6f, -30.0f, 42.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2891.8f, -1971.6f, -30.0f, 34.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3153.4f, -1518.6f, -30.0f, 25.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3344.5f, -1031.6f, -30.0f, 17.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3460.9f, -521.6f, -30.0f, 8.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3500.0f, -0.0f, -30.0f, 0.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3460.9f, 521.6f, -30.0f, 351.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3344.5f, 1031.6f, -30.0f, 342.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 3153.4f, 1518.6f, -30.0f, 334.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2891.8f, 1971.6f, -30.0f, 325.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2565.7f, 2380.6f, -30.0f, 317.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 2182.2f, 2736.4f, -30.0f, 308.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 1750.0f, 3031.1f, -30.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 1278.7f, 3258.1f, -30.0f, 291.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 778.8f, 3412.2f, -30.0f, 282.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, 261.6f, 3490.2f, -30.0f, 274.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -261.6f, 3490.2f, -30.0f, 265.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -778.8f, 3412.2f, -30.0f, 257.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1278.7f, 3258.1f, -30.0f, 248.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1750.0f, 3031.1f, -30.0f, 240.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2182.2f, 2736.4f, -30.0f, 231.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2565.7f, 2380.6f, -30.0f, 222.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2891.8f, 1971.6f, -30.0f, 214.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3153.4f, 1518.6f, -30.0f, 205.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3344.5f, 1031.6f, -30.0f, 197.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3460.9f, 521.6f, -30.0f, 188.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3500.0f, 0.0f, -30.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3460.9f, -521.6f, -30.0f, 171.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3344.5f, -1031.6f, -30.0f, 162.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -3153.4f, -1518.6f, -30.0f, 154.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2891.8f, -1971.6f, -30.0f, 145.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2565.7f, -2380.6f, -30.0f, 137.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -2182.2f, -2736.4f, -30.0f, 128.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1750.0f, -3031.1f, -30.0f, 120.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x03F201 }, -1278.7f, -3258.1f, -30.0f, 111.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x06F729 }, -820.3f, -3402.5f, 0.0f, 193.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x06F729 }, 820.3f, -3402.5f, 0.0f, 166.4f, 1.00f, true }
+};
+inline constexpr Piece kP16[] = {
     { { "Skyrim.esm", 0x03B6E8 }, -935.3f, 540.0f, 0.0f, 120.0f, 1.00f, true }
 };
-inline constexpr Piece kP11[] = {
+inline constexpr Piece kP17[] = {
     { { "Skyrim.esm", 0x0FEDB9 }, 1021.6f, 370.5f, 0.0f, 60.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, 926.6f, 535.0f, 0.0f, 60.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, -1567.2f, -685.5f, 0.0f, 240.0f, 1.00f, true },
@@ -238,20 +357,20 @@ inline constexpr Piece kP11[] = {
     { { "Skyrim.esm", 0x0FEDB9 }, -2000.8f, 1374.5f, 0.0f, 300.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, -2095.8f, 1210.0f, 0.0f, 300.0f, 1.00f, true }
 };
-inline constexpr Piece kP12[] = {
+inline constexpr Piece kP18[] = {
     { { "Skyrim.esm", 0x030091 }, 831.6f, 699.5f, 0.0f, 60.0f, 1.00f, true },
     { { "Skyrim.esm", 0x030091 }, -1377.2f, -1014.5f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x030091 }, -2190.8f, 1045.5f, 0.0f, 300.0f, 1.00f, true }
 };
-inline constexpr Piece kP13[] = {
+inline constexpr Piece kP19[] = {
     { { "Skyrim.esm", 0x0800E2 }, -935.3f, 540.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, 926.6f, 535.0f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP14[] = {
+inline constexpr Piece kP20[] = {
     { { "Skyrim.esm", 0x0800E2 }, -935.3f, 540.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, 926.6f, 535.0f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP15[] = {
+inline constexpr Piece kP21[] = {
     { { "Skyrim.esm", 0x0800DE }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0C07F2 }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x01A2AD }, 1607.2f, -616.2f, 0.0f, 300.0f, 1.00f, true },
@@ -260,7 +379,7 @@ inline constexpr Piece kP15[] = {
     { { "Skyrim.esm", 0x0727A1 }, 1337.2f, -1083.8f, 0.0f, 300.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, -1472.2f, -850.0f, 0.0f, 60.0f, 1.00f, true }
 };
-inline constexpr Piece kP16[] = {
+inline constexpr Piece kP22[] = {
     { { "Skyrim.esm", 0x0800DE }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0C07F2 }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x01A2AD }, 1607.2f, -616.2f, 0.0f, 300.0f, 1.00f, true },
@@ -269,7 +388,7 @@ inline constexpr Piece kP16[] = {
     { { "Skyrim.esm", 0x0727A1 }, 1337.2f, -1083.8f, 0.0f, 300.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, -1472.2f, -850.0f, 0.0f, 60.0f, 1.00f, true }
 };
-inline constexpr Piece kP17[] = {
+inline constexpr Piece kP23[] = {
     { { "Skyrim.esm", 0x0800DE }, -2095.8f, 1210.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, 2095.8f, 1210.0f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x06B2AF }, 2210.8f, 1010.8f, 0.0f, 240.0f, 1.00f, true },
@@ -277,13 +396,39 @@ inline constexpr Piece kP17[] = {
     { { "Skyrim.esm", 0x0BAD0C }, 2135.8f, 1140.7f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0BAD0D }, 2055.8f, 1279.3f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP18[] = {
+inline constexpr Piece kP24[] = {
     { { "Skyrim.esm", 0x0800DE }, -2095.8f, 1210.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x048748 }, 1965.8f, 1435.2f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x09C6CE }, 2115.8f, 1175.4f, 0.0f, 240.0f, 0.50f, true },
     { { "Skyrim.esm", 0x01A2AD }, 2245.8f, 950.2f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP19[] = {
+inline constexpr Piece kP25[] = {
+    { { "Skyrim.esm", 0x060165 }, -319.3f, -2832.1f, 0.0f, 6.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x060165 }, 319.3f, -2832.1f, 0.0f, 353.6f, 1.00f, true }
+};
+inline constexpr Piece kP26[] = {
+    { { "Skyrim.esm", 0x060165 }, -319.3f, -2832.1f, 0.0f, 6.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x060165 }, 319.3f, -2832.1f, 0.0f, 353.6f, 1.00f, true }
+};
+inline constexpr Piece kP27[] = {
+    { { "Skyrim.esm", 0x017EDE }, 0.0f, 2700.0f, 0.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0800DE }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2200.0f, -1489.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2390.0f, -1160.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060165 }, 760.2f, 2486.4f, 0.0f, 197.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060165 }, -760.2f, 2486.4f, 0.0f, 163.0f, 1.00f, true }
+};
+inline constexpr Piece kP28[] = {
+    { { "Skyrim.esm", 0x017EDE }, 0.0f, 2700.0f, 0.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0800DE }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2200.0f, -1489.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2390.0f, -1160.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060165 }, 760.2f, 2486.4f, 0.0f, 197.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x060165 }, -760.2f, 2486.4f, 0.0f, 163.0f, 1.00f, true }
+};
+inline constexpr Piece kP29[] = {
     { { "Skyrim.esm", 0x0008A6 }, 405.0f, -1340.2f, 0.0f, 343.1f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, 658.6f, -1235.4f, 0.0f, 331.9f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, 887.0f, -1083.2f, 0.0f, 320.6f, 1.00f, true },
@@ -315,7 +460,7 @@ inline constexpr Piece kP19[] = {
     { { "Skyrim.esm", 0x0008A6 }, -661.3f, -1234.0f, 0.0f, 28.1f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, -407.8f, -1339.3f, 0.0f, 16.9f, 1.00f, true }
 };
-inline constexpr Piece kP20[] = {
+inline constexpr Piece kP30[] = {
     { { "Skyrim.esm", 0x0008A6 }, 408.2f, -2059.9f, 0.0f, 348.8f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, 673.6f, -1989.0f, 0.0f, 341.2f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, 927.5f, -1884.1f, 0.0f, 333.8f, 1.00f, true },
@@ -363,7 +508,7 @@ inline constexpr Piece kP20[] = {
     { { "Skyrim.esm", 0x0008A6 }, -676.4f, -1988.1f, 0.0f, 18.8f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, -411.2f, -2059.4f, 0.0f, 11.2f, 1.00f, true }
 };
-inline constexpr Piece kP21[] = {
+inline constexpr Piece kP31[] = {
     { { "Skyrim.esm", 0x0008A6 }, 409.4f, -2769.9f, 0.0f, 351.6f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, 678.9f, -2716.5f, 0.0f, 345.9f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, 941.9f, -2636.8f, 0.0f, 340.3f, 1.00f, true },
@@ -427,10 +572,82 @@ inline constexpr Piece kP21[] = {
     { { "Skyrim.esm", 0x0008A6 }, -681.8f, -2715.7f, 0.0f, 14.1f, 1.00f, true },
     { { "Skyrim.esm", 0x0008A6 }, -412.3f, -2769.5f, 0.0f, 8.4f, 1.00f, true }
 };
-inline constexpr Piece kP22[] = {
+inline constexpr Piece kP32[] = {
+    { { "Skyrim.esm", 0x0DCD6A }, 951.1f, -3368.3f, 100.0f, 344.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 1553.8f, -3136.2f, 100.0f, 333.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2103.6f, -2797.3f, 100.0f, 322.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2581.8f, -2363.1f, 100.0f, 312.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2972.1f, -1848.5f, 100.0f, 301.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3261.1f, -1270.9f, 100.0f, 291.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3439.1f, -650.0f, 100.0f, 280.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3500.0f, -7.0f, 100.0f, 270.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3441.7f, 636.2f, 100.0f, 259.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3266.2f, 1257.8f, 100.0f, 248.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2979.4f, 1836.6f, 100.0f, 238.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2591.2f, 2352.8f, 100.0f, 227.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2114.8f, 2788.8f, 100.0f, 217.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 1566.4f, 3130.0f, 100.0f, 206.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 964.6f, 3364.5f, 100.0f, 195.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 329.9f, 3484.4f, 100.0f, 185.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -316.0f, 3485.7f, 100.0f, 174.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -951.1f, 3368.3f, 100.0f, 164.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -1553.8f, 3136.2f, 100.0f, 153.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2103.6f, 2797.3f, 100.0f, 142.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2581.8f, 2363.1f, 100.0f, 132.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2972.1f, 1848.5f, 100.0f, 121.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3261.1f, 1270.9f, 100.0f, 111.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3439.1f, 650.0f, 100.0f, 100.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3500.0f, 7.0f, 100.0f, 90.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3441.7f, -636.2f, 100.0f, 79.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3266.2f, -1257.8f, 100.0f, 68.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2979.4f, -1836.6f, 100.0f, 58.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2591.2f, -2352.8f, 100.0f, 47.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2114.8f, -2788.8f, 100.0f, 37.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -1566.4f, -3130.0f, 100.0f, 26.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -964.6f, -3364.5f, 100.0f, 15.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, -597.1f, -3448.7f, 0.0f, 189.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, 597.1f, -3448.7f, 0.0f, 170.2f, 1.00f, true }
+};
+inline constexpr Piece kP33[] = {
+    { { "Skyrim.esm", 0x0DCD6A }, 951.1f, -3368.3f, 100.0f, 344.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 1553.8f, -3136.2f, 100.0f, 333.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2103.6f, -2797.3f, 100.0f, 322.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2581.8f, -2363.1f, 100.0f, 312.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2972.1f, -1848.5f, 100.0f, 301.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3261.1f, -1270.9f, 100.0f, 291.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3439.1f, -650.0f, 100.0f, 280.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3500.0f, -7.0f, 100.0f, 270.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3441.7f, 636.2f, 100.0f, 259.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 3266.2f, 1257.8f, 100.0f, 248.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2979.4f, 1836.6f, 100.0f, 238.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2591.2f, 2352.8f, 100.0f, 227.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 2114.8f, 2788.8f, 100.0f, 217.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 1566.4f, 3130.0f, 100.0f, 206.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 964.6f, 3364.5f, 100.0f, 195.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, 329.9f, 3484.4f, 100.0f, 185.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -316.0f, 3485.7f, 100.0f, 174.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -951.1f, 3368.3f, 100.0f, 164.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -1553.8f, 3136.2f, 100.0f, 153.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2103.6f, 2797.3f, 100.0f, 142.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2581.8f, 2363.1f, 100.0f, 132.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2972.1f, 1848.5f, 100.0f, 121.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3261.1f, 1270.9f, 100.0f, 111.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3439.1f, 650.0f, 100.0f, 100.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3500.0f, 7.0f, 100.0f, 90.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3441.7f, -636.2f, 100.0f, 79.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -3266.2f, -1257.8f, 100.0f, 68.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2979.4f, -1836.6f, 100.0f, 58.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2591.2f, -2352.8f, 100.0f, 47.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -2114.8f, -2788.8f, 100.0f, 37.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -1566.4f, -3130.0f, 100.0f, 26.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x0DCD6A }, -964.6f, -3364.5f, 100.0f, 15.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, -597.1f, -3448.7f, 0.0f, 189.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, 597.1f, -3448.7f, 0.0f, 170.2f, 1.00f, true }
+};
+inline constexpr Piece kP34[] = {
     { { "Skyrim.esm", 0x03B6E8 }, -935.3f, 540.0f, 0.0f, 120.0f, 1.00f, true }
 };
-inline constexpr Piece kP23[] = {
+inline constexpr Piece kP35[] = {
     { { "Skyrim.esm", 0x0FEDB9 }, 1021.6f, 370.5f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, 926.6f, 535.0f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, -1567.2f, -685.5f, 0.0f, 60.0f, 1.00f, true },
@@ -438,20 +655,20 @@ inline constexpr Piece kP23[] = {
     { { "Skyrim.esm", 0x0FEDB9 }, -2000.8f, 1374.5f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, -2095.8f, 1210.0f, 0.0f, 120.0f, 1.00f, true }
 };
-inline constexpr Piece kP24[] = {
+inline constexpr Piece kP36[] = {
     { { "Skyrim.esm", 0x030091 }, 831.6f, 699.5f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x030091 }, -1377.2f, -1014.5f, 0.0f, 60.0f, 1.00f, true },
     { { "Skyrim.esm", 0x030091 }, -2190.8f, 1045.5f, 0.0f, 120.0f, 1.00f, true }
 };
-inline constexpr Piece kP25[] = {
+inline constexpr Piece kP37[] = {
     { { "Skyrim.esm", 0x0800E2 }, -935.3f, 540.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, 926.6f, 535.0f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP26[] = {
+inline constexpr Piece kP38[] = {
     { { "Skyrim.esm", 0x0800E2 }, -935.3f, 540.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, 926.6f, 535.0f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP27[] = {
+inline constexpr Piece kP39[] = {
     { { "Skyrim.esm", 0x0800DE }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0C07F2 }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x01A2AD }, 1607.2f, -616.2f, 0.0f, 300.0f, 1.00f, true },
@@ -460,7 +677,7 @@ inline constexpr Piece kP27[] = {
     { { "Skyrim.esm", 0x0727A1 }, 1337.2f, -1083.8f, 0.0f, 300.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, -1472.2f, -850.0f, 0.0f, 60.0f, 1.00f, true }
 };
-inline constexpr Piece kP28[] = {
+inline constexpr Piece kP40[] = {
     { { "Skyrim.esm", 0x0800DE }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0C07F2 }, 0.0f, 1700.0f, 0.0f, 180.0f, 1.00f, true },
     { { "Skyrim.esm", 0x01A2AD }, 1607.2f, -616.2f, 0.0f, 300.0f, 1.00f, true },
@@ -469,7 +686,7 @@ inline constexpr Piece kP28[] = {
     { { "Skyrim.esm", 0x0727A1 }, 1337.2f, -1083.8f, 0.0f, 300.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, -1472.2f, -850.0f, 0.0f, 60.0f, 1.00f, true }
 };
-inline constexpr Piece kP29[] = {
+inline constexpr Piece kP41[] = {
     { { "Skyrim.esm", 0x0800DE }, -2095.8f, 1210.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0800DE }, 2095.8f, 1210.0f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x06B2AF }, 2210.8f, 1010.8f, 0.0f, 240.0f, 1.00f, true },
@@ -477,13 +694,39 @@ inline constexpr Piece kP29[] = {
     { { "Skyrim.esm", 0x0BAD0C }, 2135.8f, 1140.7f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0BAD0D }, 2055.8f, 1279.3f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP30[] = {
+inline constexpr Piece kP42[] = {
     { { "Skyrim.esm", 0x0800DE }, -2095.8f, 1210.0f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x048748 }, 1965.8f, 1435.2f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x09C6CE }, 2115.8f, 1175.4f, 0.0f, 240.0f, 0.50f, true },
     { { "Skyrim.esm", 0x01A2AD }, 2245.8f, 950.2f, 0.0f, 240.0f, 1.00f, true }
 };
-inline constexpr Piece kP31[] = {
+inline constexpr Piece kP43[] = {
+    { { "Skyrim.esm", 0x1083D7 }, -319.3f, -2832.1f, 0.0f, 6.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x1083D7 }, 319.3f, -2832.1f, 0.0f, 353.6f, 1.00f, true }
+};
+inline constexpr Piece kP44[] = {
+    { { "Skyrim.esm", 0x1083D7 }, -319.3f, -2832.1f, 0.0f, 6.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x1083D7 }, 319.3f, -2832.1f, 0.0f, 353.6f, 1.00f, true }
+};
+inline constexpr Piece kP45[] = {
+    { { "Skyrim.esm", 0x017EDE }, 0.0f, 2700.0f, 0.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0800DE }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2200.0f, -1489.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2390.0f, -1160.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x1083D7 }, 760.2f, 2486.4f, 0.0f, 197.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x1083D7 }, -760.2f, 2486.4f, 0.0f, 163.0f, 1.00f, true }
+};
+inline constexpr Piece kP46[] = {
+    { { "Skyrim.esm", 0x017EDE }, 0.0f, 2700.0f, 0.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x0800DE }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2200.0f, -1489.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2295.0f, -1325.0f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x030091 }, 2390.0f, -1160.5f, 0.0f, 300.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x1083D7 }, 760.2f, 2486.4f, 0.0f, 197.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x1083D7 }, -760.2f, 2486.4f, 0.0f, 163.0f, 1.00f, true }
+};
+inline constexpr Piece kP47[] = {
     { { "Skyrim.esm", 0x0ACB33 }, 424.4f, -1334.1f, 0.0f, 72.4f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, 585.1f, -1271.9f, 0.0f, 65.3f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, 737.0f, -1190.3f, 0.0f, 58.2f, 1.00f, true },
@@ -532,7 +775,7 @@ inline constexpr Piece kP31[] = {
     { { "Skyrim.esm", 0x0ACB33 }, -585.1f, -1271.9f, 0.0f, 114.7f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, -424.4f, -1334.1f, 0.0f, 107.6f, 1.00f, true }
 };
-inline constexpr Piece kP32[] = {
+inline constexpr Piece kP48[] = {
     { { "Skyrim.esm", 0x0ACB33 }, 431.0f, -2055.3f, 0.0f, 78.2f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, 599.2f, -2012.7f, 0.0f, 73.4f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, 763.4f, -1956.3f, 0.0f, 68.7f, 1.00f, true },
@@ -606,7 +849,7 @@ inline constexpr Piece kP32[] = {
     { { "Skyrim.esm", 0x0ACB33 }, -599.2f, -2012.7f, 0.0f, 106.6f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, -431.0f, -2055.3f, 0.0f, 101.8f, 1.00f, true }
 };
-inline constexpr Piece kP33[] = {
+inline constexpr Piece kP49[] = {
     { { "Skyrim.esm", 0x0ACB33 }, 433.7f, -2766.2f, 0.0f, 81.1f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, 604.8f, -2733.9f, 0.0f, 77.5f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, 773.6f, -2691.0f, 0.0f, 74.0f, 1.00f, true },
@@ -705,10 +948,120 @@ inline constexpr Piece kP33[] = {
     { { "Skyrim.esm", 0x0ACB33 }, -604.8f, -2733.9f, 0.0f, 102.5f, 1.00f, true },
     { { "Skyrim.esm", 0x0ACB33 }, -433.7f, -2766.2f, 0.0f, 98.9f, 1.00f, true }
 };
-inline constexpr Piece kP34[] = {
+inline constexpr Piece kP50[] = {
+    { { "Skyrim.esm", 0x01AE15 }, 996.6f, -3355.1f, 120.0f, 343.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1372.6f, -3219.7f, 120.0f, 337.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1730.6f, -3042.2f, 120.0f, 330.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2066.1f, -2825.1f, 120.0f, 324.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2374.7f, -2571.2f, 120.0f, 317.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2652.3f, -2283.7f, 120.0f, 310.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2895.4f, -1966.5f, 120.0f, 304.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3100.6f, -1623.6f, 120.0f, 297.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3265.5f, -1259.6f, 120.0f, 291.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3387.8f, -879.1f, 120.0f, 284.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3465.9f, -487.2f, 120.0f, 278.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3498.9f, -89.0f, 120.0f, 271.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3486.2f, 310.5f, 120.0f, 265.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3428.1f, 705.8f, 120.0f, 258.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3325.3f, 1092.0f, 120.0f, 252.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3179.1f, 1464.0f, 120.0f, 245.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2991.5f, 1816.8f, 120.0f, 238.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2764.9f, 2146.0f, 120.0f, 232.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2502.3f, 2447.2f, 120.0f, 225.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2207.0f, 2716.5f, 120.0f, 219.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1883.0f, 2950.3f, 120.0f, 212.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1534.4f, 3145.7f, 120.0f, 206.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1165.8f, 3300.2f, 120.0f, 199.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 782.0f, 3411.5f, 120.0f, 193.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 388.0f, 3478.4f, 120.0f, 186.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -11.0f, 3500.0f, 120.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -409.9f, 3475.9f, 120.0f, 173.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -803.5f, 3406.6f, 120.0f, 166.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1186.5f, 3292.8f, 120.0f, 160.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1554.1f, 3136.0f, 120.0f, 153.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1901.5f, 2938.4f, 120.0f, 147.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2224.1f, 2702.5f, 120.0f, 140.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2517.6f, 2431.4f, 120.0f, 134.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2778.4f, 2128.6f, 120.0f, 127.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3002.9f, 1798.0f, 120.0f, 121.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3188.3f, 1443.9f, 120.0f, 114.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3332.1f, 1071.1f, 120.0f, 108.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3432.5f, 684.3f, 120.0f, 101.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3488.1f, 288.6f, 120.0f, 94.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3498.3f, -110.9f, 120.0f, 88.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3462.8f, -509.0f, 120.0f, 81.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3382.2f, -900.4f, 120.0f, 75.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3257.5f, -1280.1f, 120.0f, 68.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3090.4f, -1643.1f, 120.0f, 62.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2882.9f, -1984.6f, 120.0f, 55.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2637.9f, -2300.3f, 120.0f, 49.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2358.5f, -2586.0f, 120.0f, 42.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2048.3f, -2838.0f, 120.0f, 36.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1711.5f, -3053.0f, 120.0f, 29.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1352.3f, -3228.2f, 120.0f, 22.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -975.5f, -3361.3f, 120.0f, 16.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, -597.1f, -3448.7f, 0.0f, 189.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, 597.1f, -3448.7f, 0.0f, 170.2f, 1.00f, true }
+};
+inline constexpr Piece kP51[] = {
+    { { "Skyrim.esm", 0x01AE15 }, 996.6f, -3355.1f, 120.0f, 343.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1372.6f, -3219.7f, 120.0f, 337.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1730.6f, -3042.2f, 120.0f, 330.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2066.1f, -2825.1f, 120.0f, 324.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2374.7f, -2571.2f, 120.0f, 317.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2652.3f, -2283.7f, 120.0f, 310.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2895.4f, -1966.5f, 120.0f, 304.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3100.6f, -1623.6f, 120.0f, 297.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3265.5f, -1259.6f, 120.0f, 291.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3387.8f, -879.1f, 120.0f, 284.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3465.9f, -487.2f, 120.0f, 278.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3498.9f, -89.0f, 120.0f, 271.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3486.2f, 310.5f, 120.0f, 265.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3428.1f, 705.8f, 120.0f, 258.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3325.3f, 1092.0f, 120.0f, 252.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 3179.1f, 1464.0f, 120.0f, 245.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2991.5f, 1816.8f, 120.0f, 238.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2764.9f, 2146.0f, 120.0f, 232.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2502.3f, 2447.2f, 120.0f, 225.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 2207.0f, 2716.5f, 120.0f, 219.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1883.0f, 2950.3f, 120.0f, 212.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1534.4f, 3145.7f, 120.0f, 206.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 1165.8f, 3300.2f, 120.0f, 199.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 782.0f, 3411.5f, 120.0f, 193.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, 388.0f, 3478.4f, 120.0f, 186.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -11.0f, 3500.0f, 120.0f, 180.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -409.9f, 3475.9f, 120.0f, 173.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -803.5f, 3406.6f, 120.0f, 166.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1186.5f, 3292.8f, 120.0f, 160.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1554.1f, 3136.0f, 120.0f, 153.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1901.5f, 2938.4f, 120.0f, 147.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2224.1f, 2702.5f, 120.0f, 140.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2517.6f, 2431.4f, 120.0f, 134.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2778.4f, 2128.6f, 120.0f, 127.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3002.9f, 1798.0f, 120.0f, 121.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3188.3f, 1443.9f, 120.0f, 114.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3332.1f, 1071.1f, 120.0f, 108.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3432.5f, 684.3f, 120.0f, 101.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3488.1f, 288.6f, 120.0f, 94.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3498.3f, -110.9f, 120.0f, 88.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3462.8f, -509.0f, 120.0f, 81.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3382.2f, -900.4f, 120.0f, 75.3f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3257.5f, -1280.1f, 120.0f, 68.7f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -3090.4f, -1643.1f, 120.0f, 62.2f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2882.9f, -1984.6f, 120.0f, 55.6f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2637.9f, -2300.3f, 120.0f, 49.1f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2358.5f, -2586.0f, 120.0f, 42.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -2048.3f, -2838.0f, 120.0f, 36.0f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1711.5f, -3053.0f, 120.0f, 29.5f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -1352.3f, -3228.2f, 120.0f, 22.9f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE15 }, -975.5f, -3361.3f, 120.0f, 16.4f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, -597.1f, -3448.7f, 0.0f, 189.8f, 1.00f, true },
+    { { "Skyrim.esm", 0x01AE1B }, 597.1f, -3448.7f, 0.0f, 170.2f, 1.00f, true }
+};
+inline constexpr Piece kP52[] = {
     { { "Skyrim.esm", 0x03B6E8 }, -935.3f, 540.0f, 0.0f, 120.0f, 1.00f, true }
 };
-inline constexpr Piece kP35[] = {
+inline constexpr Piece kP53[] = {
     { { "Skyrim.esm", 0x0FEDB9 }, 1021.6f, 370.5f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, 926.6f, 535.0f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, -1567.2f, -685.5f, 0.0f, 60.0f, 1.00f, true },
@@ -716,22 +1069,22 @@ inline constexpr Piece kP35[] = {
     { { "Skyrim.esm", 0x0FEDB9 }, -2000.8f, 1374.5f, 0.0f, 120.0f, 1.00f, true },
     { { "Skyrim.esm", 0x0FEDB9 }, -2095.8f, 1210.0f, 0.0f, 120.0f, 1.00f, true }
 };
-inline constexpr Piece kP36[] = {
+inline constexpr Piece kP54[] = {
     { { "Skyrim.esm", 0x030091 }, 831.6f, 699.5f, 0.0f, 240.0f, 1.00f, true },
     { { "Skyrim.esm", 0x030091 }, -1377.2f, -1014.5f, 0.0f, 60.0f, 1.00f, true },
     { { "Skyrim.esm", 0x030091 }, -2190.8f, 1045.5f, 0.0f, 120.0f, 1.00f, true }
 };
-inline constexpr std::span<const Piece> kStagePieces[3][3][2] = {
-    { { std::span<const Piece>{ kP1 }, std::span<const Piece>{ kP2 } }, { std::span<const Piece>{ kP3 }, std::span<const Piece>{ kP4 } }, { std::span<const Piece>{ kP5 }, std::span<const Piece>{ kP6 } } },
-    { { std::span<const Piece>{ kP13 }, std::span<const Piece>{ kP14 } }, { std::span<const Piece>{ kP15 }, std::span<const Piece>{ kP16 } }, { std::span<const Piece>{ kP17 }, std::span<const Piece>{ kP18 } } },
-    { { std::span<const Piece>{ kP25 }, std::span<const Piece>{ kP26 } }, { std::span<const Piece>{ kP27 }, std::span<const Piece>{ kP28 } }, { std::span<const Piece>{ kP29 }, std::span<const Piece>{ kP30 } } }
+inline constexpr std::span<const Piece> kStagePieces[3][5][2] = {
+    { { std::span<const Piece>{ kP1 }, std::span<const Piece>{ kP2 } }, { std::span<const Piece>{ kP3 }, std::span<const Piece>{ kP4 } }, { std::span<const Piece>{ kP5 }, std::span<const Piece>{ kP6 } }, { std::span<const Piece>{ kP7 }, std::span<const Piece>{ kP8 } }, { std::span<const Piece>{ kP9 }, std::span<const Piece>{ kP10 } } },
+    { { std::span<const Piece>{ kP19 }, std::span<const Piece>{ kP20 } }, { std::span<const Piece>{ kP21 }, std::span<const Piece>{ kP22 } }, { std::span<const Piece>{ kP23 }, std::span<const Piece>{ kP24 } }, { std::span<const Piece>{ kP25 }, std::span<const Piece>{ kP26 } }, { std::span<const Piece>{ kP27 }, std::span<const Piece>{ kP28 } } },
+    { { std::span<const Piece>{ kP37 }, std::span<const Piece>{ kP38 } }, { std::span<const Piece>{ kP39 }, std::span<const Piece>{ kP40 } }, { std::span<const Piece>{ kP41 }, std::span<const Piece>{ kP42 } }, { std::span<const Piece>{ kP43 }, std::span<const Piece>{ kP44 } }, { std::span<const Piece>{ kP45 }, std::span<const Piece>{ kP46 } } }
 };
-inline constexpr std::span<const Piece> kRings[3][3] = {
-    { std::span<const Piece>{ kP7 }, std::span<const Piece>{ kP8 }, std::span<const Piece>{ kP9 } },
-    { std::span<const Piece>{ kP19 }, std::span<const Piece>{ kP20 }, std::span<const Piece>{ kP21 } },
-    { std::span<const Piece>{ kP31 }, std::span<const Piece>{ kP32 }, std::span<const Piece>{ kP33 } }
+inline constexpr std::span<const Piece> kRings[3][5] = {
+    { std::span<const Piece>{ kP11 }, std::span<const Piece>{ kP12 }, std::span<const Piece>{ kP13 }, std::span<const Piece>{ kP14 }, std::span<const Piece>{ kP15 } },
+    { std::span<const Piece>{ kP29 }, std::span<const Piece>{ kP30 }, std::span<const Piece>{ kP31 }, std::span<const Piece>{ kP32 }, std::span<const Piece>{ kP33 } },
+    { std::span<const Piece>{ kP47 }, std::span<const Piece>{ kP48 }, std::span<const Piece>{ kP49 }, std::span<const Piece>{ kP50 }, std::span<const Piece>{ kP51 } }
 };
-inline constexpr std::span<const Piece> kDoubleBed[3] = { std::span<const Piece>{ kP10 }, std::span<const Piece>{ kP22 }, std::span<const Piece>{ kP34 } };
-inline constexpr std::span<const Piece> kChildBeds[3] = { std::span<const Piece>{ kP11 }, std::span<const Piece>{ kP23 }, std::span<const Piece>{ kP35 } };  // 2 per stage, stage order
-inline constexpr std::span<const Piece> kFollowerBeds[3] = { std::span<const Piece>{ kP12 }, std::span<const Piece>{ kP24 }, std::span<const Piece>{ kP36 } };  // 1 per stage
+inline constexpr std::span<const Piece> kDoubleBed[3] = { std::span<const Piece>{ kP16 }, std::span<const Piece>{ kP34 }, std::span<const Piece>{ kP52 } };
+inline constexpr std::span<const Piece> kChildBeds[3] = { std::span<const Piece>{ kP17 }, std::span<const Piece>{ kP35 }, std::span<const Piece>{ kP53 } };  // 2 per stage, stage order
+inline constexpr std::span<const Piece> kFollowerBeds[3] = { std::span<const Piece>{ kP18 }, std::span<const Piece>{ kP36 }, std::span<const Piece>{ kP54 } };  // 1 per stage
 }

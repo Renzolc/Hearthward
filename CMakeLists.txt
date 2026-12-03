@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.21.0 LANGUAGES C CXX)
+project(RenzoHearthward VERSION 0.22.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

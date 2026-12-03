@@ -300,6 +300,60 @@ bool Conform(Writer &writer, const std::function<bool()> &stop) {
   writer = std::move(rebuilt);
   return true;
 }
+// Hearthward 0.22.0: in crowded scenes (tents with beds close to their walls) the seam repair can leave an edge
+// shared by three or more faces, or two faces folded over each other (the same edge direction). Drop the smallest
+// faces on such an edge (slivers of the repair fans) until every edge has at most two faces of opposite winding,
+// instead of failing the whole build. Meshes without such an edge are not touched.
+std::size_t DropOverloadedFaces(Writer &writer) {
+  std::size_t dropped = 0;
+  auto &tris = writer.mesh.triangles;
+  const auto &verts = writer.mesh.vertices;
+  const auto area = [&](std::uint32_t i) {
+    const auto &t = tris[i].vertices;
+    const auto a = verts[t[0]], b = verts[t[1]], c = verts[t[2]];
+    const double ux = double(b.x) - a.x, uy = double(b.y) - a.y, uz = double(b.z) - a.z;
+    const double vx = double(c.x) - a.x, vy = double(c.y) - a.y, vz = double(c.z) - a.z;
+    const double cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+    return cx * cx + cy * cy + cz * cz;
+  };
+  for (int pass = 0; pass < 8; ++pass) {
+    std::map<std::pair<std::uint32_t, std::uint32_t>, std::vector<std::uint32_t>> users;
+    std::map<std::pair<std::uint32_t, std::uint32_t>, unsigned> forward;  // uses with a < b
+    for (std::uint32_t i = 0; i < tris.size(); ++i)
+      for (std::uint32_t side = 0; side < 3; ++side) {
+        const auto a = tris[i].vertices[side], b = tris[i].vertices[(side + 1) % 3];
+        users[{std::min(a, b), std::max(a, b)}].push_back(i);
+        forward[{std::min(a, b), std::max(a, b)}] += a < b ? 1u : 0u;
+      }
+    std::vector<bool> drop(tris.size());
+    bool any = false;
+    for (auto &[key, u] : users) {
+      const bool folded = u.size() == 2 && forward[key] != 1;
+      if (u.size() <= 2 && !folded)
+        continue;
+      std::ranges::sort(u, [&](std::uint32_t x, std::uint32_t y) {
+        const auto ax = area(x), ay = area(y);
+        return ax < ay || (ax == ay && x < y);
+      });
+      for (std::size_t j = 0; j + (folded ? 1 : 2) < u.size(); ++j)
+        if (!drop[u[j]]) {
+          drop[u[j]] = true;
+          any = true;
+        }
+    }
+    if (!any)
+      break;
+    std::remove_reference_t<decltype(tris)> kept;
+    kept.reserve(tris.size());
+    for (std::uint32_t i = 0; i < tris.size(); ++i)
+      if (!drop[i])
+        kept.push_back(tris[i]);
+      else
+        ++dropped;
+    tris = std::move(kept);
+  }
+  return dropped;
+}
 BuildResult Finish(Writer writer, const std::function<bool()> &stop,
                    std::uint64_t revision,
                    const std::vector<Point> &constraints = {},
@@ -316,6 +370,8 @@ BuildResult Finish(Writer writer, const std::function<bool()> &stop,
     result.cancelled = true;
     return result;
   }
+  if (repair && !writer.invalid)
+    DropOverloadedFaces(writer);
   if (writer.invalid) {
     result.error = writer.limitsExceeded
                        ? "Skyrim 16-bit navmesh limits exceeded"

@@ -149,6 +149,8 @@ namespace HW::Menu
             SliderI("Most permanent bases", s.maxPermanent, 0, 3, "0.21.0: permanent bases you can hold at once (the plugin has three player-house locations).");
             Check("Bases are player homes", s.baseLocations, "0.21.0: while you own a base, its cells use one of the plugin's player-house locations (LocTypePlayerHouse), so homes, gifts and AI see it as a home.");
             SliderF("Base tick range (m)", s.baseTickMeters, 100.0f, 1000.0f, "%.0f", "0.21.0: only the base you are this close to runs its checks; the others only keep their books.");
+            Check("Portal stones", s.portalStones, "0.22.0: every standing rank V site gets a portal stone. Touch it to link it; a linked stone sends you to any other linked stone that stands right now.");
+            SliderF("Portal rest (game hours)", s.portalCooldownHours, 0.0f, 168.0f, "%.0f", "0.22.0: after a trip the stones rest this long before the next one.");
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");

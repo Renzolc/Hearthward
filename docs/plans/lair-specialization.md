@@ -494,3 +494,40 @@ What 0.19.0 ships, and where it differs from the plan above (the rest follows in
 - **Co-save:** HWS1 version 6 (v5 plus the bases: slot, type, style, stage, frame, host/flora/piece refs, chest, beds,
   residents, fed day).
 
+
+## 13. As built in 0.22.0 (walls, the keep, portal stones)
+- **Records (0xC24-0xC2A):** GLOBs `HW_BaseWallsOK`, `HW_BaseKeepOK`; tokens `HW_Tok_BaseWalls`, `HW_Tok_BaseKeep`
+  with their builder-workbench recipes; the activator `HW_PortalStone` (Skyrim.esm's GiantObeliskBlue01 model, verb
+  "Touch", no script). The DLL keeps one table of all GLOBs and tokens across both blocks (`kGlobId`, `kTokenId`).
+- **Walls (4.2, rank V):** the stage replaces the palisade with a wall ring and two gate towers; the yard's buildings
+  stay. Kits by style: Imperial `ImpExtWall01` + `ImpExtTowerShort01`; Nordic `WRWallStr01Stockades03` +
+  `StockadeTower01`; Wild `StockadeWallStraight01` + `StockadeTower01`. Two banners inside the gate
+  (CivilWarBanner01/02, FarmBannerPost01). The gate gap is 6 m between the towers.
+- **Keep (4.2, rank V + Renown 800):** a keep tower at 90 degrees, 38.6 m out (`ImpExtTower01`; Nordic and Wild:
+  `NorTowerRuins01`), two banners, and the staff quarters (a large tent with three `CommonBed01`) for 0.23.0's hired
+  staff.
+- **Deviations from 4.2-4.7:**
+  - both stages use a 50 m ring (the plan's 45 m and 60 m): a 60 m disk crosses up to 4x4 cells and needs a far larger
+    flat spot; the Keep adds buildings inside the walls instead of moving them out;
+  - the cell rule allows 3x3 cells for Walls and Keep (2x2 for the earlier stages); the spread under each building,
+    wall segment and tower is 6 m;
+  - the keep has no roof terrace or interior (vanilla statics only), no trophy slots and no Far Keep LOD proxy; the
+    navmesh is still built at run time on approach (not cached);
+  - raids still skip bases where children live; walls don't change that;
+  - beds stay at the Wings' count; the staff beds are layout pieces, not resident slots.
+- **Portal stones (#6):** every rank V site that stands right now has a stone: a permanent base at a fixed spot inside
+  the Hearth's palisade (r 14.3 m at 225 degrees, checked by basecheck against every stage), a temporary site just
+  outside its disk (r = max(12.9 m, radius + 3.6 m) at 225 degrees). The stone and an XMarkerHeading arrival mark
+  (2.4 m toward the site's centre) are persistent references placed by the DLL when you are near; a temporary
+  site's stone is taken down when the site packs up or moves and placed again when it stands. Touching a stone links
+  it (kept per site, also across pack-ups); a linked stone lists the other linked stones standing now and moves you to
+  the chosen one's mark (`MoveTo`), refused in combat; then the network rests `fPortalCooldownHours` (24). The plan's
+  "fully upgraded sites" is read as rank V; the neutral camp and the Hunter's Camp have no stone.
+- **Navmesh generator:** a crowded compound (tents with beds near their walls) could end the build with
+  "Non-manifold mesh edge" or "Inconsistent triangle winding" after the seam repair; `DropOverloadedFaces` in
+  `MeshBuilder.cpp` now drops the smallest faces on an edge used by three faces, or by two faces of the same winding,
+  before the final check. The offline harness now uses the visual mesh for wall and fence pieces whose havok data sits
+  away from the visual (the reader ignores the rigid body's transform).
+- **Gates:** basecheck over 30 layouts plus the portal spot and the towers; navcheck compounds: eleven reachable
+  (beds, staff beds, chest, portal mark) and six with the gate shut.
+- **Co-save:** HWS1 version 7 (v6 plus the portal stones: site, stone and mark refs, linked, where; the cooldown end).

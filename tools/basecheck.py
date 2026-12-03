@@ -15,7 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""0.21.0: check the compound layouts (esp/base_data.py) for every theme, stage and wing variant:
+"""0.21.0 (0.22.0: Walls, Keep, the portal stone): check the compound layouts (esp/base_data.py) for every theme, stage and wing variant:
  - nothing inside KEEP_OUT (the host's and the ledger's own pieces reach r 790; measured here from the enabled sites),
  - furniture inside a tent stays inside it, buildings do not overlap each other,
  - every building stands inside its stage's palisade, the gate lane (from the gate to the keep-out circle) is clear,
@@ -88,11 +88,11 @@ def main():
     if reach + 20.0 > BD.KEEP_OUT:
         bad.append(f'KEEP_OUT {BD.KEEP_OUT} is inside the site pieces (reach {reach:.0f})')
     for t in range(len(BD.THEMES)):
-        for st in range(3):
+        for st in range(BD.NSTAGES):
             for variant in (2, 5):
                 tag = f'{BD.THEMES[t]["name"]} {BD.STAGES[st]["name"]} {"forge" if variant == 2 else "library"}'
                 pieces, beds = BD.compound(t, st, variant)
-                allp = pieces + beds['double'] + beds['child'] + beds['follower']
+                allp = pieces + beds['double'] + beds['child'] + beds['follower'] + [BD.portal_piece()]
                 ringR = BD.STAGES[st]['ring']
                 tents = [p for p in allp if p['role'] in TENT_ROLES]
                 free = [p for p in allp if p['role'] not in TENT_ROLES | {'ring'}]
@@ -112,6 +112,12 @@ def main():
                         bad.append(f'{tag}: {p["ed"]} at ({p["x"]:.0f},{p["y"]:.0f}) is not inside a tent')
                     if not host:
                         buildings.append(p)
+                towers = [p for p in pieces if p['role'] == 'ring' and p['ed'] in BD.TOWER_HALF]
+                for p in allp:
+                    if p['role'] != 'ring':
+                        for tw in towers:
+                            if sat_overlap(corners(p), corners(tw)):
+                                bad.append(f'{tag}: {p["ed"]} overlaps a gate tower')
                 for i in range(len(buildings)):
                     for j in range(i + 1, len(buildings)):
                         if sat_overlap(corners(buildings[i]), corners(buildings[j])):
@@ -133,6 +139,8 @@ def main():
                 added = len(BD.stage_pieces(t, st, variant)[0]) + len(ring) + (1 if st == 0 else 0)
                 if total > BD.BUDGET['refs_total'] or added > BD.BUDGET['refs_per_stage']:
                     bad.append(f'{tag}: {total} refs ({added} placed by this stage) over the budget {BD.BUDGET}')
+                if st >= BD.WALL_STAGE and len(towers) != 2:
+                    bad.append(f'{tag}: {len(towers)} gate towers')
                 print(f'{tag:28s} refs {total:3d} (stage-up {added:3d}), palisade {len(ring)} segments, buildings {len(buildings)}')
     lights = sum(1 for e in BD.EDIDS if IDS[e]['t'] == 'LIGH')
     if lights > BD.BUDGET['lights']:

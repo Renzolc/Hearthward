@@ -1,4 +1,4 @@
-# Planned features (0.17.0 - 0.21.0)
+# Planned features (0.17.0 - 0.22.0)
 
 Addendum to `site-ledgers.md`. Sixteen features on top of the Site Ledgers, built in three batches. Same rules as the
 ledgers: data-driven (`esp/sites_data.py` -> `tools/sites_gen.py` -> `src/SiteDefs.inl`), Skyrim.esm the only master
@@ -46,9 +46,13 @@ Permanent bases as player homes (residents: spouse, children, followers), the te
 compound stages Hearth, Hall and Wings, placement rules, the performance budget and navmesh at scale: see
 `docs/plans/lair-specialization.md` section 12. Co-save HWS1 version 6. Walls, the keep and Far Keep: 0.22.0.
 
-## 0.22.0+ (batch 3, on top of site instances)
-6 rank V portal stones between fully upgraded sites (cooldown), 10 hired staff at rank III+ (cook, guard, smith via
-Factor Saadia; goods into storage), 13 pets and mounts (horse stamina rest at camps, an idle pet per lair),
+## 0.22.0 (walls, the keep, portal stones)
+The Walls and Keep stages of the permanent bases and #6 portal stones (rank V sites, linked by touch, a 24-hour rest):
+see `docs/plans/lair-specialization.md` section 13. Co-save HWS1 version 7.
+
+## 0.23.0 (batch 3, the rest)
+10 hired staff at rank III+ (cook, guard, smith via Factor Saadia; goods into storage; they live in the Keep's staff
+quarters at a permanent base), 13 pets and mounts (horse stamina rest at camps, an idle pet per lair),
 14 visitors (pilgrim, scholar, trader with trades or rumours).
 
 ## Co-save

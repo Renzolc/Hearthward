@@ -23,7 +23,8 @@
 // base at its board (Site care: Home). Founding takes over the standing host as it is: the lair or camp forgets its
 // refs (containers keep their things), the ground edit stays, and the base owns them. The base then grows in stages
 // crafted at the builder workbench: Hearth (a palisade, two tents, the chest), Hall (a hall tent, a workshop row, more
-// beds) and Wings (quarters and a library or a forge). Beds are crafted one by one; residents (a spouse, up to six
+// beds), Wings (quarters and a library or a forge), and from 0.22.0 Walls (a wall ring, a gate between two towers) and
+// the Keep (a keep tower, banners, staff quarters; Renown 800). Beds are crafted one by one; residents (a spouse, up to six
 // children, up to three followers) live there through HW_Residents' aliases, whose packages sleep, eat and sandbox
 // near the slot's anchor. The vanilla marriage and adoption quests are only read, never changed. While you own the
 // base its cells use one of three player-house locations from the plugin. Abandoning a base sends its residents home,
@@ -46,7 +47,7 @@ struct Base
     std::int32_t                          slot{ -1 };
     std::int32_t                          type{ 0 };
     std::uint8_t                          theme{ 0 };
-    std::uint8_t                          stage{ 0 };  // 0 Hearth, 1 Hall, 2 Wings
+    std::uint8_t                          stage{ 0 };  // 0 Hearth, 1 Hall, 2 Wings, 3 Walls, 4 Keep (0.22.0)
     RE::FormID                            ws{ 0 };
     RE::NiPoint3                          center{};
     float                                 heading{ 0.0f };
@@ -103,10 +104,14 @@ Base* ActiveBase(std::size_t a_i)  // the base whose ledger is the site's active
     auto*      in = t >= 0 ? FindInst(g_active[t]) : nullptr;
     return in && in->mode == kModePermanent ? BaseOfInst(in->id) : nullptr;
 }
-float RingOf(const Base& b) { return BD::kRingR[std::min<std::size_t>(b.stage, 2)]; }
+constexpr std::size_t kLastStage = BD::kStages - 1;
+std::size_t StageOf(const Base& b) { return std::min<std::size_t>(b.stage, kLastStage); }
+std::int32_t BedStage(const Base& b) { return std::min<std::int32_t>(b.stage, 2); }  // beds: 2 child beds and a follower bed per stage up to the Wings
+float RingOf(const Base& b) { return BD::kRingR[StageOf(b)]; }
+RE::FormID PortalStoneOf(std::uint32_t a_inst);  // 0.22.0 (below)
 RE::TESObjectREFR* AnchorOf(const Base& b) { return b.slot >= 0 ? Own<RE::TESObjectREFR>(BD::kAnchor + static_cast<RE::FormID>(b.slot)) : nullptr; }
 RE::TESQuest*      ResidentsQuest() { return Own<RE::TESQuest>(BD::kQuest); }
-RE::TESGlobal*     BaseGlob(std::int32_t a_g) { return Own<RE::TESGlobal>(BD::kGlob + static_cast<RE::FormID>(a_g)); }
+RE::TESGlobal*     BaseGlob(std::int32_t a_g) { return a_g >= 0 && a_g < BD::kGlobs ? Own<RE::TESGlobal>(BD::kGlobId[a_g]) : nullptr; }
 
 bool BaseFrameFor(const SiteDef& d, Frame& f)
 {
@@ -263,15 +268,15 @@ void BuildCompound(std::uint32_t a_inst, bool a_beds)
     const auto t = std::min<std::size_t>(b->theme, 2);
     const auto variant = BD::kForgeType[b->type] ? 1 : 0;
     std::vector<Piece> list;
-    for (std::size_t s = 0; s <= std::min<std::size_t>(b->stage, 2); ++s) {
+    for (std::size_t s = 0; s <= StageOf(*b); ++s) {
         for (const auto& p : BD::kStagePieces[t][s][variant]) {
             list.push_back(p);
         }
     }
-    for (const auto& p : BD::kRings[t][std::min<std::size_t>(b->stage, 2)]) {
+    for (const auto& p : BD::kRings[t][StageOf(*b)]) {
         list.push_back(p);
     }
-    logger::info("Bases: building '{}' {} ({}): {} pieces", BaseName(*b), BD::kStageName[std::min<std::size_t>(b->stage, 2)], BD::kThemeName[t], list.size());
+    logger::info("Bases: building '{}' {} ({}): {} pieces", BaseName(*b), BD::kStageName[StageOf(*b)], BD::kThemeName[t], list.size());
     for (std::size_t k = 0; k < list.size(); k += 12) {
         const auto end = std::min(list.size(), k + 12);
         std::vector<Piece> chunk(list.begin() + static_cast<std::ptrdiff_t>(k), list.begin() + static_cast<std::ptrdiff_t>(end));
@@ -323,6 +328,9 @@ std::vector<RE::FormID> BaseRefs(const Base& b)
     }
     if (b.chest) {
         out.push_back(b.chest);
+    }
+    if (const auto stone = PortalStoneOf(b.inst)) {
+        out.push_back(stone);
     }
     const auto i = SiteOfBase(b);
     if (ActiveBase(i) == &b) {
@@ -387,15 +395,17 @@ bool ForeignAlias(RE::TESObjectREFR* a_ref)
 Spot CheckSpot(RE::FormID a_ws, const RE::NiPoint3& a_c, float a_heading, std::int32_t a_stage, std::int32_t a_type, const Base* a_self,
     RE::TESObjectREFR* a_origin, std::int32_t a_theme)
 {
-    const auto  st = static_cast<std::size_t>(std::clamp(a_stage, 0, 2));
+    const auto  st = static_cast<std::size_t>(std::clamp(a_stage, 0, static_cast<std::int32_t>(kLastStage)));
     const float R = BD::kRingR[st];
     auto*       tes = RE::TES::GetSingleton();
     if (!tes || !a_origin) {
         return { false, "the land here is not loaded" };
     }
-    // cells: the disk plus a 256-unit margin spans at most 2 x 2 exterior cells (deviation from one cell, §12)
+    // cells: the disk plus a 256-unit margin spans at most 2 x 2 exterior cells (deviation from one cell, §12); the
+    // 50 m Walls and Keep at most 3 x 3 (§13)
     const auto cell = [](float v) { return static_cast<std::int32_t>(std::floor(v / 4096.0f)); };
-    if (cell(a_c.x + R + 256.0f) - cell(a_c.x - R - 256.0f) > 1 || cell(a_c.y + R + 256.0f) - cell(a_c.y - R - 256.0f) > 1) {
+    const std::int32_t span = st >= BD::kWallStage ? 2 : 1;
+    if (cell(a_c.x + R + 256.0f) - cell(a_c.x - R - 256.0f) > span || cell(a_c.y + R + 256.0f) - cell(a_c.y - R - 256.0f) > span) {
         return { false, "the compound would cross too many cell borders here" };
     }
     // other bases
@@ -468,7 +478,11 @@ Spot CheckSpot(RE::FormID a_ws, const RE::NiPoint3& a_c, float a_heading, std::i
     }
     // spread under the stage's buildings
     const auto variant = BD::kForgeType[std::clamp(a_type, 0, 11)] ? 1 : 0;
-    for (const auto& p : BD::kStagePieces[std::clamp(a_theme, 0, 2)][st][variant]) {
+    std::vector<Piece> under(BD::kStagePieces[std::clamp(a_theme, 0, 2)][st][variant].begin(), BD::kStagePieces[std::clamp(a_theme, 0, 2)][st][variant].end());
+    if (st == BD::kWallStage) {  // 0.22.0: the wall ring and its towers too
+        under.insert(under.end(), BD::kRings[std::clamp(a_theme, 0, 2)][st].begin(), BD::kRings[std::clamp(a_theme, 0, 2)][st].end());
+    }
+    for (const auto& p : under) {
         const auto at = Local(a_c, a_heading, p.x, p.y);
         float      lo = 1e9f, hi = -1e9f;
         for (const auto& s : grid) {
@@ -991,7 +1005,7 @@ void Abandon(std::uint32_t a_inst)
 void StageUp(Base& b, std::int32_t a_to)
 {
     auto* player = RE::PlayerCharacter::GetSingleton();
-    if (b.stage + 1 != a_to || a_to > 2 || !player) {
+    if (b.stage + 1 != a_to || a_to > static_cast<std::int32_t>(kLastStage) || !player) {
         return;
     }
     b.stage = static_cast<std::uint8_t>(a_to);
@@ -1027,13 +1041,13 @@ std::size_t BedsOf(const Base& b, std::size_t a_from, std::size_t a_to)
     }
     return n;
 }
-std::int32_t ChildRoom(const Base& b) { return 2 * (b.stage + 1) - static_cast<std::int32_t>(BedsOf(b, 1, 7)); }
-std::int32_t FollowerRoom(const Base& b) { return (b.stage + 1) - static_cast<std::int32_t>(BedsOf(b, 7, 10)); }
+std::int32_t ChildRoom(const Base& b) { return 2 * (BedStage(b) + 1) - static_cast<std::int32_t>(BedsOf(b, 1, 7)); }
+std::int32_t FollowerRoom(const Base& b) { return (BedStage(b) + 1) - static_cast<std::int32_t>(BedsOf(b, 7, 10)); }
 
 void OnBaseToken(std::int32_t a_tok, std::int32_t a_count)
 {
     auto* player = RE::PlayerCharacter::GetSingleton();
-    auto* tok = Bound(Form{ kPlugin, BD::kToken + static_cast<RE::FormID>(a_tok) });
+    auto* tok = a_tok >= 0 && a_tok < BD::kAllTokens ? Bound(Form{ kPlugin, BD::kTokenId[a_tok] }) : nullptr;
     if (!player || !tok) {
         return;
     }
@@ -1050,24 +1064,30 @@ void OnBaseToken(std::int32_t a_tok, std::int32_t a_count)
     case BD::kTWings:
         StageUp(*b, 2);
         break;
+    case BD::kTWalls:
+        StageUp(*b, 3);
+        break;
+    case BD::kTKeep:
+        StageUp(*b, 4);
+        break;
     case BD::kTDoubleBed:
         AddBed(*b, 0);
         Notify(std::format("A double bed for {}.", BaseName(*b)));
         break;
     case BD::kTChildBed:
         for (std::size_t k = 1; k <= 6; ++k) {
-            if (!b->bedWanted[k] && static_cast<std::int32_t>(k) <= 2 * (b->stage + 1)) {
+            if (!b->bedWanted[k] && static_cast<std::int32_t>(k) <= 2 * (BedStage(*b) + 1)) {
                 AddBed(*b, k);
-                Notify(std::format("A child's bed for {} ({} of {}).", BaseName(*b), BedsOf(*b, 1, 7), 2 * (b->stage + 1)));
+                Notify(std::format("A child's bed for {} ({} of {}).", BaseName(*b), BedsOf(*b, 1, 7), 2 * (BedStage(*b) + 1)));
                 break;
             }
         }
         break;
     case BD::kTFollowerBed:
         for (std::size_t k = 7; k < kBedSlots; ++k) {
-            if (!b->bedWanted[k] && static_cast<std::int32_t>(k - 7) <= b->stage) {
+            if (!b->bedWanted[k] && static_cast<std::int32_t>(k - 7) <= BedStage(*b)) {
                 AddBed(*b, k);
-                Notify(std::format("A follower's bed for {} ({} of {}).", BaseName(*b), BedsOf(*b, 7, 10), b->stage + 1));
+                Notify(std::format("A follower's bed for {} ({} of {}).", BaseName(*b), BedsOf(*b, 7, 10), BedStage(*b) + 1));
                 break;
             }
         }
@@ -1094,8 +1114,9 @@ void BaseSyncGlobs(RE::PlayerCharacter* a_player)
     set(BD::kGDouble, b && b->bedWanted[0] ? 1.0f : 0.0f);
     set(BD::kGChildBeds, b ? static_cast<float>(std::max(0, ChildRoom(*b))) : 0.0f);
     set(BD::kGFollowerBeds, b ? static_cast<float>(std::max(0, FollowerRoom(*b))) : 0.0f);
-    bool hall = false, wings = false;
-    if (b && b->stage < 2 && RankNow(SiteOfBase(*b)) >= BD::kStageRank[b->stage + 1]) {
+    std::int32_t ok = -1;  // the next stage, when it can go up here
+    const auto   next = b ? static_cast<std::size_t>(b->stage) + 1 : 0;
+    if (b && next <= kLastStage && RankNow(SiteOfBase(*b)) >= BD::kStageRank[next] && Renown() >= BD::kStageRenown[next]) {
         const auto idx = static_cast<std::int32_t>(b - g_bases.data());
         const auto now = clock::now();
         if (g_spotBase != idx || now - g_spotAt > 10s) {  // the check reads ~400 land heights and the nearby refs: at most every 10 s
@@ -1106,11 +1127,12 @@ void BaseSyncGlobs(RE::PlayerCharacter* a_player)
             g_spotOk = s.ok;
             g_spotWhy = s.why;
         }
-        hall = b->stage == 0 && g_spotOk;
-        wings = b->stage == 1 && g_spotOk;
+        ok = g_spotOk ? static_cast<std::int32_t>(next) : -1;
     }
-    set(BD::kGHallOK, hall ? 1.0f : 0.0f);
-    set(BD::kGWingsOK, wings ? 1.0f : 0.0f);
+    set(BD::kGHallOK, ok == 1 ? 1.0f : 0.0f);
+    set(BD::kGWingsOK, ok == 2 ? 1.0f : 0.0f);
+    set(BD::kGWallsOK, ok == 3 ? 1.0f : 0.0f);
+    set(BD::kGKeepOK, ok == 4 ? 1.0f : 0.0f);
 }
 
 // ---- the board: Site care > Home ----
@@ -1134,7 +1156,7 @@ void OpenHome(std::size_t a_i)
         const auto why = player ? FoundBlock(a_i, player) : std::string("?");
         add("Found a permanent base here", [a_i] { Found(a_i); });
         add("Back", [a_i] { OpenCare(a_i); });
-        ShowButtons(std::format("Found {} as a permanent base? It stays standing where it is, grows a palisade, tents, a Hall and Wings, and can house "
+        ShowButtons(std::format("Found {} as a permanent base? It stays standing where it is, grows a palisade, tents, a Hall, Wings, Walls and a Keep, and can house "
                                 "your spouse, children and followers. {}",
                         kSites[a_i].title, why.empty() ? "It can be founded here." : why),
             labels);
@@ -1158,15 +1180,17 @@ void OpenHome(std::size_t a_i)
     });
     add("Back", [a_i] { OpenCare(a_i); });
     std::string next;
-    if (b->stage < 2) {
+    if (StageOf(*b) < kLastStage) {
         const auto r = BD::kStageRank[b->stage + 1];
+        const auto rn = BD::kStageRenown[b->stage + 1];
         next = RankNow(a_i) < r ? std::format(" The {} needs rank {}.", BD::kStageName[b->stage + 1], Roman(r)) :
+               Renown() < rn    ? std::format(" The {} needs Renown {} (you have {}).", BD::kStageName[b->stage + 1], rn, Renown()) :
                (g_spotBase >= 0 && !g_spotOk && !g_spotWhy.empty()) ? std::format(" The {} can't go up here: {}.", BD::kStageName[b->stage + 1], g_spotWhy) :
                                                                        std::format(" Craft the {} at the workbench.", BD::kStageName[b->stage + 1]);
     }
     ShowButtons(std::format("{}: the {} ({} style). Beds: double {}, children {}/{}, followers {}/{}.{}", BaseName(*b), BD::kStageName[b->stage],
-                    BD::kThemeName[std::min<std::size_t>(b->theme, 2)], b->bedWanted[0] ? "yes" : "no", BedsOf(*b, 1, 7), 2 * (b->stage + 1), BedsOf(*b, 7, 10),
-                    b->stage + 1, next),
+                    BD::kThemeName[std::min<std::size_t>(b->theme, 2)], b->bedWanted[0] ? "yes" : "no", BedsOf(*b, 1, 7), 2 * (BedStage(*b) + 1), BedsOf(*b, 7, 10),
+                    BedStage(*b) + 1, next),
         labels);
 }
 void OpenResidents(std::uint32_t a_inst)
@@ -1360,7 +1384,7 @@ void BaseFed(std::size_t a_i)
         b->fedDay = DayNow();
     }
 }
-bool BaseRaidBlocked(std::size_t a_i)  // raids skip bases where children live (no walls until 0.22.0)
+bool BaseRaidBlocked(std::size_t a_i)  // raids skip bases where children live (the walls don't change that: §13)
 {
     const auto* b = ActiveBase(a_i);
     return b && ChildCount(*b) > 0;
@@ -1475,7 +1499,7 @@ void BaseLoad(SKSE::SerializationInterface* a_intfc)
             logger::warn("Co-save: HWS1 base {} (slot {}, type {}) dropped", b.inst, b.slot, b.type);
             continue;
         }
-        b.stage = std::min<std::uint8_t>(b.stage, 2);
+        b.stage = std::min<std::uint8_t>(b.stage, static_cast<std::uint8_t>(kLastStage));
         b.theme = std::min<std::uint8_t>(b.theme, 2);
         g_bases.push_back(std::move(b));
     }
@@ -1532,4 +1556,305 @@ std::string BasesTextImpl()
             b.bedWanted[0], BedsOf(b, 1, 7), BedsOf(b, 7, 10), ResidentCount(b), b.center.x, b.center.y, b.ties.size());
     }
     return out.empty() ? std::string("No permanent bases.") : out;
+}
+
+// ---- 0.22.0 #6 portal stones (lair-specialization §13) ----
+// Every standing rank V site (a permanent base, or the standing instance of its type) gets a portal stone: the plugin's
+// HW_PortalStone, placed as a persistent reference with an invisible arrival mark (an XMarkerHeading) in front of it.
+// Touching a stone the first time links it; a linked stone lists the other linked stones that stand right now and
+// sends you to one (player MoveTo the mark), then the network rests for fPortalCooldownHours game hours.
+struct Portal
+{
+    std::uint32_t inst{ 0 };
+    RE::FormID    stone{ 0 };
+    RE::FormID    mark{ 0 };
+    bool          linked{ false };
+    RE::FormID    ws{ 0 };  // where the stone stands (not saved: the refs carry it)
+    RE::NiPoint3  at{};
+};
+std::vector<Portal> g_portals;
+float               g_portalReadyAt{ 0.0f };  // game hours
+clock::time_point   g_portalSlow{};
+
+bool    PortalsOn() { return Settings::Get().portalStones && InstOn(); }
+Portal* PortalOf(std::uint32_t a_inst)
+{
+    for (auto& p : g_portals) {
+        if (p.inst == a_inst) {
+            return &p;
+        }
+    }
+    return nullptr;
+}
+RE::FormID PortalStoneOf(std::uint32_t a_inst)
+{
+    const auto* p = PortalOf(a_inst);
+    return p ? p->stone : 0;
+}
+std::int32_t InstRank(const Inst& in)
+{
+    if (g_active[in.type] == in.id && kTypeSite[in.type] >= 0) {
+        return RankNow(static_cast<std::size_t>(kTypeSite[in.type]));
+    }
+    return RankOf(InstPoints(in));
+}
+struct PortalSpot
+{
+    RE::FormID         ws{ 0 };
+    RE::NiPoint3       pos{};
+    RE::NiPoint3       centre{};
+    float              yaw{ 0.0f };
+    RE::TESObjectREFR* anchor{ nullptr };  // a loaded reference to place from
+};
+// Where a site's stone stands now; false while the site is not standing (or is not a portal site).
+bool PortalSpotOf(const Inst& a_in, PortalSpot& a_out)
+{
+    if (a_in.type < 2 || a_in.type >= kTypes || kTypeSite[a_in.type] < 0 || InstRank(a_in) < 5) {
+        return false;  // the neutral camp and the Hunter's Camp have no ledger site; rank V only
+    }
+    if (const auto* b = BaseOfInst(a_in.id)) {
+        const auto& p = BD::kPortalPiece;
+        a_out.ws = b->ws;
+        a_out.centre = b->center;
+        a_out.pos = Local(b->center, b->heading, p.x, p.y);
+        a_out.yaw = b->heading + p.yaw * std::numbers::pi_v<float> / 180.0f;
+        a_out.anchor = AnchorOf(*b);
+        float h = b->zOrigin;
+        GroundAt(a_out.pos.x, a_out.pos.y, b->center.z, h);
+        a_out.pos.z = h;
+        return a_out.anchor != nullptr;
+    }
+    if (g_active[a_in.type] != a_in.id) {
+        return false;
+    }
+    Frame f;
+    if (!TempHostFrame(kSites[kTypeSite[a_in.type]], f)) {
+        return false;
+    }
+    const float r = std::max(BD::kPortalTempRMin, f.radius + BD::kPortalTempExtra);
+    const float th = BD::kPortalTempTheta * std::numbers::pi_v<float> / 180.0f;
+    a_out.ws = f.worldspace;
+    a_out.centre = f.center;
+    a_out.pos = Local(f.center, f.heading, r * std::cos(th), r * std::sin(th));
+    a_out.yaw = f.heading + (90.0f - BD::kPortalTempTheta + 180.0f) * std::numbers::pi_v<float> / 180.0f;  // facing the site
+    a_out.anchor = f.anchor;
+    float h = f.zOrigin;
+    GroundAt(a_out.pos.x, a_out.pos.y, f.center.z, h);
+    a_out.pos.z = h;
+    return true;
+}
+void PortalTakeDown(Portal& p)
+{
+    if (p.stone || p.mark) {
+        logger::info("Portals: stone of site {} taken down", p.inst);
+    }
+    Unplace(p.stone);
+    Unplace(p.mark);
+}
+void PortalPlace(Portal& p, const PortalSpot& s)
+{
+    auto* stoneBase = Bound(Form{ kPlugin, BD::kPortalStone });
+    auto* markBase = RE::TESForm::LookupByID<RE::TESBoundObject>(BD::kPortalMarkBase);
+    if (!stoneBase || !markBase || !s.anchor) {
+        return;
+    }
+    auto stone = s.anchor->PlaceObjectAtMe(stoneBase, true);  // persistent: the destination must exist while its cell is unloaded
+    auto mark = s.anchor->PlaceObjectAtMe(markBase, true);
+    if (!stone || !mark) {
+        if (stone) {
+            auto id = stone->GetFormID();
+            Unplace(id);
+        }
+        if (mark) {
+            auto id = mark->GetFormID();
+            Unplace(id);
+        }
+        return;
+    }
+    stone->SetPosition(s.pos);
+    stone->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, s.yaw });
+    // the mark: toward the site's centre, facing it
+    const float dx = s.centre.x - s.pos.x, dy = s.centre.y - s.pos.y, d = std::max(1.0f, std::hypot(dx, dy));
+    RE::NiPoint3 m{ s.pos.x + dx / d * BD::kPortalMarkOut, s.pos.y + dy / d * BD::kPortalMarkOut, s.pos.z };
+    float        h = s.pos.z;
+    GroundAt(m.x, m.y, s.pos.z, h);
+    m.z = h + 8.0f;
+    mark->SetPosition(m);
+    mark->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, std::atan2(dx, dy) });
+    p.stone = stone->GetFormID();
+    p.mark = mark->GetFormID();
+    p.ws = s.ws;
+    p.at = s.pos;
+    const auto* in = FindInst(p.inst);
+    logger::info("Portals: stone {:08X} (mark {:08X}) at '{}' ({:.0f}, {:.0f})", p.stone, p.mark, in ? in->name : "?", s.pos.x, s.pos.y);
+}
+// Keeps a stone at every standing rank V site you are near, takes down the stones of sites that are gone or moved.
+void PortalTick(RE::PlayerCharacter* a_player)
+{
+    const auto now = clock::now();
+    if (now - g_portalSlow < 2s) {
+        return;
+    }
+    g_portalSlow = now;
+    std::erase_if(g_portals, [](Portal& p) {
+        if (!FindInst(p.inst)) {
+            PortalTakeDown(p);
+            return true;
+        }
+        return false;
+    });
+    auto* pws = a_player->GetWorldspace();
+    for (const auto& in : g_inst) {
+        PortalSpot s;
+        const bool stands = PortalsOn() && PortalSpotOf(in, s);
+        auto*      p = PortalOf(in.id);
+        if (!stands) {
+            if (p && (p->stone || p->mark) && (!PortalsOn() || !BaseOfInst(in.id) || InstRank(in) < 5)) {
+                // a base's stone stays while it is rank V; a temporary site's goes with the site
+                PortalTakeDown(*p);
+            }
+            continue;
+        }
+        if (!p) {
+            g_portals.push_back(Portal{ in.id });
+            p = &g_portals.back();
+        }
+        if (p->stone && (!Ref(p->stone) || !Ref(p->mark))) {
+            PortalTakeDown(*p);  // lost (a mod cleaned it up): placed again below
+        }
+        if (p->stone && p->ws == s.ws && Dist2D(p->at, s.pos) < 200.0f) {
+            continue;
+        }
+        if (p->stone) {
+            PortalTakeDown(*p);  // the site moved
+        }
+        // place only near the spot (the anchor's cell is loaded)
+        auto* cell = s.anchor ? s.anchor->GetParentCell() : nullptr;  // (a marker anchor has no 3D: its cell must be attached)
+        if (pws && pws->GetFormID() == s.ws && Dist2D(a_player->GetPosition(), s.pos) < 6000.0f && cell && cell->IsAttached()) {
+            PortalPlace(*p, s);
+        }
+    }
+}
+void PortalTravel(std::uint32_t a_from, std::uint32_t a_to)
+{
+    auto* player = RE::PlayerCharacter::GetSingleton();
+    auto* dst = PortalOf(a_to);
+    auto* mark = dst ? Ref(dst->mark) : nullptr;
+    const auto* in = FindInst(a_to);
+    if (!player || !mark || !in) {
+        Message("That stone is silent now.");
+        return;
+    }
+    if (player->IsInCombat()) {
+        Message("The stone won't open while you are fighting.");
+        return;
+    }
+    g_portalReadyAt = HoursNow() + Settings::Get().portalCooldownHours;
+    logger::info("Portals: travel from site {} to '{}' (mark {:08X}); ready again at hour {:.1f}", a_from, in->name, dst->mark, g_portalReadyAt);
+    Notify(std::format("The stone carries you to {}.", in->name));
+    player->MoveTo(mark);
+}
+void OpenPortal(std::uint32_t a_from, std::size_t a_page)
+{
+    std::vector<std::uint32_t> dests;
+    for (const auto& p : g_portals) {
+        if (p.inst != a_from && p.linked && Ref(p.stone) && Ref(p.mark)) {
+            dests.push_back(p.inst);
+        }
+    }
+    const auto* here = FindInst(a_from);
+    if (dests.empty()) {
+        Message(std::format("The stone of {} is linked. No other linked stone stands right now: touch the stone of another rank V site to join it.",
+            here ? here->name : "this site"));
+        return;
+    }
+    const float wait = g_portalReadyAt - HoursNow();
+    if (wait > 0.0f) {
+        Message(std::format("The stones are resting: about {:.0f} more hour{}.", std::ceil(wait), std::ceil(wait) == 1.0f ? "" : "s"));
+        return;
+    }
+    constexpr std::size_t kPer = 4;
+    const auto            first = std::min(a_page * kPer, dests.size());
+    g_acts.clear();
+    std::vector<std::string> labels;
+    for (auto k = first; k < std::min(first + kPer, dests.size()); ++k) {
+        const auto id = dests[k];
+        const auto* in = FindInst(id);
+        labels.push_back(std::format("{} ({})", in ? in->name : "?", in ? TypeName(in->type) : "?"));
+        g_acts.push_back([a_from, id] { PortalTravel(a_from, id); });
+    }
+    if (dests.size() > kPer) {
+        const auto nextPage = first + kPer < dests.size() ? a_page + 1 : 0;
+        labels.emplace_back("More");
+        g_acts.push_back([a_from, nextPage] { OpenPortal(a_from, nextPage); });
+    }
+    labels.emplace_back("Stay");
+    g_acts.push_back([] {});
+    ShowButtons(std::format("Portal stone of {}. Where to? (the stones then rest {:.0f} hours)", here ? here->name : "this site", Settings::Get().portalCooldownHours),
+        labels);
+}
+bool PortalActivated(RE::FormID a_ref)
+{
+    for (auto& p : g_portals) {
+        if (p.stone != a_ref || !a_ref) {
+            continue;
+        }
+        if (!PortalsOn()) {
+            Message("The stone is quiet (portal stones are off).");
+            return true;
+        }
+        if (!p.linked) {
+            p.linked = true;
+            const auto* in = FindInst(p.inst);
+            Notify(std::format("The stone of {} hums: it is linked.", in ? in->name : "this site"));
+            logger::info("Portals: site {} linked", p.inst);
+        }
+        OpenPortal(p.inst, 0);
+        return true;
+    }
+    return false;
+}
+// co-save (HWS1 v7)
+void PortalSave(SKSE::SerializationInterface* a_intfc)
+{
+    W(a_intfc, static_cast<std::uint32_t>(g_portals.size()));
+    for (const auto& p : g_portals) {
+        const std::uint8_t linked = p.linked;
+        W(a_intfc, p.inst), W(a_intfc, p.stone), W(a_intfc, p.mark), W(a_intfc, linked), W(a_intfc, p.ws), W(a_intfc, p.at);
+    }
+    W(a_intfc, g_portalReadyAt);
+}
+void PortalLoad(SKSE::SerializationInterface* a_intfc)
+{
+    std::uint32_t n = 0;
+    R(a_intfc, n);
+    g_portals.clear();
+    for (std::uint32_t k = 0; k < n && k < 64; ++k) {
+        Portal        p;
+        std::uint8_t  linked = 0;
+        R(a_intfc, p.inst), R(a_intfc, p.stone), R(a_intfc, p.mark), R(a_intfc, linked), R(a_intfc, p.ws), R(a_intfc, p.at);
+        p.linked = linked != 0;
+        p.stone = Fix(a_intfc, p.stone);
+        p.mark = Fix(a_intfc, p.mark);
+        p.ws = Fix(a_intfc, p.ws);
+        g_portals.push_back(p);
+    }
+    R(a_intfc, g_portalReadyAt);
+    logger::info("Co-save: HWS1 {} portal stone record(s), ready at hour {:.1f}", g_portals.size(), g_portalReadyAt);
+}
+void PortalRevert()
+{
+    g_portals.clear();
+    g_portalReadyAt = 0.0f;
+}
+std::string PortalsText()
+{
+    std::string out;
+    for (const auto& p : g_portals) {
+        const auto* in = FindInst(p.inst);
+        out += std::format("{}{}: stone {:08X}, mark {:08X}, {}", out.empty() ? "" : "\n", in ? in->name : "?", p.stone, p.mark, p.linked ? "linked" : "not linked");
+    }
+    const float wait = g_portalReadyAt - HoursNow();
+    out += std::format("{}Portal stones {}; ready {}", out.empty() ? "" : "\n", PortalsOn() ? "on" : "off", wait > 0.0f ? std::format("in {:.1f} h", wait) : std::string("now"));
+    return out;
 }

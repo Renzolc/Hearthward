@@ -146,6 +146,8 @@ namespace HW
             else if (key == "imaxpermanent") maxPermanent = std::clamp(static_cast<int>(f), 0, 3);
             else if (key == "bbaselocations") baseLocations = b;
             else if (key == "fbasetickmeters") baseTickMeters = std::clamp(f, 100.0f, 1000.0f);
+            else if (key == "bportalstones") portalStones = b;
+            else if (key == "fportalcooldownhours") portalCooldownHours = std::clamp(f, 0.0f, 168.0f);
             else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
@@ -274,6 +276,8 @@ namespace HW
             { "Bundles", "iMaxPermanent", fi(maxPermanent) },
             { "Bundles", "bBaseLocations", fb(baseLocations) },
             { "Bundles", "fBaseTickMeters", ff(baseTickMeters) },
+            { "Bundles", "bPortalStones", fb(portalStones) },
+            { "Bundles", "fPortalCooldownHours", ff(portalCooldownHours) },
             { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },

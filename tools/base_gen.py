@@ -15,7 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""0.21.0: write src/BaseDefs.inl (the compound tables of the permanent bases) from esp/base_data.py.
+"""0.21.0 (0.22.0: five stages, the second block, the portal stone): write src/BaseDefs.inl (the compound tables of the permanent bases) from esp/base_data.py.
 Vanilla forms come from esp/base_ids.json; with HW_FORMS=<forms cache> that file is (re)written from the cache first.
 Run: python3 tools/base_gen.py"""
 import json
@@ -68,14 +68,26 @@ def main():
     b = BD.BLOCK
     L.append(f'inline constexpr RE::FormID kAnchor = 0x{b["anchor"]:03X}, kLocation = 0x{b["loc"]:03X}, kQuest = 0x{b["quest"]:03X}, '
              f'kGlob = 0x{b["glob"]:03X}, kToken = 0x{b["token"]:03X};')
+    NS = BD.NSTAGES
     L.append(f'inline constexpr std::int32_t kSlots = {BD.SLOTS}, kKids = {BD.KIDS}, kFollowers = {BD.FOLLOWERS}, kAliasesPerSlot = {BD.ALIASES_PER_SLOT}, '
-             f'kTokens = {len(BD.RECIPES)}, kQuestPriority = {BD.QUEST_PRIORITY};')
-    L.append('enum Glob : std::int32_t { ' + ', '.join(f'kG{g[7:]} = {i}' for i, g in enumerate(BD.GLOBS)) + ' };')
-    L.append('enum Tok : std::int32_t { ' + ', '.join(f'kT{r[0][11:]} = {i}' for i, r in enumerate(BD.RECIPES)) + ' };')
-    L.append('inline constexpr const char* kStageName[3] = { ' + ', '.join(f'"{s["name"]}"' for s in BD.STAGES) + ' };')
-    L.append('inline constexpr std::int32_t kStageRank[3] = { ' + ', '.join(str(s['rank']) for s in BD.STAGES) + ' };')
-    L.append('inline constexpr float kRingR[3] = { ' + ', '.join(f'{s["ring"]:.1f}f' for s in BD.STAGES) + ' };')
-    L.append('inline constexpr float kSpread[3] = { ' + ', '.join(f'{s["spread"]:.1f}f' for s in BD.STAGES) + ' };')
+             f'kTokens = {len(BD.RECIPES)}, kTokens2 = {len(BD.RECIPES2)}, kQuestPriority = {BD.QUEST_PRIORITY};')
+    L.append(f'inline constexpr RE::FormID kGlob2 = 0x{BD.BLOCK2["glob"]:03X}, kToken2 = 0x{BD.BLOCK2["token"]:03X}, kPortalStone = 0x{BD.BLOCK2["portal"]:03X};')
+    L.append('enum Glob : std::int32_t { ' + ', '.join(f'kG{g[7:]} = {i}' for i, g in enumerate(BD.ALL_GLOBS)) + ' };')
+    L.append('enum Tok : std::int32_t { ' + ', '.join(f'kT{r[0][11:]} = {i}' for i, r in enumerate(BD.ALL_RECIPES)) + ' };')
+    L.append(f'inline constexpr std::int32_t kGlobs = {len(BD.ALL_GLOBS)}, kAllTokens = {len(BD.ALL_RECIPES)};')
+    L.append(f'inline constexpr RE::FormID kGlobId[{len(BD.ALL_GLOBS)}] = {{ ' + ', '.join(f'0x{BD.glob_id(i):03X}' for i in range(len(BD.ALL_GLOBS))) + ' };')
+    L.append(f'inline constexpr RE::FormID kTokenId[{len(BD.ALL_RECIPES)}] = {{ ' + ', '.join(f'0x{BD.token_id(i):03X}' for i in range(len(BD.ALL_RECIPES))) + ' };')
+    L.append(f'inline constexpr std::size_t kStages = {NS}, kWallStage = {BD.WALL_STAGE};')
+    L.append(f'inline constexpr const char* kStageName[{NS}] = {{ ' + ', '.join(f'"{s["name"]}"' for s in BD.STAGES) + ' };')
+    L.append(f'inline constexpr std::int32_t kStageRank[{NS}] = {{ ' + ', '.join(str(s['rank']) for s in BD.STAGES) + ' };')
+    L.append(f'inline constexpr std::int32_t kStageRenown[{NS}] = {{ ' + ', '.join(str(s.get('renown', 0)) for s in BD.STAGES) + ' };')
+    L.append(f'inline constexpr float kRingR[{NS}] = {{ ' + ', '.join(f'{s["ring"]:.1f}f' for s in BD.STAGES) + ' };')
+    L.append(f'inline constexpr float kSpread[{NS}] = {{ ' + ', '.join(f'{s["spread"]:.1f}f' for s in BD.STAGES) + ' };')
+    pp = BD.portal_piece()
+    L.append(f'inline constexpr Piece kPortalPiece{{ {form(BD.PORTAL["model_of"])}, {pp["x"]:.1f}f, {pp["y"]:.1f}f, 0.0f, {pp["yaw"]:.1f}f, 1.0f, true }};  // the spot (the DLL places the plugin\'s stone)')
+    L.append(f'inline constexpr RE::FormID kPortalMarkBase = 0x{BD.XMARKER_HEADING:06X};  // Skyrim.esm XMarkerHeading: the arrival mark')
+    L.append(f'inline constexpr float kPortalTempRMin = {BD.PORTAL["temp_r_min"]:.1f}f, kPortalTempExtra = {BD.PORTAL["temp_extra"]:.1f}f, '
+             f'kPortalTempTheta = {BD.PORTAL["temp_theta"]:.1f}f, kPortalMarkOut = {BD.PORTAL["mark_out"]:.1f}f;')
     L.append('inline constexpr const char* kThemeName[3] = { ' + ', '.join(f'"{t["name"]}"' for t in BD.THEMES) + ' };')
     L.append('inline constexpr std::int32_t kTypeTheme[12] = { ' + ', '.join(str(t) for t in BD.TYPE_THEME) + ' };')
     L.append('inline constexpr bool kForgeType[12] = { ' + ', '.join('true' if t in BD.FORGE_TYPES else 'false' for t in range(12)) + ' };')
@@ -95,18 +107,18 @@ def main():
     stage_rows, ring_rows, dbl, kid, fol = [], [], [], [], []
     for t in range(len(BD.THEMES)):
         sr = []
-        for s in range(3):
+        for s in range(NS):
             lib, beds = BD.stage_pieces(t, s, 5)
             forge, _ = BD.stage_pieces(t, s, 2)
             sr.append('{ ' + arr(lib) + ', ' + arr(forge) + ' }')
         stage_rows.append('{ ' + ', '.join(sr) + ' }')
-        ring_rows.append('{ ' + ', '.join(arr(BD.ring(t, s)) for s in range(3)) + ' }')
+        ring_rows.append('{ ' + ', '.join(arr(BD.ring(t, s)) for s in range(NS)) + ' }')
         _, allb = BD.compound(t, 2, 5)
         dbl.append(arr(allb['double']))
         kid.append(arr(allb['child']))
         fol.append(arr(allb['follower']))
-    L.append('inline constexpr std::span<const Piece> kStagePieces[3][3][2] = {\n    ' + ',\n    '.join(stage_rows) + '\n};')
-    L.append('inline constexpr std::span<const Piece> kRings[3][3] = {\n    ' + ',\n    '.join(ring_rows) + '\n};')
+    L.append(f'inline constexpr std::span<const Piece> kStagePieces[3][{NS}][2] = {{\n    ' + ',\n    '.join(stage_rows) + '\n};')
+    L.append(f'inline constexpr std::span<const Piece> kRings[3][{NS}] = {{\n    ' + ',\n    '.join(ring_rows) + '\n};')
     L.append('inline constexpr std::span<const Piece> kDoubleBed[3] = { ' + ', '.join(dbl) + ' };')
     L.append('inline constexpr std::span<const Piece> kChildBeds[3] = { ' + ', '.join(kid) + ' };  // 2 per stage, stage order')
     L.append('inline constexpr std::span<const Piece> kFollowerBeds[3] = { ' + ', '.join(fol) + ' };  // 1 per stage')

@@ -16,7 +16,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 """0.21.0 permanent bases: plugin records (anchors, player-house locations, resident packages, the residents quest,
-the compound recipes and their GLOBs). Called by esp/build_esp.py with B = the build_esp module. Data in
+the compound recipes and their GLOBs; 0.22.0: the Walls and Keep recipes, the portal stone). Called by esp/build_esp.py with B = the build_esp module. Data in
 esp/base_data.py; the package bodies are copied from the vanilla packages in esp/base_packs.json (only the location
 changes: near the slot's anchor reference instead of the editor location)."""
 import json
@@ -75,19 +75,22 @@ def residents_quest(B):
 
 
 def records(B):
-    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B)], GLOB=[], MISC=[], COBJ=[])
+    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[])
     for kind in ('sleep', 'eat', 'sandbox'):
         out['PACK'] += [pack(B, kind, n) for n in range(BD.SLOTS)]
-    G = {e: BD.BLOCK['glob'] + i for i, e in enumerate(BD.GLOBS)}
+    G = {e: BD.glob_id(i) for i, e in enumerate(BD.ALL_GLOBS)}
     out['GLOB'] = [B.glob(f, e) for e, f in G.items()]
     gold = SR.vid('Gold001')
-    for i, (edid, name, model, comps, g, conds) in enumerate(BD.RECIPES):
-        tok = BD.BLOCK['token'] + i
+    for i, (edid, name, model, comps, g, conds) in enumerate(BD.ALL_RECIPES):
+        tok = BD.token_id(i)
         out['MISC'].append(B.token(tok, edid, name, model))
         cc = [(SR.vid(e), c) for e, c in comps] + ([(gold, g)] if g else [])
         subs = [B.sub('EDID', B.z('HW_Recipe_' + edid[7:])), B.sub('COCT', struct.pack('<I', len(cc)))]
         subs += [B.sub('CNTO', struct.pack('<Ii', f, c)) for f, c in cc]
         subs += [B.ctda(B.OWN | G[gl], op, v) for gl, op, v in conds]
         subs += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
-        out['COBJ'].append(B.record('COBJ', B.OWN | (BD.BLOCK['cobj'] + i), subs))
+        out['COBJ'].append(B.record('COBJ', B.OWN | BD.cobj_id(i), subs))
+    pt = BD.PORTAL  # 0.22.0 #6: the portal stone (no script: the DLL handles its activation)
+    ids = json.loads((Path(__file__).resolve().parent / 'base_ids.json').read_text())
+    out['ACTI'].append(B.acti(BD.BLOCK2['portal'], pt['edid'], pt['name'], pt['model'], tuple(ids[pt['model_of']]['b']), pt['verb']))
     return out

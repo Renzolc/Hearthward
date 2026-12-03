@@ -785,7 +785,7 @@ def main(out):
     lights += sr['LIGH']  # 0.20.0 Arcane Camp light
     import base_records  # 0.21.0 permanent bases (esp/base_data.py)
     br = base_records.records(sys.modules[__name__])
-    globs += br['GLOB']; toks += br['MISC']; cobjs += br['COBJ']; h_qust += br['QUST']
+    globs += br['GLOB']; toks += br['MISC']; cobjs += br['COBJ']; h_qust += br['QUST']; b_acti += br['ACTI']
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)

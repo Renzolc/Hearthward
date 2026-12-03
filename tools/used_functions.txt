@@ -447,3 +447,4 @@ TESForm::IsDeleted
 TESObjectREFR::GetParentCell
 ExtraDataList::GetOwner
 ExtraDataList::GetEncounterZone
+# 0.22.0: no new ID-resolving functions (walls, keep, portal stones reuse PlaceObjectAtMe, MoveTo, SetPosition, SetAngle, IsInCombat, Is3DLoaded)

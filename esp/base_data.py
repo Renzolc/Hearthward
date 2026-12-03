@@ -15,8 +15,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""0.21.0 permanent bases: FormID block, compound stages (Hearth, Hall, Wings), themes, bed slots, recipes and the
-residents quest. One data module drives the plugin records (esp/base_records.py), the DLL tables (tools/base_gen.py
+"""0.21.0 permanent bases: FormID block, compound stages (Hearth, Hall, Wings; 0.22.0 Walls and Keep), themes, bed
+slots, recipes, the residents quest and (0.22.0) the portal stones. One data module drives the plugin records (esp/base_records.py), the DLL tables (tools/base_gen.py
 writes src/BaseDefs.inl), the layout check (tools/basecheck.py) and the compound navmesh gate (tools/navcheck).
 
 Local frame: the site's centre and heading (+Y is the site's front, as in sites_data). Angles below are math angles in
@@ -26,7 +26,7 @@ footprint (KEEP_OUT: the host and ledger pieces reach r 790 at most, see tools/b
 """
 import math
 
-# ---- FormID block 0xC03-0xC3F (0xC24-0xC3F kept free for 0.22.0) ----
+# ---- FormID block 0xC03-0xC3F (0.21.0: 0xC03-0xC23; 0.22.0: 0xC24-0xC2A, see BLOCK2) ----
 BLOCK = dict(anchor=0xC03,        # 0xC03-0xC05 REFR HW_BaseAnchor1..3 (XMarkerHeading, persistent, wait in the holding cell)
              loc=0xC06,           # 0xC06-0xC08 LCTN HW_BaseLocation1..3 (LocTypePlayerHouse, LocTypeDwelling)
              pack_sleep=0xC09,    # 0xC09-0xC0B PACK sleep near the slot's anchor
@@ -37,11 +37,17 @@ BLOCK = dict(anchor=0xC03,        # 0xC03-0xC05 REFR HW_BaseAnchor1..3 (XMarkerH
              token=0xC1A,         # 0xC1A-0xC1E MISC (RECIPES order)
              cobj=0xC1F)          # 0xC1F-0xC23 COBJ
 BLOCK_END = 0xC24
+BLOCK2 = dict(glob=0xC24,         # 0xC24-0xC25 GLOB (GLOBS2 order)
+              token=0xC26,        # 0xC26-0xC27 MISC (RECIPES2 order)
+              cobj=0xC28,         # 0xC28-0xC29 COBJ
+              portal=0xC2A)       # ACTI HW_PortalStone
+BLOCK2_END = 0xC2B
 SLOTS = 3
 KIDS = 6
 FOLLOWERS = 3
 ALIASES_PER_SLOT = 10
 GLOBS = ['HW_BaseHere', 'HW_BaseStage', 'HW_BaseHallOK', 'HW_BaseWingsOK', 'HW_BaseDouble', 'HW_BaseChildBeds', 'HW_BaseFollowerBeds']
+GLOBS2 = ['HW_BaseWallsOK', 'HW_BaseKeepOK']  # 0.22.0
 
 # vanilla forms (Skyrim.esm unless noted; no new masters, HearthFires is looked up at run time)
 KW_PLAYER_HOUSE, KW_DWELLING = 0x0FC1A3, 0x0130DC
@@ -65,7 +71,13 @@ STAGES = [  # name, rank needed, palisade radius, height spread allowed under a 
     dict(name='Hearth', rank=3, ring=1400.0, spread=210.0),
     dict(name='Hall', rank=4, ring=2100.0, spread=210.0),
     dict(name='Wings', rank=4, ring=2800.0, spread=315.0),
+    # 0.22.0: the wall ring at 50 m for both (the plan's 45/60 m: a 60 m disk crosses up to 4 x 4 cells; see §13)
+    dict(name='Walls', rank=5, ring=3500.0, spread=420.0),
+    dict(name='Keep', rank=5, ring=3500.0, spread=420.0, renown=800),
 ]
+NSTAGES = len(STAGES)
+WALL_STAGE = 3
+WALL_GATE_HALF = 300.0  # half the gate gap in the wall ring (units)
 GATE_ANGLE = 270.0
 GATE_HALF = 170.0  # half the gate gap (units)
 SLOPE_P90_DEG = 12.0
@@ -73,14 +85,19 @@ GRID = 4.0 * UNITS_PER_M
 KEEP_CLEAR = dict(road=20.0, marker=40.0, door=40.0, alias=40.0, base=60.0)  # metres beyond the palisade
 WATER_DEPTH = 0.5 * UNITS_PER_M
 SUGGEST_RADIUS_M = 150.0
-BUDGET = dict(refs_per_stage=110, refs_total=170, lights=0)  # pieces placed by one stage-up (its buildings + its palisade); all compound refs at Wings
+BUDGET = dict(refs_per_stage=110, refs_total=190, lights=0)  # pieces placed by one stage-up (its buildings + its palisade or walls); all compound refs
 
 THEMES = [  # name, palisade (edid, length, axis 'x'|'y', centre offset along the axis), small tent, large tent, large tent axis
     # fence_z: the fence's origin above the ground (WRFenceStr01's origin is at its middle: bounds z -53..53)
-    dict(name='Imperial', fence=('WRFenceStr01', 282.0, 'y', 15.0), fence_z=48.0, small='ImperialTentSmall', large='ImperialTentLarge', large_axis='y'),
-    dict(name='Nordic', fence=('FenceWoven01', 287.0, 'x', 1.5), small='NorTentSmall', large='NorTentLarge', large_axis='x'),
-    dict(name='Wild', fence=('HagravenFence02', 182.0, 'y', 0.0), small='NorTentSmall', large='NorTentLarge', large_axis='x'),
+    dict(name='Imperial', fence=('WRFenceStr01', 282.0, 'y', 15.0), fence_z=48.0, small='ImperialTentSmall', large='ImperialTentLarge', large_axis='y',
+         wall=('ImpExtWall01', 546.0, 'y', 0.0), wall_z=-30.0, tower='ImpExtTowerShort01', keep='ImpExtTower01', banner='CivilWarBanner01'),
+    dict(name='Nordic', fence=('FenceWoven01', 287.0, 'x', 1.5), small='NorTentSmall', large='NorTentLarge', large_axis='x',
+         wall=('WRWallStr01Stockades03', 690.0, 'x', 7.0), wall_z=100.0, tower='StockadeTower01', keep='NorTowerRuins01', banner='CivilWarBanner02'),
+    dict(name='Wild', fence=('HagravenFence02', 182.0, 'y', 0.0), small='NorTentSmall', large='NorTentLarge', large_axis='x',
+         wall=('StockadeWallStraight01', 422.0, 'x', -11.0), wall_z=120.0, tower='StockadeTower01', keep='NorTowerRuins01', banner='FarmBannerPost01'),
 ]
+# 0.22.0 wall pieces: wall_z is the segment's origin above the ground (the stockades' origin is at their middle, the
+# Imperial wall's at its foot; all sink a little so slopes don't show a gap). Towers flank the gate on the ring.
 # default theme of each site type (0 neutral .. 11 Arcane; 0 and 1 never become bases)
 TYPE_THEME = [0, 0, 0, 2, 1, 0, 1, 2, 1, 2, 0, 0]
 FORGE_TYPES = {2, 3, 4, 8, 9}  # War, Roost, Caravan, Dwemer, Destruction: a forge wing; the rest a library
@@ -89,7 +106,10 @@ FORGE_TYPES = {2, 3, 4, 8, 9}  # War, Roost, Caravan, Dwemer, Destruction: a for
 EDIDS = ['XMarkerHeading', 'PlayerHouseChest', 'CommonBedDouble01', 'CommonBedChild01', 'CommonBed01', 'ImperialTentSmall', 'ImperialTentLarge',
          'NorTentSmall', 'NorTentLarge', 'WRFenceStr01', 'FenceWoven01', 'HagravenFence02', 'NobleTableLongBench01', 'CraftingBlacksmithAnvil',
          'CraftingBlacksmithArmorWorkbench', 'CraftingBlacksmithSharpeningWheel', 'CraftingTanningRackMarker', 'CraftingAlchemyWorkbench',
-         'CraftingEnchantingWorkbench', 'NobleShelf01', 'CraftingBlacksmithForgeSTATIC', 'CraftingSmelterMarker1']
+         'CraftingEnchantingWorkbench', 'NobleShelf01', 'CraftingBlacksmithForgeSTATIC', 'CraftingSmelterMarker1',
+         # 0.22.0 walls, towers, keeps, banners, the portal stone's model
+         'ImpExtWall01', 'WRWallStr01Stockades03', 'StockadeWallStraight01', 'ImpExtTowerShort01', 'StockadeTower01', 'ImpExtTower01',
+         'NorTowerRuins01', 'CivilWarBanner01', 'CivilWarBanner02', 'FarmBannerPost01', 'GiantObeliskBlue01']
 
 # ---- recipes at the builder workbench (HW_LairBuilderKeyword); the DLL takes the token back and builds ----
 # (token edid, name, token model, components (edid, count), gold, conditions [(glob, op, value)]; op 0 ==, 3 >=, 4 <)
@@ -109,6 +129,32 @@ RECIPES = [
 # recipe condition is "> 0": op 2 (>) value 0.
 RECIPES[3] = RECIPES[3][:5] + ([('HW_BaseHere', 0, 1), ('HW_BaseChildBeds', 2, 0)],)
 RECIPES[4] = RECIPES[4][:5] + ([('HW_BaseHere', 0, 1), ('HW_BaseFollowerBeds', 2, 0)],)
+# 0.22.0 (BLOCK2): the Walls and the Keep. HW_BaseKeepOK also needs Renown 800 (the DLL checks it).
+RECIPES2 = [
+    ('HW_Tok_BaseWalls', 'Compound: raise the Walls (rank V)', 'Clutter\\Containers\\MiscSackLarge.nif',
+     [('IngotIron', 20), ('IngotSteel', 10), ('Firewood01', 40)], 4000, [('HW_BaseHere', 0, 1), ('HW_BaseWallsOK', 0, 1)]),
+    ('HW_Tok_BaseKeep', 'Compound: raise the Keep (rank V, Renown 800)', 'Clutter\\Containers\\MiscSackLarge.nif',
+     [('IngotSteel', 20), ('IngotIron', 10), ('Firewood01', 40), ('LeatherStrips', 10)], 6000, [('HW_BaseHere', 0, 1), ('HW_BaseKeepOK', 0, 1)]),
+]
+ALL_GLOBS = GLOBS + GLOBS2
+ALL_RECIPES = RECIPES + RECIPES2
+
+
+def glob_id(i):
+    return BLOCK['glob'] + i if i < len(GLOBS) else BLOCK2['glob'] + i - len(GLOBS)
+
+
+def token_id(i):
+    return BLOCK['token'] + i if i < len(RECIPES) else BLOCK2['token'] + i - len(RECIPES)
+
+
+def cobj_id(i):
+    return BLOCK['cobj'] + i if i < len(RECIPES) else BLOCK2['cobj'] + i - len(RECIPES)
+
+
+# ---- 0.22.0 portal stones (#6): a rank V site's stone; linked stones teleport between each other ----
+PORTAL = dict(edid='HW_PortalStone', name='Portal Stone', model='Clutter\\Giant\\GiantObeliskBlue01.nif', model_of='GiantObeliskBlue01',
+              verb='Touch', base_r=1000.0, base_theta=225.0, temp_r_min=900.0, temp_extra=250.0, temp_theta=225.0, mark_out=170.0)
 
 
 # ---- layout ----
@@ -141,21 +187,40 @@ def P(ed, x, y, yaw, role, scale=1.0, slot=None, z=0.0):
     return dict(ed=ed, x=round(x, 1), y=round(y, 1), z=z, yaw=round(yaw % 360.0, 1), scale=scale, role=role, slot=slot)
 
 
+def tower_arc(theme):
+    """Arc distance (units) from the gate centre to each gate tower's centre."""
+    return WALL_GATE_HALF + TOWER_HALF[THEMES[theme]['tower']]
+
+
+TOWER_HALF = {'ImpExtTowerShort01': 528.0, 'StockadeTower01': 300.0}  # half the tower's width along the ring
+
+
 def ring(theme, stage):
-    """The palisade of a stage: segments along the circle, a gap at the gate."""
-    ed, length, axis, off = THEMES[theme]['fence']
+    """The palisade of a stage: segments along the circle, a gap at the gate. From the Walls on: the wall ring, its gate
+    between two towers (role 'ring' too: they are part of the wall)."""
+    walls = stage >= WALL_STAGE
+    t = THEMES[theme]
+    ed, length, axis, off = t['wall'] if walls else t['fence']
     R = STAGES[stage]['ring']
     n = math.ceil(2 * math.pi * R / (length * 0.96))
     out = []
     for k in range(n):
         th = GATE_ANGLE + (k + 0.5) * 360.0 / n
         d = (th - GATE_ANGLE + 180.0) % 360.0 - 180.0
-        if abs(_rad(d)) * R < GATE_HALF + length / 2 + 20.0:
+        if walls:
+            if abs(_rad(d)) * R < tower_arc(theme):  # the gate and the gate side of the towers
+                continue
+        elif abs(_rad(d)) * R < GATE_HALF + length / 2 + 20.0:
             continue
         x, y = polar(R, th)
         yaw = tangent_yaw(th, axis)
         ox, oy = rot(off, 0.0, yaw) if axis == 'x' else rot(0.0, off, yaw)
-        out.append(P(ed, x - ox, y - oy, yaw, 'ring', z=THEMES[theme].get('fence_z', 0.0)))
+        out.append(P(ed, x - ox, y - oy, yaw, 'ring', z=t.get('wall_z' if walls else 'fence_z', 0.0)))
+    if walls:
+        for sgn in (-1.0, 1.0):
+            th = GATE_ANGLE + sgn * math.degrees(tower_arc(theme) / R)
+            x, y = polar(R, th)
+            out.append(P(t['tower'], x, y, outward_yaw(th), 'ring'))
     return out
 
 
@@ -204,6 +269,22 @@ def stage_pieces(theme, stage, site_type):
         turn = 0.0 if cx == 'x' else 90.0
         beds['child'] += in_tent(c, cx, [-190.0, 0.0], 'CommonBedChild01', 'bed', turn=turn)
         beds['follower'] += in_tent(c, cx, [190.0], 'CommonBed01', 'bed', turn=turn)
+    elif stage == 3:  # Walls: the wall ring (ring()) and two banners inside the gate
+        for sgn in (-1.0, 1.0):
+            th = GATE_ANGLE + sgn * math.degrees(320.0 / 2850.0)
+            x, y = polar(2850.0, th)
+            pieces.append(P(THEMES[theme]['banner'], x, y, outward_yaw(th) + 180.0, 'decor'))
+    elif stage == 4:  # Keep: the keep at the back, staff quarters (three beds for 0.23.0's hired staff)
+        x, y = polar(2700.0, 90.0)
+        pieces.append(P(THEMES[theme]['keep'], x, y, outward_yaw(90.0) + 180.0, 'keep'))
+        q, qx = tent(theme, 'large', 330.0, 2650.0)
+        pieces.append(q)
+        turn = 0.0 if qx == 'x' else 90.0
+        pieces += in_tent(q, qx, [-190.0, 0.0, 190.0], 'CommonBed01', 'bed', turn=turn)
+        for sgn in (-1.0, 1.0):
+            th = 90.0 + sgn * 17.0
+            x, y = polar(2600.0, th)
+            pieces.append(P(THEMES[theme]['banner'], x, y, outward_yaw(th) + 180.0, 'decor'))
     else:  # Wings: quarters (2 child beds, a follower bed) and a library or a forge
         w, wx = tent(theme, 'large', 150.0, 2420.0)
         pieces.append(w)
@@ -230,8 +311,8 @@ CHEST = P('PlayerHouseChest', *polar(900.0, 90.0), outward_yaw(90.0) + 180.0, 'c
 
 
 def compound(theme, stage, site_type):
-    """Everything standing at a stage (0 Hearth, 1 Hall, 2 Wings): earlier stages' buildings, this stage's ring, and
-    every bed slot unlocked so far."""
+    """Everything standing at a stage (0 Hearth, 1 Hall, 2 Wings, 3 Walls, 4 Keep): earlier stages' buildings, this
+    stage's ring, and every bed slot unlocked so far."""
     pieces, beds = [], dict(double=[], child=[], follower=[])
     for s in range(stage + 1):
         p, b = stage_pieces(theme, s, site_type)
@@ -241,13 +322,22 @@ def compound(theme, stage, site_type):
     return [CHEST] + pieces + ring(theme, stage), beds
 
 
+def portal_piece():
+    """The portal stone's spot in a compound (inside the Hearth's palisade, clear of every stage's buildings)."""
+    x, y = polar(PORTAL['base_r'], PORTAL['base_theta'])
+    return P(PORTAL['model_of'], x, y, outward_yaw(PORTAL['base_theta']) + 180.0, 'portal')
+
+
 def check():
     assert BLOCK['cobj'] + len(RECIPES) <= BLOCK_END and BLOCK['glob'] + len(GLOBS) <= BLOCK['token']
     assert BLOCK['token'] + len(RECIPES) <= BLOCK['cobj']
+    assert BLOCK2['glob'] + len(GLOBS2) <= BLOCK2['token'] and BLOCK2['token'] + len(RECIPES2) <= BLOCK2['cobj']
+    assert BLOCK2['cobj'] + len(RECIPES2) <= BLOCK2['portal'] < BLOCK2_END <= 0xC40 and BLOCK2['glob'] >= BLOCK_END
     for t in range(len(THEMES)):
-        for st in range(3):
+        for st in range(NSTAGES):
             p, b = compound(t, st, 2)
-            assert len(b['double']) == 1 and len(b['child']) == 2 * (st + 1) and len(b['follower']) == st + 1, (t, st)
+            k = min(st, 2)
+            assert len(b['double']) == 1 and len(b['child']) == 2 * (k + 1) and len(b['follower']) == k + 1, (t, st)
     assert len(compound(0, 2, 2)[1]['child']) == KIDS and len(compound(0, 2, 2)[1]['follower']) == FOLLOWERS
 
 

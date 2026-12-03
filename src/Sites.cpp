@@ -46,7 +46,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 6;  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 7;  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -386,6 +386,8 @@ namespace HW::Sites
         bool  BaseRaidBlocked(std::size_t a_i);
         void  BaseSlept(float a_slept);
         void  OnBaseToken(std::int32_t a_tok, std::int32_t a_count);
+        bool  PortalActivated(RE::FormID a_ref);  // 0.22.0 (Compound.inl)
+        void  PortalTick(RE::PlayerCharacter* a_player);
         void  OpenHome(std::size_t a_i);
         bool  BaseMenuShown(std::size_t a_i);
         void  OpenTrophies(std::size_t a_i);
@@ -2657,6 +2659,9 @@ namespace HW::Sites
             if (!base) {
                 return;
             }
+            if (PortalActivated(a_ref)) {  // 0.22.0 #6
+                return;
+            }
             for (std::size_t i = 0; i < kN; ++i) {
                 const auto& d = kSites[i];
                 auto&       s = g_s[i];
@@ -2904,6 +2909,17 @@ namespace HW::Sites
                     auto* dh = RE::TESDataHandler::GetSingleton();
                     return dh ? dh->LookupFormID(BaseData::kToken, kPlugin) : 0;
                 }();
+                static const RE::FormID baseTok2 = [] {
+                    auto* dh = RE::TESDataHandler::GetSingleton();
+                    return dh ? dh->LookupFormID(BaseData::kToken2, kPlugin) : 0;
+                }();
+                if (baseTok2 && a_event->baseObj >= baseTok2 && a_event->baseObj < baseTok2 + BaseData::kTokens2) {  // 0.22.0 Walls, Keep
+                    const auto tok = BaseData::kTokens + static_cast<std::int32_t>(a_event->baseObj - baseTok2);
+                    const auto count = a_event->itemCount;
+                    logger::info("Sites: base token {} x{} crafted", tok, count);
+                    QueueMain([tok, count] { OnBaseToken(tok, count); });
+                    return RE::BSEventNotifyControl::kContinue;
+                }
                 if (baseTok && a_event->baseObj >= baseTok && a_event->baseObj < baseTok + BaseData::kTokens) {  // 0.21.0 compound work
                     const auto tok = static_cast<std::int32_t>(a_event->baseObj - baseTok);
                     const auto count = a_event->itemCount;
@@ -3117,12 +3133,13 @@ namespace HW::Sites
             missing += (Own<RE::TESObjectREFR>(BaseData::kAnchor + k) == nullptr) + (Own<RE::BGSLocation>(BaseData::kLocation + k) == nullptr);
         }
         missing += Own<RE::TESQuest>(BaseData::kQuest) == nullptr;
-        for (RE::FormID k = 0; k < 7; ++k) {
-            missing += Own<RE::TESGlobal>(BaseData::kGlob + k) == nullptr;
+        for (const auto g : BaseData::kGlobId) {  // 0.22.0: both blocks
+            missing += Own<RE::TESGlobal>(g) == nullptr;
         }
-        for (RE::FormID k = 0; k < static_cast<RE::FormID>(BaseData::kTokens); ++k) {
-            missing += Bound(Form{ kPlugin, BaseData::kToken + k }) == nullptr;
+        for (const auto t : BaseData::kTokenId) {
+            missing += Bound(Form{ kPlugin, t }) == nullptr;
         }
+        missing += Bound(Form{ kPlugin, BaseData::kPortalStone }) == nullptr;  // 0.22.0 #6
         DetectSeasons();
         logger::info("Sites: {} site ledger(s) installed ({} records missing)", kN, missing);
     }
@@ -3204,6 +3221,9 @@ namespace HW::Sites
         if (BasesOn() || !g_bases.empty()) {
             BaseTick(player);     // 0.21.0
         }
+        if (InstOn() || !g_portals.empty()) {
+            PortalTick(player);   // 0.22.0 #6
+        }
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -3253,6 +3273,7 @@ namespace HW::Sites
         }
         W(a_intfc, g_firstWard), W(a_intfc, g_attuned);  // v5 (0.20.0)
         BaseSave(a_intfc);                                // v6 (0.21.0)
+        PortalSave(a_intfc);                              // v7 (0.22.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3348,6 +3369,9 @@ namespace HW::Sites
         if (a_version >= 6) {  // 0.21.0
             BaseLoad(a_intfc);
         }
+        if (a_version >= 7) {  // 0.22.0
+            PortalLoad(a_intfc);
+        }
         return true;
     }
 
@@ -3357,6 +3381,7 @@ namespace HW::Sites
     void Revert()
     {
         BaseRevert();  // 0.21.0: before the instances (untie the base cells)
+        PortalRevert();
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -3484,7 +3509,7 @@ namespace HW::Sites
     {
         return std::ranges::any_of(g_bases, [&](const Base& b) { return b.ws == a_worldspace && Dist2D(b.center, a_pos) < RingOf(b) + a_extra; });
     }
-    std::string BasesText() { return BasesTextImpl(); }
+    std::string BasesText() { return BasesTextImpl() + "\n" + PortalsText(); }
 
     void Rename(std::uint32_t a_id, std::string a_name)
     {

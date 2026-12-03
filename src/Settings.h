@@ -111,6 +111,8 @@ namespace HW
         int   maxPermanent{ 3 };             // 0.21.0: permanent bases at most (0-3: three player-house locations in the plugin)
         bool  baseLocations{ true };         // 0.21.0: a permanent base's cell becomes its player-house location while you own it
         float baseTickMeters{ 300.0f };      // 0.21.0: only the base you are within this far of runs its ticks (100-1000)
+        bool  portalStones{ true };          // 0.22.0 #6: rank V sites get a portal stone; linked stones teleport between each other
+        float portalCooldownHours{ 24.0f };  // 0.22.0 #6: game hours the stones rest after a trip (0-168)
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again

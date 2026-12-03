@@ -18,20 +18,51 @@
 # 0.21.0 compound gate: dump the havok collision of permanent-base compounds (esp/base_data.py: palisade, tents,
 # workshop, wings, beds, chest) on flat ground, plus checkpoints (the yard inside, each bed, the chest). The harness
 # starts outside the gate; with --closed the gate gap is filled with one more fence and the yard must NOT be reachable.
+# 0.22.0: the Walls and Keep stages (the gate between two towers), the staff beds, the portal stone and its arrival
+# mark. Wall and fence collision whose bounds centre sits away from the visual mesh's (the reader ignores the rigid
+# body's own transform: WRFenceStr01, WRWallStr01Stockades03, ImpExtWall01) is replaced by the visual triangles.
 import sys, os, json, struct, math, numpy as np
 T = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R0 = os.path.dirname(T)
 sys.path[:0] = [T, T + '/preview', R0 + '/esp']
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 CLOSED = '--closed' in sys.argv
 sys.argv = ['x']
-import chm, base_data as BD
+import chm, nif, base_data as BD
 CAT = os.path.join(os.environ.get('HW_ASSETS', '/workspace/hw-art/cat'), 'meshes') + '/'
 IDS = json.load(open(os.path.join(R0, 'esp', 'base_ids.json')))
 CASES = [  # name, theme, stage, site type (forge or library wing)
     ('ImperialHearth', 0, 0, 2), ('ImperialWingsLibrary', 0, 2, 5), ('NordicHall', 1, 1, 4),
-    ('NordicWingsForge', 1, 2, 8), ('WildHearth', 2, 0, 7), ('WildWingsForge', 2, 2, 3)]
+    ('NordicWingsForge', 1, 2, 8), ('WildHearth', 2, 0, 7), ('WildWingsForge', 2, 2, 3),
+    ('ImperialWalls', 0, 3, 2), ('NordicWallsLibrary', 1, 3, 5), ('ImperialKeepLibrary', 0, 4, 10), ('NordicKeepForge', 1, 4, 8), ('WildKeepForge', 2, 4, 9)]
 if CLOSED:
-    CASES = [c for c in CASES if c[0] in ('ImperialHearth', 'NordicHall', 'WildWingsForge')]
+    CASES = [c for c in CASES if c[0] in ('ImperialHearth', 'NordicHall', 'WildWingsForge', 'ImperialWalls', 'NordicWallsLibrary', 'WildKeepForge')]
+_vis = {}
+
+
+def visual(path):
+    if path not in _vis:
+        ms = nif.meshes(path)
+        _vis[path] = np.concatenate([m['V'][np.asarray(m['T'])] for m in ms]) if ms else np.zeros((0, 3, 3))
+    return _vis[path]
+
+
+def tris_for(path, ring):
+    """Collision triangles, or (for wall and fence pieces) the visual ones when the collision sits elsewhere (see the
+    header). Small furniture keeps its collision as read (as in 0.21.0)."""
+    c = chm.tris_of(path)
+    v = visual(path) if ring else []
+    if len(c) and len(v):
+        cc = (c.reshape(-1, 3).min(0) + c.reshape(-1, 3).max(0)) / 2
+        vc = (v.reshape(-1, 3).min(0) + v.reshape(-1, 3).max(0)) / 2
+        if np.abs(cc - vc).max() > 40.0:
+            return v, 'visual'
+    return c, 'collision'
+
+
+def placed(T, p):
+    a = math.radians(p['yaw'])
+    Rm = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    return (T * p.get('scale', 1.0)) @ Rm.T + np.array([p['x'], p['y'], p.get('z', 0.0)])
 
 
 def path_of(ed):
@@ -51,39 +82,51 @@ def box(p):
 
 
 def closer(theme, stage):
-    """Fence segments across the gate gap (the gate shut)."""
-    ed, length, axis, off = BD.THEMES[theme]['fence']
+    """Fence (wall) segments across the gate gap (the gate shut)."""
+    walls = stage >= BD.WALL_STAGE
+    ed, length, axis, off = BD.THEMES[theme]['wall' if walls else 'fence']
     R = BD.STAGES[stage]['ring']
     out = []
-    span = BD.GATE_HALF + length / 2 + 40.0
+    span = (BD.WALL_GATE_HALF + 60.0) if walls else (BD.GATE_HALF + length / 2 + 40.0)
     n = math.ceil(2 * span / (length * 0.9))
     for k in range(n):
         th = BD.GATE_ANGLE + math.degrees((-span + (k + 0.5) * 2 * span / n) / R)
         x, y = BD.polar(R, th)
         yaw = BD.tangent_yaw(th, axis)
-        out.append(BD.P(ed, x, y, yaw, 'ring', z=BD.THEMES[theme].get('fence_z', 0.0)))
+        out.append(BD.P(ed, x, y, yaw, 'ring', z=BD.THEMES[theme].get('wall_z' if walls else 'fence_z', 0.0)))
     return out
+
+
+def portal_mark(stone):
+    """Where the DLL puts the arrival mark: the stone moved toward the site's centre."""
+    r = math.hypot(stone['x'], stone['y'])
+    k = (r - BD.PORTAL['mark_out']) / r
+    return stone['x'] * k, stone['y'] * k
 
 
 summary = {}
 for name, theme, stage, typ in CASES:
     pieces, bd = BD.compound(theme, stage, typ)
     beds = bd['double'] + bd['child'] + bd['follower']
-    allp = pieces + beds + (closer(theme, stage) if CLOSED else [])
-    tris, skipped, boxed = [], set(), set()
+    stone = BD.portal_piece()
+    allp = pieces + beds + [stone] + (closer(theme, stage) if CLOSED else [])
+    tris, skipped, boxed, vis = [], set(), set(), set()
     for p in allp:
         path = path_of(p['ed'])
         if not os.path.exists(path):
             skipped.add(p['ed'])
             continue
         try:
-            t = chm.place(path=path, x=p['x'], y=p['y'], z=p.get('z', 0.0), yaw=p['yaw'], scale=p.get('scale', 1.0))
+            T0, how = tris_for(path, p['role'] == 'ring')
+            t = placed(T0, p) if len(T0) else T0
         except Exception:
             skipped.add(p['ed'])
             continue
+        if how == 'visual':
+            vis.add(p['ed'])
         if len(t):
             tris.append(t)
-        elif p['role'] == 'ring':
+        elif p['role'] in ('ring', 'keep'):
             tris.append(box(p))
             boxed.add(p['ed'])
         else:
@@ -96,9 +139,13 @@ for name, theme, stage, typ in CASES:
     if not CLOSED:
         for i, b in enumerate(beds):
             lines.append(f"bed{i}_{b['ed']} {b['x']} {b['y']} -10 30 150")
+        for i, b in enumerate(p for p in pieces if p['role'] == 'bed' and p['ed'] == 'CommonBed01'):
+            lines.append(f"staff_bed{i} {b['x']} {b['y']} -10 30 150")
         c = pieces[0]
         lines.append(f"chest {c['x']} {c['y']} -10 30 120")
+        mx, my = portal_mark(stone)
+        lines.append(f"portal_mark {mx:.1f} {my:.1f} -10 30 120")
     open(os.path.join(OUT, tag + '.chk'), 'w').write('\n'.join(lines) + '\n')
-    summary[tag] = dict(tris=len(A), half=R + 700.0, start_y=-(R + 500.0), skipped=sorted(skipped), boxed=sorted(boxed), pieces=len(allp))
-    print(tag, len(A), 'pieces', len(allp), 'skipped', sorted(skipped), 'as boxes', sorted(boxed))
+    summary[tag] = dict(tris=len(A), half=R + 700.0, start_y=-(R + 500.0), skipped=sorted(skipped), boxed=sorted(boxed), visual=sorted(vis), pieces=len(allp))
+    print(tag, len(A), 'pieces', len(allp), 'skipped', sorted(skipped), 'as boxes', sorted(boxed), 'visual', sorted(vis))
 json.dump(summary, open(os.path.join(OUT, 'compound' + ('-closed' if CLOSED else '') + '.json'), 'w'), indent=1)
