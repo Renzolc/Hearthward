@@ -1,15 +1,15 @@
 # Lair and camp specialization (design proposal, not built yet)
 
-Status: proposal for Alex, 2026-12-02, revision 2. It replaces the two fixed Destruction and Illusion lairs (not
+Status: proposal for the user, 2026-12-02, revision 2. It replaces the two fixed Destruction and Illusion lairs (not
 built). Nothing here is implemented. 0.17.0 and 0.18.0 (batches 1 and 2) are built and deployed. #5 seasons and #11
-site recipes ship as 0.18.1. #6, #10, #13 and #14 are held until Alex approves this design, see the end.
+site recipes ship as 0.18.1. #6, #10, #13 and #14 are held until the user approves this design, see the end.
 
-Alex's brief, 21:29 to 21:34 EST: "unlock a lair and build it into specific types thru progression. Each lair is
+The user's brief, 21:29 to 21:34 EST: "unlock a lair and build it into specific types thru progression. Each lair is
 saved and unique, same thing with camps. That way you can build multiple lairs and there's a progression system.
 That way if you wanted to make like a permanent base you could or you could have temporary bases. The more permanent
 ones would be huge big bases and stuff like that."
 
-Later points from Alex, covered in this revision:
+Later points from the user, covered in this revision:
 - every site starts as a basic, neutral camp, and quests and rewards unlock the type choices;
 - the magic upgrade path turns a camp into a lair (a lair is a later tier of a camp);
 - all furniture, stations and decor are crafted Hearthfire-style at a builder workbench from gathered materials;
@@ -303,7 +303,7 @@ HearthfireMultiKid and Hearthfire Extended (all installed) do. Instead:
 - Upkeep: each resident adds 0.25 daily comfort decay, and a fed hearth (the "Leave supplies" action) covers it.
 
 ### 4.7 Compatibility with the installed marriage, children and follower mods
-These are read from Alex's plugins.txt (read-only) on 2026-12-02. Every link is a soft dependency: runtime
+These are read from the user's plugins.txt (read-only) on 2026-12-02. Every link is a soft dependency: runtime
 `LookupForm` / `GetModIndex`, with no masters added, so the ESL flag stays the only flag.
 
 | Mod | What it touches | Plan |
@@ -387,7 +387,7 @@ Batch 3 is #5 seasons, #6 rank V portal stones, #10 hired staff, #11 site recipe
   - Both can ship before or with step A.
 
 Recommendation: hold batch 3 and do step A first (the instance core and migration). Then build #6, #10, #13 and #14
-on instances, with #5 and #11 alongside if Alex wants them sooner.
+on instances, with #5 and #11 alongside if the user wants them sooner.
 
 ## 10. As built in 0.19.0 (the core)
 What 0.19.0 ships, and where it differs from the plan above (the rest follows in 0.20.0-0.22.0):
