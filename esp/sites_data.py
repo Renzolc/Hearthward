@@ -746,6 +746,36 @@ WAYFARER = dict(spell=SHARED, name="Wayfarer's Rest", desc="Slept at the Nomad's
                 effects=[(SHARED + 1, "Wayfarer's Rest: Pack", 'CarryWeight', 25), (SHARED + 2, "Wayfarer's Rest: Road Legs", 'StaminaRateMult', 10)])
 
 
+# ===== 0.17.0 planned features (docs/plans/planned-features.md) =====
+# 2. War Camp bounty board: location keywords (edid, label, fort) a contract can target
+BOUNTY_KW = [('LocTypeBanditCamp', 'Bandit camp', 0), ('LocTypeForswornCamp', 'Forsworn camp', 0), ('LocTypeMilitaryFort', 'Fort', 1)]
+BOUNTY_SITES = ['War']
+# 9. upkeep: what "Leave supplies" takes (food is any food item, counted by the DLL)
+UPKEEP_FIREWOOD = ('Firewood01', 2)
+# 15. day and night: rank + upgrade buff magnitudes x this after dark (rested-only spells, refreshed in place)
+NIGHT_BOOST = {'Roost': 1.25}
+# 16. customization (cosmetic only). Styles: (edid, label, scale); index 0 of each list is "none"/own colour.
+BANNERS = [('CivilWarBanner01', 'War standard', 0.6), ('CivilWarBanner02', 'Old war standard', 0.6),
+           ('FarmBannerPost01', 'Farmstead pennants', 0.6), ('DLC2RRBannerPost01', 'Raven Rock banner post', 0.75)]
+RUGS = [('Rug01', 'Woven rug', 0.8), ('Rug03', 'Hearth rug', 0.8), ('Rug05', 'Long rug', 0.75), ('Rug08', 'Border rug', 0.8),
+        ('RugRound01', 'Round rug', 0.7), ('RugRound02', 'Round woven rug', 0.75), ('PeltFloor01', 'Fur pelt', 0.65),
+        ('PeltFloor03', 'Dark fur pelt', 0.65)]
+DOME_COLOURS = [('Sun gold', 1.00, 0.78, 0.35), ('Azure', 0.35, 0.65, 1.00), ('Emerald', 0.30, 1.00, 0.55), ('Crimson', 1.00, 0.28, 0.25),
+                ('Violet', 0.70, 0.40, 1.00), ('Frost', 0.80, 0.95, 1.00), ('Ember', 1.00, 0.50, 0.15), ('Dusk', 0.55, 0.40, 0.75)]
+# one banner slot and one rug slot per site: preferred spots; tools/cosmetic_place.py moves them clear of every piece
+# (esp/sites_placed.json keys <Site>/cosmetic-banner/0 and <Site>/cosmetic-rug/0). Lair banners stand in the yard.
+COSMETIC = {
+    'Restoration': dict(banner=P('CivilWarBanner01', 470, -330, 235, yard=True), rug=P('Rug03', 210, -150, 235)),
+    'Alteration': dict(banner=P('CivilWarBanner01', 160, -560, 180, yard=True), rug=P('Rug03', 0, -360, 0)),
+    'Conjuration': dict(banner=P('CivilWarBanner01', 360, 140, 90, yard=True), rug=P('Rug03', 60, 60, 90)),
+    'Dwemer': dict(banner=P('CivilWarBanner01', 160, -560, 180, yard=True), rug=P('Rug03', 0, -330, 0)),
+    'War': dict(banner=P('CivilWarBanner01', 470, -120, 90), rug=P('Rug03', 260, 40, 90)),
+    'Roost': dict(banner=P('CivilWarBanner01', 160, -420, 180), rug=P('Rug03', 0, -200, 0)),
+    'Caravan': dict(banner=P('CivilWarBanner01', 470, -140, 90), rug=P('Rug03', 300, 40, 90)),
+}
+EXTRA_EDIDS = [e for e, l, f in BOUNTY_KW] + [UPKEEP_FIREWOOD[0]] + [e for e, l, sc in BANNERS] + [e for e, l, sc in RUGS]
+
+
 def site(key):
     return next(s for s in SITES if s['key'] == key)
 

@@ -407,3 +407,13 @@ Object::GetHandle
 Object::IncRef
 UIMessageQueue::AddMessage
 UIMessageQueue::GetSingleton
+# 0.17.0 planned features (batch 1)
+Actor::GetLevel
+BGSLocation::IsCleared
+Calendar::GetHour
+AlchemyItem::IsFood
+TESObjectLIGH::GetNoFlicker
+InventoryEntryData::GetValue
+InventoryEntryData::IsQuestObject
+InventoryEntryData::IsFavorited
+InventoryEntryData::IsWorn

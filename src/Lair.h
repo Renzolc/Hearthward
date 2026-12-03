@@ -42,4 +42,8 @@ namespace HW::Lair
         RE::TESObjectREFR* anchor{ nullptr };  // the dome
     };
     bool StandingFrame(Frame& a_out);
+
+    // 0.17.0 customization: the dome colour of one lair (a_use false = the lair's own colour). Cosmetic, not saved here
+    // (Sites keeps the choice in its co-save and sets it again after a load).
+    void SetDomeColour(std::string_view a_lairId, bool a_use, float a_r, float a_g, float a_b);
 }

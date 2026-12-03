@@ -1520,6 +1520,44 @@ inline constexpr TransmuteRow kTransmute[] = {
     { 1, { "Skyrim.esm", 0x0C886A }, 1, { "Skyrim.esm", 0x0DB8A2 }, 2, 5 }
 };
 
+inline constexpr BountyKw kBountyKw[] = {
+    { { "Skyrim.esm", 0x0130DF }, "Bandit camp", false },
+    { { "Skyrim.esm", 0x0130EE }, "Forsworn camp", false },
+    { { "Skyrim.esm", 0x0130E7 }, "Fort", true }
+};
+
+inline constexpr Style kBanners[] = {
+    { { "Skyrim.esm", 0x060166 }, "War standard", 0.60f },
+    { { "Skyrim.esm", 0x060165 }, "Old war standard", 0.60f },
+    { { "Skyrim.esm", 0x1083D7 }, "Farmstead pennants", 0.60f },
+    { { "Dragonborn.esm", 0x039E61 }, "Raven Rock banner post", 0.75f }
+};
+
+inline constexpr Style kRugs[] = {
+    { { "Skyrim.esm", 0x093D39 }, "Woven rug", 0.80f },
+    { { "Skyrim.esm", 0x093D3D }, "Hearth rug", 0.80f },
+    { { "Skyrim.esm", 0x093D41 }, "Long rug", 0.75f },
+    { { "Skyrim.esm", 0x093D47 }, "Border rug", 0.80f },
+    { { "Skyrim.esm", 0x095498 }, "Round rug", 0.70f },
+    { { "Skyrim.esm", 0x0954A3 }, "Round woven rug", 0.75f },
+    { { "Skyrim.esm", 0x05C015 }, "Fur pelt", 0.65f },
+    { { "Skyrim.esm", 0x05C017 }, "Dark fur pelt", 0.65f }
+};
+
+inline constexpr DomeColour kDomeColours[] = {
+    { "Sun gold", 1.00f, 0.78f, 0.35f },
+    { "Azure", 0.35f, 0.65f, 1.00f },
+    { "Emerald", 0.30f, 1.00f, 0.55f },
+    { "Crimson", 1.00f, 0.28f, 0.25f },
+    { "Violet", 0.70f, 0.40f, 1.00f },
+    { "Frost", 0.80f, 0.95f, 1.00f },
+    { "Ember", 1.00f, 0.50f, 0.15f },
+    { "Dusk", 0.55f, 0.40f, 0.75f }
+};
+
+inline constexpr Form kFirewood{ "Skyrim.esm", 0x06F993 };
+inline constexpr std::int32_t kFirewoodN = 2;
+
 inline constexpr SiteDef kSites[] = {
     { "Restoration", "Sanctuary of Mara's Mercy", "Sanctuary", "Mercy", 0, 0x830, 0,
       0xD40, { { "Renzo-Hearthward.esp", 0xD40 }, 300.00f, -235.00f, 0.00f, 235.00f, 1.00f, false }, { "Wayside Shrine", "Pilgrim's Rest", "Hospice", "Sanctuary", "Temple of Mercy", "Mara's Own Hearth" }, { "Novice of Mercy", "Almsgiver", "Caretaker", "Healer", "Matron of Mercy", "Hand of Mara" },
@@ -1528,7 +1566,8 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef51 },
       std::span<const Unique>{ kUnique52 },
       { { "Skyrim.esm", 0x1034FB }, "Acolyte Ilsabet", -300.00f, 120.00f, 0.00f, true },
-      { "Healing Font", "Book of Mercy" }, 2 },
+      { "Healing Font", "Book of Mercy" }, 2,
+      false, 1.00f, { {}, 470.00f, -330.00f, 0.00f, 235.00f, 1.00f, true }, 1.00f, { {}, 229.00f, -83.00f, 0.00f, 235.00f, 1.00f, false }, 0.50f },
     { "Alteration", "Bastion of Stone", "Bastion", "Resonance", 0, 0x831, 0,
       0xD70, { { "Renzo-Hearthward.esp", 0xD70 }, 0.00f, -500.00f, 0.00f, 0.00f, 0.60f, true }, { "Standing Ring", "Stone Circle", "Henge", "Observatory", "Bastion", "Crown of Stone" }, { "Stone-Listener", "Shaper", "Mason of Kynareth", "Stoneward", "Warden of the Ring", "Keeper of the Thirteen" },
       std::span<const Offer>{ kOffer101 }, {}, { 0xD88, 0xD89, 0xD8A },
@@ -1536,7 +1575,8 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef103 },
       std::span<const Unique>{ kUnique104 },
       { { "Skyrim.esm", 0x1034F3 }, "Apprentice Corvin", -60.00f, 160.00f, 0.00f, false },
-      { "Transmutation Table", "Stargazer" }, 2 },
+      { "Transmutation Table", "Stargazer" }, 2,
+      false, 1.00f, { {}, 369.00f, -84.00f, 0.00f, 180.00f, 1.00f, true }, 1.00f, { {}, -8.00f, -210.00f, 0.00f, 0.00f, 1.00f, false }, 1.00f },
     { "Conjuration", "Daedric Pocket Lair", "Pocket Lair", "Dominion", 0, 0x832, 0,
       0xDA0, { { "Renzo-Hearthward.esp", 0xDA0 }, 150.00f, 10.00f, 0.00f, 270.00f, 0.70f, false }, { "Pocket of Oblivion", "Warded Circle", "Summoning Hall", "Sigil Sanctum", "Dark Bastion", "Throne of Dominion" }, { "Supplicant", "Binder", "Summoner", "Sigil-Keeper", "Daedra-Lord", "Master of the Pact" },
       std::span<const Offer>{ kOffer153 }, std::span<const KillPts>{ kKillPts154 }, { 0xDB8, 0xDB9, 0 },
@@ -1544,7 +1584,8 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef156 },
       std::span<const Unique>{ kUnique157 },
       { { "Skyrim.esm", 0x016EF0 }, "Bound Dremora", -60.00f, -60.00f, 0.00f, false },
-      { "Altar of Recharging", "Grimoire Stand" }, 2 },
+      { "Altar of Recharging", "Grimoire Stand" }, 2,
+      false, 1.00f, { {}, 430.00f, 197.00f, 0.00f, 90.00f, 1.00f, true }, 1.00f, { {}, -33.00f, -308.00f, 0.00f, 90.00f, 1.00f, false }, 0.85f },
     { "Dwemer", "Dwemer Field Station", "Field Station", "Salvage", 0, 0x833, 0,
       0xDD0, { { "Renzo-Hearthward.esp", 0xDD0 }, 4.00f, -460.00f, 0.00f, 0.00f, 1.00f, true }, { "Field Camp", "Survey Post", "Workshop", "Tonal Lab", "Field Station", "Lost City Outpost" }, { "Scavenger", "Tinker", "Artificer", "Tonal Scholar", "Arch-Artificer", "Heir of the Deep Folk" },
       std::span<const Offer>{ kOffer205 }, std::span<const KillPts>{ kKillPts206 }, { 0xDE8, 0xDE9, 0xDEA },
@@ -1552,7 +1593,8 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef208 },
       std::span<const Unique>{ kUnique209 },
       { { "Skyrim.esm", 0x10EC86 }, "Spider Worker", 60.00f, -60.00f, 0.00f, false },
-      { "Smelting Crucible", "Lexicon Reader" }, 2 },
+      { "Smelting Crucible", "Lexicon Reader" }, 2,
+      false, 1.00f, { {}, 164.00f, -470.00f, 0.00f, 180.00f, 1.00f, true }, 1.00f, { {}, 26.00f, -172.00f, 0.00f, 0.00f, 1.00f, false }, 0.85f },
     { "War", "War Camp", "War Camp", "Renown", 1, 0xE21, 1,
       0xE80, { { "Renzo-Hearthward.esp", 0xE80 }, 400.00f, 40.00f, 0.00f, 270.00f, 1.00f, false }, { "Bivouac", "Picket Line", "Fortified Camp", "Stockade", "Garrison", "Warlord's Hold" }, { "Sellsword", "Sergeant", "Captain", "Commander", "Marshal", "Warlord" },
       std::span<const Offer>{ kOffer253 }, std::span<const KillPts>{ kKillPts254 }, { 0xE98, 0xE99, 0xE9A },
@@ -1560,7 +1602,8 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef256 },
       std::span<const Unique>{ kUnique257 },
       { { "Skyrim.esm", 0x103503 }, "Recruit Hilde", 250.00f, -330.00f, 0.00f, false },
-      { "Tactician's Table" }, 1 },
+      { "Tactician's Table" }, 1,
+      true, 1.00f, { {}, 191.00f, -230.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 48.00f, -158.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f },
     { "Roost", "Night Roost", "Roost", "Blood Tithe", 2, 0xE22, 1,
       0xEB0, { { "Renzo-Hearthward.esp", 0xEB0 }, 0.00f, -330.00f, 0.00f, 0.00f, 0.50f, false }, { "Hidden Roost", "Shadowed Den", "Crypt Hollow", "Blood Court", "Night Manor", "Court of the Old Blood" }, { "Fledgling", "Stalker", "Night-Blooded", "Shadow Courtier", "Elder of the Roost", "Lord of the Night" },
       std::span<const Offer>{ kOffer305 }, std::span<const KillPts>{ kKillPts306 }, { 0xEC8, 0xEC9, 0xECA },
@@ -1568,7 +1611,8 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef308 },
       std::span<const Unique>{ kUnique309 },
       { { "Skyrim.esm", 0x0BF33F }, "Thrall Edric", -250.00f, -150.00f, 0.00f, false },
-      { "Blood Font", "Mesmer's Mirror" }, 2 },
+      { "Blood Font", "Mesmer's Mirror" }, 2,
+      false, 1.25f, { {}, 160.00f, -420.00f, 0.00f, 180.00f, 1.00f, false }, 1.00f, { {}, 20.00f, -200.00f, 0.00f, 0.00f, 1.00f, false }, 1.00f },
     { "Caravan", "Nomad's Caravan", "Caravan", "Fortune", 3, 0xFB0, 2,
       0xF80, { { "Renzo-Hearthward.esp", 0xF80 }, 430.00f, 50.00f, 0.00f, 270.00f, 1.00f, false }, { "Peddler's Cart", "Trade Caravan", "Merchant Train", "Market Caravan", "Grand Caravan", "Caravan of the Sands" }, { "Peddler", "Trader", "Merchant", "Caravan Master", "Merchant Prince", "Lord of the Roads" },
       std::span<const Offer>{ kOffer354 }, {}, { 0xF98, 0xF99, 0xF9A },
@@ -1576,6 +1620,7 @@ inline constexpr SiteDef kSites[] = {
       std::span<const QuestDef>{ kQuestDef356 },
       std::span<const Unique>{ kUnique357 },
       { { "Skyrim.esm", 0x0B5D5A }, "Factor Saadia", 120.00f, 60.00f, 0.00f, false },
-      { "Market Stall", "Haggler's Table" }, 2 }
+      { "Market Stall", "Haggler's Table" }, 2,
+      false, 1.00f, { {}, 504.00f, -56.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f, { {}, 251.00f, 5.00f, 0.00f, 90.00f, 1.00f, false }, 1.00f }
 };
 }

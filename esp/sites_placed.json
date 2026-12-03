@@ -55,6 +55,16 @@
 0,
 -500
 ],
+"Alteration/cosmetic-banner/0": [
+369,
+-84,
+1.0
+],
+"Alteration/cosmetic-rug/0": [
+-8,
+-210,
+1.0
+],
 "Caravan/Factor's Office/0": [
 245,
 454
@@ -110,6 +120,16 @@
 "Caravan/board/0": [
 430,
 50
+],
+"Caravan/cosmetic-banner/0": [
+504,
+-56,
+1.0
+],
+"Caravan/cosmetic-rug/0": [
+251,
+5,
+1.0
 ],
 "Conjuration/Altar of Recharging/0": [
 330,
@@ -167,6 +187,16 @@
 150,
 10
 ],
+"Conjuration/cosmetic-banner/0": [
+430,
+197,
+1.0
+],
+"Conjuration/cosmetic-rug/0": [
+-33,
+-308,
+0.85
+],
 "Dwemer/Aetherial Lens/0": [
 381,
 -315
@@ -222,6 +252,16 @@
 "Dwemer/board/0": [
 4,
 -460
+],
+"Dwemer/cosmetic-banner/0": [
+164,
+-470,
+1.0
+],
+"Dwemer/cosmetic-rug/0": [
+26,
+-172,
+0.85
 ],
 "Restoration/Apothecary's Shelf/0": [
 405,
@@ -299,6 +339,16 @@
 300,
 -235
 ],
+"Restoration/cosmetic-banner/0": [
+470,
+-330,
+1.0
+],
+"Restoration/cosmetic-rug/0": [
+229,
+-83,
+0.5
+],
 "Roost/Bat Roosts/0": [
 -414,
 235
@@ -367,6 +417,16 @@
 0,
 -330
 ],
+"Roost/cosmetic-banner/0": [
+160,
+-420,
+1.0
+],
+"Roost/cosmetic-rug/0": [
+20,
+-200,
+1.0
+],
 "War/Archery Butts/0": [
 480,
 -71
@@ -434,5 +494,15 @@
 "War/board/0": [
 400,
 40
+],
+"War/cosmetic-banner/0": [
+191,
+-230,
+1.0
+],
+"War/cosmetic-rug/0": [
+48,
+-158,
+1.0
 ]
 }

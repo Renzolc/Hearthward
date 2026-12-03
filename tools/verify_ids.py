@@ -102,6 +102,9 @@ for _k in _SD.ENABLED:
     for _ed in list(_site_refs(_SD.site(_k))) + [r[0] for r in _SD.TRANSMUTE.values() for r in r] + [r[2] for r in _SD.TRANSMUTE.values() for r in r] + [_SD.MARKER[_k][0]]:
         _d = _SIDS[_ed]
         EXTRA.setdefault(_d['p'], {})[_d['id']] = (_d['t'].encode(), _ed)
+for _ed in getattr(_SD, 'EXTRA_EDIDS', []):  # 0.17.0: bounty keywords, upkeep firewood, banner and rug styles
+    _d = _SIDS[_ed]
+    EXTRA.setdefault(_d['p'], {})[_d['id']] = (_d['t'].encode(), _ed)
 EXTRA['Skyrim.esm'].update({0x000DB1: (b'FACT', 'PlayerFaction'), 0x0C6472: (b'FACT', 'PlayerMarriedFaction'),
                             0x0CDA1D: (b'SPEL', 'MarriageRested'), 0x00000F: (b'MISC', 'Gold001')})
 for plug, ids in EXTRA.items():

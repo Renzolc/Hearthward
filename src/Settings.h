@@ -92,6 +92,11 @@ namespace HW
         bool  wolfFollow{ false };           // 0.8.0: 1 = the Hunter's Camp wolf may be told to follow you (teammate); 0 = decorative, stays at its den
         bool  siteLedgers{ true };           // 0.10.0: Site Ledgers (boards, quests) at the lairs and camps; 0 = no boards or new steps (earned rewards stay)
         bool  siteCompanionsFollow{ false }; // 0.10.0: 1 = a site companion can be asked to walk with you (board menu); 0 = it stays at the site
+        bool  siteStudyScaled{ true };       // 0.17.0: study stations give a share of the next skill level (rank, level, comfort); 0 = the old flat 250 XP
+        bool  siteBounties{ true };          // 0.17.0: War Camp bounty board (nearby bandit camps, forts, Forsworn camps; pays when cleared)
+        bool  siteUpkeep{ true };            // 0.17.0: site comfort drops when a site is neglected (provisions wait, study XP lower); tend it at the board
+        bool  siteDayNight{ true };          // 0.17.0: brighter dome and Hearthward lights at night; Night Roost buffs stronger after dark
+        bool  siteCosmetics{ true };         // 0.17.0: banner, rug and dome colour chosen at each board (cosmetic only)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
         int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };

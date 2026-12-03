@@ -349,6 +349,20 @@
 "p": "Dragonborn.esm",
 "t": "STAT"
 },
+"DLC2RRBannerPost01": {
+"b": [
+-81,
+-16,
+-128,
+81,
+16,
+277
+],
+"id": 237153,
+"m": "DLC02\\Architecture\\RavenRock\\Fences\\DLC2RRBannerPost01.nif",
+"p": "Dragonborn.esm",
+"t": "STAT"
+},
 "DaedraHeart": {
 "b": [
 -4,
@@ -866,6 +880,20 @@
 "m": "",
 "p": "Skyrim.esm",
 "t": "NPC_"
+},
+"FarmBannerPost01": {
+"b": [
+-80,
+-16,
+0,
+79,
+16,
+422
+],
+"id": 1082327,
+"m": "Architecture\\Farmhouse\\FarmBannerPost01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
 },
 "FireSalts": {
 "b": [
@@ -1931,6 +1959,20 @@
 "p": "Skyrim.esm",
 "t": "MISC"
 },
+"LocTypeBanditCamp": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78047,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
 "LocTypeCity": {
 "b": [
 0,
@@ -1955,6 +1997,20 @@
 0
 ],
 "id": 78051,
+"m": "",
+"p": "Skyrim.esm",
+"t": "KYWD"
+},
+"LocTypeForswornCamp": {
+"b": [
+0,
+0,
+0,
+0,
+0,
+0
+],
+"id": 78062,
 "m": "",
 "p": "Skyrim.esm",
 "t": "KYWD"
@@ -2281,6 +2337,34 @@
 "p": "Skyrim.esm",
 "t": "MISC"
 },
+"PeltFloor01": {
+"b": [
+-96,
+-96,
+0,
+96,
+96,
+0
+],
+"id": 376853,
+"m": "Clutter\\Pelts\\PeltFloor01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"PeltFloor03": {
+"b": [
+-96,
+-96,
+0,
+96,
+96,
+0
+],
+"id": 376855,
+"m": "Clutter\\Pelts\\PeltFloor03.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
 "ReligiousMaraLove": {
 "b": [
 -3,
@@ -2446,6 +2530,90 @@
 ],
 "id": 976148,
 "m": "Landscape\\Rocks\\RockPileS03.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Rug01": {
+"b": [
+-64,
+-73,
+0,
+64,
+73,
+0
+],
+"id": 605497,
+"m": "Clutter\\Common\\Rug01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Rug03": {
+"b": [
+-61,
+-68,
+0,
+61,
+69,
+1
+],
+"id": 605501,
+"m": "Clutter\\Common\\Rug03.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Rug05": {
+"b": [
+-70,
+-102,
+0,
+71,
+100,
+2
+],
+"id": 605505,
+"m": "Clutter\\Common\\Rug05.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"Rug08": {
+"b": [
+-73,
+-89,
+0,
+72,
+88,
+2
+],
+"id": 605511,
+"m": "Clutter\\Common\\Rug08.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"RugRound01": {
+"b": [
+-85,
+-88,
+0,
+85,
+88,
+3
+],
+"id": 611480,
+"m": "Clutter\\Common\\RugRound01.nif",
+"p": "Skyrim.esm",
+"t": "STAT"
+},
+"RugRound02": {
+"b": [
+-73,
+-86,
+0,
+73,
+86,
+2
+],
+"id": 611491,
+"m": "Clutter\\Common\\RugRound02.nif",
 "p": "Skyrim.esm",
 "t": "STAT"
 },

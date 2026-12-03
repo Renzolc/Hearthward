@@ -150,5 +150,29 @@ namespace HW::Sites::Data
         Companion                 companion;
         const char*               stations[3];
         std::int32_t              nStations;
+        // 0.17.0 planned features (docs/plans/planned-features.md)
+        bool                      bounties;   // 2: the board has a bounty board (War Camp)
+        float                     nightBoost; // 15: rank + upgrade buff magnitudes x this after dark (1 = none)
+        Piece                     bannerSlot; // 16: cosmetic banner slot (base unused; the style picks it)
+        float                     bannerMul;  //     style scale x this (fits the slot)
+        Piece                     rugSlot;    // 16: cosmetic rug slot
+        float                     rugMul;
+    };
+    struct BountyKw
+    {
+        Form        kw;
+        const char* label;
+        bool        fort;
+    };
+    struct Style
+    {
+        Form        base;
+        const char* label;
+        float       scale;
+    };
+    struct DomeColour
+    {
+        const char* label;
+        float       r, g, b;
     };
 }

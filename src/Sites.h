@@ -35,4 +35,19 @@ namespace HW::Sites
     void OnCaravanTrip();  // a caravan trip arrived (Bundles)
 
     std::string StatusText();  // main thread: one line per site
+
+    // 0.17.0 #8: the Site Ledgers page of the SKSE menu. A main-thread snapshot, refreshed every second; safe to read
+    // from the menu's render thread.
+    struct LedgerView
+    {
+        std::string              title;
+        std::string              header;  // rank, points, next rank
+        std::string              state;   // comfort, rested or not, standing or packed away
+        std::vector<std::string> buffs;   // rested effects active now
+        std::vector<std::string> quests;  // name: current step / done / opens at rank
+        std::vector<std::string> built;
+        std::vector<std::string> next;    // not built yet: name (rank): cost
+        std::vector<std::string> extra;   // bounty, cosmetics
+    };
+    std::vector<LedgerView> CachedLedger();
 }

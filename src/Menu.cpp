@@ -21,6 +21,7 @@
 #include "Lair.h"
 #include "Layouts.h"
 #include "Settings.h"
+#include "Sites.h"
 #include "Unlocks.h"
 #include "SKSEMenuFramework.h"  // SKSE Menu Framework 3 API header (LGPL-2.1; third_party/skse-menu-framework)
 
@@ -127,6 +128,12 @@ namespace HW::Menu
             SliderF("In-camp radius (m)", s.campRadiusMeters, 3.0f, 30.0f, "%.0f", "Camp effects and the after-sleep buff count within this distance of the camp's centre.");
             SliderF("Camp ground ramp (units)", s.bundleRampUnits, 64.0f, 768.0f, "%.0f", "Width of the blended ground ring around a camp (70 units = 1 m).");
             SliderF("Camp buff duration (game hours)", s.bundleCampBuffHours, 1.0f, 240.0f, "%.0f", "After-sleep camp buffs (Hunter's Rest...) last this long. One Hearthward buff at a time.");
+            ImGui::SeparatorText("Site Ledgers (0.17.0)");
+            Check("Scaled study XP", s.siteStudyScaled, "Study stations give XP in their own skill: a share of your next level that grows with the site's rank, your level and its comfort. Off: a flat 250.");
+            Check("War Camp bounties", s.siteBounties, "Contracts on the nearest uncleared bandit camps, forts and Forsworn camps; paid when the place is cleared.");
+            Check("Site upkeep", s.siteUpkeep, "A site left alone for more than 5 days slowly loses comfort; under 50 its provisions wait and study XP drops. Tend it at the board. Nothing is ever destroyed.");
+            Check("Day and night", s.siteDayNight, "The dome and Hearthward's lights glow brighter at night; the Night Roost's buffs are 25% stronger after dark.");
+            Check("Banners, rugs and dome colours", s.siteCosmetics, "Pick them at each site's board (Site care > Customize). Cosmetic only.");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");
@@ -529,6 +536,39 @@ namespace HW::Menu
             }
         }
 
+        // 0.17.0 #8: every site's ledger on one page (a main-thread snapshot from Sites, refreshed each second)
+        void __stdcall RenderLedgers()
+        {
+            const auto view = Sites::CachedLedger();
+            if (view.empty()) {
+                ImGui::TextDisabled("Load a save to see the ledgers.");
+                return;
+            }
+            ImGui::TextWrapped("Rank, rested buffs, quests and upgrades of every Hearthward site. Read-only: build, hand in and tend at each site's board.");
+            for (std::size_t i = 0; i < view.size(); ++i) {
+                const auto& v = view[i];
+                ImGui::PushID(static_cast<int>(i));
+                if (ImGui::CollapsingHeader(std::format("{}: {}###site", v.title, v.header).c_str())) {
+                    ImGui::TextWrapped("%s", v.state.c_str());
+                    auto list = [](const char* a_head, const std::vector<std::string>& a_lines) {
+                        if (a_lines.empty()) {
+                            return;
+                        }
+                        ImGui::SeparatorText(a_head);
+                        for (const auto& l : a_lines) {
+                            ImGui::BulletText("%s", l.c_str());
+                        }
+                    };
+                    list("Active rested buffs", v.buffs);
+                    list("Quests", v.quests);
+                    list("Built", v.built);
+                    list("Still to build", v.next);
+                    list("Bounties and looks", v.extra);
+                }
+                ImGui::PopID();
+            }
+        }
+
         void __stdcall RenderStatus()
         {
             const auto lair = Lair::StandingLair();
@@ -548,8 +588,9 @@ namespace HW::Menu
         SKSEMenuFramework::SetSection("Hearthward");
         SKSEMenuFramework::AddSectionItem("Lairs", RenderLairs);
         SKSEMenuFramework::AddSectionItem("Camp Bundles", RenderBundles);
+        SKSEMenuFramework::AddSectionItem("Site Ledgers", RenderLedgers);  // 0.17.0
         SKSEMenuFramework::AddSectionItem("Status", RenderStatus);
         SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);  // 0.7.2
-        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Status, Debug)");
+        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Site Ledgers, Status, Debug)");
     }
 }

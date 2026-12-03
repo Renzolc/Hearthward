@@ -127,6 +127,11 @@ namespace HW
             else if (key == "bhunterquests") hunterQuests = b;
             else if (key == "bsiteledgers") siteLedgers = b;
             else if (key == "bsitecompanionsfollow") siteCompanionsFollow = b;
+            else if (key == "bsitestudyscaled") siteStudyScaled = b;
+            else if (key == "bsitebounties") siteBounties = b;
+            else if (key == "bsiteupkeep") siteUpkeep = b;
+            else if (key == "bsitedaynight") siteDayNight = b;
+            else if (key == "bsitecosmetics") siteCosmetics = b;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
             else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')
@@ -235,6 +240,11 @@ namespace HW
             { "Bundles", "bHunterQuests", fb(hunterQuests) },
             { "Bundles", "bSiteLedgers", fb(siteLedgers) },
             { "Bundles", "bSiteCompanionsFollow", fb(siteCompanionsFollow) },
+            { "Bundles", "bSiteStudyScaled", fb(siteStudyScaled) },
+            { "Bundles", "bSiteBounties", fb(siteBounties) },
+            { "Bundles", "bSiteUpkeep", fb(siteUpkeep) },
+            { "Bundles", "bSiteDayNight", fb(siteDayNight) },
+            { "Bundles", "bSiteCosmetics", fb(siteCosmetics) },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },
             { "Bundles", "iHunterRank2", fi(hunterRankPoints[2]) },

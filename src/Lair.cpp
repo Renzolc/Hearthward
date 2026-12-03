@@ -24,6 +24,7 @@
 #include "ClearGuard.h"
 #include "Ground.h"
 #include "NavmeshBridge.h"  // 0.16.4: lair navmesh (SkyBuild runtime navmesh port)
+#include "DayNight.h"  // 0.17.0: brighter dome at night
 #include "Layouts.h"
 #include "Settings.h"
 #include "Terrain.h"
@@ -1115,7 +1116,14 @@ namespace HW::Lair
             clock::time_point    born{};        // fade-in start
             clock::time_point    dying{};       // fade-out start (dismissed domes)
             bool                 fadingOut{ false };
+            float                r{ 1.0f }, gr{ 1.0f }, b{ 1.0f };  // 0.17.0: the colour shown (own or customised)
         };
+        struct DomeColour
+        {
+            bool  use{ false };
+            float r{ 1.0f }, g{ 1.0f }, b{ 1.0f };
+        };
+        std::unordered_map<std::string, DomeColour> g_domeColour;  // 0.17.0 customization, by lair id
         DomeFx            g_fx;                 // the standing dome
         std::vector<DomeFx> g_fxOut;            // dismissed domes fading out before they are deleted
         float             g_fxFlash{ 0.0f };    // 0..1, decays: the barrier held something back
@@ -1164,13 +1172,16 @@ namespace HW::Lair
             return true;
         }
 
-        void AnimateFx(DomeFx& a_fx, float a_alpha, float a_flash, float a_t)
+        void AnimateFx(DomeFx& a_fx, float a_alpha, float a_flash, float a_t, float a_glow = 1.0f)
         {
             const float breathe = 0.92f + 0.08f * std::sin(a_t * 1.3f);
             for (auto& l : a_fx.layers) {
                 l.mat->texCoordOffset[0].x = std::fmod(l.scroll * a_t, 1.0f);
+                l.mat->baseColor.red = a_fx.r;  // 0.17.0: customised colour
+                l.mat->baseColor.green = a_fx.gr;
+                l.mat->baseColor.blue = a_fx.b;
                 l.mat->baseColor.alpha = std::clamp(a_alpha * breathe, 0.0f, 1.0f);
-                l.mat->baseColorScale = l.scale * (1.0f + l.flashGain * a_flash);
+                l.mat->baseColorScale = l.scale * a_glow * (1.0f + l.flashGain * a_flash);  // 0.17.0: a_glow = brighter at night
             }
         }
 
@@ -1192,7 +1203,13 @@ namespace HW::Lair
                 auto* dome = DomeRef();
                 if (dome && !dome->IsDisabled() && CollectFx(g_fx, dome, *def->layout)) {
                     const float in = std::clamp(std::chrono::duration<float>(now - g_fx.born).count() / kFadeIn, 0.0f, 1.0f);
-                    AnimateFx(g_fx, in * in * (3.0f - 2.0f * in), g_fxFlash, t);
+                    const auto& L = *def->layout;
+                    const auto  it = g_domeColour.find(L.id);
+                    const bool  own = it == g_domeColour.end() || !it->second.use;
+                    g_fx.r = own ? L.domeR : it->second.r;
+                    g_fx.gr = own ? L.domeG : it->second.g;
+                    g_fx.b = own ? L.domeB : it->second.b;
+                    AnimateFx(g_fx, in * in * (3.0f - 2.0f * in), g_fxFlash, t, DayNight::DomeGain());
                 } else {
                     g_fx.obj = nullptr;     // disabled (ward broken) or not loaded: fade in again when it comes back
                     g_fx.born = now;
@@ -2251,6 +2268,11 @@ namespace HW::Lair
         }
         a_out = Frame{ g.center, g.heading, g.zOrigin, std::max(g.radius, g.clearRadius), g.worldspace, dome };
         return true;
+    }
+
+    void SetDomeColour(std::string_view a_lairId, bool a_use, float a_r, float a_g, float a_b)
+    {
+        g_domeColour[std::string(a_lairId)] = DomeColour{ a_use, a_r, a_g, a_b };  // main thread; read by the per-frame dome animation
     }
 
     void ClearSleepBuff()

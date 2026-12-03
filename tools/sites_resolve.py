@@ -103,6 +103,8 @@ def wanted():
             add(b, why='item')
     for ed, name in SD.MARKER.values():
         add(ed, why='model')
+    for ed in getattr(SD, 'EXTRA_EDIDS', []):  # 0.17.0 planned features
+        add(ed, why='extra')
     return w
 
 
