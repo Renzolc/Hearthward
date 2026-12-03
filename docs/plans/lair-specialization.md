@@ -1,77 +1,141 @@
 # Lair and camp specialization (design proposal, not built yet)
 
-Status: proposal for Alex, 2026-12-02. It replaces the two fixed Destruction and Illusion lairs (not built). Nothing
-here is implemented. 0.17.0 and 0.18.0 (batches 1 and 2) are built and deployed; batch 3 is on hold, see the end.
+Status: proposal for Alex, 2026-12-02, revision 2. It replaces the two fixed Destruction and Illusion lairs (not
+built). Nothing here is implemented. 0.17.0 and 0.18.0 (batches 1 and 2) are built and deployed. #5 seasons and #11
+site recipes ship as 0.18.1. #6, #10, #13 and #14 are held until Alex approves this design, see the end.
 
 Alex's brief, 21:29 to 21:34 EST: "unlock a lair and build it into specific types thru progression. Each lair is
 saved and unique, same thing with camps. That way you can build multiple lairs and there's a progression system.
 That way if you wanted to make like a permanent base you could or you could have temporary bases. The more permanent
 ones would be huge big bases and stuff like that."
 
+Later points from Alex, covered in this revision:
+- every site starts as a basic, neutral camp, and quests and rewards unlock the type choices;
+- the magic upgrade path turns a camp into a lair (a lair is a later tier of a camp);
+- all furniture, stations and decor are crafted Hearthfire-style at a builder workbench from gathered materials;
+- permanent bases work as player homes, where a spouse, children and followers can live;
+- temporary bases hold no residents.
+
+See 2.1-2.4, 4.6 and 4.7.
+
 ## 1. What changes, in one paragraph
 
 Today Hearthward has seven fixed sites. There are four lairs (Restoration, Alteration, Conjuration, Dwemer), one
 standing at a time, and three camp kinds (War, Roost, Caravan), plus the Hunter's Camp. Each fixed site has one
-ledger keyed by its name. The new model is a list of **site instances** that you own. Each one starts as a
-**generic** lair or camp. You **specialize** it into a **type** (a school or a camp style) through progression,
-then grow it through ranks and tiers. Each instance is either a **temporary base**, which is compact and packs into
-a kit, or a **permanent base**, which is anchored in the world and can grow into a large compound in stages. Every
-instance has its own name, rank, buffs, upkeep, ledger, quests, cosmetics, trophies, companion and raids. The seven
-current sites become seven instances of their types, so nothing is lost.
+ledger keyed by its name. The new model is a list of **site instances** that you own.
+- **Every site starts as a basic, neutral camp:** a bedroll, a fire and a chest, with no buff and no ability.
+- **Quests and rewards unlock the type choices.** Through progression you **specialize** the camp into a camp style
+  (War, Roost, Caravan, Hunter) or, along the **magic path**, into a **lair** of a school. **A lair is a later tier
+  of a camp**, not a separate thing.
+- **Everything in a site is crafted Hearthfire-style** at its **builder workbench** from gathered materials (school
+  reagents for the lair tiers).
+- Each instance is either a **temporary base** (compact, packs into a kit, holds no residents) or a **permanent
+  base**. A permanent base is anchored in the world, works as a **player home** (spouse, children, followers can
+  live there) and can grow into a **large compound** in stages.
+- Every instance has its own name, rank, buffs, upkeep, ledger, quests, crafted pieces, cosmetics, trophies,
+  companion and raids.
+- The seven current sites become seven instances at their current tier, so nothing is lost.
 
 ## 2. Progression
 
-### 2.1 Unlocks
-- **Generic lair:** the existing "Raise Lair" power, from the first lair tome or quest as today. Raising it at a new
-  spot creates a new generic lair instance, called "Unnamed lair" until you name it at its board. A generic lair has
-  the shared base layout (floor, hearth, bed, storage), a plain dome, and rank 0 with no school buffs.
-- **Generic camp:** the Field Manual bundle (the Hunter's Camp recipe at a tanning rack) gives a generic camp kit.
-  Pitching it creates a generic camp instance with a bedroll, fire and chest.
-- **Site slots** (how many instances you own at once). These are account-wide **Hearth Renown** milestones. Renown
-  is the sum of all your instances' points, so every site you grow helps you unlock the next.
+### 2.1 Tiers: neutral camp, specialized camp, lair
 
-  | Renown | Lair slots | Camp slots | Permanent bases (of those) |
-  |---|---|---|---|
-  | 0 | 1 | 1 | 0 |
-  | 150 | 2 | 2 | 1 |
-  | 400 | 3 | 3 | 1 |
-  | 800 | 4 | 4 | 2 |
-  | 1400 | 5 | 5 | 3 |
-
-  INI caps: `iMaxLairs` (5), `iMaxCamps` (5), `iMaxPermanent` (3). Only **one temporary lair stands at a time**, as
-  today, because of the dome, the terrain edit and the navmesh budget. Permanent bases can all stand at once, but
-  only the one you are near is loaded in full (see 5.4).
-
-### 2.2 Specialization (choosing a type)
-A generic instance at rank I can be specialized at its board ("Dedicate this lair..."). The choice is permanent for
-that instance. You can still own several instances of the same type, and each one is unique. Each type needs an
-unlock:
-
-| Type | Mode | Unlock (any one) | Theme |
+| Tier | What it is | Buffs / ability | How you get there |
 |---|---|---|---|
-| Restoration: Sanctuary | lair | Restoration 30, or the Fevered Pilgrim quest | the current Sanctuary of Mara's Mercy |
-| Alteration: Bastion | lair | Alteration 30, or a Transmute Mineral Ore tome | the current Bastion of Stone |
-| Conjuration: Pocket Lair | lair | Conjuration 50 (the current tome) | the current Daedric Pocket Lair |
-| Destruction: Elemental Forgecamp | lair | Destruction 30 plus a Fire, Frost and Shock Salts offering | new: three elemental braziers, a forge that tempers with fire or frost, an elemental ward dome; buffs to Destruction cost and elemental resistance |
-| Illusion: Hidden Camp | lair | Illusion 30, or the Sneak 40 alternative | new: a veiled dome, and enemies outside 20 m can't spot the site or you while you are inside it (stealth detection reduced); buffs to Illusion, Sneak and Muffle |
-| Dwemer: Field Station | lair | Dawnguard or a Dwemer ruin cleared (the current rule) | the current Dwemer Field Station |
-| War Camp | camp | 25 bandit/Forsworn kills (the current recipe) | the current War Camp |
-| Night Roost | camp | Vampire, or Alchemy 30 (the current recipe) | the current Night Roost |
-| Nomad's Caravan | camp | Speech 25 and a horse (the current recipe) | the current Nomad's Caravan |
-| Hunter's Camp | camp | the Field Manual (the current camp) | kept as is, plus a new instance wrapper |
+| 0 Neutral camp | bedroll, fire, chest, the builder workbench | none (only the vanilla Well Rested) | pitch a Camp Kit (crafted at a tanning rack from leather, linen and firewood) |
+| 1 Specialized camp | a camp style: War, Roost, Caravan, Hunter, or **Arcane** (the start of the magic path) | the style's sleep buff and rank I-V ledger | dedicate it at the workbench once the style's unlock quest is done (2.2) |
+| 2 Lair (magic path) | an Arcane camp raised into a school lair: the raised platform, the dome, the school's stations | the school's rested buffs, rank I-V, lair ability (Sanctuary Pact, Hidden veil...) | at Arcane rank III, finish the school's **attunement quest** and craft the **lair heart** at the workbench from school reagents |
+| 3 Permanent base | any tier 1 or 2 instance founded in place (4.2) | the same buffs; compound stages | rank III, a permanent slot and the placement check |
 
-All five magic schools then have a lair type. Destruction and Illusion each get a full data block, the same as the
-other four: 12 upgrades in tiers I-V, 5 quests plus the follow-up, uniques and a trophy, a study station
-(Destruction: "Ember Codex"; Illusion: "Mirror of Veils"), a companion, raids, dreams and companion lines.
+- Camps stay camps: the War, Roost, Caravan and Hunter styles never become lairs, they grow as camps and can become
+  permanent bases.
+- Lairs: Restoration (Sanctuary), Alteration (Bastion), Conjuration (Pocket Lair), **Destruction (Elemental
+  Forgecamp)**, **Illusion (Hidden Camp)**, and the Dwemer Field Station (a tool-and-lore school: Smithing and
+  Enchanting).
+- The current "Raise Lair" powers become the summon for a lair-tier instance you own. They no longer create lairs out
+  of nothing.
 
-### 2.3 Ranks, tiers and rewards
-- Per instance, the same as today: points from offerings and kills, ranks I-V at 10/35/80/150/260, 12 upgrades, the
-  rank rested buff, quests, and provisions.
-- **Mode tiers.** Temporary bases stop at tier III upgrades plus the rank V capstone. Permanent bases unlock the
-  **compound stages** in 4.2. These are the big Hearthfire-style builds, and they cost materials as well as rank.
-- **Account rewards from Renown:** new slots (the table above), cosmetic sets (banners, dome colours), new trophy
-  display types, and at 1400 Renown the "Warden of Hearths" title with a +10% Speech bonus for selling at your own
-  bases only (rested-only, one effect).
+### 2.2 Unlocking the type choices (quests and rewards)
+A type can only be chosen after its **unlock quest** is done once (account-wide). Each quest's reward is the
+type's first **blueprint set** of workbench recipes (2.4).
+
+| Type | Tier | Unlock quest (reward: blueprints) |
+|---|---|---|
+| War Camp | camp | "Muster": 25 bandit or Forsworn kills, then a war standard (the current recipe's condition, now a quest) |
+| Night Roost | camp | "Blood Tithe": a vampire, or Alchemy 30 and a vampire dust offering |
+| Nomad's Caravan | camp | "The Long Road": Speech 25, a horse, and three inns visited |
+| Hunter's Camp | camp | the Field Manual (kept as is) |
+| Arcane camp | camp (magic path) | "First Ward": cast 50 spells of any school while camping, then a soul gem offering |
+| Restoration lair | lair | Arcane rank III + "Mara's Vigil" (the Fevered Pilgrim line) |
+| Alteration lair | lair | Arcane rank III + "Stone Answers" (Alteration 30, a Transmute tome) |
+| Conjuration lair | lair | Arcane rank III + "Sigil Oath" (Conjuration 50, the current tome) |
+| Destruction lair | lair | Arcane rank III + "Three Flames" (Destruction 30, offer Fire, Frost and Shock Salts) |
+| Illusion lair | lair | Arcane rank III + "Unseen" (Illusion 30 or Sneak 40, a night spent undetected in a bandit camp) |
+| Dwemer lair | lair | Arcane rank III + "Tonal Key" (a Dwemer ruin cleared; the current Dawnguard rule) |
+
+Destruction and Illusion each get a full data block, the same as the other lairs:
+- 12 upgrades in tiers I-V, 5 quests plus the follow-up, a unique foe and a trophy;
+- a study station (Destruction: "Ember Codex"; Illusion: "Mirror of Veils"), a companion, raids, dreams, lines;
+- the Forgecamp: elemental braziers, a forge that tempers with fire or frost, an elemental ward dome;
+- the Hidden Camp: a veiled dome, and enemies outside 20 m can't spot the site or you while you are inside it.
+
+### 2.3 Site slots, ranks and rewards
+- **Site slots** (how many instances you own) come from account-wide **Hearth Renown**: the sum of all your
+  instances' points, so every site you grow helps you unlock the next.
+
+  | Renown | Site slots (any tier) | Of which lairs | Permanent bases |
+  |---|---|---|---|
+  | 0 | 1 | 0 | 0 |
+  | 100 | 2 | 1 | 0 |
+  | 300 | 3 | 2 | 1 |
+  | 700 | 5 | 3 | 2 |
+  | 1300 | 7 | 5 | 3 |
+
+  INI caps: `iMaxSites` (7), `iMaxLairs` (5), `iMaxPermanent` (3). Only **one temporary lair stands at a time**, as
+  today, because of the dome, the terrain edit and the navmesh budget. Camps and permanent bases can all stand at
+  once, but only the one you are near is loaded in full (4.4).
+- **Per instance** it works as today: points from offerings and kills, ranks I-V at 10/35/80/150/260, upgrades,
+  quests and provisions. Now every upgrade is a workbench recipe (2.4).
+- **Mode tiers:** temporary bases stop at tier III upgrades plus the rank V capstone. Permanent bases unlock the
+  **compound stages** (4.2).
+- **Account rewards from Renown:** slots, the unlock quests' blueprint sets, cosmetic sets (banners, dome colours,
+  trophy displays), and at 1300 Renown the "Warden of Hearths" title with a +10% Speech bonus for selling at your own
+  bases (rested-only, one effect).
+
+### 2.4 Crafting: the builder workbench (Hearthfire-style)
+**Every** piece of a site is crafted, not bought from the board menu: furniture, stations, decor, upgrades, compound
+stages and cosmetics. Today's lairs already have a Hearthfire-style builder (FURN 0x870-0x873, keyword
+HW_LairBuilderKeyword, COBJ 0xB00-, tokens 0xA00-). The new design makes that the one way to build, for every
+instance.
+- **The bench:** each instance gets a builder workbench (a drafting table at tier 0; it takes the type's look once
+  specialized). It uses one keyword, HW_SiteBuilderKeyword, and Hearthfire-style categories as recipe "tabs"
+  (separate keywords): Structure, Furniture, Stations, Decor, Defence, Compound (permanent only).
+- **Recipe structure:** COBJ records with:
+  - components: gathered materials (logs from a woodcutter's axe or Campfire collectable wood, stone and clay from
+    ore veins, iron fittings and nails, hides, linen and the type's school reagents);
+  - conditions: the instance's type, tier, rank and stage, which the DLL mirrors into GLOBs for the bench you are
+    using (the current builder already does this with 0x881-0x886);
+  - output: a token MISC, which the DLL consumes and turns into the placed piece in the instance's layout slot.
+- **School reagents for lair tiers:**
+
+  | School | Reagents |
+  |---|---|
+  | Restoration | silver, salt piles, Mara amulets, healing potions |
+  | Alteration | corundum, iron ore, filled petty soul gems |
+  | Conjuration | void salts, daedra hearts, black soul gems for the capstone |
+  | Destruction | fire, frost and shock salts |
+  | Illusion | nightshade, deathbell, crystals |
+  | Dwemer | Dwemer scrap, gears, oil |
+
+  The lair heart itself (tier 1 to 2) costs 5 of the school's key reagent, a grand soul gem and 500 gold.
+- **Ties to ranks:** each recipe has a minimum rank (I-V), as the 12 upgrades do today. Rank gates what the bench
+  shows, and building a piece adds a few points (as offerings do).
+- **Ties to upkeep:** crafted pieces need upkeep. Every 5 pieces raise the site's daily comfort decay by 0.5, and
+  "Leave supplies" at the bench (firewood, food and 1 of the type's materials) restores it. Below comfort 50, the
+  crafted stations work at half output (provisions wait, as in 0.17.0). Nothing breaks or is removed.
+- **Ties to customization:** cosmetic recipes (banners, rugs, dome colours, trophy displays, wall and roof variants)
+  are cheap and can be re-crafted to swap styles. Swapping refunds 50% of the old style's materials.
+- **Temporary bases:** pieces go into the kit when you pack up (4.1). The bench shows a "kit space" counter.
 
 ## 3. Instances: identity, state, ledger, save
 
@@ -108,8 +172,12 @@ HWS1 (v1-v3) is still read (see 3.5). Saves write only HWS2.
 
 ### 3.5 Migration of the fixed sites and old saves
 - When a save with HWS1 loads, each fixed site that has any progress (points, mask or stages) becomes one instance of
-  its type. It keeps the same name (its title), all of its state, and mode "temporary". The War, Roost and Caravan
-  camps become camp instances. The Hunter's Camp becomes an instance whose progress stays in `HWK1/HWK2`, under an
+  its type. It keeps the same name (its title), all of its state, and mode "temporary".
+  - Each fixed lair becomes a **tier 2 (lair) instance** of its school, with the Arcane tier and that school's unlock
+    quest marked done.
+  - The War, Roost and Caravan camps become tier 1 camp instances, with their unlock quests marked done.
+  - Upgrades you already own count as crafted (no materials are charged again).
+  - A new game starts with no instances and a Camp Kit recipe; a migrated save also gets the kit recipe. The Hunter's Camp becomes an instance whose progress stays in `HWK1/HWK2`, under an
   instance id.
 - Each migrated instance takes a slot even above the cap, so nobody loses a site. The slot table only limits new ones.
 - The lair options (`HWO1`), ground edits (`HWG1`/`HWE1`/`HWOR`) and camp records (`HWC1`) are per lair index or
@@ -132,6 +200,9 @@ HWS1 (v1-v3) is still read (see 3.5). Saves write only HWS2.
   cosmetic slots plus 5 trophies. One standing temporary lair, and each camp instance stands on its own.
 - **Navmesh:** rebuilt on raise from the type's layout, as 0.16.4 does (src/NavmeshBridge.cpp). Followers and
   raiders path up the stairs.
+- **No residents:** a temporary base can't hold a spouse, children or a sent follower (4.6). The residents menu is
+  hidden. Packing up (or dismissing a lair) **ejects** anyone placed there: their Hearthward alias is cleared, and they
+  walk back to their previous home. Your active followers keep following as normal.
 
 ### 4.2 Permanent bases (anchored, can grow huge)
 - **Founding:** at rank III of a temporary instance, "Found a permanent base here" at its board converts that
@@ -140,7 +211,8 @@ HWS1 (v1-v3) is still read (see 3.5). Saves write only HWS2.
 - **Persistence:** the pieces become persistent refs in the cell (like the site
   chests: persistent REFRs created at run time and saved by the engine). They stay when you leave. There is no dismiss.
   "Abandon" only exists as a confirmed board action, and it keeps the instance in the ledger as "abandoned".
-- **Compound stages (Hearthfire-style)**, each built at the board for materials and gold plus a rank:
+- **Compound stages (Hearthfire-style)**, each crafted at the builder workbench (2.4) from materials and gold, plus
+  a rank:
 
   | Stage | Rank | Adds | Radius |
   |---|---|---|---|
@@ -177,7 +249,9 @@ Tools reuse the 0.16.x terrain and ground code (src/Ground.cpp, src/Terrain.cpp)
 
 ### 4.4 Performance budget
 - Per base: ≤ 250 refs for Walls, ≤ 400 for Keep (vanilla Hearthfire houses are ~300-500). Lights: ≤ 8 shadowed or
-  ≤ 16 unshadowed in the loaded radius. Actors: ≤ 6 (companion, staff, visitor, pets). Raids are capped at 4
+  ≤ 16 unshadowed in the loaded radius. Actors: ≤ 6 Hearthward actors (companion, staff, visitor,
+  pets), plus residents (4.6): a spouse, up to 6 children (the HearthfireMultiKid limit), and at most 3 sent
+  followers. Raids are capped at 4
   attackers.
 - Only the base you are within 300 m of runs ticks (raids, life, lights). Others are bookkeeping only, at once per
   game hour.
@@ -199,6 +273,58 @@ Tools reuse the 0.16.x terrain and ground code (src/Ground.cpp, src/Terrain.cpp)
   DLL on entry. Only one interior per type can be "dressed" at a time, which is fine because you can only be in one.
   Navmesh for those cells is pre-built in the ESP (static NAVM), with no run-time build.
 
+### 4.6 Permanent bases as player homes (residents)
+A permanent base at the Hearth stage or above, with a crafted **bed** (and for children, a **child bed**), works as a
+player home. Each permanent instance gets one pre-allocated **LCTN** record from a pool of 3 in the ESP (matching
+`iMaxPermanent`). The location has `LocTypePlayerHouse` and `LocTypeDwelling`, and the base's persistent refs are tied
+to it. Then vanilla checks ("is this a player house?"), steward and housecarl AI, and the child "home" packages all
+see it as a home. A temporary base never gets a location.
+
+How residents are moved: we **don't edit the vanilla marriage or adoption quests** (RelationshipMarriage,
+RelationshipMarriageFIN, BYOHRelationshipAdoption). Mods change those quests and their aliases, and RDO,
+HearthfireMultiKid and Hearthfire Extended (all installed) do. Instead:
+- one Hearthward quest, `HW_Residents`, has ref aliases per permanent slot: Spouse, Child 1-6, Follower 1-3;
+- each alias carries packages: sandbox in the base's location, sleep in the crafted bed or child bed, eat at the
+  hearth, and for the spouse, the vanilla "home" daily income line through its normal topic;
+- alias packages win over the actor's own packages while the alias is filled, and clearing the alias restores the
+  actor's normal AI exactly. This is how vanilla Hearthfire stewards and Hearthfire Extended move people.
+
+| Resident | How they move in | Conditions | Moving out |
+|---|---|---|---|
+| **Spouse** | at the workbench's **Residents** tab: "Ask my spouse to live here". It uses the vanilla spouse from `RelationshipMarriageFIN` (the LoveInterest alias, read at run time, not edited). The spouse keeps the vanilla shop/income and "home-cooked meal" lines because those come from their own faction and topics. | married (RelationshipMarriage stage done); base has a double bed | "Send home": clears the alias, so the spouse goes back to the vanilla home chosen at the wedding |
+| **Children** | the vanilla adoption flow is unchanged (adopt at Honorhall or a Hearthfire house). Then "Bring the children here" moves them via the Child aliases. **Adopting directly at a Hearthward base** is an option: we register the base's location with Hearthfire Extended's home list if it is present (its documented home-registration hook, looked up at run time). Without it, a children's move is the only way, which avoids editing BYOHRelationshipAdoption. | a crafted child bed per child (Hearthfire child bed meshes), and the base flagged "eligible home" (Hearth stage + bed + child bed + a chest) | "Send home" returns them to their adoption home |
+| **Followers** | "Send a follower to live here": works on any follower standing near you. It dismisses them through the vanilla dismiss path (DialogueFollower SetFollower/Dismiss, or the framework's own when it is detected, 4.7), then fills a Follower alias. | permanent base; one bed per follower | "Invite to follow" at the base, or the follower's own dialogue, recruits them normally; the alias is cleared on recruit |
+
+- A spouse, children and followers at a Hearthward base count as "at home" for vanilla gifts and child events
+  (playing, chores, the "I made this for you" gifts). Those come from the actor's own packages and dialogue, which
+  still run inside the sandbox.
+- Raids (3) skip bases with children inside the Walls, or only spawn outside the gate. Residents are protected: the
+  alias sets them to "protected", never "essential", so mods that kill protected NPCs on purpose still can.
+- Upkeep: each resident adds 0.25 daily comfort decay, and a fed hearth (the "Leave supplies" action) covers it.
+
+### 4.7 Compatibility with the installed marriage, children and follower mods
+These are read from Alex's plugins.txt (read-only) on 2026-12-02. Every link is a soft dependency: runtime
+`LookupForm` / `GetModIndex`, with no masters added, so the ESL flag stays the only flag.
+
+| Mod | What it touches | Plan |
+|---|---|---|
+| Relationship Dialogue Overhaul (+ USSEP / CRF patches) | spouse, follower and housecarl dialogue; marriage topics | no conflict: we add no dialogue and edit no RelationshipMarriage* record. RDO's spouse lines keep working because the spouse is the same actor in a different package. |
+| SkyrimNet (+ Kinship, Relationships) | AI dialogue, kinship and relationship tracking | no record conflict. Kinship can read the location's `LocTypePlayerHouse`, so the spouse and children count as "at home". We publish the base name in the location's FULL. |
+| Horde (follower handling) | follower recruit/dismiss | if detected, "Send a follower to live here" calls its dismiss (looked up at run time) before filling our alias. Otherwise the vanilla DialogueFollower dismiss. Never both. |
+| Quick Follower Commands, Dynamic Follower Banter, Interesting Follower Requirements, FFT, MKF Followers and Horses, Backpacks for Followers | follower commands, banter, requirements | no conflict: they act on followers while following. Residents aren't following. MKF horses stay where the follower was dismissed. |
+| SeranaDialogAddon, Inigo, FloatingSwordFollower, Ella_follower, FDE Brelyna/Inigo | custom followers with their own quests | custom followers that use their own follow quest can't be safely dismissed by us. The Residents tab shows them only if they are in `CurrentFollowerFaction` and are not in an ignore list (Inigo and Serana by default: they use their own "wait at home" topics, and the doc tells players to use those). |
+| Housecarls Pre-Thaneship | housecarls as early followers | normal followers here. A housecarl sent to live at a base works like any follower. |
+| HearthfireMultiKid (+ LastName) | adoption limit raised to 6, last names | our Child aliases are sized to 6. We read the child list from BYOHRelationshipAdoption's aliases at run time (no edit). |
+| Hearthfire Extended | more adoptable homes, steward options | the preferred hook for "adopt at a Hearthward base" (register our location at run time if it exposes the API; if not, use the "bring the children here" path). No record overlap. |
+| RSChildren (+ AI overhaul, CRF, Populated Cities, Abandoned Abodes patches) | child appearance and AI | appearance is unaffected. RSChildren's AI packages are overridden only while the child is in our alias, then restored. |
+| Children of the North Wind, CheekyKids | child NPC looks | no conflict |
+| Dracos Hearthfire Homes - Lakeview, other house mods | house cells | no conflict: our LCTNs are new records. |
+| Afterlife | the death flow | residents are protected, not essential, so Afterlife behaves as it does for other NPCs. |
+
+Test plan for residents (step D): marry with RDO active; move the spouse in and out; check the RDO and SkyrimNet
+lines; adopt with HearthfireMultiKid (2+ kids); move them; dismiss/recruit through Horde; check a custom follower stays
+hidden; pack up a temporary base with a follower nearby (nobody moved).
+
 ## 5. How batch 1 and 2 features hook into instances
 Every feature already reads per-site state through `g_s[i]`. The refactor replaces the index with an instance
 pointer.
@@ -215,6 +341,8 @@ pointer.
 | 4 companion life | one companion per instance (type's companion base) | staff (batch 3) live at permanent bases |
 | 7 trophies | 5 slots per instance; Keep stage adds 5 | one shared Trophy Wall spell |
 | 12 dreams | per instance; type's dream set | permanent bases: a cache can also be a cellar door |
+| builder workbench | per instance; recipes gated by type, tier, rank and stage | replaces the board's upgrade buttons; the board keeps Tend, Customize (now: swap crafted styles), Trophy wall |
+| residents | permanent instances only (4.6) | temporary: none; pack-up ejects |
 
 ## 6. Rested buffs: still non-stacking
 Yes. Today only one Hearthward after-sleep buff exists at a time (`Bundles::ClearSleepBuff`, the lair blessing
@@ -236,13 +364,14 @@ Roost and trophy wall already do. The trophy wall stays one shared spell.
 ## 8. Effort (rough) and plan
 | Step | Content | Size |
 |---|---|---|
-| A | Instance core: the instance list, slots/Renown, specialization menu, naming, HWS2 save, HWS1 migration, ledger page cards | large (~1.5-2x the 0.17.0 batch) |
+| A | Instance core: the instance list, the neutral camp and Camp Kit, slots/Renown, unlock quests and tiers, naming, HWS2 save, HWS1 migration, ledger page cards | large (~1.5-2x the 0.17.0 batch) |
+| A2 | Builder workbench for every instance: tabs, COBJ conditions (type/tier/rank/stage GLOBs), material and reagent costs, upkeep and customization ties, the lair heart | medium-large |
 | B | Lair and camp records keyed by instance (options, ground, camps), multiple camp instances | medium |
 | C | Destruction (Forgecamp) and Illusion (Hidden Camp) types: data blocks, layouts, platform/stairs, dome looks, the stealth field, gates | large (two lairs, like 0.10-0.16 for one lair each but with the tooling in place) |
-| D | Permanent mode: founding, persistent refs, Hearth/Hall stages, placement check | large |
+| D | Permanent mode: founding, persistent refs, Hearth/Hall stages, placement check, LCTN pool, HW_Residents (spouse, children, followers), compatibility pass | large |
 | E | Walls/Keep stages, tiled cached navmesh, interiors (one CELL per type), Far Keep proxy | very large |
 
-Suggested order: A + B (0.19.0), C (0.20.0), D (0.21.0), E (0.22.0+). Each step ships under the same deploy rules
+Suggested order: A + A2 + B (0.19.0), C (0.20.0), D (0.21.0), E (0.22.0+). Each step ships under the same deploy rules
 and gets its own in-game test pass.
 
 ## 9. Impact on batch 3
