@@ -5,7 +5,8 @@ Complete corresponding source for this release:
 - the source repository: https://github.com/Renzolc/Renzo-Hearthward
   (tag <version>, with the same zip attached to the GitHub release).
 The zip copy includes the CommonLibSSE-NG source the plugin was built against (external/CommonLibSSE-NG),
-without that project's Windows maintenance scripts (.ps1/.cmd/.bat), which are not used to build;
+without that project's Windows maintenance scripts (.ps1/.cmd/.bat) and binary test fixtures
+(tests/REL/*.bin), which are not used to build;
 they are in CommonLibSSE-NG's own repository: https://github.com/alandtse/CommonLibSSE-NG
 
 Includes SkyBuild's terrain and runtime navmesh code by Sokco (GPL-3.0-or-later):
