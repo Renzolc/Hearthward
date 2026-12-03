@@ -137,8 +137,8 @@ HWS1 (v1-v3) is still read (see 3.5). Saves write only HWS2.
 - **Founding:** at rank III of a temporary instance, "Found a permanent base here" at its board converts that
   instance in place. A new instance can't start permanent. Founding uses one permanent slot and needs a placement
   check (4.3).
-- **Persistence:** the pieces become persistent refs in the cell, with the same new-inode-free approach as the site
-  chests: persistent REFRs created at run time, saved by the engine. They stay when you leave. There is no dismiss.
+- **Persistence:** the pieces become persistent refs in the cell (like the site
+  chests: persistent REFRs created at run time and saved by the engine). They stay when you leave. There is no dismiss.
   "Abandon" only exists as a confirmed board action, and it keeps the instance in the ledger as "abandoned".
 - **Compound stages (Hearthfire-style)**, each built at the board for materials and gold plus a rank:
 
