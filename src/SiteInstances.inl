@@ -178,7 +178,7 @@ void Activate(std::uint32_t a_id)
     }
     const auto t = in->type;
     const auto si = kTypeSite[t];
-    if (Frame f; si >= 0 && HostFrame(kSites[si], f)) {
+    if (Frame f; si >= 0 && TempHostFrame(kSites[si], f)) {
         logger::warn("Sites: {} not made active: its type's site is standing", in->name);
         return;
     }
@@ -240,7 +240,7 @@ void InstPositions()
 {
     for (std::int32_t t = 0; t < kTypes; ++t) {
         auto* in = FindInst(g_active[t]);
-        if (!in) {
+        if (!in || in->mode == 1) {  // 0.21.0: a permanent base keeps its place
             continue;
         }
         RE::FormID   ws = 0;
@@ -470,6 +470,8 @@ void SetG(RE::FormID a_id, float a_v)
         g->value = a_v;
     }
 }
+void        BaseSyncGlobs(RE::PlayerCharacter* a_player);  // 0.21.0 (Compound.inl)
+std::string BaseKindText(std::uint32_t a_inst);
 void SyncInstGlobs(RE::PlayerCharacter* a_player)
 {
     const bool on = InstOn();
@@ -503,6 +505,7 @@ void SyncInstGlobs(RE::PlayerCharacter* a_player)
         }
     }
     SetG(kGlobBenchSite, static_cast<float>(site));
+    BaseSyncGlobs(a_player);  // 0.21.0: the compound recipes
     const bool atSite = site >= 1 && site <= static_cast<std::int32_t>(kN);
     SetG(kGlobBenchLair, atSite && kSites[site - 1].host == 0 ? 1.0f : 0.0f);  // 0.20.0: the lair builder's own recipes
     SetG(kGlobBenchRank, atSite ? static_cast<float>(RankNow(static_cast<std::size_t>(site - 1))) : 0.0f);
@@ -671,9 +674,9 @@ void BuildInstView()
         InstanceView iv;
         iv.id = in.id;
         iv.name = in.name;
-        iv.kind = std::format("{} ({})", TypeName(in.type), in.tier == 0 ? "neutral camp" : in.tier == 2 ? "lair" : "camp");
-        bool standing = false;
-        if (g_active[in.type] == in.id) {
+        iv.kind = std::format("{} ({})", TypeName(in.type), in.mode == 1 ? BaseKindText(in.id) : in.tier == 0 ? "neutral camp" : in.tier == 2 ? "lair" : "camp");
+        bool standing = in.mode == 1;
+        if (!standing && g_active[in.type] == in.id) {
             if (IsCampType(in.type)) {
                 standing = Bundles::CampStanding(KindOfType(in.type));
             } else {

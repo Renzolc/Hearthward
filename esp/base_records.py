@@ -1,0 +1,93 @@
+# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Copyright (C) 2026 Renzo
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""0.21.0 permanent bases: plugin records (anchors, player-house locations, resident packages, the residents quest,
+the compound recipes and their GLOBs). Called by esp/build_esp.py with B = the build_esp module. Data in
+esp/base_data.py; the package bodies are copied from the vanilla packages in esp/base_packs.json (only the location
+changes: near the slot's anchor reference instead of the editor location)."""
+import json
+import struct
+from pathlib import Path
+
+import base_data as BD
+import sites_records as SR
+
+PACKS = json.loads((Path(__file__).resolve().parent / 'base_packs.json').read_text())
+
+
+def anchor_refs(B):
+    """Persistent XMarkerHeading refs in the holding cell; the DLL moves one to each base's centre."""
+    return [B.refr(BD.BLOCK['anchor'] + n, f'HW_BaseAnchor{n + 1}', BD.XMARKER_HEADING, (-300.0 * (n + 1), -300.0, 0.0)) for n in range(BD.SLOTS)]
+
+
+def lctn(B, n):
+    kws = [BD.KW_PLAYER_HOUSE, BD.KW_DWELLING]
+    return B.record('LCTN', B.OWN | (BD.BLOCK['loc'] + n), [
+        B.sub('EDID', B.z(f'HW_BaseLocation{n + 1}')), B.sub('FULL', B.z('Hearthward Base')),
+        B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws))])
+
+
+def pack(B, kind, n):
+    edid, _, radius = BD.PACK_TEMPLATES[kind]
+    subs = []
+    for tag, hx in PACKS[edid]['subs']:
+        data = bytes.fromhex(hx)
+        if tag == 'EDID':
+            data = B.z(f'HW_Base{kind.capitalize()}{n + 1}')
+        elif tag == 'PLDT':
+            data = struct.pack('<iIi', 0, B.OWN | (BD.BLOCK['anchor'] + n), radius)  # near reference: the slot's anchor
+        subs.append(B.sub(tag, data))
+    assert sum(1 for t, _ in PACKS[edid]['subs'] if t == 'PLDT') == 1, edid
+    return B.record('PACK', B.OWN | (BD.BLOCK['pack_' + kind] + n), subs)
+
+
+ALIAS_FLAGS = 0x2 | 0x200 | 0x400 | 0x10000  # optional, allow reserved, protected, allow cleared
+
+
+def residents_quest(B):
+    subs = [B.sub('EDID', B.z('HW_Residents')), B.sub('FULL', B.z('Hearthward Residents')),
+            B.sub('DNAM', struct.pack('<HBBII', 0x1, BD.QUEST_PRIORITY, 0, 0, 0)),  # start game enabled, priority 95, no journal type
+            B.sub('NEXT', b'')]
+    n = BD.SLOTS * BD.ALIASES_PER_SLOT
+    subs += [B.sub('ANAM', struct.pack('<I', n))]
+    for a in range(n):
+        slot, k = divmod(a, BD.ALIASES_PER_SLOT)
+        name = 'Spouse' if k == 0 else f'Child{k}' if k <= BD.KIDS else f'Follower{k - BD.KIDS}'
+        subs += [B.sub('ALST', struct.pack('<I', a)), B.sub('ALID', B.z(f'Base{slot + 1}{name}')), B.sub('FNAM', struct.pack('<I', ALIAS_FLAGS))]
+        for kind in ('sleep', 'eat', 'sandbox'):  # alias packages run in this order: sleep at night, supper, then sandbox
+            subs.append(B.sub('ALPC', struct.pack('<I', B.OWN | (BD.BLOCK['pack_' + kind] + slot))))
+        subs += [B.sub('VTCK', struct.pack('<I', 0)), B.sub('ALED', b'')]
+    return B.record('QUST', B.OWN | BD.BLOCK['quest'], subs)
+
+
+def records(B):
+    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B)], GLOB=[], MISC=[], COBJ=[])
+    for kind in ('sleep', 'eat', 'sandbox'):
+        out['PACK'] += [pack(B, kind, n) for n in range(BD.SLOTS)]
+    G = {e: BD.BLOCK['glob'] + i for i, e in enumerate(BD.GLOBS)}
+    out['GLOB'] = [B.glob(f, e) for e, f in G.items()]
+    gold = SR.vid('Gold001')
+    for i, (edid, name, model, comps, g, conds) in enumerate(BD.RECIPES):
+        tok = BD.BLOCK['token'] + i
+        out['MISC'].append(B.token(tok, edid, name, model))
+        cc = [(SR.vid(e), c) for e, c in comps] + ([(gold, g)] if g else [])
+        subs = [B.sub('EDID', B.z('HW_Recipe_' + edid[7:])), B.sub('COCT', struct.pack('<I', len(cc)))]
+        subs += [B.sub('CNTO', struct.pack('<Ii', f, c)) for f, c in cc]
+        subs += [B.ctda(B.OWN | G[gl], op, v) for gl, op, v in conds]
+        subs += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | (BD.BLOCK['cobj'] + i), subs))
+    return out

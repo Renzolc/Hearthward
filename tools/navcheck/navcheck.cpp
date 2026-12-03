@@ -65,8 +65,12 @@ int main(int argc, char **argv) {
   std::ifstream f(argv[1], std::ios::binary); std::uint32_t n; f.read((char *)&n, 4);
   std::vector<float> T(n * 9); f.read((char *)T.data(), n * 36);
   const float ground = std::stof(argv[2]);
+  // 0.21.0 compound gate: a bigger flat ground, the start outside the palisade's gate, a larger footprint budget
+  auto envf = [](const char *k, float d) { const char *v = std::getenv(k); return v ? std::stof(v) : d; };
+  const float HALF = envf("HALF", 2048), START_Y = envf("START_Y", -1800);
+  const int MAXQ = (int)envf("MAXQ", 256 * 256);
   auto scene = std::make_shared<RecastSceneGeometry>();
-  auto base = std::make_shared<Baseline>(); base->formID = 0x00ABC001u; base->mesh = FlatGround(ground, 2048, 256);
+  auto base = std::make_shared<Baseline>(); base->formID = 0x00ABC001u; base->mesh = FlatGround(ground, HALF, 256);
   scene->ground.push_back(base);
   // collision as large-triangle compressed shapes (game units, identity transform), <= 60000 vertices each
   float minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
@@ -82,9 +86,9 @@ int main(int argc, char **argv) {
     scene->collisions.push_back(std::move(g));
   }
   BuildInput in; in.revision = 1; in.sceneGeometry = scene; in.originals.push_back(base);
-  in.sampledBounds = BuildInput::Bounds{-2048, -2048, 2048, 2048};
+  in.sampledBounds = BuildInput::Bounds{-HALF, -HALF, HALF, HALF};
   const float R = 16;  // AGENT_RADIUS in RuntimeNavmesh.cpp
-  auto plan = PlanFootprints({{minx - R, miny - R, maxx + R, maxy + R}}, in.sampledBounds, 16, 256 * 256);
+  auto plan = PlanFootprints({{minx - R, miny - R, maxx + R, maxy + R}}, in.sampledBounds, 16, MAXQ);
   if (!plan.Valid()) { std::printf("PLAN_FAIL %s\n", plan.error.c_str()); return 1; }
   in.footprints = plan.regions;
   if (std::getenv("RAW")) {
@@ -101,7 +105,7 @@ int main(int argc, char **argv) {
               res.mesh.vertices.size(), res.mesh.triangles.size(), base->mesh.triangles.size(),
               res.sourceGeometry ? res.sourceGeometry->triangles.size() : 0, own.Valid() ? "OK" : own.error.c_str(), own.newFormComponents.size());
   // BFS from the far ground
-  float z; int start = Locate(res.mesh, 0, -1800, ground - 8, ground + 8, &z);
+  float z; int start = Locate(res.mesh, 0, START_Y, ground - 8, ground + 8, &z);
   std::vector<int> seen(res.mesh.triangles.size(), 0); std::queue<int> q; if (start >= 0) { q.push(start); seen[start] = 1; }
   while (!q.empty()) { int t = q.front(); q.pop(); for (int nb : res.mesh.triangles[t].neighbors) if (nb >= 0 && !seen[nb]) { seen[nb] = 1; q.push(nb); } }
   std::ifstream cf(argv[3]); std::string name; float x, y, zlo, zhi, ring; int ok = 0, all = 0;

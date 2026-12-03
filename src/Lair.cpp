@@ -662,6 +662,10 @@ namespace HW::Lair
                 Notify("Your camp is standing too close. Pack it up or move away to raise a lair.");
                 return;
             }
+            if (Sites::BaseWithin(player->GetWorldspace()->GetFormID(), player->GetPosition(), holdR + 600.0f)) {  // 0.21.0
+                Notify("This is one of your permanent bases. Raise a lair away from its palisade.");
+                return;
+            }
             if (!g_lairClaimed) {  // 0.19.0 site instances: lair slots, and which of your lairs of this school
                 std::string msg;
                 const auto  claim = Sites::ClaimHost(
@@ -2197,6 +2201,51 @@ namespace HW::Lair
         PlayerUpdate::func = vtbl.write_vfunc(0xAD, PlayerUpdate::thunk);
         logger::info("Installed: PlayerCharacter::Update hook; magic-effect, hit, sleep and builder (container) sinks");
         return true;
+    }
+
+    bool DetachForBase(HW::DetachedHost& a_out)
+    {
+        if (!g.active) {
+            return false;
+        }
+        const auto* def = Current();
+        a_out = HW::DetachedHost{};
+        for (const auto id : g.objects) {
+            if (id && id != g.domeRef) {
+                a_out.objects.push_back(id);
+            }
+        }
+        a_out.flora = g.flora;
+        a_out.worldspace = g.worldspace;
+        a_out.center = g.center;
+        a_out.heading = g.heading;
+        a_out.zOrigin = g.zOrigin;
+        a_out.radius = g.clearRadius;
+        a_out.stroke = g.terrainStroke;
+        StowChest();
+        RetireDome(DomeRef());
+        ClearSelfTest("detach");
+        HW::Navmesh::LairDismissed();
+        std::erase_if(gp.owned, [](RE::FormID a_id) { auto* r = Ref(a_id); return !r || r->IsDeleted(); });
+        logger::info("Detach {}: {} pieces and {} cleared refs handed to a permanent base; ground stroke {} kept", def ? def->layout->id : "?", a_out.objects.size(),
+            a_out.flora.size(), a_out.stroke);
+        const auto broken = g.brokenUntil;
+        g = State{};
+        g.brokenUntil = broken;
+        PublishGlobals();
+        g.lastToggle = clock::now();
+        return true;
+    }
+
+    void GrantBlessing(std::string_view a_lairId)
+    {
+        for (const auto& d : g_defs) {
+            if (a_lairId == d.layout->id) {
+                ApplyBuff(d);
+                return;
+            }
+        }
+        logger::warn("GrantBlessing: no lair {}", a_lairId);
     }
 
     std::string_view StandingLair()

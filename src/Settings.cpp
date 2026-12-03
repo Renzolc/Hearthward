@@ -142,6 +142,11 @@ namespace HW
             else if (key == "bsiteinstances") siteInstances = b;
             else if (key == "imaxsites") maxSites = std::clamp(static_cast<int>(f), 1, 20);
             else if (key == "imaxlairs") maxLairs = std::clamp(static_cast<int>(f), 0, 20);
+            else if (key == "bpermanentbases") permanentBases = b;
+            else if (key == "imaxpermanent") maxPermanent = std::clamp(static_cast<int>(f), 0, 3);
+            else if (key == "bbaselocations") baseLocations = b;
+            else if (key == "fbasetickmeters") baseTickMeters = std::clamp(f, 100.0f, 1000.0f);
+            else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
             else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')
@@ -265,6 +270,11 @@ namespace HW
             { "Bundles", "bSiteInstances", fb(siteInstances) },
             { "Bundles", "iMaxSites", fi(maxSites) },
             { "Bundles", "iMaxLairs", fi(maxLairs) },
+            { "Bundles", "bPermanentBases", fb(permanentBases) },
+            { "Bundles", "iMaxPermanent", fi(maxPermanent) },
+            { "Bundles", "bBaseLocations", fb(baseLocations) },
+            { "Bundles", "fBaseTickMeters", ff(baseTickMeters) },
+            { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },
             { "Bundles", "iHunterRank2", fi(hunterRankPoints[2]) },

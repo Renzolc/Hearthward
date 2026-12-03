@@ -29,6 +29,10 @@
 #include "SiteTypes.h"
 #include "SleepEvent.h"
 #include "SiteDefs.inl"
+#include "BaseDefs.inl"
+#include "Ground.h"
+#include "NavmeshBridge.h"
+#include "terrain/TerrainTool.h"
 
 #include <fstream>
 
@@ -42,7 +46,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 5;  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 6;  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -376,7 +380,18 @@ namespace HW::Sites
             RE::FormID         worldspace{ 0 };
             RE::TESObjectREFR* anchor{ nullptr };
         };
-        bool HostFrame(const SiteDef& d, Frame& f)
+        bool BaseFrameFor(const SiteDef& d, Frame& f);  // 0.21.0 (Compound.inl)
+        float BaseResidentDecay(std::size_t a_i, std::int32_t a_day);
+        void  BaseFed(std::size_t a_i);
+        bool  BaseRaidBlocked(std::size_t a_i);
+        void  BaseSlept(float a_slept);
+        void  OnBaseToken(std::int32_t a_tok, std::int32_t a_count);
+        void  OpenHome(std::size_t a_i);
+        bool  BaseMenuShown(std::size_t a_i);
+        void  OpenTrophies(std::size_t a_i);
+        std::int32_t Mounted(const State& s);
+        // The temporary host only: the standing lair of the key or the camp of the style.
+        bool TempHostFrame(const SiteDef& d, Frame& f)
         {
             if (d.host == 0) {
                 if (Lair::StandingLair() != d.key) {
@@ -396,6 +411,8 @@ namespace HW::Sites
             f = Frame{ ci.center, ci.heading, ci.groundZ, ci.radius, ci.worldspace, ci.anchor };
             return true;
         }
+        // 0.21.0: when the type's active instance is a permanent base, its compound is the host (it always stands).
+        bool HostFrame(const SiteDef& d, Frame& f) { return BaseFrameFor(d, f) || TempHostFrame(d, f); }
         bool PlayerAt(const SiteDef& d, float a_extra = 0.0f)
         {
             Frame f;
@@ -1419,7 +1436,7 @@ namespace HW::Sites
                 if (established && s.decayDay - s.visitDay > kGraceDays) {
                     // 0.19.0: a bigger site needs more keeping (+0.5 a day per 5 upgrades built)
                     const float more = InstOn() ? 0.5f * static_cast<float>(std::popcount(s.mask) / 5) : 0.0f;
-                    s.comfort = std::max(kComfortFloor, s.comfort - kDecayPerDay - more);
+                    s.comfort = std::max(kComfortFloor, s.comfort - kDecayPerDay - more - BaseResidentDecay(a_i, s.decayDay));
                 }
             }
             if (PlayerAt(kSites[a_i], 200.0f)) {
@@ -1487,6 +1504,7 @@ namespace HW::Sites
                 }
             }
             Comfort(a_i, 40.0f, "You stock the larder and the woodpile");
+            BaseFed(a_i);
         }
 
         // ---- 0.17.0 #2: War Camp bounty board ----
@@ -1653,6 +1671,8 @@ namespace HW::Sites
             auto        label = [](const Style* a_st, std::size_t a_n, std::uint8_t a_pick) { return (a_pick == 0 || a_pick > a_n) ? std::string("none") : std::string(a_st[a_pick - 1].label); };
             g_acts.clear();
             std::vector<std::string> labels;
+            const bool cosmetics = Settings::Get().siteCosmetics;
+            if (cosmetics) {
             labels.push_back(std::format("Banner: {}", label(kBanners, std::size(kBanners), s.banner)));
             g_acts.push_back([a_i] {
                 auto& st = g_s[a_i];
@@ -1667,13 +1687,18 @@ namespace HW::Sites
                 Rebuild(a_i);
                 OpenCustomize(a_i);
             });
-            if (d.host == 0) {
+            }
+            if (cosmetics && d.host == 0) {
                 labels.push_back(std::format("Dome colour: {}", s.dome == 0 || s.dome > std::size(kDomeColours) ? "its own" : kDomeColours[s.dome - 1].label));
                 g_acts.push_back([a_i] {
                     auto& st = g_s[a_i];
                     st.dome = static_cast<std::uint8_t>((st.dome + 1) % (std::size(kDomeColours) + 1));
                     OpenCustomize(a_i);
                 });
+            }
+            if (Settings::Get().siteTrophies) {
+                labels.push_back(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots));
+                g_acts.push_back([a_i] { OpenTrophies(a_i); });
             }
             labels.emplace_back("Done");
             g_acts.push_back([a_i] { OpenCare(a_i); });
@@ -1754,11 +1779,11 @@ namespace HW::Sites
             if (UpkeepOn() || companion) {
                 add("Tend the site", [a_i] { OpenTend(a_i); });  // 0.18.0: tidy, supplies and the companion (six buttons at most)
             }
-            if (Settings::Get().siteCosmetics) {
-                add("Customize", [a_i] { OpenCustomize(a_i); });
+            if (Settings::Get().siteCosmetics || Settings::Get().siteTrophies) {
+                add("Customize", [a_i] { OpenCustomize(a_i); });  // 0.21.0: the trophy wall is under Customize
             }
-            if (Settings::Get().siteTrophies) {
-                add(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots), [a_i] { OpenTrophies(a_i); });
+            if (BaseMenuShown(a_i)) {
+                add("Home", [a_i] { OpenHome(a_i); });
             }
             add("Back", [a_i] { OpenBoard(a_i); });
             ShowButtons(std::format("{}: {} (comfort {:.0f}).", d.title, ComfortWord(s.comfort), s.comfort), labels);
@@ -2113,7 +2138,7 @@ namespace HW::Sites
                 }
                 return;
             }
-            if (arrived && RankNow(a_i) >= 1 && DayNow() - s.raidDay >= kRaidCooldown && !a_player->IsInCombat() &&
+            if (arrived && RankNow(a_i) >= 1 && DayNow() - s.raidDay >= kRaidCooldown && !a_player->IsInCombat() && !BaseRaidBlocked(a_i) &&
                 Rand01() < Settings::Get().siteRaidChance) {
                 s.raidDay = DayNow();
                 s.raidAt = now + 12s;
@@ -2875,6 +2900,17 @@ namespace HW::Sites
                     auto* dh = RE::TESDataHandler::GetSingleton();
                     return dh ? dh->LookupFormID(kHeartToken, kPlugin) : 0;
                 }();
+                static const RE::FormID baseTok = [] {
+                    auto* dh = RE::TESDataHandler::GetSingleton();
+                    return dh ? dh->LookupFormID(BaseData::kToken, kPlugin) : 0;
+                }();
+                if (baseTok && a_event->baseObj >= baseTok && a_event->baseObj < baseTok + BaseData::kTokens) {  // 0.21.0 compound work
+                    const auto tok = static_cast<std::int32_t>(a_event->baseObj - baseTok);
+                    const auto count = a_event->itemCount;
+                    logger::info("Sites: base token {} x{} crafted", tok, count);
+                    QueueMain([tok, count] { OnBaseToken(tok, count); });
+                    return RE::BSEventNotifyControl::kContinue;
+                }
                 if (heart && a_event->baseObj >= heart && a_event->baseObj < heart + 6) {  // 0.20.0 lair hearts
                     const RE::FormID local = kHeartToken + (a_event->baseObj - heart);
                     const auto       count = a_event->itemCount;
@@ -2908,6 +2944,7 @@ namespace HW::Sites
                             OnSleptAt(i, slept);
                         }
                     }
+                    BaseSlept(slept);  // 0.21.0: a base keeps its host's blessing or camp buff
                 });
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -3025,6 +3062,7 @@ namespace HW::Sites
             t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
             s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
         }
+#include "Compound.inl"
     }
 
     void Install()
@@ -3074,6 +3112,17 @@ namespace HW::Sites
                 missing += Bound(Form{ kPlugin, static_cast<RE::FormID>(kUpToken + 12 * i + b) }) == nullptr;
             }
         }
+        // 0.21.0: the base anchors, locations, packages, the residents quest, GLOBs and tokens
+        for (RE::FormID k = 0; k < static_cast<RE::FormID>(BaseData::kSlots); ++k) {
+            missing += (Own<RE::TESObjectREFR>(BaseData::kAnchor + k) == nullptr) + (Own<RE::BGSLocation>(BaseData::kLocation + k) == nullptr);
+        }
+        missing += Own<RE::TESQuest>(BaseData::kQuest) == nullptr;
+        for (RE::FormID k = 0; k < 7; ++k) {
+            missing += Own<RE::TESGlobal>(BaseData::kGlob + k) == nullptr;
+        }
+        for (RE::FormID k = 0; k < static_cast<RE::FormID>(BaseData::kTokens); ++k) {
+            missing += Bound(Form{ kPlugin, BaseData::kToken + k }) == nullptr;
+        }
         DetectSeasons();
         logger::info("Sites: {} site ledger(s) installed ({} records missing)", kN, missing);
     }
@@ -3105,6 +3154,7 @@ namespace HW::Sites
         g_questAsked = 0;
         g_attuneAsked = 0;
         g_lastUnlock = {};
+        BaseGameReady();  // 0.21.0
     }
 
     void Tick()
@@ -3151,6 +3201,9 @@ namespace HW::Sites
         SyncSeasonSpell(player);  // 0.18.1 #5
         SyncSiteHere(player);     // 0.18.1 #11
         InstTick(player);         // 0.19.0
+        if (BasesOn() || !g_bases.empty()) {
+            BaseTick(player);     // 0.21.0
+        }
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -3199,6 +3252,7 @@ namespace HW::Sites
             }
         }
         W(a_intfc, g_firstWard), W(a_intfc, g_attuned);  // v5 (0.20.0)
+        BaseSave(a_intfc);                                // v6 (0.21.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3291,6 +3345,9 @@ namespace HW::Sites
             R(a_intfc, g_firstWard), R(a_intfc, g_attuned);
             logger::info("Co-save: HWS1 First Ward {} casts, attuned {:X}", g_firstWard, g_attuned);
         }
+        if (a_version >= 6) {  // 0.21.0
+            BaseLoad(a_intfc);
+        }
         return true;
     }
 
@@ -3299,6 +3356,7 @@ namespace HW::Sites
 
     void Revert()
     {
+        BaseRevert();  // 0.21.0: before the instances (untie the base cells)
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -3343,9 +3401,12 @@ namespace HW::Sites
         }
         const auto t = a_type;
         std::vector<std::uint32_t> owned;
+        std::string                baseName;
         for (const auto& in : g_inst) {
-            if (in.type == t) {
+            if (in.type == t && in.mode != kModePermanent) {  // 0.21.0: a permanent base never packs up into a temporary host
                 owned.push_back(in.id);
+            } else if (in.type == t) {
+                baseName = in.name;
             }
         }
         const bool lair = IsLairType(t);
@@ -3370,6 +3431,9 @@ namespace HW::Sites
                 a_msg = std::format("You hold no {}. Raise one from an Arcane Camp at rank III with a lair heart.", TypeName(t));
             } else {
                 a_msg = NoSlotText(lair);
+            }
+            if (!baseName.empty()) {
+                a_msg = std::format("{} is a permanent base now. {}", baseName, a_msg);
             }
             return Claim::kRefuse;
         }
@@ -3416,6 +3480,12 @@ namespace HW::Sites
         std::scoped_lock l(g_instLock);
         return g_instView;
     }
+    bool BaseWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_extra)
+    {
+        return std::ranges::any_of(g_bases, [&](const Base& b) { return b.ws == a_worldspace && Dist2D(b.center, a_pos) < RingOf(b) + a_extra; });
+    }
+    std::string BasesText() { return BasesTextImpl(); }
+
     void Rename(std::uint32_t a_id, std::string a_name)
     {
         QueueMain([a_id, name = std::move(a_name)] {

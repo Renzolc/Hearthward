@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "BaseTypes.h"
 #include <cstdint>
 // 0.7.0 camp bundles: non-magic items crafted at any tanning rack. Drop one to set up its camp in front of
 // you; the camp kit (a sack by the entrance) packs it back into the bundle. No barrier, no power.
@@ -42,6 +43,9 @@ namespace HW::Bundles
         RE::TESObjectREFR* anchor{ nullptr };  // a loaded camp piece (null while the camp's cell is not loaded)
     };
     bool CampFrame(std::int32_t a_kind, CampInfo& a_out);  // main thread; false unless that camp is standing
+    // 0.21.0 permanent bases: hand a standing camp's refs to a base (its kit bundle comes back to you) and forget them.
+    bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out);
+    void GrantCampBuff(std::int32_t a_kind);  // the camp's after-sleep buff (one Hearthward sleep buff at a time)
 
     bool        AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius);
     void        ClearSleepBuff();  // one Hearthward after-sleep buff at a time: a lair blessing replaces a camp buff

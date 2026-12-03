@@ -1202,6 +1202,9 @@ namespace HW::Bundles
                 if (Lair::StandingCenter(lc, lws, lr) && lws == ws && Dist2D(lc, center) < lr + d.clearRadius + 2100.0f) {
                     return refuse("You're too close to your standing lair to make camp here.");
                 }
+                if (Sites::BaseWithin(ws, center, d.clearRadius + 600.0f)) {  // 0.21.0
+                    return refuse("This is one of your permanent bases. Make camp away from its palisade.");
+                }
                 for (std::int32_t k = 0; k < kKinds; ++k) {
                     if (k != a_kind && g_camps[k].active && g_camps[k].worldspace == ws && Dist2D(g_camps[k].center, center) < kDefs[k].clearRadius + d.clearRadius + 300.0f) {
                         return refuse(std::format("Too close to your {} to make camp here.", kDefs[k].name));
@@ -3217,6 +3220,56 @@ namespace HW::Bundles
             }
         }
         return true;
+    }
+
+    bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out)
+    {
+        if (a_kind < 0 || a_kind >= kKinds || a_kind == kNeutral || a_kind == kHunter || !g_camps[a_kind].active) {
+            return false;  // the neutral camp and the Hunter's Camp are never founded as bases
+        }
+        auto&       c = g_camps[a_kind];
+        const auto& d = kDefs[a_kind];
+        if (a_kind == kWar) {
+            EmptyRack();
+            ClearDisplay(c);
+            gp.inTent = false;
+        }
+        if (a_kind == kRoost) {
+            SunShelter(false);
+        }
+        if (a_kind == kCaravan) {
+            StowTrunk(false);
+        }
+        a_out = HW::DetachedHost{};
+        a_out.objects = c.objects;
+        a_out.flora = c.flora;
+        a_out.worldspace = c.worldspace;
+        a_out.center = c.center;
+        a_out.heading = c.heading;
+        a_out.zOrigin = c.groundZ;
+        a_out.radius = d.clearRadius;
+        a_out.stroke = c.stroke;
+        logger::info("Detach {}: {} pieces and {} cleared refs handed to a permanent base; ground stroke {} kept", d.id, c.objects.size(), c.flora.size(), c.stroke);
+        c = Camp{};
+        SetGlob(a_kind, 0.0f);
+        GiveBundle(a_kind);  // the kit comes back: the camp itself now stays where it is
+        return true;
+    }
+
+    void GrantCampBuff(std::int32_t a_kind)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* spell = (a_kind >= 0 && a_kind < kKinds && a_kind != kNeutral && a_kind != kHunter) ? f.buff[a_kind] : nullptr;
+        if (!player || !spell) {
+            return;
+        }
+        ClearSleepBuff();
+        Lair::ClearSleepBuff();
+        player->AddSpell(spell);
+        gp.buffSpell = spell->GetFormID();
+        const float hours = Settings::Get().bundleCampBuffHours;
+        gp.buffExpires = HoursNow() + hours;
+        Notify(std::format("{}: you wake rested at your {} ({} hours).", kDefs[a_kind].buffName, kDefs[a_kind].name, static_cast<int>(hours)));
     }
 
     bool AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius)

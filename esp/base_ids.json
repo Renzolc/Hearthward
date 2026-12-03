@@ -1,0 +1,310 @@
+{
+ "CommonBed01": {
+  "p": "Skyrim.esm",
+  "id": 196753,
+  "t": "FURN",
+  "m": "Furniture\\Common\\CommonBed01.nif",
+  "b": [
+   -84,
+   -88,
+   0,
+   87,
+   88,
+   72
+  ]
+ },
+ "CommonBedChild01": {
+  "p": "Skyrim.esm",
+  "id": 1043897,
+  "t": "FURN",
+  "m": "Furniture\\Common\\CommonBed01.nif",
+  "b": [
+   -84,
+   -88,
+   0,
+   87,
+   88,
+   72
+  ]
+ },
+ "CommonBedDouble01": {
+  "p": "Skyrim.esm",
+  "id": 243432,
+  "t": "FURN",
+  "m": "Furniture\\Common\\CommonBedDouble01.nif",
+  "b": [
+   -116,
+   -88,
+   0,
+   119,
+   88,
+   72
+  ]
+ },
+ "CraftingAlchemyWorkbench": {
+  "p": "Skyrim.esm",
+  "id": 765196,
+  "t": "FURN",
+  "m": "Furniture\\AlchemyWorkbench.nif",
+  "b": [
+   -60,
+   -10,
+   -34,
+   60,
+   123,
+   112
+  ]
+ },
+ "CraftingBlacksmithAnvil": {
+  "p": "Skyrim.esm",
+  "id": 107181,
+  "t": "FURN",
+  "m": "Furniture\\Clutter\\BlacksmithAnvil.nif",
+  "b": [
+   -32,
+   -10,
+   -33,
+   50,
+   94,
+   65
+  ]
+ },
+ "CraftingBlacksmithArmorWorkbench": {
+  "p": "Skyrim.esm",
+  "id": 889647,
+  "t": "FURN",
+  "m": "Furniture\\BlacksmithWorkbench01.nif",
+  "b": [
+   -71,
+   -72,
+   -34,
+   26,
+   72,
+   69
+  ]
+ },
+ "CraftingBlacksmithForgeSTATIC": {
+  "p": "Skyrim.esm",
+  "id": 296776,
+  "t": "ACTI",
+  "m": "Clutter\\Blacksmith\\BlacksmithForge01\\BlacksmithForge01.nif",
+  "b": [
+   -122,
+   -202,
+   -98,
+   214,
+   123,
+   260
+  ]
+ },
+ "CraftingBlacksmithSharpeningWheel": {
+  "p": "Skyrim.esm",
+  "id": 453058,
+  "t": "FURN",
+  "m": "Furniture\\Clutter\\BlacksmithSharpeningWheelAnimating.nif",
+  "b": [
+   -31,
+   -9,
+   -2,
+   32,
+   143,
+   96
+  ]
+ },
+ "CraftingEnchantingWorkbench": {
+  "p": "Skyrim.esm",
+  "id": 765197,
+  "t": "FURN",
+  "m": "Furniture\\EnchantingWorkbench.nif",
+  "b": [
+   -88,
+   -10,
+   -34,
+   88,
+   160,
+   166
+  ]
+ },
+ "CraftingSmelterMarker1": {
+  "p": "Skyrim.esm",
+  "id": 640718,
+  "t": "FURN",
+  "m": "Furniture\\SmelterMarker.nif",
+  "b": [
+   -229,
+   -149,
+   -34,
+   212,
+   305,
+   254
+  ]
+ },
+ "CraftingTanningRackMarker": {
+  "p": "Skyrim.esm",
+  "id": 468897,
+  "t": "FURN",
+  "m": "Furniture\\TanningRackMarker.nif",
+  "b": [
+   -56,
+   -10,
+   -34,
+   56,
+   112,
+   120
+  ]
+ },
+ "FenceWoven01": {
+  "p": "Skyrim.esm",
+  "id": 2214,
+  "t": "STAT",
+  "m": "Architecture\\Farmhouse\\FenceWoven01.NIF",
+  "b": [
+   -142,
+   -6,
+   0,
+   145,
+   6,
+   107
+  ]
+ },
+ "HagravenFence02": {
+  "p": "Skyrim.esm",
+  "id": 707379,
+  "t": "STAT",
+  "m": "Clutter\\Hagraven\\HagravenFence02.nif",
+  "b": [
+   -12,
+   -91,
+   -13,
+   12,
+   91,
+   143
+  ]
+ },
+ "ImperialTentLarge": {
+  "p": "Skyrim.esm",
+  "id": 524505,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\LargeImperialTent01.nif",
+  "b": [
+   -205,
+   -290,
+   -10,
+   205,
+   293,
+   308
+  ]
+ },
+ "ImperialTentSmall": {
+  "p": "Skyrim.esm",
+  "id": 524508,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\SmallImperialTent.nif",
+  "b": [
+   -164,
+   -109,
+   -4,
+   164,
+   109,
+   183
+  ]
+ },
+ "NobleShelf01": {
+  "p": "Skyrim.esm",
+  "id": 438959,
+  "t": "STAT",
+  "m": "Furniture\\Noble\\NobleShelf01.nif",
+  "b": [
+   -50,
+   -25,
+   0,
+   50,
+   25,
+   202
+  ]
+ },
+ "NobleTableLongBench01": {
+  "p": "Skyrim.esm",
+  "id": 788466,
+  "t": "FURN",
+  "m": "Furniture\\Noble\\NobleTableLongBench01.nif",
+  "b": [
+   -161,
+   -162,
+   0,
+   161,
+   60,
+   98
+  ]
+ },
+ "NorTentLarge": {
+  "p": "Skyrim.esm",
+  "id": 524510,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\LargeNordicTent01.nif",
+  "b": [
+   -294,
+   -225,
+   -5,
+   291,
+   232,
+   237
+  ]
+ },
+ "NorTentSmall": {
+  "p": "Skyrim.esm",
+  "id": 524514,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\SmallNordicTent01.nif",
+  "b": [
+   -133,
+   -131,
+   -20,
+   136,
+   137,
+   161
+  ]
+ },
+ "PlayerHouseChest": {
+  "p": "Skyrim.esm",
+  "id": 997667,
+  "t": "CONT",
+  "m": "Clutter\\Upperclass\\UpperChest01.nif",
+  "b": [
+   -48,
+   -23,
+   0,
+   48,
+   26,
+   49
+  ]
+ },
+ "WRFenceStr01": {
+  "p": "Skyrim.esm",
+  "id": 453293,
+  "t": "STAT",
+  "m": "Architecture\\WhiteRun\\WRFarmFence\\WRFenceStr01.nif",
+  "b": [
+   -9,
+   -126,
+   -53,
+   8,
+   156,
+   53
+  ]
+ },
+ "XMarkerHeading": {
+  "p": "Skyrim.esm",
+  "id": 52,
+  "t": "STAT",
+  "m": "MarkerXHeading.nif",
+  "b": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+}

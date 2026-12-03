@@ -38,4 +38,16 @@ for L in Restoration Alteration Conjuration Dwemer Destruction Illusion; do
   if "$OUT/navcheck" "$OUT/$L-nostairs.tri" -70 "$OUT/$L-nostairs.chk" > "$OUT/$L-nostairs.txt"; then ok=0; echo "   without stairs: platform reachable (unexpected)"; else echo "   without stairs: $(grep stair_landing "$OUT/$L-nostairs.txt" | sed 's/ \+/ /g')"; fi
   [ -n "${PNG:-}" ] && "$PY" "$ROOT/tools/navcheck/render.py" "$OUT/$L" "$PNG/$L.png" "$(grep RESULT "$OUT/$L.txt" 2>/dev/null || true)" || true
 done
+# 0.21.0: permanent-base compounds (the palisade's gate, the tents' doors, every bed and the chest)
+"$PY" "$ROOT/tools/navcheck/compound_dump.py" "$OUT"; "$PY" "$ROOT/tools/navcheck/compound_dump.py" "$OUT" --closed
+for C in $("$PY" -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))))" "$OUT/compound.json"); do
+  read -r H S < <("$PY" -c "import json,sys; d=json.load(open(sys.argv[1]))[sys.argv[2]]; print(d['half'], d['start_y'])" "$OUT/compound.json" "$C")
+  echo "== compound $C"
+  HALF=$H START_Y=$S MAXQ=1048576 "$OUT/navcheck" "$OUT/$C.tri" 0 "$OUT/$C.chk" > "$OUT/$C.txt" || ok=0
+  grep -E "RESULT|island|no navmesh|FAIL" "$OUT/$C.txt" | sed 's/^/   /'
+done
+for C in $("$PY" -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))))" "$OUT/compound-closed.json"); do
+  read -r H S < <("$PY" -c "import json,sys; d=json.load(open(sys.argv[1]))[sys.argv[2]]; print(d['half'], d['start_y'])" "$OUT/compound-closed.json" "$C")
+  if HALF=$H START_Y=$S MAXQ=1048576 "$OUT/navcheck" "$OUT/$C.tri" 0 "$OUT/$C.chk" > "$OUT/$C.txt"; then ok=0; echo "== compound $C: yard reachable with the gate shut (unexpected)"; else echo "== compound $C: gate shut, yard $(grep yard_inside "$OUT/$C.txt" | sed 's/.*: //')"; fi
+done
 [ $ok = 1 ] && echo NAVCHECK_OK || echo NAVCHECK_FAIL

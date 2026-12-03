@@ -145,6 +145,10 @@ namespace HW::Menu
             Check("Site instances", s.siteInstances, "0.19.0: every camp and lair you own is a site with its own ledger. Slots open with Renown, every site starts as a neutral camp (a Camp Kit at any tanning rack) and is dedicated to a style at its builder workbench once that style's unlock quest is done. Off: the camps and lairs work as in 0.18.");
             SliderI("Most site slots", s.maxSites, 1, 20, "0.19.0: the most site slots Renown can open (1, 2, 3, 5, 7 at Renown 0, 100, 300, 700, 1300).");
             SliderI("Most lair slots", s.maxLairs, 0, 20, "0.19.0: the most lair slots Renown can open (0, 1, 2, 3, 5 at Renown 0, 100, 300, 700, 1300).");
+            Check("Permanent bases", s.permanentBases, "0.21.0: a rank III lair or styled camp can be founded as a permanent base at its board (Site care > Home): a palisade compound that grows Hearth, Hall and Wings at the builder workbench and houses your spouse, children and followers.");
+            SliderI("Most permanent bases", s.maxPermanent, 0, 3, "0.21.0: permanent bases you can hold at once (the plugin has three player-house locations).");
+            Check("Bases are player homes", s.baseLocations, "0.21.0: while you own a base, its cells use one of the plugin's player-house locations (LocTypePlayerHouse), so homes, gifts and AI see it as a home.");
+            SliderF("Base tick range (m)", s.baseTickMeters, 100.0f, 1000.0f, "%.0f", "0.21.0: only the base you are this close to runs its checks; the others only keep their books.");
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");

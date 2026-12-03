@@ -448,3 +448,49 @@ What 0.19.0 ships, and where it differs from the plan above (the rest follows in
   `Lair.cpp LairAbilities` while the ward is up.
 - **Powers path:** unchanged for the four original lairs (`Unlocks.cpp`); the two new powers are never relocked.
 - **Co-save:** HWS1 version 5 (v4 plus the First Ward count and the attunement bits).
+
+## 12. As built in 0.21.0 (permanent bases)
+- **Records (0xC03-0xC23):** three persistent XMarkerHeading anchors in the holding cell (one per slot; the DLL moves
+  one to the base's centre and places everything from it), three LCTNs `HW_BaseLocation1-3` (LocTypePlayerHouse,
+  LocTypeDwelling), nine PACKs (sleep 22:00 for 7 h, eat 18:00, sandbox; copied from the vanilla Default* packages
+  with their templates, location "near the slot's anchor", radius 40/26/34 m), `HW_Residents` (start game enabled,
+  priority 95, 30 aliases Base<n>Spouse/Child1-6/Follower1-3: optional, allow reserved, protected, allow cleared),
+  seven GLOBs for the recipe conditions and five tokens with recipes at the builder workbench.
+- **Founding (4.2):** Site care > Home, rank III, a free slot of `iMaxPermanent`, the temporary host standing and the
+  placement check passing. The host is detached, not rebuilt: `Lair::DetachForBase` / `Bundles::DetachForBase` hand
+  over their refs, cleared flora and terrain stroke and forget the site (the lair storage and the camp's chest/rack/trunk
+  are emptied or stowed as on pack-up; the camp's bundle comes back). The neutral camp and the Hunter's Camp can't be
+  founded. The instance's `mode` becomes 1 (the field reserved in 0.19.0); its ledger stays the type's active one
+  while you are at the base.
+- **Deviations from 4.2-4.7:**
+  - palisade radii 20/30/40 m instead of 15/25/35 m: the host and ledger pieces reach 11.3 m and the tents need room
+    (keep-out 11.7 m);
+  - the cell rule allows 2x2 cells for every stage (one cell plus a margin rejected most real spots at 20 m);
+  - the Hall is a large tent with a long table, not an interior cell; no static NAVM in the ESP;
+  - the navmesh is built at run time on approach per base (the 0.16.4 bridge, with the base as a second owner after
+    the lair), not cached in the co-save;
+  - followers of other frameworks (Horde and custom follow quests) are not dismissed by us: the player is asked to
+    dismiss them through their own dialogue first; Hearthfire Extended registration is not used (children move with
+    "Bring the children here");
+  - a cell is tied to the base's location only when it already has a location of its own (most wilderness cells);
+    the tie is a run-time swap (the cell's original location becomes the parent), undone on abandon and on load;
+  - children are taken from the adoption quest's Child aliases and must pass `IsChild`; they need one child bed each;
+  - walls, the keep and Far Keep are 0.22.0.
+- **Stages and styles:** `esp/base_data.py` holds the layouts (palisade segments around the circle with a gate at
+  the south, tents placed on a ring, beds inside the tents), `tools/base_gen.py` writes `src/BaseDefs.inl`. Theme by
+  type: Imperial (WR fence, Imperial tents), Nordic (woven fence, Nordic tents), Wild (hagraven fence, Nordic tents);
+  forge wing for War, Roost, Caravan, Dwemer and Destruction, a library for the rest.
+- **Placement (4.3):** `CheckSpot` in `src/Compound.inl` (grid 4 m, slope p90 12 degrees, spread 3/3/4.5 m, water
+  0.5 m, settlement/owned cells by the cell location chain's keywords and the cell owner, roads by vanilla road
+  statics, map markers, teleport doors, refs in other quests' aliases, 60 m between bases). The suggestion searches
+  rings of 30 m up to 150 m in eight directions.
+- **Budget (4.4):** checked offline by `tools/basecheck.py` (110 refs per stage-up, 170 per compound; Wild Wings is
+  the largest at 123); no lights. Only the base within `fBaseTickMeters` runs its checks.
+- **Residents (4.6):** filled with `ForceRefIntoAlias`, cleared through the alias's own `Clear`, beds owned by their
+  resident (the double bed stays unowned), packages re-evaluated on both. Upkeep +0.25/day per resident unless fed in
+  the last 3 days; raids skip bases with children.
+- **Gates:** `tools/basecheck.py`, the compound cases in `tools/navcheck/run.sh` (`compound_dump.py`: six compounds
+  reachable through the gate, three with the gate shut not reachable).
+- **Co-save:** HWS1 version 6 (v5 plus the bases: slot, type, style, stage, frame, host/flora/piece refs, chest, beds,
+  residents, fed day).
+

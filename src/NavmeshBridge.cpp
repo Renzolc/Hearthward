@@ -69,6 +69,20 @@ namespace
     bool                    g_installed{ false };
     bool                    g_sawWork{ false };  // the request was taken (a stale "generated" status is not a result)
     std::string             g_lastStatus;
+    // 0.21.0: who the navmesh is for. A standing lair always wins; a permanent base gets it when no lair stands
+    // and the player is at the base. A base spans more than one cell: the runtime regenerates around the
+    // player's cell, so crossing into another of the base's cells asks again (rebuilt on approach, not cached).
+    enum class Owner { kNone, kLair, kBase };
+    Owner        g_owner{ Owner::kNone };
+    std::int32_t g_baseId{ 0 };
+    RE::FormID   g_genCell{ 0 };
+
+    RE::FormID PlayerCellID()
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* cell = player ? player->GetParentCell() : nullptr;
+        return cell ? cell->GetFormID() : 0;
+    }
 
     void SetPhase(Phase a_p)
     {
@@ -143,7 +157,12 @@ namespace
         const auto st = SkyBuild::Navmesh::GetStatus();
         switch (g_phase) {
         case Phase::kIdle:
+            break;
         case Phase::kInstalled:
+            if (g_owner == Owner::kBase && age > 5s && !GamePaused() && PlayerNearLair(0.0f) && PlayerCellID() != g_genCell) {
+                logger::info("Navmesh: the player crossed into another cell of the base; generating there too");
+                SetPhase(Phase::kWaitRaise);
+            }
             break;
         case Phase::kWaitRaise:
             {
@@ -166,7 +185,8 @@ namespace
                     logger::info("Navmesh: {} of {} lair references have 3D after 15 s; generating with those", with3D, total);
                 }
                 g_tries = 0;
-                Request("generating the lair navmesh");
+                g_genCell = PlayerCellID();
+                Request(g_owner == Owner::kBase ? "generating the base navmesh" : "generating the lair navmesh");
                 SetPhase(Phase::kRequested);
                 break;
             }
@@ -307,6 +327,7 @@ namespace HW::Navmesh
             g_ids.clear();
             g_installed = false;
             g_phase = Phase::kIdle;
+            g_owner = Owner::kNone;
             g_lastStatus.clear();
         }
     }
@@ -345,6 +366,7 @@ namespace HW::Navmesh
             g_ids = std::set<RE::FormID>(g_objects.begin(), g_objects.end());
             g_centre = a_centre;
             g_radius = a_radius;
+            g_owner = Owner::kLair;
         }
         logger::info("Navmesh: lair {} with {} references; navmesh will be generated once it has loaded", a_afterLoad ? "standing after a load" : "raised",
             g_objects.size());
@@ -352,10 +374,74 @@ namespace HW::Navmesh
         SetPhase(Phase::kWaitRaise);
     }
 
+    namespace
+    {
+        void Release()
+        {
+            const bool had = g_installed || g_phase == Phase::kRequested || g_phase == Phase::kInstalled;
+            {
+                std::scoped_lock l(g_lock);
+                g_objects.clear();
+                g_ids.clear();
+                g_owner = Owner::kNone;
+            }
+            if (had) {
+                g_tries = 0;
+                SetPhase(Phase::kWaitRestore);
+            } else {
+                SetPhase(Phase::kIdle);
+            }
+        }
+    }
+
+    bool LairOwned() { return g_owner == Owner::kLair; }
+
+    void BaseNear(std::int32_t a_base, const std::vector<RE::FormID>& a_objects, const RE::NiPoint3& a_centre, float a_radius)
+    {
+        if (!g_enabled || !g_initialized || !g_sceneLoaded || g_owner == Owner::kLair) {
+            return;
+        }
+        if (g_owner == Owner::kBase && g_baseId == a_base && g_objects.size() == a_objects.size() && g_phase != Phase::kIdle) {
+            return;  // already generating or installed for this base as it stands
+        }
+        if (g_phase == Phase::kWaitRestore || g_phase == Phase::kRestoreRequested) {
+            return;  // let the cell's own navmesh come back first
+        }
+        {
+            std::scoped_lock l(g_lock);
+            g_objects.clear();
+            for (const auto id : a_objects) {
+                if (id) {
+                    g_objects.push_back(id);
+                }
+            }
+            g_ids = std::set<RE::FormID>(g_objects.begin(), g_objects.end());
+            g_centre = a_centre;
+            g_radius = a_radius;
+            g_owner = Owner::kBase;
+            g_baseId = a_base;
+        }
+        logger::info("Navmesh: base {} with {} references, radius {:.0f}; navmesh will be generated around the player's cell", a_base, g_objects.size(), a_radius);
+        g_tries = 0;
+        SetPhase(Phase::kWaitRaise);
+    }
+
+    void BaseLeft(std::int32_t a_base)
+    {
+        if (!g_enabled || !g_initialized || g_owner != Owner::kBase || (a_base && g_baseId != a_base)) {
+            return;
+        }
+        logger::info("Navmesh: leaving base {}", g_baseId);
+        Release();
+    }
+
     void LairDismissed()
     {
         if (!g_enabled || !g_initialized) {
             return;
+        }
+        if (g_owner == Owner::kBase) {
+            return;  // a base took over the navmesh (the lair's own was already released)
         }
         const bool had = g_installed || g_phase == Phase::kRequested || g_phase == Phase::kInstalled;
         {

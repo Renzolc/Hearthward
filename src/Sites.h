@@ -81,4 +81,8 @@ namespace HW::Sites
     };
     InstancesView CachedInstances();
     void          Rename(std::uint32_t a_id, std::string a_name);  // any thread (queued)
+
+    // 0.21.0 permanent bases: a base's palisade (plus a_extra) covers this point
+    bool        BaseWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_extra);
+    std::string BasesText();  // main thread: one line per base (debug menu)
 }

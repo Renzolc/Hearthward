@@ -107,6 +107,17 @@ for _ed in getattr(_SD, 'EXTRA_EDIDS', []):  # 0.17.0: bounty keywords, upkeep f
     EXTRA.setdefault(_d['p'], {})[_d['id']] = (_d['t'].encode(), _ed)
 EXTRA['Skyrim.esm'].update({0x000DB1: (b'FACT', 'PlayerFaction'), 0x0C6472: (b'FACT', 'PlayerMarriedFaction'),
                             0x0CDA1D: (b'SPEL', 'MarriageRested'), 0x00000F: (b'MISC', 'Gold001')})
+# 0.21.0 permanent bases: compound pieces (esp/base_ids.json), the vanilla quests and factions read for residents,
+# the settlement keywords of the placement rules, the package templates and the recipe components
+for _ed, _d in json.loads((Path(__file__).resolve().parent.parent / 'esp' / 'base_ids.json').read_text()).items():
+    EXTRA.setdefault(_d['p'], {})[_d['id']] = (_d['t'].encode(), _ed)
+EXTRA['Skyrim.esm'].update({0x021382: (b'QUST', 'RelationshipMarriageFIN'), 0x0750BA: (b'QUST', 'DialogueFollower'),
+                            0x05C84D: (b'FACT', 'PotentialFollowerFaction'), 0x05C84E: (b'FACT', 'CurrentFollowerFaction'),
+                            0x013168: (b'KYWD', 'LocTypeCity'), 0x013166: (b'KYWD', 'LocTypeTown'), 0x013167: (b'KYWD', 'LocTypeSettlement'),
+                            0x0130DC: (b'KYWD', 'LocTypeDwelling'), 0x0FC1A3: (b'KYWD', 'LocTypePlayerHouse'),
+                            0x01C254: (b'PACK', None), 0x019714: (b'PACK', None), 0x019717: (b'PACK', None),
+                            0x05ACE4: (b'MISC', 'IngotIron'), 0x05ACE5: (b'MISC', 'IngotSteel'), 0x06F993: (b'MISC', 'Firewood01')})
+EXTRA.setdefault('HearthFires.esm', {})[0x0042B4] = (b'QUST', 'BYOHRelationshipAdoption')
 for plug, ids in EXTRA.items():
     for i in ids:
         need.setdefault(plug, {}).setdefault(i, None)

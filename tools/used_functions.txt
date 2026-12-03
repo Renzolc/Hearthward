@@ -435,3 +435,15 @@ TESQuest::GetCurrentStageID
 Actor::GetRace
 TESDataHandler::LookupFormID
 # 0.20.0: no new ID-resolving functions (Arcane camp, attunement, lair hearts, Forge ward and Veil reuse the calls above)
+# 0.21.0 permanent bases (placement rules, locations, residents)
+TESObjectREFR::SetOwner
+TESObjectCELL::GetExteriorWaterHeight
+TESObjectCELL::GetOwner
+TESObjectCELL::GetLocation
+TESQuest::GetAliasedRef
+BGSBaseAlias::GetVMTypeID
+Actor::IsChild
+TESForm::IsDeleted
+TESObjectREFR::GetParentCell
+ExtraDataList::GetOwner
+ExtraDataList::GetEncounterZone

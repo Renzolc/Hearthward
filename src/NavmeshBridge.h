@@ -33,6 +33,10 @@ namespace HW::Navmesh
     void Update();                  // every player update
     void LairRaised(const std::vector<RE::FormID>& a_objects, RE::FormID a_dome, const RE::NiPoint3& a_centre, float a_radius, bool a_afterLoad);
     void LairDismissed();
+    // 0.21.0 permanent bases (lower priority than a standing lair): the base the player is at, and leaving it
+    void BaseNear(std::int32_t a_base, const std::vector<RE::FormID>& a_objects, const RE::NiPoint3& a_centre, float a_radius);
+    void BaseLeft(std::int32_t a_base);  // 0: whichever base has it
+    [[nodiscard]] bool LairOwned();
     [[nodiscard]] bool Enabled();
     [[nodiscard]] bool Installed();  // the lair's navmesh is published in the engine
 }

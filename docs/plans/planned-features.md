@@ -1,4 +1,4 @@
-# Planned features (0.17.0 - 0.20.0)
+# Planned features (0.17.0 - 0.21.0)
 
 Addendum to `site-ledgers.md`. Sixteen features on top of the Site Ledgers, built in three batches. Same rules as the
 ledgers: data-driven (`esp/sites_data.py` -> `tools/sites_gen.py` -> `src/SiteDefs.inl`), Skyrim.esm the only master
@@ -40,6 +40,11 @@ Site instances, slots from Renown, the neutral starter camp, the builder workben
 
 ## 0.20.0 (the Arcane path)
 The Arcane Camp, its unlock, school attunement, lair hearts and conversion, and the Destruction and Illusion lairs: see `docs/plans/lair-specialization.md` section 11. Co-save HWS1 version 5.
+
+## 0.21.0 (permanent bases)
+Permanent bases as player homes (residents: spouse, children, followers), the temporary and permanent modes, the
+compound stages Hearth, Hall and Wings, placement rules, the performance budget and navmesh at scale: see
+`docs/plans/lair-specialization.md` section 12. Co-save HWS1 version 6. Walls, the keep and Far Keep: 0.22.0.
 
 ## 0.22.0+ (batch 3, on top of site instances)
 6 rank V portal stones between fully upgraded sites (cooldown), 10 hired staff at rank III+ (cook, guard, smith via

@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "BaseTypes.h"
 
 namespace HW::Lair
 {
@@ -46,4 +47,9 @@ namespace HW::Lair
     // 0.17.0 customization: the dome colour of one lair (a_use false = the lair's own colour). Cosmetic, not saved here
     // (Sites keeps the choice in its co-save and sets it again after a load).
     void SetDomeColour(std::string_view a_lairId, bool a_use, float a_r, float a_g, float a_b);
+
+    // 0.21.0 permanent bases: hand the standing lair's refs to a base (the dome folds away, Lair Storage is stowed,
+    // the ground edit stays) and forget them; the lair can be raised again elsewhere. False when no lair stands.
+    bool DetachForBase(HW::DetachedHost& a_out);
+    void GrantBlessing(std::string_view a_lairId);  // the lair's after-sleep blessing (one Hearthward sleep buff at a time)
 }

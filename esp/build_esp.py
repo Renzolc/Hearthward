@@ -25,6 +25,10 @@ File-local IDs (index 01 = this plugin):
   0xC00       BOOK  HW_SpellTomePocketLair: Spell Tome: Daedric Pocket Lair (teaches the Conjuration lair power)
   0xC01       LVLI  HW_LItemTomePocketLair: the tome; the DLL adds it to court-wizard and Phinis merchant chests
   0xC02       GLOB  HW_TomePocketLairChanceNone: the list's chance none (100 until Conjuration 50; the DLL sets it)
+  0xC03-0xC23       0.21.0 permanent bases (esp/base_data.BLOCK): REFR HW_BaseAnchor1-3 0xC03-0xC05 (holding cell,
+                    persistent), LCTN HW_BaseLocation1-3 0xC06-0xC08 (LocTypePlayerHouse), PACK sleep/eat/sandbox near
+                    each anchor 0xC09-0xC11, QUST HW_Residents 0xC12 (30 aliases), GLOB HW_Base* 0xC13-0xC19, MISC
+                    tokens 0xC1A-0xC1E and COBJ 0xC1F-0xC23 (Hall, Wings, double/child/follower bed). 0xC24-0xC3F free.
   0xC40-0xC4F       0.18.0 planned features (esp/sites_data.PF_BLOCK): 0xC40 SPEL HW_TrophyWall (+ MGEF 0xC41; one shared
                     rested spell, the DLL sets its magnitude), 0xC42-0xC48 QUST HW_<Site>Q6_*: the follow-up ledger entries
   0x874       FURN  HW_BuilderCamp (0.19.0): the camp builder workbench (the neutral camp and the ledger camps)
@@ -202,6 +206,16 @@ def _site_chests():
     return sites_records.chest_refs()
 
 
+def base_data_slots():
+    import base_data
+    return base_data.SLOTS
+
+
+def _base_anchors():
+    import base_records
+    return base_records.anchor_refs(sys.modules[__name__])
+
+
 def cell_group():
     cid = OWN | 0x804
     cell = record('CELL', cid, [sub('EDID', z('HW_HoldingCell')), sub('DATA', struct.pack('<H', 0x1)),
@@ -209,6 +223,7 @@ def cell_group():
     persistent = grup(cid, [refr(0x805, 'HW_LairStorageRef', OWN | 0x807, (0.0, 0.0, 0.0)),
                             refr(0x806, 'HW_HoldingMarker', 0x0000003B, (0.0, 0.0, 0.0)),
                             refr(0xE19, 'HW_CaravanTrunkRef', OWN | 0xE18, (0.0, 300.0, 0.0))]  # 0.7.0 caravan trunk
+                           + _base_anchors()  # 0.21.0 permanent base anchors
                            + [refr(fid, edid, OWN | base, (300.0 * (i + 1), 0.0, 0.0)) for i, (fid, edid, base) in enumerate(_site_chests())], gtype=8)  # 0.14.0+ camp site chests
     children = grup(cid, [persistent], gtype=6)
     obj = 0x804
@@ -768,9 +783,13 @@ def main(out):
     globs += sr['GLOB']; b_alch += sr['ALCH']; cobjs += sr['COBJ']  # 0.18.1 seasons + site recipes
     furns += sr['FURN']  # 0.19.0 camp builder workbench
     lights += sr['LIGH']  # 0.20.0 Arcane Camp light
+    import base_records  # 0.21.0 permanent bases (esp/base_data.py)
+    br = base_records.records(sys.modules[__name__])
+    globs += br['GLOB']; toks += br['MISC']; cobjs += br['COBJ']; h_qust += br['QUST']
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
-              grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), cell_group()]
+              grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
+    nrec += len(br['PACK']) + len(br['LCTN']) + base_data_slots()  # 0.21.0: packages, locations, anchor refs
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')
