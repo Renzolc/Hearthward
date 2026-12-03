@@ -687,6 +687,9 @@ void BuildInstView()
     const auto sl = SlotsNow();
     v.header = std::format("Renown {}. Sites {} of {} (lairs {} of {}){}", Renown(), g_inst.size(), sl.sites, UsedLairs(), sl.lairs,
         sl.next > 0 ? std::format("; next slot at Renown {}", sl.next) : std::string());
+    if (Linear()) {
+        v.unlocks.push_back(NextStepText());  // 0.24.0: the journal line, here too
+    }
     for (std::int32_t t = 0; t < kStyles; ++t) {
         v.unlocks.push_back(std::format("{}: {}", kStyleName[t], (g_unlocked >> t) & 1u ? "unlocked" : std::format("quest \"{}\"", kUnlockNames[t])));
     }
@@ -708,6 +711,11 @@ void BuildInstView()
                 Frame f;
                 standing = HostFrame(kSites[kTypeSite[in.type]], f);
             }
+        }
+        {
+            const State* ps = g_active[in.type] == in.id && kTypeSite[in.type] >= 0 ? &g_s[static_cast<std::size_t>(kTypeSite[in.type])] : (in.hasState ? &in.st : nullptr);
+            iv.hasPet = ps && ps->petKind != 255 && kTypeSite[in.type] >= 0;
+            iv.pet = ps ? ps->petName.data() : "";
         }
         iv.state = std::format("{}; {} points; founded day {}{}", standing ? "standing" : "packed away", InstPoints(in), in.founded,
             in.ws ? std::format("; last at ({:.0f}, {:.0f})", in.pos.x, in.pos.y) : std::string());

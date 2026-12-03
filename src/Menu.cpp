@@ -595,6 +595,19 @@ namespace HW::Menu
                     }
                     ImGui::SameLine();
                     ImGui::TextWrapped("%s - %s", in.kind.c_str(), in.state.c_str());
+                    if (in.hasPet) {  // 0.24.0: name this site's pet (the kind is picked at the board: Customize > Pet)
+                        static std::unordered_map<std::uint32_t, std::array<char, 24>> petNames;
+                        auto [pit, padded] = petNames.try_emplace(in.id);
+                        if (padded) {
+                            std::snprintf(pit->second.data(), pit->second.size(), "%s", in.pet.c_str());
+                        }
+                        ImGui::SetNextItemWidth(160.0f);
+                        ImGui::InputText("##pet", pit->second.data(), pit->second.size());
+                        ImGui::SameLine();
+                        if (ImGui::Button("Name pet")) {
+                            Sites::RenamePet(in.id, pit->second.data());
+                        }
+                    }
                     ImGui::PopID();
                 }
                 ImGui::Separator();

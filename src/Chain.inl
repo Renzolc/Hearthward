@@ -111,3 +111,5 @@ void ChainTick(RE::PlayerCharacter* a_player)
     logger::info("Chain: step {} of {} ({})", k, BD::kChain, k < BD::kChain ? BD::kChainTitle[k] : "done");
     g_chainShown = k;
 }
+
+bool OptionOpen(std::uint8_t a_need) { return !Linear() || a_need == 0xFF || ((g_unlocked >> a_need) & 1u); }

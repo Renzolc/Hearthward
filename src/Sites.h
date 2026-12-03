@@ -71,6 +71,8 @@ namespace HW::Sites
         std::string   name;
         std::string   kind;   // "Night Roost (camp)", "Bastion of Stone (lair)", ...
         std::string   state;  // standing / packed, founded day, where
+        std::string   pet;    // 0.24.0: the chosen pet's name ("" = its own)
+        bool          hasPet{ false };
     };
     struct InstancesView
     {
@@ -81,6 +83,7 @@ namespace HW::Sites
     };
     InstancesView CachedInstances();
     void          Rename(std::uint32_t a_id, std::string a_name);  // any thread (queued)
+    void          RenamePet(std::uint32_t a_id, std::string a_name);  // 0.24.0: any thread (queued)
 
     // 0.21.0 permanent bases: a base's palisade (plus a_extra) covers this point
     bool        BaseWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_extra);

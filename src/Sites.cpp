@@ -46,7 +46,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 8;  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 9;  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -121,6 +121,12 @@ namespace HW::Sites
             std::uint8_t                           guestDone{ 0 };   //      bit 0 traded, bit 1 rumor told
             std::int32_t                           guestDay{ -100 }; //      the day the last one came
             float                                  guestUntil{ 0.0f };
+            // 0.24.0 (saved, HWS1 v9): per-site customization, kept with the site instance
+            std::uint8_t                           petKind{ 0 };     //      0 the site's own pet, 1.. a chosen kind, 255 none
+            std::array<char, 24>                   petName{};        //      its name ("" = the kind's own)
+            std::uint8_t                           lightSet{ 0 };    //      0 as built, 1.. braziers and candles
+            std::uint8_t                           boxSet{ 0 };      //      0 as built, 1.. barrels and crates
+            std::uint8_t                           lookSet{ 0 };     //      the last style preset applied (display)
             // not saved (0.18.0)
             bool                                   wasAt{ false };
             clock::time_point                      raidAt{};         // the attackers come at this time (0: none pending)
@@ -351,9 +357,44 @@ namespace HW::Sites
         constexpr std::int32_t kGraceDays = 5;
         constexpr float        kDecayPerDay = 4.0f, kComfortFloor = 25.0f, kComfortLow = 50.0f;
         bool                   UpkeepOn() { return Settings::Get().siteUpkeep; }
+        // 0.24.0 look sets: braziers and candles ("light set"), barrels and crates ("container set"). Each set swaps the base of
+        // the crafted pieces of its kind and rescales it to roughly the original's footprint; 0 leaves the site as built.
+        constexpr const char* kLightSetName[] = { "as built", "Imperial", "Nordic", "Gilded" };
+        constexpr const char* kBoxSetName[] = { "as built", "Barrels", "Crates", "Small crates" };
+        constexpr std::uint8_t kLightSets = 3, kBoxSets = 3;
+        // set n uses entry n-1. Braziers: ImpBrazier01 05F227, WRBrazier01 08278D, SOVBrazier01 0BD064 (STAT).
+        // Candles: CandleLanternwithCandle01 02D847, CandleHornFloor01 01F249, SovCandleStick03Static 0DAB89 (STAT).
+        // Containers: Barrel02Static 10C0E3, CommonCrate01 0DAE80, CommonCrate02 0DAE82 (STAT).
+        constexpr Form  kBraziers[3] = { { "Skyrim.esm", 0x05F227 }, { "Skyrim.esm", 0x08278D }, { "Skyrim.esm", 0x0BD064 } };
+        constexpr float kBrazierScale[3] = { 1.0f, 0.9f, 0.55f };
+        constexpr Form  kCandles[3] = { { "Skyrim.esm", 0x02D847 }, { "Skyrim.esm", 0x01F249 }, { "Skyrim.esm", 0x0DAB89 } };
+        constexpr float kCandleScale[3] = { 3.0f, 1.0f, 2.2f };
+        constexpr Form  kBoxes[3] = { { "Skyrim.esm", 0x10C0E3 }, { "Skyrim.esm", 0x0DAE80 }, { "Skyrim.esm", 0x0DAE82 } };
+        constexpr float kBoxScale[3] = { 1.0f, 0.8f, 1.0f };
+        bool SameForm(const Form& a, const Form& b) { return a.id == b.id && a.plugin && b.plugin && std::string_view(a.plugin) == b.plugin; }
+        Piece Variant(const State& s, Piece p)
+        {
+            auto swap = [&p](const Form* a_group, const float* a_scale, std::uint8_t a_set) {
+                if (a_set == 0 || a_set > 3) {
+                    return;
+                }
+                for (std::size_t k = 0; k < 3; ++k) {
+                    if (SameForm(p.base, a_group[k])) {
+                        p.base = a_group[a_set - 1];
+                        p.scale *= a_scale[a_set - 1] / a_scale[k];
+                        return;
+                    }
+                }
+            };
+            swap(kBraziers, kBrazierScale, s.lightSet);
+            swap(kCandles, kCandleScale, s.lightSet);
+            swap(kBoxes, kBoxScale, s.boxSet);
+            return p;
+        }
         std::uint32_t          CosKey(const State& s)
         {
             std::uint32_t k = Settings::Get().siteCosmetics ? (static_cast<std::uint32_t>(s.banner) | (static_cast<std::uint32_t>(s.rug) << 8)) : 0u;
+            k ^= (static_cast<std::uint32_t>(s.lightSet) << 24) | (static_cast<std::uint32_t>(s.boxSet) << 28);  // 0.24.0: look sets
             if (Settings::Get().siteTrophies) {  // 0.18.0 #7: the mounted trophies rebuild the site too
                 for (std::size_t n = 0; n < s.trophies.size(); ++n) {
                     k |= (static_cast<std::uint32_t>(s.trophies[n]) & 3u) << (16 + 2 * n);
@@ -406,6 +447,10 @@ namespace HW::Sites
         bool  FolkTendShown(std::size_t a_i);
         void  FolkTend(std::size_t a_i, std::vector<std::string>& a_labels);
         std::string FolkText();
+        std::string PetLabel(std::size_t a_i);  // 0.24.0
+        bool        Linear();
+        bool        OptionOpen(std::uint8_t a_need);  // Chain.inl
+        void        PetCycle(std::size_t a_i);
         void  OpenHome(std::size_t a_i);
         bool  BaseMenuShown(std::size_t a_i);
         void  OpenTrophies(std::size_t a_i);
@@ -1014,11 +1059,12 @@ namespace HW::Sites
                 if (!((s.mask >> b) & 1u)) {
                     continue;
                 }
-                for (const auto& p : d.upgrades[b].pieces) {
-                    if (IsChestPiece(d, p)) {
-                        chestPlaced = MoveChest(d, f, p);
+                for (const auto& piece : d.upgrades[b].pieces) {
+                    if (IsChestPiece(d, piece)) {
+                        chestPlaced = MoveChest(d, f, piece);
                         continue;
                     }
+                    const Piece p = Variant(s, piece);  // 0.24.0: the chosen light and container sets
                     if (const auto id = PlacePiece(f, p)) {
                         s.refs.push_back(id);
                     }
@@ -1685,6 +1731,20 @@ namespace HW::Sites
         }
 
         // ---- 0.17.0 #16: customization ----
+        struct Look
+        {
+            const char*  label;
+            std::uint8_t banner, rug, dome, light, box;  // style index + 1, 0 = none / own colour
+        };
+        // 0.24.0: in linear mode an option opens with the style (g_unlocked bit) it belongs to; opened options stay swappable
+        constexpr std::uint8_t kLightNeed[3] = { 0xFF, 0, 4 }, kBoxNeed[3] = { 0xFF, 1, 3 }, kLookNeed[5] = { 0xFF, 0, 0, 4, 1 };
+        constexpr Look kLooks[] = {
+            { "Imperial", 4, 4, 1, 1, 2 },  // Raven Rock banner post, border rug, sun gold dome
+            { "Nordic", 1, 7, 6, 2, 1 },    // war standard, fur pelt, frost dome
+            { "Wild", 3, 8, 3, 2, 1 },      // farmstead pennants, dark fur pelt, emerald dome
+            { "Arcane", 4, 6, 5, 3, 3 },    // violet dome, gilded lights
+            { "Ember", 2, 2, 7, 1, 2 },     // old war standard, hearth rug, ember dome
+        };
         void OpenCustomize(std::size_t a_i)
         {
             const auto& d = kSites[a_i];
@@ -1717,13 +1777,62 @@ namespace HW::Sites
                     OpenCustomize(a_i);
                 });
             }
+            // 0.24.0: look presets, light and container sets, the pet (each saved with the site, swappable any time)
+            labels.push_back(std::format("Style preset: {}", s.lookSet == 0 || s.lookSet > std::size(kLooks) ? "custom" : kLooks[s.lookSet - 1].label));
+            g_acts.push_back([a_i] {
+                auto& st = g_s[a_i];
+                for (int n = 0; n < 6; ++n) {
+                    st.lookSet = static_cast<std::uint8_t>(st.lookSet % std::size(kLooks) + 1);
+                    if (OptionOpen(kLookNeed[st.lookSet - 1])) {
+                        break;
+                    }
+                }
+                const auto& lk = kLooks[st.lookSet - 1];
+                st.banner = lk.banner, st.rug = lk.rug, st.lightSet = lk.light, st.boxSet = lk.box;
+                if (kSites[a_i].host == 0) {
+                    st.dome = lk.dome;
+                }
+                Rebuild(a_i);
+                OpenCustomize(a_i);
+            });
+            labels.push_back(std::format("Lights: {}", kLightSetName[std::min<std::size_t>(s.lightSet, kLightSets)]));
+            g_acts.push_back([a_i] {
+                auto& st = g_s[a_i];
+                for (int n = 0; n < 4; ++n) {
+                    st.lightSet = static_cast<std::uint8_t>((st.lightSet + 1) % (kLightSets + 1));
+                    if (st.lightSet == 0 || OptionOpen(kLightNeed[st.lightSet - 1])) {
+                        break;
+                    }
+                }
+                Rebuild(a_i);
+                OpenCustomize(a_i);
+            });
+            labels.push_back(std::format("Containers: {}", kBoxSetName[std::min<std::size_t>(s.boxSet, kBoxSets)]));
+            g_acts.push_back([a_i] {
+                auto& st = g_s[a_i];
+                for (int n = 0; n < 4; ++n) {
+                    st.boxSet = static_cast<std::uint8_t>((st.boxSet + 1) % (kBoxSets + 1));
+                    if (st.boxSet == 0 || OptionOpen(kBoxNeed[st.boxSet - 1])) {
+                        break;
+                    }
+                }
+                Rebuild(a_i);
+                OpenCustomize(a_i);
+            });
+            if (Settings::Get().sitePets) {
+                labels.push_back(std::format("Pet: {}", PetLabel(a_i)));
+                g_acts.push_back([a_i] {
+                    PetCycle(a_i);
+                    OpenCustomize(a_i);
+                });
+            }
             if (Settings::Get().siteTrophies) {
                 labels.push_back(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots));
                 g_acts.push_back([a_i] { OpenTrophies(a_i); });
             }
             labels.emplace_back("Done");
             g_acts.push_back([a_i] { OpenCare(a_i); });
-            ShowButtons(std::format("Customize the {} (cosmetic only). Each choice cycles to the next style.", d.shortName), labels);
+            ShowButtons(std::format("Customize the {} (cosmetic only, saved with this site). Each choice cycles to the next style you have unlocked.{}", d.shortName, Linear() ? " More options open as you walk The Hearthward Road." : ""), labels);
         }
         void SyncDome(std::size_t a_i)
         {
@@ -3060,6 +3169,8 @@ namespace HW::Sites
             W(a_intfc, s.staff), W(a_intfc, s.staffDay), W(a_intfc, s.staffRef);
             W(a_intfc, s.pet), W(a_intfc, s.petDay);
             W(a_intfc, s.guest), W(a_intfc, s.guestKind), W(a_intfc, s.guestDone), W(a_intfc, s.guestDay), W(a_intfc, s.guestUntil);
+            // v9 (0.24.0)
+            W(a_intfc, s.petKind), W(a_intfc, s.petName), W(a_intfc, s.lightSet), W(a_intfc, s.boxSet), W(a_intfc, s.lookSet);
         }
         void RState(SKSE::SerializationInterface* a_intfc, State& s, std::uint32_t a_version)
         {
@@ -3108,6 +3219,10 @@ namespace HW::Sites
                     id = Fix(a_intfc, id);
                 }
                 s.pet = Fix(a_intfc, s.pet), s.guest = Fix(a_intfc, s.guest);
+            }
+            if (a_version >= 9) {
+                R(a_intfc, s.petKind), R(a_intfc, s.petName), R(a_intfc, s.lightSet), R(a_intfc, s.boxSet), R(a_intfc, s.lookSet);
+                s.petName[s.petName.size() - 1] = '\0';
             }
             t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
             s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
@@ -3557,6 +3672,30 @@ namespace HW::Sites
     }
     std::string BasesText() { return BasesTextImpl() + "\n" + PortalsText() + "\n" + FolkText(); }
 
+    void RenamePet(std::uint32_t a_id, std::string a_name)
+    {
+        QueueMain([a_id, name = std::move(a_name)] {
+            auto n = Trim(name);
+            if (n.size() > 23) {
+                n.resize(23);
+            }
+            auto* in = FindInst(a_id);
+            if (!in) {
+                return;
+            }
+            State* st = in->hasState ? &in->st : nullptr;
+            if (const auto si = in->type < kTypes ? kTypeSite[in->type] : -1; si >= 0 && g_active[in->type] == in->id) {
+                st = &g_s[static_cast<std::size_t>(si)];
+            }
+            if (st) {
+                st->petName.fill('\0');
+                std::memcpy(st->petName.data(), n.data(), n.size());
+                st->pet = st->pet;  // a placed pet keeps its old name until it is placed again
+                logger::info("Sites: '{}' pet named '{}'", in->name, n);
+                BuildInstView();
+            }
+        });
+    }
     void Rename(std::uint32_t a_id, std::string a_name)
     {
         QueueMain([a_id, name = std::move(a_name)] {

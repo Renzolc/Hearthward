@@ -304,10 +304,57 @@ void StaffLife(std::size_t a_i, const Frame& f, RE::PlayerCharacter* a_player)
 }
 
 // ---- #13 the lair pet ----
+// 0.24.0: every pet kind the lairs and the Roost have, choosable at any site once its source is unlocked (petKind 1..7);
+// 0 keeps the site's own pet, 255 means none. A rename is kept with the site (State::petName).
+constexpr std::int32_t kPetChoiceType[7] = { 3, 5, 6, 7, 8, 9, 10 };  // the site type each kind comes from
+bool PetChoiceUnlocked(std::size_t a_c)
+{
+    if (!Linear()) {
+        return true;
+    }
+    const auto t = kPetChoiceType[a_c];
+    if (t == 3) {
+        return (g_unlocked >> 2) & 1u;
+    }
+    return (g_attuned >> (t - 5)) & 1u;
+}
+const PetKind* PetPick(std::size_t a_i)
+{
+    const auto  t = TypeOf(a_i);
+    const auto& s = g_s[a_i];
+    if (t < 0 || t >= kTypes || s.petKind == 255) {
+        return nullptr;
+    }
+    if (s.petKind >= 1 && s.petKind <= 7) {
+        return &kPets[kPetChoiceType[s.petKind - 1]];
+    }
+    return kPets[t].name ? &kPets[t] : nullptr;
+}
+std::string PetLabel(std::size_t a_i)
+{
+    const auto* k = PetPick(a_i);
+    const auto& s = g_s[a_i];
+    return !k ? std::string("none") : s.petName[0] ? std::format("{} ({})", s.petName.data(), k->name) : std::string(k->name);
+}
+// cycles: own pet, then each unlocked kind, then none
+void PetCycle(std::size_t a_i)
+{
+    auto& s = g_s[a_i];
+    std::uint8_t next = s.petKind;
+    for (int n = 0; n < 10; ++n) {
+        next = next == 255 ? 0 : next >= 7 ? 255 : static_cast<std::uint8_t>(next + 1);
+        if (next == 0 || next == 255 || PetChoiceUnlocked(next - 1u)) {
+            break;
+        }
+    }
+    s.petKind = next;
+    Unplace(s.pet);  // the new one comes at once
+    s.pet = 0;
+    s.petDay = -100;
+}
 bool PetOpen(std::size_t a_i)
 {
-    const auto t = TypeOf(a_i);
-    return Settings::Get().sitePets && t >= 0 && t < kTypes && kPets[t].name;
+    return Settings::Get().sitePets && PetPick(a_i);
 }
 void PetHome(std::size_t a_i, float& a_x, float& a_y)
 {
@@ -330,10 +377,14 @@ void PetTick(std::size_t a_i, const Frame& f, RE::PlayerCharacter* a_player)
         if (DayNow() <= s.petDay) {
             return;
         }
-        const auto& k = kPets[TypeOf(a_i)];
+        const auto* kp = PetPick(a_i);
+        if (!kp) {
+            return;
+        }
+        const auto& k = *kp;
         float       x = 0.0f, y = 0.0f;
         PetHome(a_i, x, y);
-        if (auto* a = PlaceFolk(a_i, f, k.base, x, y, k.name)) {
+        if (auto* a = PlaceFolk(a_i, f, k.base, x, y, s.petName[0] ? s.petName.data() : k.name)) {
             a->SetScale(k.scale);
             a->AsActorValueOwner()->SetActorValue(RE::ActorValue::kConfidence, 3.0f);  // brave: it does not run from you
             s.pet = a->GetFormID();
@@ -357,7 +408,9 @@ void PetTick(std::size_t a_i, const Frame& f, RE::PlayerCharacter* a_player)
         live.petGreeted = true;
         live.petFollowUntil = now + 8s;
         Native(pet, "Actor", "KeepOffsetFromActor", static_cast<RE::Actor*>(a_player), 60.0f, 110.0f, 0.0f, 0.0f, 0.0f, 180.0f, 200.0f, 60.0f);
-        Notify(kPets[TypeOf(a_i)].greet);
+        if (const auto* kp = PetPick(a_i)) {
+            Notify(s.petName[0] ? std::format("{} comes over to greet you.", s.petName.data()) : std::string(kp->greet));
+        }
     } else if (live.petGreeted && close > 2000.0f) {
         live.petGreeted = false;  // greets you again when you come back
     }
