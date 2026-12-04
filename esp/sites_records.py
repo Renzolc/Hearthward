@@ -248,26 +248,29 @@ def instance_records(B, out):
     out['GLOB'] += [B.glob(SD.unlocked_id(n), f'HW_Unlocked_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
     out['GLOB'] += [B.glob(SD.owns_id(n), f'HW_Owns_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
     out['GLOB'].append(B.glob(ib['neutral_glob'], 'HW_CampUp_Neutral'))
-    gold = vid('Gold001')
+    out['GLOB'] += [B.glob(SD.OBJ_BLOCK['up_ok'] + b, f'HW_ObjUp{b}') for b in range(12)]  # 0.25.0
+    out['GLOB'] += [B.glob(SD.OBJ_BLOCK['ded_ok'] + n, f'HW_ObjDedicate_{t}') for n, t in enumerate(SD.CAMP_TYPES)]
     for i, key in enumerate(SD.ENABLED):
         st = SD.site(key)
         for b, u in enumerate(st['upgrades']):
             n = i * 12 + b
             mo = next((model(p['ed']) for p in u['pieces'] if p['ed'] in IDS and IDS[p['ed']]['m']), 'Clutter\\Containers\\MiscSackLarge.nif')
             out['MISC'].append(B.token(ib['up_token'] + n, f'HW_Tok_Up_{ident(st["short"])}{b}', f"{u['name']} (rank {ROMAN[u['rank']]})", mo))
-            comps = [(vid(e), c) for e, c in u['cost']] + ([(gold, u['gold'])] if u.get('gold') else [])
+            comps = [(vid(e), c) for e, c in u['cost']]  # 0.25.0: no gold (the slay objective is HW_ObjUp<b>)
             subs = [B.sub('EDID', B.z(f'HW_Recipe_Up_{ident(st["short"])}{b}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
             subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
             subs += [B.ctda(G(ib['bench_site']), 0, i + 1), B.ctda(G(ib['bench_rank']), 3, u['rank']), B.ctda(G(ib['bench_built'] + b), 0, 0)]
+            subs.append(B.ctda(G(SD.OBJ_BLOCK['up_ok'] + b), 0, 1))
             subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['up_token'] + n))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
                      B.sub('NAM1', B.struct.pack('<H', 1))]
             out['COBJ'].append(B.record('COBJ', B.OWN | (ib['up_cobj'] + n), subs))
     for n, t in enumerate(SD.CAMP_TYPES):
         out['MISC'].append(B.token(ib['ded_token'] + n, f'HW_Tok_Dedicate_{t}', f'Dedicate this camp: {STYLE_NAME[t]}', 'Clutter\\Containers\\MiscSackLarge.nif'))
-        comps = (OLD_KIT[t] if t in OLD_KIT else [(vid(e), c) for e, c in SD.ARCANE_DEDICATE]) + [(gold, SD.NEUTRAL_DEDICATE_GOLD)]
+        comps = OLD_KIT[t] if t in OLD_KIT else [(vid(e), c) for e, c in SD.ARCANE_DEDICATE]  # 0.25.0: no gold (HW_ObjDedicate_<t>)
         subs = [B.sub('EDID', B.z(f'HW_Recipe_Dedicate_{t}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
         subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
         subs += [B.ctda(G(ib['bench_site']), 0, SD.BENCH_NEUTRAL), B.ctda(G(SD.unlocked_id(n)), 0, 1)]
+        subs.append(B.ctda(G(SD.OBJ_BLOCK['ded_ok'] + n), 0, 1))
         if t == 'Hunter':
             subs.append(B.ctda(G(SD.owns_id(n)), 0, 0))  # the Hunter's Camp is a single site (its ledger lives with the camp)
         subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['ded_token'] + n))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
@@ -307,18 +310,18 @@ def arcane_records(B, out):
                                  [(ib['arcane_mgef'] + i, mag) for i, (name, av, mag) in enumerate(ab['effects'])]))
     out['LIGH'].append(B.ligh(ib['arcane_mgef'] + 2, 'HW_ArcaneLight', (170, 140, 255), radius=360))
     out['GLOB'] += [B.glob(ib['free_lairs'], 'HW_FreeLairs'), B.glob(ib['bench_lair'], 'HW_BenchLair')]
-    gold = vid('Gold001')
     arcane_site = SD.ENABLED.index('Arcane') + 1
     for i, (lair, edid, name, obj, done) in enumerate(SD.ATTUNE):
         out['GLOB'].append(B.glob(ib['attuned'] + i, f'HW_Attuned_{lair}'))
         out['QUST'].append(B.qust(ib['attune_quest'] + i, edid, name, [(10, obj, False), (100, done, True)], [(10, obj, None)], []))
         hl, hname, reagents = SD.HEARTS[i]
         out['MISC'].append(B.token(ib['heart_token'] + i, f'HW_Tok_Heart_{lair}', f'{hname}: raise this camp as a lair', 'Clutter\\SoulGem\\SoulGemGrand01.nif'))
-        comps = [(vid(e), c) for e, c in reagents + SD.HEART_COMMON] + [(gold, SD.HEART_GOLD)]
+        comps = [(vid(e), c) for e, c in reagents + SD.HEART_COMMON]  # 0.25.0: no gold (HW_ObjHeart_<lair>)
+        out['GLOB'].append(B.glob(SD.OBJ_BLOCK['heart_ok'] + i, f'HW_ObjHeart_{lair}'))
         subs = [B.sub('EDID', B.z(f'HW_Recipe_Heart_{lair}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
         subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
         subs += [B.ctda(G(ib['bench_site']), 0, arcane_site), B.ctda(G(ib['bench_rank']), 3, SD.HEART_RANK), B.ctda(G(ib['attuned'] + i), 0, 1),
-                 B.ctda(G(ib['free_lairs']), 3, 1)]
+                 B.ctda(G(ib['free_lairs']), 3, 1), B.ctda(G(SD.OBJ_BLOCK['heart_ok'] + i), 0, 1)]
         subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['heart_token'] + i))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
                  B.sub('NAM1', B.struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | (ib['heart_cobj'] + i), subs))

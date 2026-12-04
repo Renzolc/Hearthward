@@ -48,7 +48,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 9;  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 10;  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -130,6 +130,9 @@ namespace HW::Sites
             std::uint8_t                           boxSet{ 0 };      //      0 as built, 1.. barrels and crates
             std::uint8_t                           lookSet{ 0 };     //      the last style preset applied (display)
             std::array<std::uint8_t, 12>           pieceVar{};       //      per upgrade: the variant of its pieces (0 as built)
+            // 0.25.0 (saved, HWS1 v10)
+            std::uint8_t                           rankFloor{ 0 };   //      the highest rank reached (kept when the tier gates change)
+            std::int32_t                           petGiftDay{ -100 }; //    the day the pet last left a gift (its role)
             // not saved (0.18.0)
             bool                                   wasAt{ false };
             clock::time_point                      raidAt{};         // the attackers come at this time (0: none pending)
@@ -467,6 +470,7 @@ namespace HW::Sites
         void        OpenFurnishings(std::uint32_t a_inst, std::size_t a_i);  // Compound.inl
         bool        OptionOpen(std::uint8_t a_need);  // Chain.inl
         void        PetCycle(std::size_t a_i);
+        void        OpenPetEarn(std::size_t a_i);  // 0.25.0
         void  OpenHome(std::size_t a_i);
         bool  BaseMenuShown(std::size_t a_i);
         void  OpenTrophies(std::size_t a_i);
@@ -586,7 +590,8 @@ namespace HW::Sites
                 q->ForceRefIntoAlias(0, a_ref);
             }
         }
-        std::int32_t RankNow(std::size_t a_i) { return RankOf(g_s[a_i].points); }
+        std::int32_t TierCapOf(std::size_t a_i);  // 0.25.0 (Objectives.inl): the rank the tier gates allow
+        std::int32_t RankNow(std::size_t a_i) { return std::min(RankOf(g_s[a_i].points), TierCapOf(a_i)); }
         void         BeginStep(std::size_t a_i, std::int32_t a_q);
         void         Complete(std::size_t a_i, std::int32_t a_q);
         void         Rebuild(std::size_t a_i);
@@ -1275,31 +1280,40 @@ namespace HW::Sites
             const char* n = f ? f->GetName() : nullptr;
             return (n && *n) ? n : "?";
         }
-        std::string CostText(std::span<const Count> a_items, std::int32_t a_gold)
-        {
-            std::string out;
-            for (const auto& c : a_items) {
-                out += std::format("{}{} {}", out.empty() ? "" : ", ", c.n, Name(c.form));
-            }
-            if (a_gold > 0) {
-                out += std::format("{}{} gold", out.empty() ? "" : ", ", a_gold);
-            }
-            return out.empty() ? "nothing" : out;
-        }
-        bool CanPay(RE::PlayerCharacter* a_player, std::span<const Count> a_items, std::int32_t a_gold)
-        {
-            auto* gold = RE::TESForm::LookupByID<RE::TESBoundObject>(kGold);
-            if (a_gold > 0 && CountItem(a_player, gold) < a_gold) {
-                return false;
-            }
-            return std::ranges::all_of(a_items, [&](const Count& c) { return CountItem(a_player, Bound(c.form)) >= c.n; });
-        }
         void Pay(RE::PlayerCharacter* a_player, std::span<const Count> a_items, std::int32_t a_gold)
         {
             Take(a_player, RE::TESForm::LookupByID<RE::TESBoundObject>(kGold), a_gold);
             for (const auto& c : a_items) {
                 Take(a_player, Bound(c.form), c.n);
             }
+        }
+        // 0.25.0 objectives instead of gold (src/Objectives.inl)
+        struct Req
+        {
+            std::int32_t pool{ -1 };
+            std::int32_t n{ 0 };      // kills from the pool's bank (scaled)
+            std::int32_t level{ 0 };  // character level (not spent)
+            std::int32_t gold{ 0 };   // bGoldCosts=1: this much gold instead of the kills
+        };
+        bool        ReqMet(const Req& a_r);
+        void        ReqSpend(const Req& a_r);
+        std::string ReqText(const Req& a_r);
+        std::string NeedText(std::span<const Count> a_items, const Req& a_r);
+        Req         UpReq(std::size_t a_i, std::size_t a_b);
+        Req         StepReq(std::size_t a_i, const Step& a_st);
+        Req         DedReq(std::int32_t a_t);
+        Req         HeartReq(std::int32_t a_l);
+        Req         BaseReq(std::int32_t a_tok, std::int32_t a_pool);
+        Req         StaffReq(std::size_t a_i, std::int32_t a_cost);
+        std::string NextRankText(std::size_t a_i);
+        std::string RankGrants(std::size_t a_i, std::int32_t a_rank);
+        void        ObjRefreshCaps();
+        void        ObjSyncGlobs(std::int32_t a_site);
+        void        ObjSyncBaseGlobs(std::int32_t a_pool);
+        std::int32_t PoolOfSite(std::size_t a_i);
+        bool ItemsOk(RE::PlayerCharacter* a_player, std::span<const Count> a_items)
+        {
+            return std::ranges::all_of(a_items, [&](const Count& c) { return CountItem(a_player, Bound(c.form)) >= c.n; });
         }
         std::int32_t HeldBack(std::size_t a_i, RE::TESBoundObject* a_obj)
         {
@@ -1363,7 +1377,7 @@ namespace HW::Sites
             case StepT::kUnique:
                 return std::format("{} (signs found {}/3)", st->objective, s.trail.quest == a_q ? s.trail.found : 0);
             case StepT::kOffer:
-                return std::format("{} (hand in at the board)", st->objective);
+                return std::format("{} (hand in at the board: {})", st->objective, NeedText(st->items, StepReq(a_i, *st)));
             default:
                 return st->objective;
             }
@@ -1374,7 +1388,11 @@ namespace HW::Sites
             const auto& s = g_s[a_i];
             const auto  r = RankNow(a_i);
             std::string out = std::format("{} Ledger: {}, rank {} ({}), {} {}", d.shortName, d.tiers[r], Roman(r), d.ranks[r], s.points, d.points);
-            out += r < 5 ? std::format(" (rank {} at {}).", Roman(r + 1), kRankPoints[r]) : ".";
+            if (r < 5) {  // 0.25.0: points and the tier's objectives
+                out += std::format(" (rank {}: {}).\n{}", Roman(r + 1), NextRankText(a_i), RankGrants(a_i, r + 1));
+            } else {
+                out += ".";
+            }
             if (UpkeepOn()) {
                 out += std::format("\nThe site is {} (comfort {:.0f}).", ComfortWord(s.comfort), s.comfort);  // 0.17.0
             }
@@ -1415,11 +1433,13 @@ namespace HW::Sites
                 Notify(std::format("{} needs rank {}.", u.name, Roman(u.rank)));
                 return;
             }
-            if (!player || !CanPay(player, u.cost, u.gold)) {
-                Notify(std::format("{} needs {}.", u.name, CostText(u.cost, u.gold)));
+            const auto req = UpReq(a_i, a_b);  // 0.25.0: materials + a slay objective, no gold
+            if (!player || !ItemsOk(player, u.cost) || !ReqMet(req)) {
+                Notify(std::format("{} needs {}.", u.name, NeedText(u.cost, req)));
                 return;
             }
-            Pay(player, u.cost, u.gold);
+            Pay(player, u.cost, 0);
+            ReqSpend(req);
             Built(a_i, a_b);
         }
         // 0.19.0: also from a builder workbench recipe (the recipe took the cost)
@@ -1445,7 +1465,7 @@ namespace HW::Sites
             g_acts.clear();
             g_acts.push_back([a_i, a_b] { Build(a_i, a_b); });
             g_acts.push_back([a_i] { OpenBuild(a_i, 0); });
-            ShowButtons(std::format("{} (rank {}). {}\nCost: {}.", u.name, Roman(u.rank), u.desc, CostText(u.cost, u.gold)), { "Build", "Back" });
+            ShowButtons(std::format("{} (rank {}). {}\nNeeds: {}.", u.name, Roman(u.rank), u.desc, NeedText(u.cost, UpReq(a_i, a_b))), { "Build", "Back" });
         }
         void OpenBuild(std::size_t a_i, std::size_t a_page)
         {
@@ -1492,11 +1512,13 @@ namespace HW::Sites
             if (!st || st->t != StepT::kOffer || !player) {
                 return;
             }
-            if (!CanPay(player, st->items, st->gold)) {
-                Notify(std::format("{}: {}.", st->objective, CostText(st->items, st->gold)));
+            const auto req = StepReq(a_i, *st);  // 0.25.0: the old gold part is a slay objective
+            if (!ItemsOk(player, st->items) || !ReqMet(req)) {
+                Notify(std::format("{}: {}.", st->objective, NeedText(st->items, req)));
                 return;
             }
-            Pay(player, st->items, st->gold);
+            Pay(player, st->items, 0);
+            ReqSpend(req);
             NextStep(a_i, a_q);
         }
         // ---- 0.17.0 #9: upkeep ----
@@ -1926,6 +1948,10 @@ namespace HW::Sites
                     PetCycle(a_i);
                     OpenCustomize(a_i);
                 });
+            }
+            if (Settings::Get().sitePets && Settings::Get().petsEarned) {  // 0.25.0
+                labels.emplace_back("Earn a pet...");
+                g_acts.push_back([a_i] { OpenPetEarn(a_i); });
             }
             if (Settings::Get().siteTrophies) {
                 labels.push_back(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots));
@@ -2853,8 +2879,10 @@ namespace HW::Sites
             }
             return false;
         }
+        void ObjPlace(RE::BGSLocation* a_loc);  // 0.25.0
         void OnLocation(RE::BGSLocation* a_loc)
         {
+            ObjPlace(a_loc);
             if (!On() || !a_loc) {
                 return;
             }
@@ -3002,7 +3030,7 @@ namespace HW::Sites
                 LedgerView  v;
                 v.title = d.title;
                 v.header = std::format("{}, rank {} ({}), {} {}", d.tiers[r], Roman(r), d.ranks[r], s.points, d.points) +
-                           (r < 5 ? std::format(" - rank {} at {}", Roman(r + 1), kRankPoints[r]) : std::string(" - top rank"));
+                           (r < 5 ? std::format(" - rank {}: {}", Roman(r + 1), NextRankText(i)) : std::string(" - top rank"));
                 Frame      f;
                 const bool standing = HostFrame(d, f);
                 const bool rested = Rested(d);
@@ -3038,7 +3066,7 @@ namespace HW::Sites
                     if ((s.mask >> b) & 1u) {
                         v.built.emplace_back(u.name);
                     } else {
-                        v.next.push_back(std::format("{} (rank {}{}): {}", u.name, Roman(u.rank), u.rank <= r ? ", open" : "", CostText(u.cost, u.gold)));
+                        v.next.push_back(std::format("{} (rank {}{}): {}", u.name, Roman(u.rank), u.rank <= r ? ", open" : "", NeedText(u.cost, UpReq(i, b))));
                     }
                 }
                 if (d.bounties && Settings::Get().siteBounties) {
@@ -3082,10 +3110,12 @@ namespace HW::Sites
         }
 
 #include "SiteInstances.inl"
+#include "Objectives.inl"
 
         class Sinks :
             public RE::BSTEventSink<RE::TESActivateEvent>,
             public RE::BSTEventSink<RE::TESDeathEvent>,
+            public RE::BSTEventSink<RE::TESHitEvent>,
             public RE::BSTEventSink<RE::TESSpellCastEvent>,
             public RE::BSTEventSink<RE::TESSleepStartEvent>,
             public RE::BSTEventSink<RE::TESSleepStopEvent>,
@@ -3107,13 +3137,31 @@ namespace HW::Sites
             }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESDeathEvent* a_event, RE::BSTEventSource<RE::TESDeathEvent>*) override
             {
-                if (a_event && a_event->dead && a_event->actorDying && a_event->actorKiller.get() == RE::PlayerCharacter::GetSingleton()) {
+                if (!a_event || !a_event->dead || !a_event->actorDying) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                auto*      killer = a_event->actorKiller.get();
+                auto*      player = RE::PlayerCharacter::GetSingleton();
+                const bool byPlayer = killer && killer == player;
+                auto*      ka = killer ? killer->As<RE::Actor>() : nullptr;
+                const bool byAlly = !byPlayer && ka && ka->IsPlayerTeammate();  // 0.25.0: a follower's kill counts for the objectives
+                if (byPlayer || byAlly) {
                     const auto id = a_event->actorDying->GetFormID();
-                    QueueMain([id] {
+                    QueueMain([id, byPlayer] {
                         if (auto* a = RE::TESForm::LookupByID<RE::Actor>(id)) {
-                            OnKill(a);
+                            if (byPlayer) {
+                                OnKill(a);
+                            }
+                            ObjKill(a, byPlayer);
                         }
                     });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_event, RE::BSTEventSource<RE::TESHitEvent>*) override
+            {
+                if (a_event && a_event->cause && a_event->target && a_event->cause.get() == RE::PlayerCharacter::GetSingleton() && a_event->source) {
+                    ObjHit(a_event->target->GetFormID(), a_event->source);  // locked map; the form lookup is read-only
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -3189,10 +3237,15 @@ namespace HW::Sites
             {
                 const float slept = HoursNow() - g_sleepStart;
                 QueueMain([slept] {
+                    bool atSite = false;
                     for (std::size_t i = 0; i < kN; ++i) {
                         if (PlayerAt(kSites[i], 200.0f)) {
                             OnSleptAt(i, slept);
+                            atSite = true;
                         }
+                    }
+                    if (atSite || Bundles::CampStanding(0) || Bundles::CampStanding(4)) {
+                        ObjSlept(slept);  // 0.25.0: a night at your sites (lifetime count; the Hunter's and neutral camps count too when standing)
                     }
                     BaseSlept(slept);  // 0.21.0: a base keeps its host's blessing or camp buff
                     FolkSlept(slept);  // 0.23.0 #13: Horse's Rest
@@ -3276,6 +3329,8 @@ namespace HW::Sites
             W(a_intfc, s.guest), W(a_intfc, s.guestKind), W(a_intfc, s.guestDone), W(a_intfc, s.guestDay), W(a_intfc, s.guestUntil);
             // v9 (0.24.0)
             W(a_intfc, s.petKind), W(a_intfc, s.petName), W(a_intfc, s.lightSet), W(a_intfc, s.boxSet), W(a_intfc, s.lookSet), W(a_intfc, s.pieceVar);
+            // v10 (0.25.0)
+            W(a_intfc, s.rankFloor), W(a_intfc, s.petGiftDay);
         }
         void RState(SKSE::SerializationInterface* a_intfc, State& s, std::uint32_t a_version)
         {
@@ -3329,12 +3384,16 @@ namespace HW::Sites
                 R(a_intfc, s.petKind), R(a_intfc, s.petName), R(a_intfc, s.lightSet), R(a_intfc, s.boxSet), R(a_intfc, s.lookSet), R(a_intfc, s.pieceVar);
                 s.petName[s.petName.size() - 1] = '\0';
             }
+            if (a_version >= 10) {
+                R(a_intfc, s.rankFloor), R(a_intfc, s.petGiftDay);
+            }
             t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
             s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
         }
 #include "Compound.inl"
 #include "Folk.inl"
 #include "Chain.inl"
+#include "ObjectivesSave.inl"
     }
 
     void Install()
@@ -3342,6 +3401,7 @@ namespace HW::Sites
         auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
         holder->AddEventSink<RE::TESActivateEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESDeathEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());  // 0.25.0: bow / magic kills
         holder->AddEventSink<RE::TESSpellCastEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
@@ -3533,6 +3593,7 @@ namespace HW::Sites
         BaseSave(a_intfc);                                // v6 (0.21.0)
         PortalSave(a_intfc);                              // v7 (0.22.0)
         FolkSave(a_intfc);                                // v8 (0.23.0)
+        ObjSave(a_intfc);                                 // v10 (0.25.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3635,6 +3696,10 @@ namespace HW::Sites
         if (a_version >= 8) {  // 0.23.0
             FolkLoad(a_intfc);
         }
+        if (a_version >= 10) {  // 0.25.0
+            ObjLoad(a_intfc);
+        }
+        ObjMigrate(a_version);  // v9 and older: ranks and pets you had are kept
         return true;
     }
 
@@ -3646,6 +3711,7 @@ namespace HW::Sites
         BaseRevert();  // 0.21.0: before the instances (untie the base cells)
         PortalRevert();
         FolkRevert();
+        ObjRevert();  // 0.25.0
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -3826,4 +3892,5 @@ namespace HW::Sites
 
 #include "TestChecks.inl"
 #include "TestSpawn.inl"
+#include "TestObjectives.inl"
 }

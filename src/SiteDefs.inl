@@ -912,7 +912,7 @@ inline constexpr Count kCount227[] = {
 };
 inline constexpr Step kStep228[] = {
     { StepT::kVisit, 1, 0, {}, std::span<const Form>{ kForm225 }, {}, false, 0, "Visit Markarth" },
-    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount226 }, {}, {}, false, 0, "Bring 3 Dwarven metal ingots and 500 gold" },
+    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount226 }, {}, {}, false, 0, "Bring 3 Dwarven metal ingots and break 10 Dwemer automatons" },
     { StepT::kBuild, 0, 0, {}, {}, {}, false, 5, "Build the Tinker's Bench" }
 };
 inline constexpr Reward kReward229[] = {
@@ -1617,7 +1617,7 @@ inline constexpr Count kCount407[] = {
 };
 inline constexpr Step kStep408[] = {
     { StepT::kVisitKw, 3, 0, {}, {}, { "Skyrim.esm", 0x01CB87 }, false, 0, "Visit 3 inns" },
-    { StepT::kOffer, 0, 300, {}, {}, {}, false, 0, "Pay 300 gold into the Trader's Ledger" },
+    { StepT::kOffer, 0, 300, {}, {}, {}, false, 0, "Clear the roads: defeat 6 bandits in the open, then report to the Trader's Ledger" },
     { StepT::kTrips, 2, 0, {}, {}, {}, false, 0, "Travel with the caravan twice" }
 };
 inline constexpr Reward kReward409[] = {
@@ -1634,7 +1634,7 @@ inline constexpr Count kCount411[] = {
 };
 inline constexpr Step kStep412[] = {
     { StepT::kBuild, 0, 0, {}, {}, {}, false, 5, "Build the Strongbox" },
-    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount410 }, {}, {}, false, 0, "Bring a ruby, a sapphire, an emerald and 500 gold" },
+    { StepT::kOffer, 0, 500, std::span<const Count>{ kCount410 }, {}, {}, false, 0, "Bring a ruby, a sapphire and an emerald, and defeat 10 bandits in the open" },
     { StepT::kWait, 3, 0, {}, {}, {}, false, 0, "Wait 3 days" }
 };
 inline constexpr Reward kReward413[] = {
@@ -1643,7 +1643,7 @@ inline constexpr Reward kReward413[] = {
 };
 inline constexpr Step kStep414[] = {
     { StepT::kTrips, 3, 0, {}, {}, {}, false, 0, "Travel with the caravan 3 times" },
-    { StepT::kOffer, 0, 1000, {}, {}, {}, false, 0, "Pay 1000 gold into the Trader's Ledger" },
+    { StepT::kOffer, 0, 1000, {}, {}, {}, false, 0, "Clear her trade road: defeat 20 bandits in the open, then report to the Trader's Ledger" },
     { StepT::kSleep, 1, 0, {}, {}, {}, false, 0, "Sleep at the caravan" }
 };
 inline constexpr Reward kReward415[] = {

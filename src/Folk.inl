@@ -307,8 +307,16 @@ void StaffLife(std::size_t a_i, const Frame& f, RE::PlayerCharacter* a_player)
 // 0.24.0: every pet kind the lairs and the Roost have, choosable at any site once its source is unlocked (petKind 1..7);
 // 0 keeps the site's own pet, 255 means none. A rename is kept with the site (State::petName).
 constexpr std::int32_t kPetChoiceType[7] = { 3, 5, 6, 7, 8, 9, 10 };  // the site type each kind comes from
+// 0.25.0: a kind must be earned (its objective, Site care > Customize > Earn a pet) before any site can keep it
+bool PetEarned(std::int32_t a_type)
+{
+    return !Settings::Get().petsEarned || (a_type >= 0 && a_type < kTypes && ((g_obj.petEarned >> a_type) & 1u));
+}
 bool PetChoiceUnlocked(std::size_t a_c)
 {
+    if (!PetEarned(kPetChoiceType[a_c])) {
+        return false;
+    }
     if (!Linear()) {
         return true;
     }
@@ -326,9 +334,128 @@ const PetKind* PetPick(std::size_t a_i)
         return nullptr;
     }
     if (s.petKind >= 1 && s.petKind <= 7) {
-        return &kPets[kPetChoiceType[s.petKind - 1]];
+        return PetEarned(kPetChoiceType[s.petKind - 1]) ? &kPets[kPetChoiceType[s.petKind - 1]] : nullptr;
     }
-    return kPets[t].name ? &kPets[t] : nullptr;
+    return kPets[t].name && PetEarned(t) ? &kPets[t] : nullptr;  // 0.25.0: the site's own pet is earned too, not given
+}
+std::int32_t PetTypeOf(std::size_t a_i)
+{
+    const auto& s = g_s[a_i];
+    if (s.petKind >= 1 && s.petKind <= 7) {
+        return kPetChoiceType[s.petKind - 1];
+    }
+    return TypeOf(a_i);
+}
+// the kinds you can earn: the site's own and every kind whose source you have unlocked (linear mode), not yet earned
+void OpenPetEarn(std::size_t a_i)
+{
+    g_acts.clear();
+    std::vector<std::string> labels;
+    std::vector<std::int32_t> kinds;
+    const auto own = TypeOf(a_i);
+    for (std::int32_t t = 0; t < kTypes; ++t) {
+        if (!kPets[t].name || !kPetEarn[t].role || PetEarned(t) || std::ranges::find(kinds, t) != kinds.end()) {
+            continue;
+        }
+        bool open = t == own || !Linear();
+        for (std::size_t c = 0; c < 7 && !open; ++c) {
+            if (kPetChoiceType[c] == t) {
+                open = t == 3 ? ((g_unlocked >> 2) & 1u) != 0 : ((g_attuned >> (t - 5)) & 1u) != 0;
+            }
+        }
+        if (open) {
+            kinds.push_back(t);
+        }
+    }
+    std::string text = "Earn a pet. Once earned, a kind can be chosen at any of your sites (Customize > Pet).";
+    for (const auto t : kinds) {
+        const auto req = PetReq(t);
+        text += std::format("\n{}: {}. Needs {}.", kPets[t].name, kPetEarn[t].role, ReqText(req));
+        labels.push_back(std::format("Earn: {}", kPets[t].name));
+        g_acts.push_back([a_i, t] {
+            const auto r = PetReq(t);
+            if (!ReqMet(r)) {
+                Notify(std::format("{} needs {}.", kPets[t].name, ReqText(r)));
+                OpenPetEarn(a_i);
+                return;
+            }
+            ReqSpend(r);
+            g_obj.petEarned |= 1u << t;
+            logger::info("Sites: pet {} earned (mask {:X})", kPets[t].name, g_obj.petEarned);
+            Notify(std::format("{} is yours: choose it in Customize > Pet.", kPets[t].name));
+            OpenPetEarn(a_i);
+        });
+        if (labels.size() >= 5) {
+            break;
+        }
+    }
+    if (kinds.empty()) {
+        text += "\nNo kind left to earn here (unlock more styles and attunements for more).";
+    }
+    labels.emplace_back("Back");
+    g_acts.push_back([] {});
+    ShowButtons(text, labels);
+}
+// 0.25.0 pet roles: gifts into the site's storage (one gift per interval, no catch-up, so nothing piles up), or a fighter
+inline constexpr Form kPetGift[kTypes] = {
+    {}, {}, {}, {}, {},
+    { "Skyrim.esm", 0x065C9E },  // FoodRabbit (ALCH): Sanctuary Fox
+    { "Skyrim.esm", 0x03AD8E },  // GoatHide (MISC): Bastion Goat
+    { "Skyrim.esm", 0x02E4E2 },  // SoulGemPetty (SLGM): Familiar
+    { "Skyrim.esm", 0x09151B },  // SpiderEgg (INGR): Frostbite Spider
+    {},
+    { "Skyrim.esm", 0x07EE01 },  // GlowingMushroom (INGR): Pale Fox
+    { "Skyrim.esm", 0x02E4E2 },  // SoulGemPetty (SLGM): Arcane Familiar
+};
+inline constexpr std::int32_t kPetGiftDays[kTypes] = { 0, 0, 0, 0, 0, 1, 2, 3, 2, 0, 2, 3 };
+inline constexpr std::int32_t kPetGiftCap = 10;  // no gift while the storage already holds this many of it
+bool PetRoleTick(std::size_t a_i, RE::Actor* a_pet, RE::PlayerCharacter* a_player, bool a_force)
+{
+    auto&      s = g_s[a_i];
+    const auto t = PetTypeOf(a_i);
+    if (t < 0 || t >= kTypes) {
+        return false;
+    }
+    if (t == 3 || t == 9) {  // fighters: the Night Wolf goes for hostile animals, the Ember Hound for any hostile near the site
+        if (!a_pet || a_pet->IsInCombat() || Dist2D(a_pet->GetPosition(), a_player->GetPosition()) > 2000.0f) {
+            return false;
+        }
+        for (auto* a : NearActors(a_pet->GetPosition(), 1200.0f, [&](RE::Actor* x) {
+                 return x != a_pet && x != a_player && !x->IsDead() && x->IsHostileToActor(a_player) && (t == 9 || HasKw(x, kKAnimal));
+             })) {
+            Native(a_pet, "Actor", "StartCombat", a);
+            logger::info("Sites: {} pet engages {:08X}", kSites[a_i].key, a->GetFormID());
+            return true;
+        }
+        return false;
+    }
+    if (!kPetGiftDays[t]) {
+        return false;
+    }
+    const auto day = DayNow();
+    if (!a_force && s.petGiftDay > 0 && day - s.petGiftDay < kPetGiftDays[t]) {
+        return false;
+    }
+    if (!a_force && s.petGiftDay <= 0) {
+        s.petGiftDay = day;  // the first gift comes after one interval
+        return false;
+    }
+    auto* box = Storage(kSites[a_i]);
+    auto* it = Bound(kPetGift[t]);
+    if (!box || !it) {
+        return false;
+    }
+    s.petGiftDay = day;
+    std::int32_t have = 0;
+    for (const auto& [obj, cnt] : box->GetInventoryCounts([&](RE::TESBoundObject& o) { return &o == it; })) {
+        have += cnt;
+    }
+    if (have >= kPetGiftCap) {
+        return false;
+    }
+    box->AddObjectToContainer(it, nullptr, 1, nullptr);
+    logger::info("Sites: {} pet left {} in the storage", kSites[a_i].key, it->GetName());
+    return true;
 }
 std::string PetLabel(std::size_t a_i)
 {
@@ -413,6 +540,11 @@ void PetTick(std::size_t a_i, const Frame& f, RE::PlayerCharacter* a_player)
         }
     } else if (live.petGreeted && close > 2000.0f) {
         live.petGreeted = false;  // greets you again when you come back
+    }
+    if (PetRoleTick(a_i, pet, a_player, false)) {  // 0.25.0
+        if (const auto t = PetTypeOf(a_i); t >= 0 && t < kTypes && kPetGiftDays[t] && close < 4000.0f) {
+            Notify(std::format("{} left something in the site's storage.", s.petName[0] ? s.petName.data() : kPets[t].name));
+        }
     }
 }
 
@@ -568,17 +700,17 @@ void OpenStaff(std::size_t a_i)
                 OpenStaff(a_i);
             });
         } else {
-            labels.push_back(std::format("Hire a {} ({} gold)", k.role, k.cost));
+            labels.push_back(std::format("Hire a {} ({})", k.role, ReqText(StaffReq(a_i, k.cost))));  // 0.25.0: a slay objective, no gold
             g_acts.push_back([a_i, r] {
-                auto* player = RE::PlayerCharacter::GetSingleton();
-                auto* gold = RE::TESForm::LookupByID<RE::TESBoundObject>(kGold);
-                auto& st = g_s[a_i];
-                if (!player || !gold || player->GetItemCount(gold) < kStaff[r].cost) {
-                    Notify(std::format("{} gold needed to hire a {}.", kStaff[r].cost, kStaff[r].role));
+                auto*      player = RE::PlayerCharacter::GetSingleton();
+                auto&      st = g_s[a_i];
+                const auto req = StaffReq(a_i, kStaff[r].cost);
+                if (!player || !ReqMet(req)) {
+                    Notify(std::format("To hire a {}: {}.", kStaff[r].role, ReqText(req)));
                     OpenStaff(a_i);
                     return;
                 }
-                player->RemoveItem(gold, kStaff[r].cost, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                ReqSpend(req);
                 st.staff |= static_cast<std::uint8_t>(1u << r);
                 st.staffDay[r] = DayNow();
                 logger::info("Sites: {} hired a {}", kSites[a_i].key, kStaff[r].role);

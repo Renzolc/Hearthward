@@ -33,7 +33,8 @@ File-local IDs (index 01 = this plugin):
                     rested spell, the DLL sets its magnitude), 0xC42-0xC48 QUST HW_<Site>Q6_*: the follow-up ledger entries
   0x874       FURN  HW_BuilderCamp (0.19.0): the camp builder workbench (the neutral camp and the ledger camps)
   0xA40-0xAA3 MISC  0.19.0 builder tokens: site upgrades (ENABLED index * 12 + bit) and the four dedications (0xAA0-)
-  0xB40-0xBA3 COBJ  0.19.0 builder recipes for those tokens (materials + gold; HW_BenchSite/Rank/Built conditions)
+  0xB40-0xBA3 COBJ  0.19.0 builder recipes for those tokens (materials; HW_BenchSite/Rank/Built conditions; 0.25.0: no gold, + HW_ObjUp<b>)
+  0x890-0x8AD GLOB  0.25.0 objectives (esp/sites_data.OBJ_BLOCK): HW_ObjUp0-11, HW_ObjDedicate_*, HW_ObjHeart_*, HW_ObjBase0-6
   0xC80-0xCAF       0.19.0 instances (esp/sites_data.INST_BLOCK): bench GLOBs 0xC80-0xC8D, HW_FreeSlots 0xC8E, HW_HasNeutral
                     0xC8F, HW_Unlocked_* 0xC90-0xC93, HW_Owns_* 0xC94-0xC97, unlock QUSTs 0xC98-0xC9B, the neutral camp:
                     0xCA0 MISC HW_Bundle_Neutral, 0xCA1 COBJ, 0xCA2 ACTI HW_CampKit_Neutral, 0xCA3 GLOB, 0xCA4 CONT HW_NeutralChest
@@ -705,7 +706,7 @@ QUESTS = [
         (30, 'Second lesson: the bow. The camp range will do.', False),
         (40, 'Last lesson: her first quiver. She needs a strip of jerky and a wolf pelt.', False),
         (100, 'My apprentice is a journeywoman now and tends the camp. Lore of the Hunt: more jerky, arrows in the chest, the odd pelt, and better hides while I\'m rested.', True)],
-     [(10, 'Take on the apprentice: 200 gold and 3 bear pelts (Trophy Board)', 0), (20, 'Skin 3 animals with the apprentice close by', 0),
+     [(10, 'Take on the apprentice: 3 bear pelts and 4 animals or bow kills (Trophy Board)', 0), (20, 'Skin 3 animals with the apprentice close by', 0),
       (30, "Land 20 arrows on the camp's archery targets", None), (40, "Give the apprentice Hunter's Jerky and a wolf pelt (Trophy Board)", 0)], ['Apprentice']),
 ]
 

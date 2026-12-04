@@ -26,7 +26,8 @@ Per site (balanced against the Hunter's Camp, docs/plans/hunters-camp-upgrades.m
   * a board activator placed with the site: offerings give site points, its menu opens the ledger
   * ranks 0-V at 10/35/80/150/260 points (as Hunt Points); ranks I-V add a rank SPEL on top of the site's own
     sleep buff while that buff lasts (the base buff is rank 0)
-  * 12 upgrades in tiers I-V (3/3/2/2/2), built from the board menu for materials + gold at the needed rank
+  * 12 upgrades in tiers I-V (3/3/2/2/2), built from the board menu for materials + a slay objective at the needed rank
+    (0.25.0: no gold; the gold= values below are only used with [Bundles] bGoldCosts=1)
   * 5 quests driven by the generic step engine in src/Sites.cpp (journal mirrored on scriptless QUST records)
   * quest rewards: extra rested effects, provisions into the site's storage and a companion (quest 5)
 """
@@ -457,7 +458,7 @@ SITES.append(dict(
             done='The station sings in tune.', reward=[('buff', 'ResistShock', 20, 'Tonal Tuning'), ('buff', 'HeavyArmorMod', 10, 'Tonal Tuning')]),
         dict(name="Zenithar's Bargain", start=2, steps=[
             ('visit', ['MarkarthLocation'], 1, 'The smiths of Markarth trade in Dwemer metal.', 'Visit Markarth'),
-            ('offer', [('IngotDwarven', 3)], 500, 'Strike a bargain: Dwarven ingots and gold for their secrets.', 'Bring 3 Dwarven metal ingots and 500 gold'),
+            ('offer', [('IngotDwarven', 3)], 500, 'Strike a bargain: Dwarven ingots and broken automatons for their secrets.', 'Bring 3 Dwarven metal ingots and break 10 Dwemer automatons'),
             ('build', 5, "Build the Tinker's Bench to use what you learned.", "Build the Tinker's Bench")],
             done='A good bargain.', reward=[('buff', 'SpeechcraftMod', 10, "Zenithar's Bargain"), ('prov', [('IngotDwarven', 1)], 3)]),
         dict(name='Deep Survey', start=3, steps=[
@@ -724,17 +725,17 @@ SITES.append(dict(
             done='No more tolls.', reward=[('buff', 'OneHandedMod', 10, 'Toll-Breaker'), ('buff', 'CarryWeight', 25, 'Toll-Breaker')]),
         dict(name='Ledger of Debts', start=2, steps=[
             ('visitkw', 'LocTypeInn', 3, 'Three innkeepers owe the caravan money. Call on them.', 'Visit 3 inns'),
-            ('offer', [], 300, 'Square the books: the debts are paid, minus your expenses.', "Pay 300 gold into the Trader's Ledger"),
+            ('offer', [], 300, 'Square the books: the roads must be safe before the debts are paid.', "Clear the roads: defeat 6 bandits in the open, then report to the Trader's Ledger"),
             ('trips', 2, 'Travel twice more.', 'Travel with the caravan twice')],
             done='Accounts settled.', reward=[('buff', 'SpeechcraftMod', 10, 'Good Credit'), ('prov', [('Gold001', 50)], 3)]),
         dict(name='The Strongbox', start=3, steps=[
             ('build', 5, 'Build a strongbox for the profits.', 'Build the Strongbox'),
-            ('offer', [('GemRuby', 1), ('GemSapphire', 1), ('GemEmerald', 1)], 500, 'Stock it with gems and gold.', 'Bring a ruby, a sapphire, an emerald and 500 gold'),
+            ('offer', [('GemRuby', 1), ('GemSapphire', 1), ('GemEmerald', 1)], 500, 'Stock it with gems, and make the roads safe for it.', 'Bring a ruby, a sapphire and an emerald, and defeat 10 bandits in the open'),
             ('wait', 3, 'Let the interest pile up.', 'Wait 3 days')],
             done='The strongbox pays.', reward=[('buff', 'PickpocketMod', 10, 'Deep Pockets'), ('prov', [('Gold001', 100)], 5)]),
         dict(name='The Factor', start=4, steps=[
             ('trips', 3, 'A factor will join if you prove the routes. Travel three more times.', 'Travel with the caravan 3 times'),
-            ('offer', [], 1000, 'Stake her first trade.', "Pay 1000 gold into the Trader's Ledger"),
+            ('offer', [], 1000, 'Stake her first trade: a road cleared end to end.', "Clear her trade road: defeat 20 bandits in the open, then report to the Trader's Ledger"),
             ('sleep', 1, 'Rest at the wagons.', 'Sleep at the caravan')],
             done='The factor joins the caravan.', reward=[('companion', 'Factor'), ('buff', 'SpeechcraftMod', 5, "Factor's Advice")]),
     ],
@@ -1367,7 +1368,7 @@ ATTUNE = [
 # Lair hearts: crafted at the Arcane Camp's builder workbench (rank III, attuned, a free lair slot). The token turns
 # the Arcane Camp into a lair of that school. (lair, heart name, reagents [(edid, n)])
 HEART_RANK = 3
-HEART_GOLD = 500
+HEART_GOLD = 500  # 0.25.0: legacy (bGoldCosts=1 only); a heart now takes its reagents + 15 kills of the school's theme
 HEARTS = [
     ('Restoration', 'Heart of Mercy', [('SaltPile', 5)]),
     ('Alteration', 'Heart of Stone', [('IngotCorundum', 5)]),
@@ -1381,10 +1382,16 @@ HEART_COMMON = [('SoulGemGrand', 1)]
 SLOTS = [(0, 1, 0), (100, 2, 1), (300, 3, 2), (700, 5, 3), (1300, 7, 5)]
 # Neutral starter camp kit, crafted at any tanning rack: leather, linen wrap, firewood
 NEUTRAL_KIT = [('Leather01', 2), ('RuinsLinenPile01', 2), ('Firewood01', 2)]
-NEUTRAL_DEDICATE_GOLD = 100  # dedicating a neutral camp to a style costs this much gold (+ the style's old kit materials)
+NEUTRAL_DEDICATE_GOLD = 100  # 0.25.0: legacy (bGoldCosts=1 only); dedicating now takes the style's old kit materials + 5 kills of the style's theme
 # The camp builder workbench at the ledger camps: one slot per camp, placed by tools/cosmetic_place.py (key <Site>/bench/0)
 BENCH_AT = {'War': P('HW_BuilderCamp', -150, 120, 90), 'Roost': P('HW_BuilderCamp', -300, -120, 90), 'Caravan': P('HW_BuilderCamp', 330, -300, 270),
             'Arcane': P('HW_BuilderCamp', -150, -330, 0)}
+# 0.25.0 objectives (no gold): "objective met" GLOBs the DLL keeps current; every builder recipe also needs its one == 1
+OBJ_BLOCK = dict(up_ok=0x890,     # 0x890-0x89B HW_ObjUp0..11 (the upgrade bits of the bench site)
+                 ded_ok=0x89C,    # 0x89C-0x8A0 HW_ObjDedicate_<CAMP_TYPES>
+                 heart_ok=0x8A1,  # 0x8A1-0x8A6 HW_ObjHeart_<lair> (Layouts kLairs order)
+                 base_ok=0x8A7)   # 0x8A7-0x8AD HW_ObjBase0..6 (base_data.ALL_RECIPES order)
+OBJ_BLOCK_END = 0x8AE
 EXTRA_EDIDS += [e for e, n in NEUTRAL_KIT] + ['Gold001']
 EXTRA_EDIDS += [e for e, n in ARCANE_KIT + ARCANE_DEDICATE + HEART_COMMON] + [e for h in HEARTS for e, n in h[2]]
 EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
