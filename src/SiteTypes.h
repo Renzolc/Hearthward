@@ -190,6 +190,19 @@ namespace HW::Sites::Data
         const char* label;
         bool        fort;
     };
+    struct DecorDef  // 0.26.0 the building bench
+    {
+        Form         base;
+        const char*  label;
+        Piece        slot;  // base, spot, scale (style scale x the placement multiplier)
+        std::int32_t rank;
+    };
+    struct CrossDef  // 0.26.0 a style's cross-path element
+    {
+        Form        base;
+        const char* label;
+        float       scale;
+    };
     struct Style
     {
         Form        base;

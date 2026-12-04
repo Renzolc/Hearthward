@@ -1412,12 +1412,13 @@ namespace HW::Lair
             if (!player || !a_def.buff) {
                 return;
             }
+            Sites::CarrySleepBuffs(a_def.buff->GetFormID());  // 0.26.0: earlier blessings stay (up to iSleepBuffStack)
             for (const auto& d : g_defs) {
-                if (d.buff && player->HasSpell(d.buff)) {
+                if (d.buff && player->HasSpell(d.buff) && !Sites::SleepStackHolds(d.buff->GetFormID())) {
                     player->RemoveSpell(d.buff);
                 }
             }
-            Bundles::ClearSleepBuff();  // 0.7.0: one Hearthward after-sleep buff at a time
+            Bundles::ClearSleepBuff();  // 0.7.0: one Hearthward after-sleep buff at a time (0.26.0: the carried ones stay)
             player->AddSpell(a_def.buff);
             gp.buffSpell = a_def.buff->GetFormID();
             gp.buffExpiresHours = HoursNow() + Settings::Get().buffDurationHours;
@@ -2262,6 +2263,18 @@ namespace HW::Lair
         return g.active;
     }
 
+    bool DebugDismiss()
+    {
+        if (!g.active) {
+            return true;
+        }
+        Dismiss(true);
+        gp.dismissedAtHours = -1000.0f;  // the test raises the next lair right away (no re-summon wait)
+        g.lastToggle = {};
+        logger::info("Test: lair dismissed (quiet)");
+        return !g.active;
+    }
+
     std::string_view StandingLair()
     {
         const auto* def = g.active ? Current() : nullptr;
@@ -2406,10 +2419,16 @@ namespace HW::Lair
         g_domeColour[std::string(a_lairId)] = DomeColour{ a_use, a_r, a_g, a_b };  // main thread; read by the per-frame dome animation
     }
 
+    void CurrentSleepBuff(RE::FormID& a_spell, float& a_until)
+    {
+        a_spell = gp.buffSpell;
+        a_until = gp.buffExpiresHours;
+    }
+
     void ClearSleepBuff()
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
-        if (auto* spell = gp.buffSpell ? RE::TESForm::LookupByID<RE::SpellItem>(gp.buffSpell) : nullptr; spell && player && player->HasSpell(spell)) {
+        if (auto* spell = gp.buffSpell ? RE::TESForm::LookupByID<RE::SpellItem>(gp.buffSpell) : nullptr; spell && player && player->HasSpell(spell) && !Sites::SleepStackHolds(gp.buffSpell)) {
             player->RemoveSpell(spell);
             logger::info("Lair blessing {:08X} replaced by a camp buff", gp.buffSpell);
         }

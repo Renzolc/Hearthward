@@ -1,124 +1,105 @@
 [center][size=6][b][color=#e8c36a]Hearthward[/color][/b][/size]
 [size=4][i]Summoned lairs, camps and homes for the wandering adventurer. Raise a furnished camp anywhere in the wild, earn its ranks by what you hunt and fight, and grow it into a permanent home.[/i][/size]
-[size=2]Version 0.25.0 · by Renzo · DRAFT, not published[/size][/center]
+[size=2]Version 0.26.0 · by Renzo · DRAFT, not published[/size][/center]
 
 [line]
 
-[size=5][b][color=#e8c36a]1. Overview[/color][/b][/size]
-Hearthward gives you camps and lairs that stand up in front of you and pack away again, leaving the ground exactly as it was. Every site has its own [b]Site Ledger[/b]: ranks I-V, 12 upgrades built at its workbench, five journal quests and a companion who stays there. One guided quest line, [b]The Hearthward Road[/b], walks you from your first camp to a walled keep.
-
-[b]New in 0.25.0: no gold anywhere.[/b] Every price that used to be gold (147 of them) now costs its materials plus [b]kills that fit the site[/b]: a War Camp grows on the bandits and Forsworn you defeat, a Night Roost on what you kill by night, a Dwemer Field Station on the automatons you break. Ranks also need your character level, places you have visited and nights you have camped, so a site grows with your character instead of your purse.
+Hearthward gives you camps and lairs that stand up in front of you and pack away again, leaving the ground exactly as it was. Every site has its own [b]Site Ledger[/b]: ranks I-V, 12 upgrades built at its workbench, five journal quests and a companion who stays there. One guided quest line, [b]The Hearthward Road[/b], walks you from your first camp to a walled keep. Nothing costs gold: every price is materials plus [b]kills that fit the site[/b].
 
 One SKSE plugin, one ESL-flagged plugin, an INI and the dome's own mesh and textures. No Papyrus scripts, no new hotkeys.
 
-[size=5][b][color=#e8c36a]2. Quick start[/color][/b][/size]
+[size=5][b][color=#e8c36a]1. Getting started: the Camp Kit and pitching camp[/color][/b][/size]
 [list=1]
 [*]Craft a [b]Camp Kit[/b] at any tanning rack and use it outdoors: your [b]neutral camp[/b] stands up with a builder workbench.
-[*]Open your journal: [b]The Hearthward Road[/b] names the next step.
-[*]Kill things that fit a style (5 beasts or bow kills for the Hunter's Camp, 5 warriors felled for the War Camp...). Once the style's skill requirement is met, dedicate the camp at its workbench.
-[*]Offer at the site's ledger for points, meet the rank's objective, and build upgrades at the workbench. Every recipe shows what it still needs.
+[*]The ground under it is levelled and blended back; grass, rocks, plants and loose items inside are hidden and come back when you pack up.
+[*]Open your journal: [b]The Hearthward Road[/b] names the next step. Every refusal tells you exactly what is missing.
 [/list]
 
-[size=5][b][color=#e8c36a]3. The Hearthward Road[/color][/b][/size]
+[size=5][b][color=#e8c36a]2. Unlocking styles and their quests[/color][/b][/size]
+Each style opens with a step of The Hearthward Road:
 [list=1]
-[*][b]Pitch camp:[/b] craft a Camp Kit at a tanning rack, then pitch your neutral camp.
-[*][b]The Hunter's Way:[/b] Archery 25, then dedicate a camp to the Hunter's Camp (5 beasts or bow kills).
-[*][b]Muster:[/b] Smithing 30 with Steel Smithing, then dedicate a War Camp (5 warriors felled).
-[*][b]The Long Road:[/b] Speech 25 and a pack horse of your own, then dedicate a Nomad's Caravan (5 bandits on the roads).
-[*][b]Blood Tithe:[/b] Alchemy 30 as a vampire, or Alchemy 30 and Sneak 40 if not, then dedicate a Night Roost (5 kills by night).
-[*][b]First Ward:[/b] cast spells while standing at your camps, then dedicate an Arcane Camp (5 kills with magic).
-[*][b]Attunement:[/b] raise the Arcane Camp to rank III and reach a school's attunement skill.
-[*][b]First lair:[/b] craft a lair heart at the Arcane Camp's workbench (its materials, 15 kills of that school's theme, level 25).
-[*][b]Permanent base:[/b] raise a camp to rank III and found it as a permanent base (Site care > Home).
-[*][b]The Hall:[/b] materials, 20 kills of its theme, level 24.
-[*][b]The Wings:[/b] materials, 30 kills, level 30.
-[*][b]The Walls:[/b] materials, 40 kills, level 36.
-[*][b]The Keep:[/b] materials, 50 kills, level 42.
-[*][b]Portal stone:[/b] bring a site to rank V.
-[*][b]The Factor and your staff:[/b] finish the Caravan Factor's quest, then hire a cook, a guard or a smith at a rank III site.
+[*][b]The Hunter's Way:[/b] Archery 25, then 5 beasts or bow kills: the [color=#b5c98a]Hunter's Camp[/color] (hide lean-to, tanning rack, meat-drying rack for Hunter's Jerky).
+[*][b]Muster:[/b] Smithing 30 with Steel Smithing, then 5 warriors felled: the [color=#d6a36a]War Camp[/color] (command tent, anvil, training dummy; companion Recruit Hilde).
+[*][b]The Long Road:[/b] Speech 25 and a pack horse, then 5 bandits on the roads: the [color=#d9b87a]Nomad's Caravan[/color] (vendor cart, hitching post for horse travel; companion Factor Saadia).
+[*][b]Blood Tithe:[/b] Alchemy 30 as a vampire (or Alchemy 30 and Sneak 40), then 5 kills by night: the [color=#c25a5a]Night Roost[/color] (coffin tent with shelter from the sun, blood chalice; companion Thrall Edric).
+[*][b]First Ward:[/b] cast spells at your camps, then 5 kills with magic: the [color=#9fb7ff]Arcane Camp[/color], the path to the lairs (companion Apprentice Mirel).
 [/list]
-Every refusal tells you exactly what is missing.
+Every site then has five journal quests with markers; the last brings its companion, who stays at the site.
 
-[size=5][b][color=#e8c36a]4. The neutral camp and dedicating it[/color][/b][/size]
-Every site starts as a neutral camp from a Camp Kit. Its builder workbench lists one [i]Dedicate[/i] recipe per style; each needs that style's unlock (the Road step above) and 5 kills of its theme. Slots for more sites open with [b]Renown[/b], the sum of your sites' points.
-
-[size=5][b][color=#e8c36a]5. The five camp styles[/color][/b][/size]
+[size=5][b][color=#e8c36a]3. Dedicating and upgrading[/color][/b][/size]
+The neutral camp's workbench lists one [i]Dedicate[/i] recipe per unlocked style. Slots for more sites open with [b]Renown[/b], the sum of your sites' points. Offer what a site cares about at its ledger for points; each of its 12 upgrades is a recipe at its workbench and takes materials plus 3 / 5 / 8 / 12 / 16 kills of the site's theme for ranks I-V. Examples:
 [list]
-[*][b][color=#b5c98a]Hunter's Camp[/color][/b]: hide lean-to, fur bedroll, fire and cook pot, tanning rack, meat-drying rack for Hunter's Jerky. Ledger: the Trophy Board and the Hunter's Ledger. Theme: [i]beasts or bow kills[/i].
-[*][b][color=#d6a36a]War Camp[/color][/b]: command tent, anvil, grindstone, armour workbench, weapon rack and a training dummy. Muster Roll; companion Recruit Hilde. Theme: [i]warriors felled[/i].
-[*][b][color=#c25a5a]Night Roost[/color][/b]: closed tent with a coffin and shelter from the sun, blood chalice, alchemy table. Blood Altar; companion Thrall Edric. Theme: [i]kills by night[/i].
-[*][b][color=#d9b87a]Nomad's Caravan[/color][/b]: vendor cart, travelling trunk, hitching post for horse travel. Trader's Ledger; companion Factor Saadia. Theme: [i]bandits on the roads[/i].
-[*][b][color=#9fb7ff]Arcane Camp[/color][/b]: the path to the lairs. Companion Apprentice Mirel. Theme: [i]kills with magic[/i].
-[/list]
-
-[size=5][b][color=#e8c36a]6. The lairs[/color][/b][/size]
-[list]
-[*][b]Sanctuary of Mara's Mercy[/b] (Restoration, Votive Ledger, Acolyte Ilsabet): finish [i]The Book of Love[/i]. Theme: [i]undead laid to rest[/i].
-[*][b]Bastion of Stone[/b] (Alteration, Resonance Stone, Apprentice Corvin): finish Tolfdir's [i]Alteration Ritual Spell[/i]. Theme: [i]hostile mages[/i].
-[*][b]Daedric Pocket Lair[/b] (Conjuration, Sigil Altar, a Bound Dremora): read the Spell Tome (rare necromancer drop; court wizards stock it at Conjuration 50). Theme: [i]daedra banished[/i].
-[*][b]Dwemer Field Station[/b] (Salvage Ledger, a Spider Worker): finish [i]Lost to the Ages[/i]. Theme: [i]Dwemer automatons[/i].
-[*][b]Elemental Forgecamp[/b] (Destruction, Kindler Varro) and [b]Veiled Hollow[/b] (Illusion, Sela the Quiet): only through the Arcane Camp's attunement and a lair heart. Themes: [i]Destruction kills[/i], [i]kills from hiding[/i].
-[/list]
-Lairs stand on a raised floor with stairs under a glowing dome that holds hostiles about 3 m outside and stops their projectiles.
-
-[size=5][b][color=#e8c36a]7. Ranks and objectives (new in 0.25.0)[/color][/b][/size]
-A site reaches a rank when it has the points (10 / 35 / 80 / 150 / 260 for ranks I-V) [b]and[/b] its tier:
-[list]
-[*][b]Rank I:[/b] the first themed foes (War Camp: 5 bandits; Hunter's Camp: 3 wolves; Night Roost: 5 skeevers and 5 kills by night).
-[*][b]Rank II:[/b] level 8, 5 places visited, 1 night at your sites, and more themed kills (War Camp: 15 bandits + 5 draugr).
-[*][b]Rank III:[/b] level 18, 20 places, 5 nights (War Camp: 8 draugr of level 14+ and 2 trolls).
-[*][b]Rank IV:[/b] level 28, 40 places, 10 nights (War Camp: 10 Forsworn and a giant).
-[*][b]Rank V:[/b] level 40, 70 places, 20 nights and the big ones: dragons, dragon priests, vampire lords, draugr deathlords, centurions (War Camp: 5 draugr of level 36+ and 3 dragons).
-[/list]
-The ledger shows it as you go, for example: [i]rank II: Bandits 6/15, draugr 0/5, places visited 3/5, nights at your sites 1/1, level 8 (you 6)[/i], followed by what that rank unlocks.
-
-[size=5][b][color=#e8c36a]8. What counts as a kill[/color][/b][/size]
-Kills by you [b]or your followers[/b] count. One kill can count for several themes. Bow, magic and Destruction kills are the killing blow's source; kills by night are between 20:00 and 06:00 and need a foe that fought back; kills from hiding need you sneaking; bandits on the roads are bandits killed outdoors. The themes are kept in banks: building spends from the site's bank, while the lifetime counts that gate ranks are never spent.
-
-[size=5][b][color=#e8c36a]9. Building upgrades[/color][/b][/size]
-Each site's 12 upgrades are recipes at its workbench. An upgrade of rank I-V takes its materials plus 3 / 5 / 8 / 12 / 16 kills of the site's theme. Examples:
-[list]
-[*][b]War Chest[/b] (War Camp, rank I): 2 Firewood, 1 Iron Ingot, 3 warriors felled. A chest that keeps its contents and packs up with the camp.
-[*][b]Field Kitchen[/b] (War Camp, rank II): 4 Firewood, 1 Iron Ingot, 5 warriors felled.
+[*][b]War Chest[/b] (War Camp, rank I): 2 Firewood, 1 Iron Ingot, 3 warriors felled.
 [*][b]Healing Font[/b] (Sanctuary, rank II): 1 Silver Ingot, 2 Salt Piles, 5 undead laid to rest.
-[*][b]Smelting Crucible[/b] (Dwemer Field Station, rank II): 2 Dwarven Metal Ingots, 3 Firewood, 5 Dwemer automatons.
-[*][b]Market Stall[/b] (Caravan, rank II): 4 Firewood, 1 Leather, 5 bandits on the roads.
 [*][b]Warlord's Standard[/b] (War Camp, rank V): 1 Ebony Ingot, 3 Leather, 16 warriors felled.
 [/list]
+Site care > Customize sets style presets, lights, containers, banner, rug, dome colour and every built upgrade's furniture variant.
 
-[size=5][b][color=#e8c36a]10. Ledgers, quests and companions[/color][/b][/size]
-Offer what each site cares about at its ledger for points. Every site has five journal quests with markers; the last brings its companion, who stays at the site. A few Caravan steps that used to take gold now send you after bandits ("Clear the roads: defeat 6 bandits in the open, then report to the Trader's Ledger"). Rank, quest and upgrade buffs are rested buffs: active for 24 game hours after you sleep at that site.
+[size=5][b][color=#e8c36a]4. Stone bases and defenses[/color][/b][/size]
+A rank III site can be founded where it stands as a [b]permanent base[/b]: a palisade compound in Imperial, Nordic or Wild style that grows from the Hearth to the Hall, the Wings, the [b]Walls[/b] (level 36) and the [b]Keep[/b] (level 42). Lairs stand under a glowing dome that holds hostiles about 3 m outside and stops their projectiles.
+[i]Coming soon:[/i] a quarried-stone floor pad under any camp, and style defenses (herb bundles, wards, stakes and palisades, a fear aura).
 
-[size=5][b][color=#e8c36a]11. Customize[/color][/b][/size]
-Site care > Customize: style presets, lights, containers, banner, rug, dome colour, the pet, and every built upgrade's furniture variant, piece by piece. A permanent base's Home > Furnishings sets the bed style and banners. Rename any site from the ledger list.
+[size=5][b][color=#e8c36a]5. Lair attunement[/color][/b][/size]
+Raise the Arcane Camp to rank III and reach a school's attunement skill, then craft that school's [b]lair heart[/b] at its workbench (materials, 15 kills of the school's theme, level 25) to raise the camp as a lair:
+[list]
+[*][b]Sanctuary of Mara's Mercy[/b] (Restoration): undead laid to rest. [b]Bastion of Stone[/b] (Alteration): hostile mages.
+[*][b]Daedric Pocket Lair[/b] (Conjuration): daedra banished. [b]Dwemer Field Station[/b]: Dwemer automatons.
+[*][b]Elemental Forgecamp[/b] (Destruction): Destruction kills. [b]Veiled Hollow[/b] (Illusion): kills from hiding.
+[/list]
+Lairs get real navmesh built at runtime, so followers walk up the stairs to the beds and stations.
 
-[size=5][b][color=#e8c36a]12. Pets[/color][/b][/size]
-Lairs, the Night Roost and the Arcane Camp keep a pet. In 0.25.0 a pet kind is [b]earned[/b] once (Customize > Earn a pet...) with 6-10 kills of its theme, then chosen at any of your sites. Each has a role:
+[size=5][b][color=#e8c36a]6. House build[/color][/b][/size]
+A permanent base is built stage by stage at its builder workbench, each stage costing materials and kills of the home's theme: the [b]Hall[/b] (20 kills, level 24), the [b]Wings[/b] (30, level 30), the [b]Walls[/b] (40, level 36) and the [b]Keep[/b] (50, level 42). Home > Furnishings sets the bed style and the banners of each stage.
+[i]Coming soon:[/i] a rank V Hearthfire-style house with a stable and a perimeter shield.
+
+[size=5][b][color=#e8c36a]7. Pets[/color][/b][/size]
+Lairs, the Night Roost and the Arcane Camp keep a pet. A pet kind is [b]earned[/b] once (Customize > Earn a pet...) with 6-10 kills of its theme, then chosen at any of your sites:
 [list]
 [*][b]Night Wolf[/b]: hunts hostile animals near the site. [b]Ember Hound[/b]: a war dog that fights any hostile near the site.
-[*][b]Sanctuary Fox[/b]: a little game meat in the site's storage every day. [b]Bastion Goat[/b]: goat hide every 2 days.
+[*][b]Sanctuary Fox[/b]: a little game meat every day. [b]Bastion Goat[/b]: goat hide every 2 days.
 [*][b]Familiar[/b] and [b]Arcane Familiar[/b]: an empty petty soul gem every 3 days. [b]Tamed Frostbite Spider[/b]: spider eggs every 2 days. [b]Pale Fox[/b]: a glowing mushroom every 2 days.
 [/list]
-Gifts wait in storage (up to 10); there is no catch-up for days away. Pets you already had before 0.25.0 stay yours.
+Gifts wait in storage (up to 10). [i]Coming soon:[/i] more pet roles (wolf, fox, rabbit and others).
 
-[size=5][b][color=#e8c36a]13. Staff, wanderers and Horse's Rest[/color][/b][/size]
-Once the Caravan's Factor works for you, rank III+ sites can hire a [b]Hearth Cook[/b] (5 kills of the site's theme), a [b]Watch Guard[/b] or a [b]Camp Smith[/b] (8 each). They work the site while you are away: meals; leather and road tolls; ingots and arrows. Themed wanderers stop by rank II+ sites with a small trade and a rumor. Sleeping at a camp with your horse close gives it Horse's Rest.
+[size=5][b][color=#e8c36a]8. Stackable sleep buffs[/color][/b][/size]
+Rank, quest and upgrade buffs are rested buffs: active after you sleep at that site. [b]New in 0.26.0:[/b] blessings from [b]different sites stack[/b]. Sleep at your War Camp, then at your Sanctuary, and you keep both, each on its own clock. Up to [b]3[/b] at once ([font=Courier New]iSleepBuffStack[/font], 1-6; 1 = one at a time as before); when a new one would go over the cap, the one ending soonest goes. The same site again only refreshes its time. Waking shows the list. The trophy wall and the season spell stay one of each.
+[i]Coming soon:[/i] per-buff ranks.
 
-[size=5][b][color=#e8c36a]14. Permanent bases and residents[/color][/b][/size]
-A rank III site can be founded where it stands as a permanent base: a palisade compound in Imperial, Nordic or Wild style that grows from the Hearth to the [b]Hall[/b] (level 24), the [b]Wings[/b] (level 30), the [b]Walls[/b] (level 36) and the [b]Keep[/b] (level 42) at its builder workbench, each costing materials and kills of the home's theme. It works as a player home: your spouse, up to six adopted children and up to three followers can live there.
+[size=5][b][color=#e8c36a]9. Capstone perks[/color][/b][/size]
+[i]Coming soon:[/i] three capstones per style at rank V.
 
-[size=5][b][color=#e8c36a]15. Portal stones, raids, comfort and dreams[/color][/b][/size]
+[size=5][b][color=#e8c36a]10. Town Portal lair[/color][/b][/size]
+Today every rank V site gets a [b]portal stone[/b]: touch to link, then travel to any other linked stone that stands (the stones then rest for a day).
+[i]Coming soon:[/i] the Town Portal lair.
+
+[size=5][b][color=#e8c36a]11. Traveling vendors[/color][/b][/size]
+Themed wanderers already stop by rank II+ sites with a small trade and a rumor, and the Caravan's Factor lets rank III+ sites hire a cook, a guard and a smith.
+[i]Coming soon:[/i] travelling vendors with full stock.
+
+[size=5][b][color=#e8c36a]12. Spouse assignment and home naming[/color][/b][/size]
+At a permanent base, Home > Residents asks your [b]spouse[/b] to live there (a double bed first), brings your adopted children (a child's bed each) and sends followers to stay. Your spouse can be moved from one home to another; a spouse who dies or is no longer married to you leaves the slot free. [b]Name[/b] any site or home in SKSE Menu Framework (Hearthward > Site Ledgers > Your sites > Rename): the name shows on the board and as the location name when you walk in.
+
+[size=5][b][color=#e8c36a]13. Home defense and faction raids[/color][/b][/size]
+Established sites are sometimes raided by themed attackers; at a lair the dome throws them back first. Nothing is ever destroyed.
+[i]Coming soon:[/i] home defense raids at permanent bases by factions that oppose your path, with the family hiding.
+
+[size=5][b][color=#e8c36a]14. Cross-path progression[/color][/b][/size]
+[b]New in 0.26.0:[/b] each style has a signature element (Mara's offering bowl, a study pedestal, a practice target, a night throne, a trader's handcart, an astrolabe...). Once that style's site is [b]rank III[/b], any of your other sites can build its element into one of two cross-path slots at the builder workbench (2 Iron Ingots, 1 Leather). Sleep there and you also wake with that style's blessing, counted in the stack above. Customize takes an element down again.
+
+[size=5][b][color=#e8c36a]15. The grind curve[/color][/b][/size]
+A site reaches a rank when it has the points (10 / 35 / 80 / 150 / 260) [b]and[/b] its tier:
 [list]
-[*][b]Portal stones:[/b] every rank V site gets one; touch to link, then travel to any other linked stone that stands. The stones then rest for a day.
-[*][b]Raids:[/b] established sites are sometimes raided by themed attackers; at a lair the dome throws them back first. Nothing is ever destroyed.
-[*][b]Comfort:[/b] a site left alone for more than five days gathers dust; tidy it or leave firewood and food.
-[*][b]Dreams:[/b] sleeping at a site can bring a dream, some leaving a cache nearby.
+[*][b]Rank I:[/b] the first themed foes (War Camp: 5 bandits; Hunter's Camp: 3 wolves).
+[*][b]Rank II:[/b] level 8, 5 places visited, 1 night at your sites, more themed kills.
+[*][b]Rank III:[/b] level 18, 20 places, 5 nights. [b]Rank IV:[/b] level 28, 40 places, 10 nights.
+[*][b]Rank V:[/b] level 40, 70 places, 20 nights and the big ones: dragons, dragon priests, vampire lords, draugr deathlords, centurions.
 [/list]
-
-[size=5][b][color=#e8c36a]16. The ground, the dome and navmesh[/color][/b][/size]
-The ground under a site is levelled and blended back; grass, rocks, plants and loose items inside are hidden and come back on pack-up. Lairs get real navmesh built at runtime from their own collision, so followers walk up the stairs to the beds and stations; the cell's own navmesh is put back on pack-up.
+The ledger shows it as you go: [i]rank II: Bandits 6/15, draugr 0/5, places visited 3/5, nights at your sites 1/1, level 8 (you 6)[/i]. Kills by you or your followers count; one kill can count for several themes. [font=Courier New]fGrindMultiplier[/font] scales every count.
 
 [line]
+
+[size=5][b][color=#e8c36a]The building bench[/color][/b][/size]
+[b]New in 0.26.0:[/b] every site's builder workbench also builds [b]three decor pieces in its own style[/b] (rank I, II and III), each placed at a spot kept clear of everything else: votive candles and an herb planter at the Sanctuary, a Dwemer lantern and table at the Field Station, firewood and a water barrel at the War Camp, glow crystals at the Hollow, and so on. Materials only. After a site is built, pieces floating a little above the floor or ground are lowered onto it ([font=Courier New]bSnapPieces[/font]).
 
 [size=5][b][color=#e8c36a]Requirements[/color][/b][/size]
 [list]
@@ -126,40 +107,43 @@ The ground under a site is levelled and blended back; grass, rocks, plants and l
 [*]SKSE64 and Address Library for SKSE Plugins.
 [*]Dawnguard and Dragonborn (in every SE/AE install).
 [/list]
-[b]Optional:[/b] Campfire (interactive hearth, Camping XP), SKSE Menu Framework (settings page), Wintersun (more shrine deities), Survival Mode Improved, Simple Hunting Overhaul, Predator Vision, Better Vampires.
+[b]Optional:[/b] Campfire (interactive hearth, Camping XP), SKSE Menu Framework (settings page, renaming), Wintersun (more shrine deities), Survival Mode Improved, Simple Hunting Overhaul, Predator Vision, Better Vampires.
 
 [size=5][b][color=#e8c36a]Installation and updating[/color][/b][/size]
 [list=1]
 [*]Install with Vortex or Mod Organizer 2, or extract into Data.
 [*]Enable [font=Courier New]Renzo-Hearthward.esp[/font] (ESL-flagged, master: Skyrim.esm).
-[*][b]Updating to 0.25.0:[/b] safe mid-game. Your sites keep their ranks, earned pets stay earned, built upgrades stay built. Kill counts start at 0 from the update.
+[*][b]Updating to 0.26.0:[/b] safe mid-game. Sites, ranks, earned pets and built upgrades are kept; decor and cross-path slots start empty.
 [/list]
 [b]Uninstalling:[/b] empty your site chests, set [font=Courier New]bPrepareUninstall=1[/font], load your save, wait a few seconds, save, then remove the mod.
 
 [size=5][b][color=#e8c36a]Compatibility[/color][/b][/size]
 [list]
 [*][b]Perk overhauls[/b] (Ordinator, Vokrii, Adamant): kills are read from vanilla races, keywords and factions, not perks, so they work alongside.
-[*][b]Creature and enemy mods:[/b] new foes count when they use the vanilla races, ActorType keywords or factions (bandits, vampires, Forsworn, warlocks).
+[*][b]Creature and enemy mods:[/b] new foes count when they use the vanilla races, ActorType keywords or factions.
 [*][b]Grass mods[/b], [b]tent and camping mods[/b], [b]quest and merchant mods[/b]: no vanilla records are overridden.
 [*]If SkyBuild itself is installed, Hearthward's copy of its navmesh code switches itself off.
 [/list]
 
 [size=5][b][color=#e8c36a]INI[/color][/b][/size]
-[font=Courier New]SKSE/Plugins/Renzo-Hearthward.ini[/font], every line commented. New in 0.25.0 under [Bundles]:
+[font=Courier New]SKSE/Plugins/Renzo-Hearthward.ini[/font], every line commented. Under [Bundles]:
 [list]
 [*][font=Courier New]bGoldCosts=0[/font]: 1 brings back the old gold prices instead of the kill objectives.
-[*][font=Courier New]fGrindMultiplier=1.0[/font]: scales every kill, place and night count (0.25-4). 0.5 = half the grind.
-[*][font=Courier New]bProgressionGates=1[/font]: 0 = ranks follow points only (no level or foe gate).
+[*][font=Courier New]fGrindMultiplier=1.0[/font]: scales every kill, place and night count (0.25-4).
+[*][font=Courier New]bProgressionGates=1[/font]: 0 = ranks follow points only.
 [*][font=Courier New]bPetsEarned=1[/font]: 0 = every pet kind is free again.
+[*][font=Courier New]iSleepBuffStack=3[/font] (0.26.0): blessings from different sites kept at once (1-6).
+[*][font=Courier New]bSiteDecor=1[/font] (0.26.0): the building bench's decor and cross-path elements.
+[*][font=Courier New]bSnapPieces=1[/font] (0.26.0): lower pieces that float a little after a site is built.
 [/list]
 
 [size=5][b][color=#e8c36a]FAQ[/color][/b][/size]
 [list]
 [*][b]My site has the points but won't rank up.[/b] Its tier isn't met: the ledger header lists the missing level, foes, places or nights.
 [*][b]Do my followers' kills count?[/b] Yes. Bow, magic and sneak kills are your own killing blows only.
-[*][b]I updated and my rank V site is still rank V?[/b] Yes: ranks you had are kept. New ranks need the new objectives.
+[*][b]How many sleep buffs can I have?[/b] Three blessings from different sites by default ([font=Courier New]iSleepBuffStack[/font]).
+[*][b]Where is the cross-path recipe?[/b] At a site's builder workbench, once the element's own style is rank III and a slot is free.
 [*][b]I want the old gold system.[/b] Set [font=Courier New]bGoldCosts=1[/font].
-[*][b]It's too grindy / too easy.[/b] Change [font=Courier New]fGrindMultiplier[/font]; levels never scale.
 [/list]
 
 [size=5][b][color=#e8c36a]Credits[/color][/b][/size]

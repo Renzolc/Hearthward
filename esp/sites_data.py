@@ -1397,6 +1397,67 @@ EXTRA_EDIDS += [e for e, n in ARCANE_KIT + ARCANE_DEDICATE + HEART_COMMON] + [e 
 EXTRA_EDIDS = list(dict.fromkeys(EXTRA_EDIDS))
 
 
+# 0.26.0 the building bench: every ledger site's builder workbench (the lairs' own builder too) gets three decor
+# pieces in its own style, each a recipe (materials, the site's rank), placed by the DLL at a slot that
+# tools/cosmetic_place.py keeps clear (keys <Site>/decor/<n>). Cross-path elements: one signature element per style;
+# any other site can build it into one of its two cross-path slots (<Site>/cross/<n>; every element must fit each slot)
+# once that style's site is rank III. Sleeping at a site with another style's element also gives that style's rested
+# blessing (it counts against the sleep-buff stack cap, [Sites] iSleepBuffStack).
+DECOR_RANKS = (1, 2, 3)
+DECOR = {  # site -> [(edid, label, scale, preferred P, [(material edid, n)])] x3
+    'Restoration': [('CandleHornFloor01', 'Votive candles', 1.0, P('CandleHornFloor01', 260, 120, 0), [('IngotIron', 1), ('Firewood01', 1)]),
+                    ('NobleWashBasin01', 'Healer\'s basin', 1.0, P('NobleWashBasin01', -200, 180, 90), [('IngotSilver', 1), ('IngotIron', 1)]),
+                    ('HHBigPlanter01', 'Herb planter', 0.8, P('HHBigPlanter01', -260, -140, 0), [('Firewood01', 3), ('Leather01', 1)])],
+    'Alteration': [('NobleLectern01', 'Lectern', 1.0, P('NobleLectern01', 200, 160, 180), [('Firewood01', 2), ('IngotIron', 1)]),
+                   ('UpperShelf02', 'Reagent shelf', 0.9, P('UpperShelf02', -220, 160, 90), [('Firewood01', 3), ('IngotIron', 1)]),
+                   ('ImpCandelabraCandle02', 'Candelabra', 0.9, P('ImpCandelabraCandle02', 220, -160, 0), [('IngotSilver', 1), ('IngotIron', 1)])],
+    'Conjuration': [('BoneHumanSkullFullStatic', 'Ritual skull', 2.0, P('BoneHumanSkullFullStatic', 200, -160, 0), [('IngotIron', 1), ('Leather01', 1)]),
+                    ('SovCandleStick03Static', 'Black candles', 1.2, P('SovCandleStick03Static', -200, -160, 0), [('IngotIron', 1), ('Firewood01', 1)]),
+                    ('PeltFloor01', 'Summoning pelt', 0.7, P('PeltFloor01', -160, 200, 0), [('Leather01', 2), ('LeatherStrips', 2)])],
+    'Dwemer': [('DweFloorLantern', 'Dwemer lantern', 0.8, P('DweFloorLantern', 240, 160, 0), [('IngotDwarven', 2)]),
+               ('DweShelf01', 'Dwemer shelf', 1.0, P('DweShelf01', -240, 160, 90), [('IngotDwarven', 1), ('IngotIron', 1)]),
+               ('DweFurnitureTableSqA01', 'Dwemer table', 0.9, P('DweFurnitureTableSqA01', 240, -160, 0), [('IngotDwarven', 2), ('IngotIron', 1)])],
+    'War': [('CommonCrate01', 'Supply crate', 1.0, P('CommonCrate01', 200, 260, 0), [('Firewood01', 2), ('IngotIron', 1)]),
+            ('Barrel02Static', 'Water barrel', 1.0, P('Barrel02Static', -220, 260, 0), [('Firewood01', 2), ('IngotIron', 1)]),
+            ('FirewoodPileSmall01', 'Firewood stack', 1.0, P('FirewoodPileSmall01', 260, -220, 0), [('Firewood01', 4)])],
+    'Roost': [('PeltFloor03', 'Dark pelt', 0.7, P('PeltFloor03', 220, 220, 0), [('Leather01', 2), ('LeatherStrips', 2)]),
+              ('CandleHornTable01', 'Horn candle', 1.5, P('CandleHornTable01', -220, 220, 0), [('IngotIron', 1), ('Firewood01', 1)]),
+              ('WRBrazierBowl01', 'Ember bowl', 0.8, P('WRBrazierBowl01', 240, -240, 0), [('IngotIron', 2), ('Firewood01', 2)])],
+    'Caravan': [('CommonCrate02', 'Trade crate', 1.0, P('CommonCrate02', -200, 260, 0), [('Firewood01', 2), ('IngotIron', 1)]),
+                ('HayMound01', 'Hay for the horses', 0.8, P('HayMound01', -300, -200, 0), [('Firewood01', 2), ('LeatherStrips', 2)]),
+                ('Barrel02Static', 'Mead barrel', 1.0, P('Barrel02Static', 260, 260, 0), [('Firewood01', 2), ('IngotIron', 1)])],
+    'Destruction': [('CandleLanternwithCandle01', 'Storm lantern', 1.5, P('CandleLanternwithCandle01', 220, 160, 0), [('IngotIron', 1), ('Firewood01', 1)]),
+                    ('SOVBrazier01', 'Great brazier', 0.6, P('SOVBrazier01', -220, 160, 0), [('IngotIron', 2), ('IngotSteel', 1)]),
+                    ('Campfire01Off', 'Cold hearth', 0.7, P('Campfire01Off', 220, -200, 0), [('Firewood01', 4)])],
+    'Illusion': [('BlackreachCrystalS02', 'Glow crystal', 0.8, P('BlackreachCrystalS02', 200, 160, 0), [('GemAmethyst', 1), ('IngotSilver', 1)]),
+                 ('GlazedCandlesStatic02', 'Glazed candles', 1.5, P('GlazedCandlesStatic02', -200, 160, 0), [('IngotIron', 1), ('Firewood01', 1)]),
+                 ('RugRound03', 'Dreamer\'s rug', 0.7, P('RugRound03', 0, 200, 0), [('Leather01', 2), ('LeatherStrips', 1)])],
+    'Arcane': [('DweClutterPedestal01', 'Focus pedestal', 0.8, P('DweClutterPedestal01', 220, 180, 0), [('IngotDwarven', 1), ('IngotSilver', 1)]),
+               ('BlackreachCrystalM02', 'Arcane crystal', 0.6, P('BlackreachCrystalM02', -220, 180, 0), [('GemAmethyst', 1), ('IngotSilver', 1)]),
+               ('ImpCandelabraCandle02', 'Candelabra', 0.9, P('ImpCandelabraCandle02', 220, -180, 0), [('IngotSilver', 1), ('IngotIron', 1)])],
+}
+CROSS = {  # style (site) -> (edid, label, scale): its signature element, buildable at the other sites
+    'Restoration': ('RiftenTempleofMaraBowl01', "Mara's offering bowl", 0.8), 'Alteration': ('NorBookPedestal', 'Study pedestal', 0.8),
+    'Conjuration': ('HagravenBloodbowl01', "Summoner's blood bowl", 1.0), 'Dwemer': ('DLC2DweClutterBrazierPed01', 'Dwemer brazier', 0.8),
+    'War': ('ArcheryTarget', 'Practice target', 0.8), 'Roost': ('NorThroneSTATIC', 'Night throne', 0.7),
+    'Caravan': ('HandCart01', "Trader's handcart", 0.7), 'Destruction': ('ImpBrazier01', 'Fire brazier', 1.0),
+    'Illusion': ('BlackreachCrystalS03', 'Dream crystal', 0.8), 'Arcane': ('DweAstrolabe', 'Astrolabe', 0.45),
+}
+CROSS_SLOTS = 2
+CROSS_RANK = 3        # the element's own style must be at this rank (its objectives) before others can build it
+CROSS_COST = [('IngotIron', 2), ('Leather01', 1)]
+CROSS_AT = {k: (P('X', 300, 0, 90), P('X', -300, 0, 270)) for k in ENABLED}  # preferred cross-path spots (moved clear)
+EXTRA_EDIDS += sorted({d[0] for v in DECOR.values() for d in v} | {c[0] for c in CROSS.values()} |
+                      {e for v in DECOR.values() for d in v for e, n in d[4]} | {e for e, n in CROSS_COST})
+DECOR_BLOCK = dict(token=0x8B0,   # 0x8B0-0x8CD MISC HW_Tok_Decor_<site><n> (ENABLED order, 3 per site)
+                   cobj=0x8D0,    # 0x8D0-0x8ED COBJ
+                   cross_token=0x8EE,  # 0x8EE-0x8F7 MISC HW_Tok_Cross_<style>
+                   cross_cobj=0xCD8,   # 0xCD8-0xCE1 COBJ
+                   cross_ok=0xCE2,     # 0xCE2-0xCEB GLOB HW_CrossOk_<style> (that style's site is rank III and is not the bench site)
+                   decor_built=0xCEC,  # 0xCEC-0xCEE GLOB HW_DecorBuilt0..2 (the bench site's decor)
+                   cross_free=0xCEF)   # GLOB HW_CrossFree (free cross-path slots at the bench site)
+
+
 def site(key):
     return next(s for s in SITES if s['key'] == key)
 
@@ -1469,6 +1530,12 @@ def check():
         errs.append('0.20.0: one attunement quest and one heart per lair, in kLairs order')
     if any(len(s['upgrades']) != 12 for s in SITES) or [q[0] for q in UNLOCK_QUESTS] != CAMP_TYPES:
         errs.append('0.19.0: twelve upgrades per site, unlock quests in CAMP_TYPES order')
+    db = DECOR_BLOCK  # 0.26.0
+    if db['token'] + 3 * len(ENABLED) > db['cobj'] or db['cobj'] + 3 * len(ENABLED) > db['cross_token'] or db['cross_token'] + len(ENABLED) > 0x900 \
+            or db['cross_cobj'] + len(ENABLED) > db['cross_ok'] or db['cross_ok'] + len(ENABLED) > db['decor_built'] or db['cross_free'] > 0xCFF:
+        errs.append('0.26.0 decor block layout')
+    if sorted(DECOR) != sorted(ENABLED) or sorted(CROSS) != sorted(ENABLED) or any(len(v) != 3 for v in DECOR.values()):
+        errs.append('0.26.0: three decor pieces and one cross-path element per site')
     for name, label, (av, mag), extra in SEASONS:
         if av not in AV:
             errs.append(f'season {name}: {av}')

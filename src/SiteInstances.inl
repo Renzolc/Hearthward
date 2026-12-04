@@ -538,6 +538,7 @@ void SyncInstGlobs(RE::PlayerCharacter* a_player)
         SetG(kGlobBenchBuilt + b, atSite && ((g_s[site - 1].mask >> b) & 1u) ? 1.0f : 0.0f);
     }
     ObjSyncGlobs(site);  // 0.25.0: the objective each recipe needs instead of gold
+    BenchSyncGlobs(site);  // 0.26.0: decor and cross-path recipes
 }
 
 void InstTick(RE::PlayerCharacter* a_player)

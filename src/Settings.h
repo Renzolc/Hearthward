@@ -124,6 +124,10 @@ namespace HW
         float grindMultiplier{ 1.0f };       // fGrindMultiplier: every kill, location and night count x this (0.25-4)
         bool  progressionGates{ true };      // bProgressionGates: ranks II-V also need the tier's level, kills, places and nights
         bool  petsEarned{ true };            // bPetsEarned: a pet kind must be earned (its objective) before a site can keep it
+        // 0.26.0 the building bench, cross-path elements, the sleep-buff stack, placement snapping
+        bool  siteDecor{ true };             // bSiteDecor: decor and cross-path elements from the builder workbench
+        int   sleepBuffStack{ 3 };           // iSleepBuffStack: rested blessings from different sites kept at once (1 = the old one-at-a-time, max 6)
+        bool  snapPieces{ true };            // bSnapPieces: after a site is built, lower pieces that float a little above the floor or ground
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         // 0.24.2 [Test]: the built-in test mode (src/TestMode.cpp). Off and completely inert unless bAutoTest=1.

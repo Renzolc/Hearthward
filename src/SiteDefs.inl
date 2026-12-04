@@ -2658,4 +2658,44 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Dream>{ kDream610 }, { "Skyrim.esm", 0x05418E },
       { { "Renzo-Hearthward.esp", 0x874 }, -131.00f, -397.00f, 0.0f, 0.00f, 1.00f, false }, true }
 };
+
+// 0.26.0 the building bench (tools/cosmetic_place.py keys <Site>/decor/<n>, <Site>/cross/<n>; slot scale = the multiplier)
+inline constexpr std::int32_t kDecorN = 3, kCrossSlots = 2, kCrossRank = 3;
+inline constexpr std::uint32_t kDecorToken = 0x8B0, kCrossToken = 0x8EE, kGlobCrossOk = 0xCE2, kGlobDecorBuilt = 0xCEC, kGlobCrossFree = 0xCEF;
+inline constexpr DecorDef kDecor[][3] = {
+    { { { "Skyrim.esm", 0x01F249 }, "Votive candles", { { "Skyrim.esm", 0x01F249 }, 245.00f, 146.00f, 0.00f, 0.00f, 1.00f, false }, 1 }, { { "Skyrim.esm", 0x0C4BBE }, "Healer's basin", { { "Skyrim.esm", 0x0C4BBE }, -115.00f, 249.00f, 0.00f, 90.00f, 1.00f, false }, 2 }, { { "Skyrim.esm", 0x02FD82 }, "Herb planter", { { "Skyrim.esm", 0x02FD82 }, -325.00f, -78.00f, 0.00f, 0.00f, 0.80f, false }, 3 } },
+    { { { "Skyrim.esm", 0x0F4B4B }, "Lectern", { { "Skyrim.esm", 0x0F4B4B }, 189.00f, -140.00f, 0.00f, 180.00f, 1.00f, false }, 1 }, { { "Skyrim.esm", 0x0FB41C }, "Reagent shelf", { { "Skyrim.esm", 0x0FB41C }, 125.00f, 56.00f, 0.00f, 90.00f, 0.63f, false }, 2 }, { { "Skyrim.esm", 0x0CE026 }, "Candelabra", { { "Skyrim.esm", 0x0CE026 }, 106.00f, -258.00f, 0.00f, 0.00f, 0.90f, false }, 3 } },
+    { { { "Skyrim.esm", 0x0C49EF }, "Ritual skull", { { "Skyrim.esm", 0x0C49EF }, 151.00f, -125.00f, 0.00f, 0.00f, 2.00f, false }, 1 }, { { "Skyrim.esm", 0x0DAB89 }, "Black candles", { { "Skyrim.esm", 0x0DAB89 }, -190.00f, -160.00f, 0.00f, 0.00f, 1.20f, false }, 2 }, { { "Skyrim.esm", 0x05C015 }, "Summoning pelt", { { "Skyrim.esm", 0x05C015 }, -314.00f, 107.00f, 0.00f, 0.00f, 0.42f, false }, 3 } },
+    { { { "Skyrim.esm", 0x05ADEA }, "Dwemer lantern", { { "Skyrim.esm", 0x05ADEA }, -267.00f, 107.00f, 0.00f, 0.00f, 0.80f, false }, 1 }, { { "Skyrim.esm", 0x01EDD8 }, "Dwemer shelf", { { "Skyrim.esm", 0x01EDD8 }, -202.00f, -198.00f, 0.00f, 90.00f, 1.00f, false }, 2 }, { { "Skyrim.esm", 0x0889B0 }, "Dwemer table", { { "Skyrim.esm", 0x0889B0 }, -119.00f, -190.00f, 0.00f, 0.00f, 0.45f, false }, 3 } },
+    { { { "Skyrim.esm", 0x0DAE80 }, "Supply crate", { { "Skyrim.esm", 0x0DAE80 }, 20.00f, 512.00f, 0.00f, 0.00f, 0.85f, false }, 1 }, { { "Skyrim.esm", 0x10C0E3 }, "Water barrel", { { "Skyrim.esm", 0x10C0E3 }, -325.00f, 202.00f, 0.00f, 0.00f, 1.00f, false }, 2 }, { { "Skyrim.esm", 0x0185B6 }, "Firewood stack", { { "Skyrim.esm", 0x0185B6 }, 260.00f, -210.00f, 0.00f, 0.00f, 1.00f, false }, 3 } },
+    { { { "Skyrim.esm", 0x05C017 }, "Dark pelt", { { "Skyrim.esm", 0x05C017 }, 157.00f, 30.00f, 0.00f, 0.00f, 0.70f, false }, 1 }, { { "Skyrim.esm", 0x01F24A }, "Horn candle", { { "Skyrim.esm", 0x01F24A }, -220.00f, 220.00f, 0.00f, 0.00f, 1.50f, false }, 2 }, { { "Skyrim.esm", 0x08278C }, "Ember bowl", { { "Skyrim.esm", 0x08278C }, 232.00f, -110.00f, 0.00f, 0.00f, 0.80f, false }, 3 } },
+    { { { "Skyrim.esm", 0x0DAE82 }, "Trade crate", { { "Skyrim.esm", 0x0DAE82 }, -150.00f, 260.00f, 0.00f, 0.00f, 1.00f, false }, 1 }, { { "Skyrim.esm", 0x019B13 }, "Hay for the horses", { { "Skyrim.esm", 0x019B13 }, -157.00f, -155.00f, 0.00f, 0.00f, 0.80f, false }, 2 }, { { "Skyrim.esm", 0x10C0E3 }, "Mead barrel", { { "Skyrim.esm", 0x10C0E3 }, 260.00f, 280.00f, 0.00f, 0.00f, 1.00f, false }, 3 } },
+    { { { "Skyrim.esm", 0x02D847 }, "Storm lantern", { { "Skyrim.esm", 0x02D847 }, 270.00f, 160.00f, 0.00f, 0.00f, 1.50f, false }, 1 }, { { "Skyrim.esm", 0x0BD064 }, "Great brazier", { { "Skyrim.esm", 0x0BD064 }, -142.00f, 56.00f, 0.00f, 0.00f, 0.60f, false }, 2 }, { { "Skyrim.esm", 0x035F4C }, "Cold hearth", { { "Skyrim.esm", 0x035F4C }, -128.00f, -47.00f, 0.00f, 0.00f, 0.42f, false }, 3 } },
+    { { { "Skyrim.esm", 0x0CE0D1 }, "Glow crystal", { { "Skyrim.esm", 0x0CE0D1 }, 377.00f, 190.00f, 0.00f, 0.00f, 0.80f, false }, 1 }, { { "Skyrim.esm", 0x0C842B }, "Glazed candles", { { "Skyrim.esm", 0x0C842B }, -282.00f, 123.00f, 0.00f, 0.00f, 1.50f, false }, 2 }, { { "Skyrim.esm", 0x0954A4 }, "Dreamer's rug", { { "Skyrim.esm", 0x0954A4 }, -74.00f, -28.00f, 0.00f, 0.00f, 0.59f, false }, 3 } },
+    { { { "Skyrim.esm", 0x068762 }, "Focus pedestal", { { "Skyrim.esm", 0x068762 }, 169.00f, 71.00f, 0.00f, 0.00f, 0.80f, false }, 1 }, { { "Skyrim.esm", 0x0CE0CB }, "Arcane crystal", { { "Skyrim.esm", 0x0CE0CB }, -183.00f, 55.00f, 0.00f, 0.00f, 0.60f, false }, 2 }, { { "Skyrim.esm", 0x0CE026 }, "Candelabra", { { "Skyrim.esm", 0x0CE026 }, 250.00f, -180.00f, 0.00f, 0.00f, 0.90f, false }, 3 } }
+};
+inline constexpr CrossDef kCross[] = {
+    { { "Skyrim.esm", 0x0E3FF4 }, "Mara's offering bowl", 0.80f },
+    { { "Skyrim.esm", 0x052570 }, "Study pedestal", 0.80f },
+    { { "Skyrim.esm", 0x0ACAFC }, "Summoner's blood bowl", 1.00f },
+    { { "Dragonborn.esm", 0x020FDD }, "Dwemer brazier", 0.80f },
+    { { "Skyrim.esm", 0x066AF6 }, "Practice target", 0.80f },
+    { { "Skyrim.esm", 0x0267D5 }, "Night throne", 0.70f },
+    { { "Skyrim.esm", 0x01C0C0 }, "Trader's handcart", 0.70f },
+    { { "Skyrim.esm", 0x05F227 }, "Fire brazier", 1.00f },
+    { { "Skyrim.esm", 0x0CE0D2 }, "Dream crystal", 0.80f },
+    { { "Dawnguard.esm", 0x0190D5 }, "Astrolabe", 0.45f }
+};
+inline constexpr Piece kCrossSlot[][2] = {
+    { { {}, 77.00f, -88.00f, 18.00f, 90.00f, 1.00f, false }, { {}, -391.00f, 107.00f, -32.00f, 270.00f, 1.00f, false } },
+    { { {}, -220.00f, 8.00f, 0.00f, 90.00f, 0.60f, false }, { {}, -24.00f, -117.00f, 0.00f, 270.00f, 0.50f, false } },
+    { { {}, 148.00f, -304.00f, 0.00f, 90.00f, 0.85f, false }, { {}, -119.00f, -200.00f, 0.00f, 270.00f, 0.85f, false } },
+    { { {}, 30.00f, 8.00f, 0.00f, 90.00f, 0.70f, false }, { {}, -130.00f, -59.00f, 0.00f, 270.00f, 0.60f, false } },
+    { { {}, -100.00f, -406.00f, 0.00f, 90.00f, 0.85f, false }, { {}, -446.00f, -66.00f, 0.00f, 270.00f, 0.70f, false } },
+    { { {}, 390.00f, -44.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -151.00f, 59.00f, 0.00f, 270.00f, 1.00f, false } },
+    { { {}, 52.00f, -30.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -300.00f, 30.00f, 0.00f, 270.00f, 1.00f, false } },
+    { { {}, 25.00f, -248.00f, 0.00f, 90.00f, 0.85f, false }, { {}, 14.00f, 60.00f, 0.00f, 270.00f, 0.70f, false } },
+    { { {}, -170.00f, -198.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 367.00f, -135.00f, 0.00f, 270.00f, 0.85f, false } },
+    { { {}, 370.00f, -57.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -338.00f, -46.00f, 0.00f, 270.00f, 1.00f, false } }
+};
 }

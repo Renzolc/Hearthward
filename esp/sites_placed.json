@@ -65,6 +65,31 @@
 -210,
 1.0
 ],
+"Alteration/cross/0": [
+-220,
+8,
+0.6
+],
+"Alteration/cross/1": [
+-24,
+-117,
+0.5
+],
+"Alteration/decor/0": [
+189,
+-140,
+1.0
+],
+"Alteration/decor/1": [
+125,
+56,
+0.7
+],
+"Alteration/decor/2": [
+106,
+-258,
+1.0
+],
 "Alteration/trophy/0": [
 -99,
 -230,
@@ -165,6 +190,31 @@
 -264,
 1.0
 ],
+"Arcane/cross/0": [
+370,
+-57,
+1.0
+],
+"Arcane/cross/1": [
+-338,
+-46,
+1.0
+],
+"Arcane/decor/0": [
+169,
+71,
+1.0
+],
+"Arcane/decor/1": [
+-183,
+55,
+1.0
+],
+"Arcane/decor/2": [
+250,
+-180,
+1.0
+],
 "Arcane/trophy/0": [
 345,
 -223,
@@ -261,6 +311,31 @@
 5,
 1.0
 ],
+"Caravan/cross/0": [
+52,
+-30,
+1.0
+],
+"Caravan/cross/1": [
+-300,
+30,
+1.0
+],
+"Caravan/decor/0": [
+-150,
+260,
+1.0
+],
+"Caravan/decor/1": [
+-157,
+-155,
+1.0
+],
+"Caravan/decor/2": [
+260,
+280,
+1.0
+],
 "Caravan/trophy/0": [
 320,
 -268,
@@ -351,6 +426,31 @@
 -33,
 -308,
 0.85
+],
+"Conjuration/cross/0": [
+148,
+-304,
+0.85
+],
+"Conjuration/cross/1": [
+-119,
+-200,
+0.85
+],
+"Conjuration/decor/0": [
+151,
+-125,
+1.0
+],
+"Conjuration/decor/1": [
+-190,
+-160,
+1.0
+],
+"Conjuration/decor/2": [
+-314,
+107,
+0.6
 ],
 "Conjuration/trophy/0": [
 49,
@@ -447,6 +547,31 @@
 -136,
 1.0
 ],
+"Destruction/cross/0": [
+25,
+-248,
+0.85
+],
+"Destruction/cross/1": [
+14,
+60,
+0.7
+],
+"Destruction/decor/0": [
+270,
+160,
+1.0
+],
+"Destruction/decor/1": [
+-142,
+56,
+1.0
+],
+"Destruction/decor/2": [
+-128,
+-47,
+0.6
+],
 "Destruction/trophy/0": [
 130,
 -238,
@@ -537,6 +662,31 @@
 26,
 -172,
 0.85
+],
+"Dwemer/cross/0": [
+30,
+8,
+0.7
+],
+"Dwemer/cross/1": [
+-130,
+-59,
+0.6
+],
+"Dwemer/decor/0": [
+-267,
+107,
+1.0
+],
+"Dwemer/decor/1": [
+-202,
+-198,
+1.0
+],
+"Dwemer/decor/2": [
+-119,
+-190,
+0.5
 ],
 "Dwemer/trophy/0": [
 209,
@@ -635,6 +785,31 @@
 "Illusion/cosmetic-rug/0": [
 -37,
 -155,
+0.85
+],
+"Illusion/cross/0": [
+-170,
+-198,
+1.0
+],
+"Illusion/cross/1": [
+367,
+-135,
+0.85
+],
+"Illusion/decor/0": [
+377,
+190,
+1.0
+],
+"Illusion/decor/1": [
+-282,
+123,
+1.0
+],
+"Illusion/decor/2": [
+-74,
+-28,
 0.85
 ],
 "Illusion/trophy/0": [
@@ -748,6 +923,31 @@
 -83,
 0.5
 ],
+"Restoration/cross/0": [
+77,
+-88,
+1.0
+],
+"Restoration/cross/1": [
+-391,
+107,
+1.0
+],
+"Restoration/decor/0": [
+245,
+146,
+1.0
+],
+"Restoration/decor/1": [
+-115,
+249,
+1.0
+],
+"Restoration/decor/2": [
+-325,
+-78,
+1.0
+],
 "Restoration/trophy/0": [
 166,
 -261,
@@ -856,6 +1056,31 @@
 -200,
 1.0
 ],
+"Roost/cross/0": [
+390,
+-44,
+1.0
+],
+"Roost/cross/1": [
+-151,
+59,
+1.0
+],
+"Roost/decor/0": [
+157,
+30,
+1.0
+],
+"Roost/decor/1": [
+-220,
+220,
+1.0
+],
+"Roost/decor/2": [
+232,
+-110,
+1.0
+],
 "Roost/trophy/0": [
 231,
 -260,
@@ -962,6 +1187,31 @@
 "War/cosmetic-rug/0": [
 48,
 -158,
+1.0
+],
+"War/cross/0": [
+-100,
+-406,
+0.85
+],
+"War/cross/1": [
+-446,
+-66,
+0.7
+],
+"War/decor/0": [
+20,
+512,
+0.85
+],
+"War/decor/1": [
+-325,
+202,
+1.0
+],
+"War/decor/2": [
+260,
+-210,
 1.0
 ],
 "War/trophy/0": [

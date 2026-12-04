@@ -1547,6 +1547,7 @@ namespace HW::Bundles
             if (!player || !spell) {
                 return;
             }
+            Sites::CarrySleepBuffs(spell->GetFormID());  // 0.26.0: the earlier blessings stay (up to iSleepBuffStack)
             ClearSleepBuff();
             Lair::ClearSleepBuff();
             player->AddSpell(spell);
@@ -2621,6 +2622,7 @@ namespace HW::Bundles
                         Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} in the {} for {}.", slept, need, kDefs[kind].name, bname));
                         return;
                     }
+                    Sites::CarrySleepBuffs(spell->GetFormID());  // 0.26.0
                     ClearSleepBuff();
                     Lair::ClearSleepBuff();
                     player->AddSpell(spell);
@@ -3269,6 +3271,7 @@ namespace HW::Bundles
         if (!player || !spell) {
             return;
         }
+        Sites::CarrySleepBuffs(spell->GetFormID());  // 0.26.0
         ClearSleepBuff();
         Lair::ClearSleepBuff();
         player->AddSpell(spell);
@@ -3289,17 +3292,23 @@ namespace HW::Bundles
         return false;
     }
 
+    void CurrentSleepBuff(RE::FormID& a_spell, float& a_until)
+    {
+        a_spell = gp.buffSpell;
+        a_until = gp.buffExpires;
+    }
+
     void ClearSleepBuff()
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (player) {
             for (auto* b : f.buff) {
-                if (b && player->HasSpell(b)) {
+                if (b && player->HasSpell(b) && !Sites::SleepStackHolds(b->GetFormID())) {  // 0.26.0: a carried blessing keeps its own time
                     player->RemoveSpell(b);
                 }
             }
             for (auto* b : f.hunterBuff) {
-                if (b && player->HasSpell(b)) {
+                if (b && player->HasSpell(b) && !Sites::SleepStackHolds(b->GetFormID())) {
                     player->RemoveSpell(b);
                 }
             }

@@ -105,6 +105,21 @@ namespace
         if (d.hasBench && InstOn()) {
             out.push_back(d.benchSlot);
         }
+        if (Settings::Get().siteDecor && a_i < std::size(kDecor)) {  // 0.26.0: as PlaceBench places them
+            for (std::size_t n = 0; n < static_cast<std::size_t>(kDecorN); ++n) {
+                if ((s.decor >> n) & 1u) {
+                    out.push_back(kDecor[a_i][n].slot);
+                }
+            }
+            for (std::size_t c = 0; c < static_cast<std::size_t>(kCrossSlots); ++c) {
+                if (const auto k = s.cross[c]; k && k <= kN && k - 1u != a_i) {
+                    Piece p = kCrossSlot[a_i][c];
+                    p.base = kCross[k - 1].base;
+                    p.scale = kCross[k - 1].scale * kCrossSlot[a_i][c].scale;
+                    out.push_back(p);
+                }
+            }
+        }
         return out;
     }
 
@@ -155,7 +170,7 @@ namespace
             }
             const auto at = SitePoint(f, p.x, p.y, p.z, p.yard);
             const auto pos = r->GetPosition();
-            if (Dist2D(pos, at) > 3.0f || std::abs(pos.z - at.z) > 10.0f) {
+            if (Dist2D(pos, at) > 3.0f || pos.z > at.z + 10.0f || pos.z < at.z - (Settings::Get().snapPieces ? 50.0f : 10.0f)) {  // 0.26.0: the snap pass lowers up to 48
                 ++posOff;
             }
             if (std::abs(r->GetScale() - p.scale) > 0.02f) {
@@ -237,7 +252,7 @@ std::vector<TestLine> TestCounts()
     std::vector<TestLine> out;
     constexpr std::size_t kExpectedLedgers = 10;
     out.push_back(Mk(kN == kExpectedLedgers ? "PASS" : "FAIL", "ledger count", std::format("{} site ledger(s) compiled in (expected {})", kN, kExpectedLedgers)));
-    out.push_back(Mk(kVersion == 10 ? "PASS" : "FAIL", "co-save format", std::format("this build writes HWS1 v{} (expected v10)", kVersion)));
+    out.push_back(Mk(kVersion == 11 ? "PASS" : "FAIL", "co-save format", std::format("this build writes HWS1 v{} (expected v11)", kVersion)));
     if (g_loadedVersion == 0) {
         out.push_back(Mk("INFO", "co-save version in this save", "no HWS1 record (a new game, or a save made without Hearthward)"));
     } else if (g_loadedVersion == kVersion) {

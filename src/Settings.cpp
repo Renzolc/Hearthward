@@ -158,6 +158,9 @@ namespace HW
             else if (key == "fgrindmultiplier") grindMultiplier = std::clamp(f, 0.25f, 4.0f);
             else if (key == "bprogressiongates") progressionGates = b;
             else if (key == "bpetsearned") petsEarned = b;
+            else if (key == "bsitedecor") siteDecor = b;
+            else if (key == "isleepbuffstack") sleepBuffStack = std::clamp(static_cast<int>(f), 1, 6);
+            else if (key == "bsnappieces") snapPieces = b;
             else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "bautotest") autoTest = b;
@@ -305,6 +308,9 @@ namespace HW
             { "Bundles", "fGrindMultiplier", ff(grindMultiplier) },
             { "Bundles", "bProgressionGates", fb(progressionGates) },
             { "Bundles", "bPetsEarned", fb(petsEarned) },
+            { "Bundles", "bSiteDecor", fb(siteDecor) },
+            { "Bundles", "iSleepBuffStack", fi(sleepBuffStack) },
+            { "Bundles", "bSnapPieces", fb(snapPieces) },
             { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },

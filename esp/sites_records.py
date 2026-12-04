@@ -172,6 +172,7 @@ def records(B):
         out['QUST'].append(B.qust(pf['followup_quest'] + n, f'HW_{k}Q6_{ident(q["name"])}', q['name'], stage_list(q), objs, []))
     season_recipe_records(B, out)  # 0.18.1 #5 and #11
     instance_records(B, out)       # 0.19.0 lair specialization core
+    decor_records(B, out)          # 0.26.0 the building bench: decor and cross-path elements
     for tag, recs in out.items():
         for r in recs:
             fid = int.from_bytes(r[12:16], 'little') & 0xFFFFFF
@@ -290,6 +291,37 @@ def instance_records(B, out):
     out['CONT'].append(B.record('CONT', B.OWN | ib['neutral_chest'], [
         B.sub('EDID', B.z('HW_NeutralChest')), B.sub('OBND', B.struct.pack('<6h', -34, -22, 0, 34, 22, 36)), B.sub('FULL', B.z('Camp Chest')),
         B.sub('MODL', B.z('Clutter\\Containers\\Chest01\\Chest01.nif')), B.sub('DATA', B.struct.pack('<Bf', 0, 0.0))]))
+
+
+def decor_records(B, out):
+    """0.26.0: per site three decor recipes and one cross-path element recipe per style at the builder workbench."""
+    ib, db = SD.INST_BLOCK, SD.DECOR_BLOCK
+    G = lambda off: B.OWN | off
+    out['GLOB'] += [B.glob(db['cross_ok'] + i, f'HW_CrossOk_{k}') for i, k in enumerate(SD.ENABLED)]
+    out['GLOB'] += [B.glob(db['decor_built'] + n, f'HW_DecorBuilt{n}') for n in range(3)]
+    out['GLOB'].append(B.glob(db['cross_free'], 'HW_CrossFree'))
+    for i, key in enumerate(SD.ENABLED):
+        st = SD.site(key)
+        for n, (ed, label, sc, p, cost) in enumerate(SD.DECOR[key]):
+            k = 3 * i + n
+            out['MISC'].append(B.token(db['token'] + k, f'HW_Tok_Decor_{ident(st["short"])}{n}', f'{label} (decor, rank {ROMAN[SD.DECOR_RANKS[n]]})', model(ed)))
+            comps = [(vid(e), c) for e, c in cost]
+            subs = [B.sub('EDID', B.z(f'HW_Recipe_Decor_{ident(st["short"])}{n}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
+            subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
+            subs += [B.ctda(G(ib['bench_site']), 0, i + 1), B.ctda(G(ib['bench_rank']), 3, SD.DECOR_RANKS[n]), B.ctda(G(db['decor_built'] + n), 0, 0)]
+            subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (db['token'] + k))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
+                     B.sub('NAM1', B.struct.pack('<H', 1))]
+            out['COBJ'].append(B.record('COBJ', B.OWN | (db['cobj'] + k), subs))
+        ed, label, sc = SD.CROSS[key]
+        out['MISC'].append(B.token(db['cross_token'] + i, f'HW_Tok_Cross_{ident(st["short"])}', f'{label} (cross-path: {st["short"]})', model(ed)))
+        comps = [(vid(e), c) for e, c in SD.CROSS_COST]
+        subs = [B.sub('EDID', B.z(f'HW_Recipe_Cross_{ident(st["short"])}')), B.sub('COCT', B.struct.pack('<I', len(comps)))]
+        subs += [B.sub('CNTO', B.struct.pack('<Ii', f, c)) for f, c in comps]
+        subs += [B.ctda(G(ib['bench_site']), 3, 1), B.ctda(G(ib['bench_site']), 5, len(SD.ENABLED)),  # a ledger site's bench (not the neutral camp)
+                 B.ctda(G(db['cross_ok'] + i), 0, 1), B.ctda(G(db['cross_free']), 3, 1)]
+        subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (db['cross_token'] + i))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
+                 B.sub('NAM1', B.struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | (db['cross_cobj'] + i), subs))
 
 
 def arcane_records(B, out):

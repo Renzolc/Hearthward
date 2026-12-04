@@ -48,7 +48,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 10;  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 11;  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -133,6 +133,12 @@ namespace HW::Sites
             // 0.25.0 (saved, HWS1 v10)
             std::uint8_t                           rankFloor{ 0 };   //      the highest rank reached (kept when the tier gates change)
             std::int32_t                           petGiftDay{ -100 }; //    the day the pet last left a gift (its role)
+            // 0.26.0 (saved, HWS1 v11)
+            std::uint8_t                           decor{ 0 };       //      the building bench: bit n = decor piece n built
+            std::array<std::uint8_t, 2>            cross{};          //      cross-path slots: the element's style (site index + 1), 0 empty
+            // not saved (0.26.0): the snap pass after a rebuild
+            clock::time_point                      snapAt{};
+            std::int32_t                           snapLeft{ 0 };
             // not saved (0.18.0)
             bool                                   wasAt{ false };
             clock::time_point                      raidAt{};         // the attackers come at this time (0: none pending)
@@ -416,6 +422,10 @@ namespace HW::Sites
             if (Settings::Get().siteInstances) {  // 0.19.0: the builder workbench comes and goes with the setting
                 k |= 1u << 30;
             }
+            if (Settings::Get().siteDecor) {  // 0.26.0: the building bench
+                k = k * 16777619u + s.decor + 1u;
+                k = k * 16777619u + s.cross[0] * 31u + s.cross[1] + 1u;
+            }
             for (std::size_t n = 0; n < s.pieceVar.size(); ++n) {  // 0.24.1: per-piece variants (hashed last so every change shows)
                 k = k * 16777619u + s.pieceVar[n] + 1u;
             }
@@ -455,6 +465,16 @@ namespace HW::Sites
         void  BaseSlept(float a_slept);
         void  OnBaseToken(std::int32_t a_tok, std::int32_t a_count);
         bool  PortalActivated(RE::FormID a_ref);  // 0.22.0 (Compound.inl)
+        // 0.26.0 (Bench.inl)
+        void         PlaceBench(std::size_t a_i, const Frame& f, State& s);
+        void         BenchSyncGlobs(std::int32_t a_site);
+        void         OnDecorToken(RE::FormID a_local, std::int32_t a_count);
+        void         CrossSleep(std::size_t a_i, float a_slept);
+        std::int32_t SnapSite(std::size_t a_i, std::vector<std::string>* a_log = nullptr);
+        std::string  BenchText(std::size_t a_i);
+        void         StackTick(RE::PlayerCharacter* a_player);
+        void         StackSave(SKSE::SerializationInterface* a_intfc);
+        void         StackLoad(SKSE::SerializationInterface* a_intfc);
         void  PortalTick(RE::PlayerCharacter* a_player);
         // 0.23.0 (Folk.inl)
         void  FolkTick(RE::PlayerCharacter* a_player);
@@ -1129,6 +1149,8 @@ namespace HW::Sites
                     s.refs.push_back(id);
                 }
             }
+            PlaceBench(a_i, f, s);  // 0.26.0: decor and cross-path elements
+            s.snapAt = clock::now() + 3s, s.snapLeft = Settings::Get().snapPieces ? 4 : 0;
             s.builtCos = CosKey(s);
             s.builtMask = s.mask;
             s.builtAt = f.center;
@@ -1193,6 +1215,12 @@ namespace HW::Sites
             }
             if (need) {
                 Rebuild(a_i);
+            } else if (s.snapLeft > 0 && clock::now() >= s.snapAt) {  // 0.26.0: once the pieces have their 3D
+                --s.snapLeft;
+                s.snapAt = clock::now() + 4s;
+                if (SnapSite(a_i) == 0 && std::ranges::all_of(s.refs, [](RE::FormID id) { auto* r = Ref(id); return !r || r->Get3D(); })) {
+                    s.snapLeft = 0;
+                }
             }
         }
 
@@ -1953,6 +1981,18 @@ namespace HW::Sites
                 labels.emplace_back("Earn a pet...");
                 g_acts.push_back([a_i] { OpenPetEarn(a_i); });
             }
+            if (Settings::Get().siteDecor) {  // 0.26.0: what the building bench placed; cross-path elements come down here
+                for (std::size_t c = 0; c < s.cross.size(); ++c) {
+                    if (const auto k = s.cross[c]; k && k <= kN) {
+                        labels.push_back(std::format("Take down the {} (cross-path {})", kCross[k - 1].label, c + 1));
+                        g_acts.push_back([a_i, c] {
+                            g_s[a_i].cross[c] = 0;
+                            Rebuild(a_i);
+                            OpenCustomize(a_i);
+                        });
+                    }
+                }
+            }
             if (Settings::Get().siteTrophies) {
                 labels.push_back(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots));
                 g_acts.push_back([a_i] { OpenTrophies(a_i); });
@@ -2016,7 +2056,9 @@ namespace HW::Sites
             if (Settings::Get().siteRecipes && RankNow(a_i) >= kRecipeRank) {
                 season += std::format(" Cook here: {}.", kRecipeNames[a_i < 7 ? a_i : a_i + 1]);  // 0.18.1 #11 (ENABLED order; the Hunter's is index 7)
             }
-            ShowButtons(std::format("{}: {} (comfort {:.0f}).{}", d.title, ComfortWord(s.comfort), s.comfort, season), labels);
+            ShowButtons(std::format("{}: {} (comfort {:.0f}).{}{}", d.title, ComfortWord(s.comfort), s.comfort, season,
+                            Settings::Get().siteDecor ? " " + BenchText(a_i) + " (decor and cross-path elements: the builder workbench)." : std::string()),
+                labels);
         }
         void OpenCare(std::size_t a_i)
         {
@@ -2789,6 +2831,7 @@ namespace HW::Sites
                     }
                 }
             }
+            CrossSleep(a_i, a_slept);  // 0.26.0: other styles' elements give their blessings too
             Dream(a_i, f, a_slept);  // 0.18.0 #12
         }
         bool Matches(RE::Actor* a_actor, const Form& a_form, bool a_faction)
@@ -3195,6 +3238,22 @@ namespace HW::Sites
                     auto* dh = RE::TESDataHandler::GetSingleton();
                     return dh ? dh->LookupFormID(BaseData::kToken2, kPlugin) : 0;
                 }();
+                static const RE::FormID decorTok = [] {
+                    auto* dh = RE::TESDataHandler::GetSingleton();
+                    return dh ? dh->LookupFormID(kDecorToken, kPlugin) : 0;
+                }();
+                static const RE::FormID crossTok = [] {
+                    auto* dh = RE::TESDataHandler::GetSingleton();
+                    return dh ? dh->LookupFormID(kCrossToken, kPlugin) : 0;
+                }();
+                if ((decorTok && a_event->baseObj >= decorTok && a_event->baseObj < decorTok + 3 * kN) ||
+                    (crossTok && a_event->baseObj >= crossTok && a_event->baseObj < crossTok + kN)) {  // 0.26.0 the building bench
+                    const RE::FormID local = a_event->baseObj >= crossTok && crossTok ? kCrossToken + (a_event->baseObj - crossTok) : kDecorToken + (a_event->baseObj - decorTok);
+                    const auto       count = a_event->itemCount;
+                    logger::info("Sites: bench token {:03X} x{} crafted", local, count);
+                    QueueMain([local, count] { OnDecorToken(local, count); });
+                    return RE::BSEventNotifyControl::kContinue;
+                }
                 if (baseTok2 && a_event->baseObj >= baseTok2 && a_event->baseObj < baseTok2 + BaseData::kTokens2) {  // 0.22.0 Walls, Keep
                     const auto tok = BaseData::kTokens + static_cast<std::int32_t>(a_event->baseObj - baseTok2);
                     const auto count = a_event->itemCount;
@@ -3331,6 +3390,8 @@ namespace HW::Sites
             W(a_intfc, s.petKind), W(a_intfc, s.petName), W(a_intfc, s.lightSet), W(a_intfc, s.boxSet), W(a_intfc, s.lookSet), W(a_intfc, s.pieceVar);
             // v10 (0.25.0)
             W(a_intfc, s.rankFloor), W(a_intfc, s.petGiftDay);
+            // v11 (0.26.0)
+            W(a_intfc, s.decor), W(a_intfc, s.cross);
         }
         void RState(SKSE::SerializationInterface* a_intfc, State& s, std::uint32_t a_version)
         {
@@ -3387,6 +3448,12 @@ namespace HW::Sites
             if (a_version >= 10) {
                 R(a_intfc, s.rankFloor), R(a_intfc, s.petGiftDay);
             }
+            if (a_version >= 11) {
+                R(a_intfc, s.decor), R(a_intfc, s.cross);
+                for (auto& c : s.cross) {
+                    c = c > kN ? 0 : c;
+                }
+            }
             t.marker = Fix(a_intfc, t.marker), t.foe = Fix(a_intfc, t.foe), t.world = Fix(a_intfc, t.world);
             s.companion = Fix(a_intfc, s.companion), s.npc = Fix(a_intfc, s.npc);
         }
@@ -3394,6 +3461,7 @@ namespace HW::Sites
 #include "Folk.inl"
 #include "Chain.inl"
 #include "ObjectivesSave.inl"
+#include "Bench.inl"
     }
 
     void Install()
@@ -3534,6 +3602,7 @@ namespace HW::Sites
         SyncSeasonSpell(player);  // 0.18.1 #5
         SyncSiteHere(player);     // 0.18.1 #11
         InstTick(player);         // 0.19.0
+        StackTick(player);        // 0.26.0
         if (BasesOn() || !g_bases.empty()) {
             BaseTick(player);     // 0.21.0
         }
@@ -3594,6 +3663,7 @@ namespace HW::Sites
         PortalSave(a_intfc);                              // v7 (0.22.0)
         FolkSave(a_intfc);                                // v8 (0.23.0)
         ObjSave(a_intfc);                                 // v10 (0.25.0)
+        StackSave(a_intfc);                               // v11 (0.26.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3699,6 +3769,9 @@ namespace HW::Sites
         if (a_version >= 10) {  // 0.25.0
             ObjLoad(a_intfc);
         }
+        if (a_version >= 11) {  // 0.26.0
+            StackLoad(a_intfc);
+        }
         ObjMigrate(a_version);  // v9 and older: ranks and pets you had are kept
         return true;
     }
@@ -3712,6 +3785,7 @@ namespace HW::Sites
         PortalRevert();
         FolkRevert();
         ObjRevert();  // 0.25.0
+        g_stack.clear();  // 0.26.0
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -3849,7 +3923,48 @@ namespace HW::Sites
     {
         return std::ranges::any_of(g_bases, [&](const Base& b) { return b.ws == a_worldspace && Dist2D(b.center, a_pos) < RingOf(b) + a_extra; });
     }
-    std::string BasesText() { return BasesTextImpl() + "\n" + PortalsText() + "\n" + FolkText(); }
+    std::string BasesText() { return BasesTextImpl() + "\n" + PortalsText() + "\n" + FolkText() + "\n" + SleepStackText(); }
+
+    // ---- 0.26.0 the sleep-buff stack ----
+    void CarrySleepBuffs(RE::FormID a_new)
+    {
+        const auto cap = StackCap();
+        if (cap <= 1) {
+            StackTrim(0);
+            return;
+        }
+        std::vector<std::pair<RE::FormID, float>> cur;
+        ModuleCurrents(a_new, &cur);
+        std::erase_if(g_stack, [&](const Carried& c) { return c.spell == a_new; });  // the same blessing again: the camp or lair holds it now
+        for (const auto& [id, until] : cur) {
+            StackAdd(id, until);
+        }
+        StackTrim(cap - 1);  // room for a_new
+        g_stackShow = true;
+        logger::info("Sites: sleep stack carries {} blessing(s) beside {:08X} (cap {})", g_stack.size(), a_new, cap);
+    }
+    bool SleepStackHolds(RE::FormID a_spell)
+    {
+        return a_spell && std::ranges::any_of(g_stack, [&](const Carried& c) { return c.spell == a_spell; });
+    }
+    std::string SleepStackText()
+    {
+        std::vector<std::pair<RE::FormID, float>> all;
+        ModuleCurrents(0, &all);
+        for (const auto& c : g_stack) {
+            all.emplace_back(c.spell, c.until);
+        }
+        if (all.empty()) {
+            return "Rested blessings: none";
+        }
+        std::string out = std::format("Rested blessings ({} of {}):", all.size(), StackCap());
+        for (const auto& [id, until] : all) {
+            auto* sp = RE::TESForm::LookupByID<RE::SpellItem>(id);
+            out += std::format(" {} ({:.0f} h);", sp ? sp->GetName() : "?", std::max(until - HoursNow(), 0.0f));
+        }
+        out.pop_back();
+        return out;
+    }
 
     void RenamePet(std::uint32_t a_id, std::string a_name)
     {
@@ -3893,4 +4008,5 @@ namespace HW::Sites
 #include "TestChecks.inl"
 #include "TestSpawn.inl"
 #include "TestObjectives.inl"
+#include "TestBench.inl"
 }

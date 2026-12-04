@@ -469,3 +469,11 @@ TESObjectWEAP::IsBow
 TESObjectWEAP::IsCrossbow
 TESObjectWEAP::IsStaff
 MagicItem::GetAssociatedSkill
+# 0.26.0: the placement raycast (snap pass and placement check)
+TESObjectCELL::GetbhkWorld
+bhkWorld::GetWorldScale
+bhkWorld::PickObject
+ID 26003 TESHavokUtilities::FindCollidableRef
+CFilter::SetCollisionLayer
+BSReadWriteLock::LockForRead
+BSReadWriteLock::UnlockForRead

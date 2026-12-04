@@ -595,6 +595,170 @@ namespace HW::Test
             Sleep(3000);
         }
 
+        // 0.26.0: ask the host's screenshot watcher (pass-hw080-install/hw_shots_watch.py) for a capture and wait (bounded) for its ack.
+        // Without a watcher running the ack times out after 15 s and the run goes on (the shots are for private review only).
+        int  g_shotSeq = 0;
+        bool g_shotHost = true;
+        bool Shot(int a_tier, const std::string& a_label)
+        {
+            if (!g_shotHost) {
+                return false;
+            }
+            ++g_shotSeq;
+            const auto id = std::format("{:02d}", g_shotSeq);
+            Mark(std::format("HW-shot-request-{}.txt", id), std::format("tier={}\nlabel={}\nseq={}", a_tier, a_label, id));
+            const auto ack = Dir() / std::format("HW-shot-ack-{}.txt", id);
+            for (int i = 0; i < 60; ++i) {
+                if (fs::exists(ack)) {
+                    return true;
+                }
+                Sleep(250);
+            }
+            if (g_shotSeq == 1) {
+                g_shotHost = false;  // no watcher: skip the rest quickly
+            }
+            return false;
+        }
+        void TeleportTo(const RE::NiPoint3& a_to)
+        {
+            OnMain([a_to] {
+                if (auto* p = RE::PlayerCharacter::GetSingleton()) {
+                    p->SetPosition(a_to, true);
+                }
+                return true;
+            });
+        }
+        // rank I/III/V of every standing site: two views each, then the placement check at rank V
+        int ShotsOfStanding(Results& R, std::int32_t a_rank, const std::string& a_prefix)
+        {
+            int n = 0;
+            for (const auto& key : OnMain([] { return Sites::TestStandingKeys(); })) {
+                for (int v = 0; v < 2; ++v) {
+                    if (OnMain([key, v] { return Sites::TestView(key, v); })) {
+                        Sleep(3500);
+                        n += Shot(a_rank, std::format("{}{}-view{}", a_prefix, key, v + 1)) ? 1 : 0;
+                    }
+                }
+            }
+            (void)R;
+            return n;
+        }
+        void BenchRun(Results& R, const Here& a_here)
+        {
+            constexpr const char* kPh = "0.26.0";
+            R.Raw("--- 0.26.0 building bench, sleep-buff stack, placement and screenshots ---");
+            int shots = 0;
+            for (const std::int32_t rank : { 1, 3, 5 }) {
+                Mark("HW-test-stage.txt", std::format("0.26.0: sites at rank {}", rank));
+                R.AddAll(Checked("bench rank", OnMain([rank] { return Sites::TestBenchRank(rank); })), kPh);
+                Sleep(12000);  // the rebuild, the 3D and the snap pass
+                shots += ShotsOfStanding(R, rank, "");
+                TeleportTo(a_here.pos);
+                if (rank == 5) {
+                    Sleep(6000);
+                    Mark("HW-test-stage.txt", "0.26.0: placement");
+                    R.AddAll(Checked("placement", OnMain([] { return Sites::TestPlacement(); })), kPh);
+                }
+            }
+            Mark("HW-test-stage.txt", "0.26.0: bench and stack");
+            R.AddAll(Checked("bench flow", OnMain([] { return Sites::TestBenchFlow(); })), kPh);
+            Sleep(4000);
+            R.Add("INFO", "screenshots (spawned sites)", std::format("{} captured{}", shots, g_shotHost ? "" : " (no screenshot watcher answered; skipped)"), kPh);
+        }
+        // the other styles: each camp kind at the War Camp's spot, each lair at the start spot, rank I/III/V views of each
+        void GalleryRun(Results& R, const Here& a_here)
+        {
+            constexpr const char* kPh = "gallery";
+            constexpr float       kSide = 4000.0f;
+            R.Raw("--- 0.26.0 gallery: every camp style and lair at rank I, III and V (screenshots for private review) ---");
+            if (!g_shotHost) {
+                R.Add("SKIP", "gallery", "no screenshot watcher answered", kPh);
+                return;
+            }
+            int shots = 0;
+            OnMain([] {
+                Bundles::PackUpNoReturn(1);
+                return true;
+            });
+            Sleep(3000);
+            constexpr std::int32_t kKindsShown[] = { 0, 2, 3, 5 };  // Hunter, Roost, Caravan, Arcane (War was shown with the spawned sites)
+            for (const auto kind : kKindsShown) {
+                Mark("HW-test-stage.txt", std::format("gallery: camp kind {}", kind));
+                WalkTo(Side(a_here, kSide));
+                Sleep(2000);
+                const bool up = OnMain([kind] { return Bundles::DebugSetUpKind(kind); });
+                if (!up) {
+                    R.Add("WARN", std::format("gallery: camp kind {}", kind), "could not be set up (see Renzo-Hearthward.log)", kPh);
+                    continue;
+                }
+                Sleep(8000);
+                for (const std::int32_t rank : { 1, 3, 5 }) {
+                    if (kind == 0) {
+                        OnMain([rank] {
+                            Bundles::DebugSetHunterTier(rank);
+                            return true;
+                        });
+                        Sleep(8000);
+                        const bool at = OnMain([] {
+                            auto*        player = RE::PlayerCharacter::GetSingleton();
+                            RE::NiPoint3 from{}, to{};
+                            float        h = 0.0f;
+                            if (!player || !Bundles::DebugCampLocal(0.0f, -900.0f, from, h) || !Bundles::DebugCampLocal(0.0f, 0.0f, to, h)) {
+                                return false;
+                            }
+                            from.z += 90.0f;
+                            player->SetPosition(from, true);
+                            const float yaw = std::atan2(to.x - from.x, to.y - from.y);
+                            player->SetHeading(yaw);
+                            player->data.angle.z = yaw;
+                            if (auto* cam = RE::PlayerCamera::GetSingleton()) {
+                                cam->ForceThirdPerson();
+                            }
+                            return true;
+                        });
+                        if (at) {
+                            Sleep(3500);
+                            shots += Shot(rank, "Hunter-view1") ? 1 : 0;
+                        }
+                    } else {
+                        OnMain([rank] { return Sites::TestBenchRank(rank); });
+                        Sleep(10000);
+                        shots += ShotsOfStanding(R, rank, "");
+                    }
+                    WalkTo(Side(a_here, kSide));
+                }
+                OnMain([kind] {
+                    Bundles::PackUpNoReturn(kind);
+                    return true;
+                });
+                Sleep(3000);
+            }
+            WalkTo(Side(a_here, 0.0f));
+            for (std::int32_t idx = 0; idx < 6; ++idx) {
+                Mark("HW-test-stage.txt", std::format("gallery: lair {}", idx));
+                OnMain([] { return Lair::DebugDismiss(); });
+                Sleep(4000);
+                TeleportTo(a_here.pos);
+                if (!OnMain([idx] { return Lair::DebugSummon(idx); })) {
+                    R.Add("WARN", std::format("gallery: lair {}", idx), "could not be raised (see Renzo-Hearthward.log)", kPh);
+                    continue;
+                }
+                Sleep(8000);
+                for (const std::int32_t rank : { 1, 3, 5 }) {
+                    OnMain([rank] { return Sites::TestBenchRank(rank); });
+                    Sleep(10000);
+                    shots += ShotsOfStanding(R, rank, "");
+                    TeleportTo(a_here.pos);
+                }
+            }
+            OnMain([] { return Lair::DebugDismiss(); });
+            Sleep(3000);
+            TeleportTo(a_here.pos);
+            OnMain([] { return Lair::DebugSummon(0); });  // the start spot's lair again for the checks after this
+            Sleep(6000);
+            R.Add(shots > 0 ? "PASS" : "WARN", "gallery screenshots", std::format("{} captured", shots), kPh);
+        }
+
         void DumpPair(Results& R, const std::string& a_label, const std::string& a_a, const std::string& a_b)
         {
             R.Add(!a_a.empty() && a_a == a_b ? "PASS" : "FAIL", a_label, a_a == a_b ? "identical before and after" : FirstDiff(a_a, a_b), "spawned");
@@ -635,7 +799,19 @@ namespace HW::Test
             R.AddAll(Checked("dome NIF", OnMain([] { return Sites::TestDomeNif(); })), "spawned, choices 2");
             DumpPair(R, "Customize choices unchanged by the checks and the re-apply (set 2)", a2, OnMain([] { return Sites::TestCustomizeDump(); }));
             R.Add("INFO", "base choices (bed style, stage decor)", "not covered: a permanent base needs a rank V site and a built compound, which the test does not fabricate", "spawned");
+            BenchRun(R, here);  // 0.26.0
+            OnMain([] {
+                Sites::TestBenchRestore();
+                return true;
+            });
+            Sleep(8000);
             LeaveMidGeneration(R, here);  // 0.24.4: after the main checks
+            GalleryRun(R, here);          // 0.26.0: the other styles (screenshots)
+            OnMain([] {
+                Sites::TestBenchRestore();
+                return true;
+            });
+            Sleep(5000);
             R.Raw("--- 0.25.0 dedication without gold ---");
             Mark("HW-test-stage.txt", "dedicate the neutral camp");
             R.AddAll(Checked("dedicate", OnMain([] { return Sites::TestDedicate(); })), "objectives");

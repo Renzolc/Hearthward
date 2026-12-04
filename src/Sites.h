@@ -113,10 +113,21 @@ namespace HW::Sites
     std::vector<TestLine> TestDomeNif();                                                  // the standing lair's dome has its NIF attached
     std::string           TestCustomizeDump();                                    // every Customize choice as text: compared across a save and load
     std::vector<TestLine> TestObjectives();  // 0.25.0: no gold anywhere; tier and level gates; kill counting; upgrade and pet objectives (undone after)
+    // 0.26.0 (TestBench.inl): rank views for the screenshots, placement, the building bench, the sleep-buff stack (undone by TestBenchRestore)
+    std::vector<TestLine>    TestBenchRank(std::int32_t a_rank);
+    std::vector<std::string> TestStandingKeys();
+    bool                     TestView(const std::string& a_key, std::int32_t a_view);
+    std::vector<TestLine>    TestPlacement();
+    std::vector<TestLine>    TestBenchFlow();
+    void                     TestBenchRestore();
     std::vector<TestLine> TestDedicate();    // 0.25.0: dedicate the spawned neutral camp through its token, no gold
 
     // 0.21.0 permanent bases: a base's palisade (plus a_extra) covers this point
     bool        BaseWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_extra);
+    // 0.26.0 the sleep-buff stack: rested blessings from different sites kept at once ([Bundles] iSleepBuffStack)
+    void        CarrySleepBuffs(RE::FormID a_new);  // main thread, before a camp or lair grants a_new: its current blessings join the stack
+    bool        SleepStackHolds(RE::FormID a_spell);  // a carried blessing (the camp/lair clear-outs leave it on)
+    std::string SleepStackText();                   // the blessings you have now, each with its hours left
     std::string BasesText();  // main thread: one line per base (debug menu)
 
     // 0.25.0 objectives instead of gold (src/Objectives.inl). Main thread.

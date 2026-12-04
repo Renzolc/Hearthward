@@ -85,6 +85,12 @@ def main():
                  for n in range(SD.TROPHY_SLOTS)]  # 0.18.0 #7: five trophy displays, every kind must fit each
         if key in SD.BENCH_AT:  # 0.19.0: the builder workbench at the ledger camps (the lairs have their own builder)
             jobs.append(('bench', [('HW_BuilderCamp', 'Builder workbench', 1.0)], False, SD.BENCH_AT[key], f'{key}/bench/0'))
+        for n, (ed, label, sc, p, cost) in enumerate(SD.DECOR.get(key, [])):  # 0.26.0 the building bench's decor
+            jobs.append(('decor', [(ed, label, sc)], False, dict(p, ed=ed), f'{key}/decor/{n}'))
+        if key in SD.CROSS_AT:  # 0.26.0 cross-path slots: every other style's element must fit each
+            cross = [(ed, label, sc) for k2, (ed, label, sc) in SD.CROSS.items() if k2 != key]
+            for n, p in enumerate(SD.CROSS_AT[key][:SD.CROSS_SLOTS]):
+                jobs.append(('cross', cross, False, dict(p, ed=cross[0][0]), f'{key}/cross/{n}'))
         for slot, styles, rug, p, k in jobs:
             if check:
                 x, y, mul = placed_all.get(k, (None, None, 1.0))

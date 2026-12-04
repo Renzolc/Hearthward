@@ -839,6 +839,14 @@ void ResidentTick(Base& b)
             MoveOut(b, k, true);
             continue;
         }
+        if (k == 0 && clock::now() - b.movedIn[k] > 15s) {  // 0.26.0: the spouse slot keeps only your spouse (a divorce or a new marriage frees it)
+            auto* sp = Spouse();
+            if (sp != a) {
+                Notify(std::format("{} is no longer your spouse and leaves {}.", a->GetDisplayFullName(), BaseName(b)));
+                MoveOut(b, k, true);
+                continue;
+            }
+        }
         if (a->IsPlayerTeammate() && clock::now() - b.movedIn[k] > 15s) {  // recruited again (our menu, their own dialogue or a framework): the alias lets go
             Notify(std::format("{} follows you again and leaves {}.", a->GetDisplayFullName(), BaseName(b)));
             MoveOut(b, k, true);
@@ -1168,6 +1176,11 @@ void OpenHome(std::size_t a_i)
     }
     const auto inst = b->inst;
     add(std::format("Residents ({})", ResidentCount(*b)), [inst] { OpenResidents(inst); });
+    add(std::format("Name: {}", BaseName(*b)), [a_i] {  // 0.26.0: the home's name is the site's name (map, location, board)
+        Message("Rename this home in SKSE Menu Framework: Hearthward > Site Ledgers > Your sites, its name field, Rename. The new name shows on the "
+                "board and is the location name when you walk in.");
+        (void)a_i;
+    });
     add(std::format("Style: {}", BD::kThemeName[std::min<std::size_t>(b->theme, 2)]), [inst, a_i] {
         if (auto* bb = BaseOfInst(inst)) {
             bb->theme = static_cast<std::uint8_t>((bb->theme + 1) % 3);

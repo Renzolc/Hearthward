@@ -70,7 +70,7 @@ std::vector<TestLine> TestObjectives()
     std::int32_t ours = 0;
     const auto   gold = GoldCobjs(ours);
     out.push_back(Mk(gold == 0 && ours > 0 ? "PASS" : "FAIL", "no builder recipe takes gold", std::format("{} recipes of the plugin, {} gold components", ours, gold)));
-    out.push_back(Mk(kVersion == 10 ? "PASS" : "FAIL", "co-save objectives format", std::format("HWS1 v{} (expected v10)", kVersion)));
+    out.push_back(Mk(kVersion == 11 ? "PASS" : "FAIL", "co-save objectives format", std::format("HWS1 v{} (expected v11)", kVersion)));
     // the test site: the spawned War Camp (or any standing ledger site with upgrades)
     std::size_t site = kN;
     for (std::size_t i = 0; i < kN; ++i) {

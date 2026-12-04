@@ -221,6 +221,34 @@ def batch2(w, s):
             f'      {dreams}, {form(SD.DREAM_CACHE[key])}')
 
 
+def decor_tables():
+    """0.26.0 the building bench: three decor pieces per site and the cross-path elements and slots (ENABLED order)."""
+    db = SD.DECOR_BLOCK
+
+    def slot_z(key, p, x, y):
+        return p['z'] if p['z'] is not None else (0.0 if p['yard'] else floor_z(key, x, y))
+    rows, slots = [], []
+    for key in SD.ENABLED:
+        cells = []
+        for n, (ed, label, sc, p, cost) in enumerate(SD.DECOR[key]):
+            x, y, mul = PLACED[f'{key}/decor/{n}']
+            cells.append(f'{{ {form(ed)}, {cstr(label)}, {{ {form(ed)}, {fl(x)}, {fl(y)}, {fl(slot_z(key, p, x, y))}, {fl(p["yaw"])}, {fl(sc * mul)}, {"true" if p["yard"] else "false"} }}, {SD.DECOR_RANKS[n]} }}')
+        rows.append('{ ' + ', '.join(cells) + ' }')
+        cs = []
+        for n, p in enumerate(SD.CROSS_AT[key][:SD.CROSS_SLOTS]):
+            x, y, mul = PLACED[f'{key}/cross/{n}']
+            cs.append(f'{{ {{}}, {fl(x)}, {fl(y)}, {fl(slot_z(key, p, x, y))}, {fl(p["yaw"])}, {fl(mul)}, {"true" if p["yard"] else "false"} }}')
+        slots.append('{ ' + ', '.join(cs) + ' }')
+    cross = [f'{{ {form(ed)}, {cstr(label)}, {fl(sc)} }}' for ed, label, sc in (SD.CROSS[k] for k in SD.ENABLED)]
+    return ('\n// 0.26.0 the building bench (tools/cosmetic_place.py keys <Site>/decor/<n>, <Site>/cross/<n>; slot scale = the multiplier)\n'
+            f'inline constexpr std::int32_t kDecorN = 3, kCrossSlots = {SD.CROSS_SLOTS}, kCrossRank = {SD.CROSS_RANK};\n'
+            f'inline constexpr std::uint32_t kDecorToken = 0x{db["token"]:03X}, kCrossToken = 0x{db["cross_token"]:03X}, kGlobCrossOk = 0x{db["cross_ok"]:03X}, '
+            f'kGlobDecorBuilt = 0x{db["decor_built"]:03X}, kGlobCrossFree = 0x{db["cross_free"]:03X};\n'
+            'inline constexpr DecorDef kDecor[][3] = {\n    ' + ',\n    '.join(rows) + '\n};\n'
+            'inline constexpr CrossDef kCross[] = {\n    ' + ',\n    '.join(cross) + '\n};\n'
+            f'inline constexpr Piece kCrossSlot[][{SD.CROSS_SLOTS}] = {{\n    ' + ',\n    '.join(slots) + '\n};\n')
+
+
 def main():
     errs = SD.check()
     assert not errs, errs
@@ -269,7 +297,8 @@ def main():
             f'inline constexpr std::int32_t kSlotRenown[] = {{ ' + ', '.join(str(r) for r, a, l in SD.SLOTS) + ' };\n'
             f'inline constexpr std::int32_t kSlotSites[] = {{ ' + ', '.join(str(a) for r, a, l in SD.SLOTS) + ' };\n'
             f'inline constexpr std::int32_t kSlotLairs[] = {{ ' + ', '.join(str(l) for r, a, l in SD.SLOTS) + ' };\n')
-    out += '\ninline constexpr SiteDef kSites[] = {\n' + ',\n'.join(sites) + '\n};\n}\n'
+    out += '\ninline constexpr SiteDef kSites[] = {\n' + ',\n'.join(sites) + '\n};\n'
+    out += decor_tables() + '}\n'
     (R / 'src' / 'SiteDefs.inl').write_text(out)
     print(f'wrote src/SiteDefs.inl ({len(sites)} sites, {w.n} tables)')
 

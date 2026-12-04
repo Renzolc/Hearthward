@@ -48,6 +48,7 @@ namespace HW::Bundles
     void GrantCampBuff(std::int32_t a_kind);  // the camp's after-sleep buff (one Hearthward sleep buff at a time)
 
     bool        AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius);
+    void        CurrentSleepBuff(RE::FormID& a_spell, float& a_until);  // 0.26.0: the camp buff from the last sleep (0 none), game hours it ends
     void        ClearSleepBuff();  // one Hearthward after-sleep buff at a time: a lair blessing replaces a camp buff
     std::string StatusText();      // main thread
     std::string CachedStatus();
