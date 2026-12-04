@@ -448,6 +448,7 @@ namespace HW::Navmesh
     unsigned TestStartedCount() { return SkyBuild::Navmesh::GetGenerationCounters().started; }
     unsigned TestCancelledCount() { return SkyBuild::Navmesh::GetGenerationCounters().cancelled; }
     void TestOnNextRequest(std::function<void()> a_fn) { g_testOnRequest = std::move(a_fn); }
+    void TestOnPauseBegin(std::function<void()> a_fn) { SkyBuild::Navmesh::SetTestAfterPauseBegin(std::move(a_fn)); }
     std::string TestState()
     {
         const auto st = SkyBuild::Navmesh::GetStatus();

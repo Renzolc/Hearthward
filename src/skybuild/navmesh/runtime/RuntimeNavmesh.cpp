@@ -69,6 +69,7 @@ std::shared_ptr<std::atomic_uint> workerProgress;
 std::atomic_bool replacementAfterGeneration{};
 bool generationEnabled{};
 std::recursive_mutex runtimeMutex;
+std::function<void()> testAfterPauseBegin;  // Hearthward 0.25.0 test mode only
 std::optional<RE::FormID> baselineCell;
 constexpr float FOOTPRINT_SPACING = 16;
 constexpr float AGENT_RADIUS = 16;
@@ -642,6 +643,7 @@ bool BeginCapture(RE::FormID cellID) {
     status.vertices = result.mesh.vertices.size();
     status.triangles = result.mesh.triangles.size();
     status.stage = RuntimeStage::kGenerated;
+    status.installedInEngine = false;  // Hearthward 0.25.0: set again once installed
     generationCommandActive = false;
     status.sampled = status.total = 0;
     status.message = std::format("Loaded cached navigation for cell {:08X}; "
@@ -1366,6 +1368,14 @@ void Update() {
       return;
     }
     QueueCurrentCell();
+    if (testAfterPauseBegin) {
+      // Hearthward 0.25.0 test mode: the pause is held and the command cell is
+      // chosen; the closure moves the player out so the next update cuts the
+      // generation off (the 0.24.3 cancel spot).
+      auto fn = std::move(testAfterPauseBegin);
+      testAfterPauseBegin = nullptr;
+      fn();
+    }
   }
   if (GenerationGameplayPause::Owned() &&
       !GenerationGameplayPause::OnlyGameplayPause())
@@ -1453,6 +1463,7 @@ void Update() {
           generated.insert_or_assign(buildingCell, std::move(result));
           generatedBases.insert_or_assign(buildingCell, buildingOriginals);
           status.stage = RuntimeStage::kGenerated;
+          status.installedInEngine = false;  // Hearthward 0.25.0: set again once installed
           remainingGenerationCells.erase(buildingCell);
           generationCommandActive = !remainingGenerationCells.empty();
           if (!generationCommandActive &&
@@ -1546,7 +1557,17 @@ void Update() {
       !remainingGenerationCells.empty()) {
     const auto player = RE::PlayerCharacter::GetSingleton();
     const auto current = player ? player->GetParentCell() : nullptr;
-    if (!current || current->GetFormID() != generationRoot) {
+    bool outside = !current || current->GetFormID() != generationRoot;
+    if (!outside && player && current->IsExteriorCell()) {
+      // Hearthward 0.25.0: also by position: a player moved across the border
+      // while the game is paused may keep the old parent cell for a frame.
+      if (const auto ext = current->GetCoordinates()) {
+        const auto pos = player->GetPosition();
+        outside = static_cast<int>(std::floor(pos.x / 4096.0f)) != ext->cellX ||
+                  static_cast<int>(std::floor(pos.y / 4096.0f)) != ext->cellY;
+      }
+    }
+    if (outside) {
       // Hearthward 0.24.4: report the cancel. GenerationMayAdvance guarantees
       // no capture and no worker here (a worker owns copies of its input and is
       // drained on this thread); nothing native is attached by this command.
@@ -1728,6 +1749,10 @@ void ConfirmInstalledCache() {
   // Restoring the prior graph must not commit a newer rejected batch.
   if (restoringCommittedCaches)
     return;
+  // Hearthward 0.25.0: an explicit generation's install is in the engine now
+  // (before, only the cache-restore path set this, so the bridge kept asking
+  // for a new generation over an installed replacement).
+  status.installedInEngine = true;
   if (generationPresentation)
     generationSucceeded = true;
   if (!pendingBatchCaches.empty()) {
@@ -1792,6 +1817,10 @@ void ForgetCommittedCache() {
 }
 bool GenerationPresentationActive() noexcept {
   return generationPresentation.load(std::memory_order_relaxed);
+}
+void SetTestAfterPauseBegin(std::function<void()> fn) {
+  const std::scoped_lock lock(runtimeMutex);
+  testAfterPauseBegin = std::move(fn);
 }
 GenerationCounters GetGenerationCounters() noexcept {
   return {generationsStarted.load(), generationsCancelled.load()};

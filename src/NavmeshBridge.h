@@ -47,6 +47,7 @@ namespace HW::Navmesh
     [[nodiscard]] unsigned    TestStartedCount();      // generations SkyBuild picked up (capture started); any thread
     [[nodiscard]] unsigned    TestCancelledCount();    // generations SkyBuild cut off (player left / abort); any thread
     void                      TestOnNextRequest(std::function<void()> a_fn);  // runs once on the main thread right after the next request
+    void                      TestOnPauseBegin(std::function<void()> a_fn);   // 0.25.0: runs once inside SkyBuild right after the next generation takes its pause
     [[nodiscard]] std::string TestState();
     bool                      TestRegenerate();      // ask again for the standing lair's navmesh
 }

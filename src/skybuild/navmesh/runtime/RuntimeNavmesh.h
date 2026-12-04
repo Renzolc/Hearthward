@@ -22,6 +22,7 @@
 #include "navmesh/cuts/CutUndoReplay.h"
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <set>
 #include <string>
 namespace SkyBuild::Navmesh {
@@ -88,4 +89,8 @@ struct GenerationCounters {
 };
 [[nodiscard]] GenerationCounters GetGenerationCounters() noexcept;
 [[nodiscard]] bool GenerationPresentationActive() noexcept;
+// Hearthward 0.25.0 test mode only: runs once on the main thread right after the next explicit
+// generation has taken SkyBuild's gameplay pause and chosen its command cell (where a player who
+// leaves is cut off). Empty = disarm.
+void SetTestAfterPauseBegin(std::function<void()> fn);
 } // namespace SkyBuild::Navmesh
