@@ -1168,6 +1168,17 @@ namespace HW::Arrange
         Changed(r);
         return r->GetFormID();
     }
+    bool FreeInfo(RE::FormID a_ref, std::uint16_t& a_piece, RE::FormID& a_form, bool& a_extras)
+    {
+        const auto it = g_free.find(a_ref);
+        if (it == g_free.end() || !it->second.placed) {
+            return false;
+        }
+        a_piece = it->second.piece;
+        a_form = it->second.form;
+        a_extras = it->second.extras[0] || it->second.extras[1] || (it->second.piece < Catalog::kPieces.size() && Catalog::kPieces[it->second.piece].extras[0].id);
+        return true;
+    }
     bool MoveFreeTo(RE::FormID a_ref, const RE::NiPoint3& a_pos)
     {
         auto* r = Ref(a_ref);

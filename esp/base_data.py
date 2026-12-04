@@ -47,6 +47,29 @@ BLOCK3 = dict(horse_mgef=0xC2B,   # 0.23.0 #13: 0xC2B-0xC2C MGEF Horse's Rest (s
 MAIN_QUEST = 0xC2E     # 0.24.0 QUST HW_MainQuest "The Hearthward Road" (linear progression; 0.29.0: kept so saves resolve, stopped)
 BLOCK3_END = 0xC2F
 CAMP_QUEST = 0xC2F     # 0.29.0 QUST HW_CampRoad "The Hearthward Road" rewritten for camp to base (docs/plans/camp-to-base.md)
+# 0.31.0 home defense (docs/plans/home-defense-raids.md, camp-to-base.md section 5): 0xC30-0xC34
+HOME = dict(quest=0xC30,          # QUST HW_HomeDefense "Defend Your Home" (alias 0 Home: the home's anchor, for the map marker)
+            buff_mgef=0xC31,      # MGEF Hearth Defended (AttackDamageMult +0.1)
+            buff_spell=0xC32,     # SPEL HW_HearthDefended (an ability; the DLL keeps it on you at home for 24 game hours)
+            recover_mgef=0xC33,   # MGEF Recovering (HealRateMult -50, detrimental)
+            recover_spell=0xC34)  # SPEL HW_Recovering (on a spouse hurt in a raid, a week)
+HOME_END = 0xC35
+# stage, journal entry, completes the quest
+HOME_STAGES = [
+    (10, 'Word came that raiders are gathering to strike my home. If I get back in time, I can defend it.', False),
+    (20, 'The raiders are at my home. The children are hidden and safe; I must drive the attackers off before they reach the hearth.', False),
+    (100, 'The home held. The raiders are broken and my family is safe.', True),
+    (110, 'I was not there, but the defenses I built held the raiders off. My family is safe.', True),
+    (150, 'The raiders broke through and wrecked part of my home. Nobody was taken and nothing was stolen; the damage can be repaired with materials at the workbench.', False),
+    (160, 'The damage from the raid is repaired.', True),
+]
+# objective index, text (all point at alias 0, the home)
+HOME_OBJECTIVES = [
+    (10, 'Return home and defend it before the raiders strike'),
+    (20, 'Drive off the raiders'),
+    (25, 'Keep the raiders away from your hearth'),
+    (30, 'Repair the wrecked pieces at your workbench (G)'),
+]
 # 0.24.0: the main line. Stage/objective index = 10 * (step + 1); the DLL (Chain.inl) derives the step from what you own.
 CHAIN = [
     ('Pitch camp', 'Craft a Camp Kit at a tanning rack, then pitch your neutral camp. Every unlock from here on is earned with materials and kills, never gold.'),
@@ -389,6 +412,7 @@ def check():
     assert BLOCK2['glob'] + len(GLOBS2) <= BLOCK2['token'] and BLOCK2['token'] + len(RECIPES2) <= BLOCK2['cobj']
     assert BLOCK2['cobj'] + len(RECIPES2) <= BLOCK2['portal'] < BLOCK2_END <= 0xC40 and BLOCK2['glob'] >= BLOCK_END
     assert BLOCK3_END <= CAMP_QUEST < 0xC40
+    assert CAMP_QUEST < HOME['quest'] and max(HOME.values()) < HOME_END <= 0xC40 and len(set(HOME.values())) == len(HOME)
     assert BLOCK3['horse_mgef'] >= BLOCK2_END and BLOCK3['horse_mgef'] + len(HORSE_REST) <= BLOCK3['horse_spell'] < BLOCK3_END <= 0xC40
     for t in range(len(THEMES)):
         for st in range(NSTAGES):

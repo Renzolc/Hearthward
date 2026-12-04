@@ -174,6 +174,15 @@ namespace HW
             else if (key == "farrangeturnstep") arrangeTurnStep = std::clamp(f, 1.0f, 90.0f);
             else if (key == "farrangemaxmeters") arrangeMaxMeters = std::clamp(f, 5.0f, 100.0f);
             else if (key == "blegacysites") legacySites = b;
+            else if (key == "bhomeraids") homeRaids = b;
+            else if (key == "fhomeraiddays") homeRaidDays = std::clamp(f, 1.0f, 60.0f);
+            else if (key == "fhomeraidchance") homeRaidChance = std::clamp(f, 0.0f, 1.0f);
+            else if (key == "fhomeraidcooldownhours") homeRaidCooldownHours = std::clamp(f, 24.0f, 720.0f);
+            else if (key == "fhomeraidwarnhours") homeRaidWarnHours = std::clamp(f, 2.0f, 72.0f);
+            else if (key == "fhomeraidsafemeters") homeRaidSafeMeters = std::clamp(f, 0.0f, 1000.0f);
+            else if (key == "bhomeraidconsequences") homeRaidConsequences = b;
+            else if (key == "ispouseraidmode") spouseRaidMode = std::clamp(static_cast<int>(f), 0, 1);
+            else if (key == "bspousecandie") spouseCanDie = b;
             else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "bautotest") autoTest = b;
@@ -337,6 +346,15 @@ namespace HW
             { "Arrange", "fArrangeTurnStep", ff(arrangeTurnStep) },
             { "Arrange", "fArrangeMaxMeters", ff(arrangeMaxMeters) },
             { "CampToBase", "bLegacySites", fb(legacySites) },
+            { "HomeDefense", "bHomeRaids", fb(homeRaids) },
+            { "HomeDefense", "fHomeRaidDays", ff(homeRaidDays) },
+            { "HomeDefense", "fHomeRaidChance", ff(homeRaidChance) },
+            { "HomeDefense", "fHomeRaidCooldownHours", ff(homeRaidCooldownHours) },
+            { "HomeDefense", "fHomeRaidWarnHours", ff(homeRaidWarnHours) },
+            { "HomeDefense", "fHomeRaidSafeMeters", ff(homeRaidSafeMeters) },
+            { "HomeDefense", "bHomeRaidConsequences", fb(homeRaidConsequences) },
+            { "HomeDefense", "iSpouseRaidMode", fi(spouseRaidMode) },
+            { "HomeDefense", "bSpouseCanDie", fb(spouseCanDie) },
             { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },

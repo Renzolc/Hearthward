@@ -142,6 +142,16 @@ namespace HW
         float arrangeTurnStep{ 15.0f };      // fArrangeTurnStep: degrees per turn press
         float arrangeMaxMeters{ 40.0f };     // fArrangeMaxMeters: how far from its site a piece may be set down
         bool  legacySites{ false };          // 0.29.0 [CampToBase] bLegacySites: 1 = the old prebuilt lairs and styled camps (no camp-to-base migration)
+        // 0.31.0 [HomeDefense]: raids on your camp (rank III+) and on bases where your spouse or children live (HomeRaid.inl)
+        bool  homeRaids{ true };              // bHomeRaids: 0 = no home raids at all (a raid in progress scatters)
+        float homeRaidDays{ 7.0f };           // fHomeRaidDays: game days between raid rolls (1-60)
+        float homeRaidChance{ 0.35f };        // fHomeRaidChance: chance per roll before threat and defenses (0-1)
+        float homeRaidCooldownHours{ 72.0f }; // fHomeRaidCooldownHours: no new raid this soon after the last one ended (game hours, 24-720)
+        float homeRaidWarnHours{ 24.0f };     // fHomeRaidWarnHours: how long you have to get home after the warning (game hours, 2-72)
+        float homeRaidSafeMeters{ 150.0f };   // fHomeRaidSafeMeters: no raids on a home this close to a city or town (0 = off)
+        bool  homeRaidConsequences{ true };   // bHomeRaidConsequences: an ignored or lost raid wrecks 1-3 placed pieces (repairable; never items)
+        int   spouseRaidMode{ 0 };            // iSpouseRaidMode: 0 = your spouse takes cover with the children, 1 = fights (protected)
+        bool  spouseCanDie{ false };          // bSpouseCanDie: 1 = a fighting spouse is not protected (children always are)
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         // 0.24.2 [Test]: the built-in test mode (src/TestMode.cpp). Off and completely inert unless bAutoTest=1.

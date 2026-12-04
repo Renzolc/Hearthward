@@ -101,6 +101,8 @@ namespace HW::Arrange
     // test mode: a built piece set down at a point (owner: the nearest standing camp, site or base); 0 if none is near
     RE::FormID                 PlaceFreeAt(std::uint16_t a_piece, RE::FormID a_form, const RE::NiPoint3& a_pos, float a_yaw);
     bool                       MoveFreeTo(RE::FormID a_ref, const RE::NiPoint3& a_pos);  // test mode: as if moved and set down there
+    // 0.31.0 home defense: what a built piece is (false if it is not one); disabled ones too (a raid's wrecked pieces)
+    bool                       FreeInfo(RE::FormID a_ref, std::uint16_t& a_piece, RE::FormID& a_form, bool& a_extras);
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);

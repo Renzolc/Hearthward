@@ -844,6 +844,13 @@ namespace HW::Test
             R.AddAll(Checked("base build after", OnMain([] { return Sites::TestBaseBuildAfter(); })), "base build");
             Sleep(8000);
             R.AddAll(Checked("base build moved", OnMain([] { return Sites::TestBaseBuildMoved(); })), "base build");
+            R.Raw("--- 0.31.0 home defense raids ---");
+            Mark("HW-test-stage.txt", "home defense raid");
+            R.AddAll(Checked("home raid", OnMain([] { return Sites::TestHomeRaid(); })), "home defense");
+            Sleep(6000);
+            R.AddAll(Checked("home raid won", OnMain([] { return Sites::TestHomeRaidWon(); })), "home defense");
+            Sleep(6000);
+            R.AddAll(Checked("home raid after", OnMain([] { return Sites::TestHomeRaidAfter(); })), "home defense");
             OnMain([] {
                 Sites::TestForceClaims(false);
                 return true;

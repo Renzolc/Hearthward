@@ -50,7 +50,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 13;  // 0.30.0: + bases built piece by piece  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 14;  // 0.31.0: + home defense  // 0.30.0: + bases built piece by piece  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -2469,7 +2469,7 @@ namespace HW::Sites
                 }
                 return;
             }
-            if (arrived && RankNow(a_i) >= 1 && DayNow() - s.raidDay >= kRaidCooldown && !a_player->IsInCombat() && !BaseRaidBlocked(a_i) &&
+            if (arrived && !Settings::Get().autoTest && RankNow(a_i) >= 1 && DayNow() - s.raidDay >= kRaidCooldown && !a_player->IsInCombat() && !BaseRaidBlocked(a_i) &&  // 0.31.0: none during the test mode
                 Rand01() < Settings::Get().siteRaidChance) {
                 s.raidDay = DayNow();
                 s.raidAt = now + 12s;
@@ -3496,6 +3496,7 @@ namespace HW::Sites
 #include "Building.inl"
 #include "Migration.inl"
 #include "BaseBuild.inl"
+#include "HomeRaid.inl"
     }
 
     void Install()
@@ -3647,6 +3648,7 @@ namespace HW::Sites
         ChainTick(player);        // 0.24.0 linear progression
         MigrationTick(player);    // 0.29.0 camp to base
         BaseBuildTick(player);    // 0.30.0 bases piece by piece, navmesh after moves, style effects
+        HomeRaidTick(player);     // 0.31.0 home defense raids
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -3702,6 +3704,7 @@ namespace HW::Sites
         StackSave(a_intfc);                               // v11 (0.26.0)
         MigrationSave(a_intfc);                           // v12 (0.29.0)
         BaseBuildSave(a_intfc);                           // v13 (0.30.0)
+        HomeRaidSave(a_intfc);                            // v14 (0.31.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3816,6 +3819,9 @@ namespace HW::Sites
         if (a_version >= 13) {  // 0.30.0 (older bases keep their prebuilt stages)
             BaseBuildLoad(a_intfc);
         }
+        if (a_version >= 14) {  // 0.31.0 (older saves: no raid yet, the first roll a full interval away)
+            HomeRaidLoad(a_intfc);
+        }
         ObjMigrate(a_version);  // v9 and older: ranks and pets you had are kept
         return true;
     }
@@ -3833,6 +3839,7 @@ namespace HW::Sites
         ChainRevert();    // 0.27.0
         MigrationRevert();  // 0.29.0
         BaseBuildRevert();  // 0.30.0
+        HomeRaidRevert();   // 0.31.0
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -4420,7 +4427,7 @@ namespace HW::Sites
             withForms += Bundles::HunterUpgradeForms(hu.bit).empty() ? 0 : 1;
         }
         out.push_back(Mk(!hus.empty() && withForms == hus.size() ? "PASS" : "FAIL", "Hunter's Camp upgrades offered as style pieces", std::format("{} upgrade(s), {} with pieces (Hunter rank {})", hus.size(), withForms, Bundles::DebugHunterRank())));
-        out.push_back(Mk(kVersion == 13 ? "PASS" : "FAIL", "co-save HWS1 v13", std::format("writes v{} (base piece mode)", kVersion)));
+        out.push_back(Mk(kVersion >= 13 ? "PASS" : "FAIL", "co-save HWS1 v13+", std::format("writes v{} (base piece mode)", kVersion)));
         return out;
     }
     std::vector<TestLine> TestBaseBuildMoved()
@@ -4444,6 +4451,7 @@ namespace HW::Sites
         PlacedTick();
         return out;
     }
+#include "TestHomeRaid.inl"  // 0.31.0
     void ForEachArrangeable(const Arrange::Visit& a_fn)
     {
         for (std::size_t i = 0; i < kN; ++i) {

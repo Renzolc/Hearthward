@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.31.0: camp to base, milestone 5: home defense.** Your camp (rank III+) and a base where your family lives can be raided, by attackers matched to who you are. Children always hide and can never be killed; rewards are never gold; a lost raid wrecks placed pieces (never items) that you repair with materials. See *Home defense* below and `CHANGELOG.md`.
+
 **0.29.0: camp to base, milestone 3: the lairs and styled camps are retired.** Your camp is the one site now, and its rank is the best of all your ledgers (one camp ledger). Lair powers are taken away, lairs cannot be raised and styled bundles no longer pitch (`[CampToBase] bLegacySites=1` keeps the old sites). A save migration (co-save HWS1 v12) runs once: storage goes to your camp chest (or your pack), styled bundles and leftovers are refunded as materials, built upgrades become stash pieces, and a styled camp or lair that still stands folds away when you come near it, its pieces stashed with their spots ("Put back n pieces as they were" at your camp). The building menu offers your styles' upgrades as **Style pieces**. The Hearthward Road is rewritten for camp to base (`HW_CampRoad`). The catalog's lantern, candle stand and braziers give real light. See `CHANGELOG.md` for the details.
 
 **0.27.0: camp to base, milestone 1: arrange every piece.** Hearthward is moving to one camp that grows into your base, with no prebuilt lairs and every part customizable (plan and milestones: `docs/plans/camp-to-base.md`). The first step is **arrange mode**. Look at any piece of your camp, site or base (furniture, crafting stations, beds, decor, lights, boards, rugs, the builder workbench) and press `G` to pick it up. It follows your view and sits on the floor or ground under it. `[` and `]` turn it, Page Up and Page Down raise and lower it, and Home and End bring it nearer or push it farther. `G` sets it down, Backspace puts it back where it was, and Delete returns it to its own layout spot. Arrangements are saved per spot (co-save record `HWA1`; the HWS1 record stays v11) and come back after a rebuild or when the camp is pitched elsewhere. The 0.26.0 snap pass leaves arranged pieces alone. Site care > Customize counts the arranged pieces and can put them all back. Keys are set in `[Arrange]` (`bArrange=0` turns it off). Also fixed: The Hearthward Road no longer shows its objective ("Craft a Camp Kit...") again every 2 seconds when the quest does not take the stage. A base's palisade and stage buildings are not arrangeable yet (milestone 4), and the prebuilt lairs are retired with a save migration in milestone 3.
@@ -263,6 +265,23 @@ At camp rank III your camp's workbench offers **Found your camp as a permanent b
 A stage never goes down. A few seconds after a structure is set down, moved or stored at a base (or at a camp with structure pieces), the SkyBuild runtime navmesh there is generated again, and residents standing in the way are moved to their beds first. Older bases keep their prebuilt stages, and their palisade and buildings can now be moved in arrange mode.
 
 **Style effects on placed pieces:** a built style upgrade works where its pieces stand at your camp or base (provisions into the base or camp chest, the rested blessing and upgrade buffs when you sleep there, stations when activated). **Style pieces** also lists the Hunter's Camp upgrades. The Hearthward Road's base steps (Found a base, The Hall, The Wings, The Walls, The Keep) follow the camp ranks. Co-save `HWS1` v13.
+
+### Home defense (0.31.0, `[HomeDefense]`)
+Your camp at rank III or more, and a base where your spouse or a child lives, can be raided. A runner warns you and the quest **Defend Your Home** shows the way; get home in time and drive the raiders off. Attackers match who you are: the Dawnguard (or the Vigilants) hunt a vampire, the Silver Hand a werewolf or a Companion of the Circle, vampires a Dawnguard, the other side of the civil war a soldier, the Penitus Oculatus a Dark Brotherhood member, beasts a Hunter's camp, else bandits. Rank III brings 3 raiders, IV 5 with a boss, V 7 with a boss in two waves; every two defenses you placed (walls, towers, stakes, braziers) send one fewer.
+
+**Children hide and can never be killed** (invulnerable, essential, held in a hall or tent, healed every second). Your spouse takes cover with them or fights. Rewards are points, kills, materials, a trophy piece (rank IV+) and Hearth Defended (rank V), never gold. A lost or ignored raid takes nothing: it wrecks 1-3 placed pieces, repaired for half their materials under **Home defense** in the building menu. No raids near a city or town, during the cooldown or during the built-in test mode. Co-save `HWS1` v14.
+
+| Key | Default | What it does |
+|---|---|---|
+| `bHomeRaids` | 1 | 0 = no home raids (a raid in progress scatters). Only in camp-to-base mode (`bLegacySites=0`). |
+| `fHomeRaidDays` | 7 | Game days between raid rolls (1-60). |
+| `fHomeRaidChance` | 0.35 | Chance per roll, +20% for a vampire or werewolf, -5% per defense (at most -25%). |
+| `fHomeRaidCooldownHours` | 72 | No new raid this soon after the last one ended (24-720 game hours). |
+| `fHomeRaidWarnHours` | 24 | Game hours to get home after the warning; after that the raid is fought without you (2-72). |
+| `fHomeRaidSafeMeters` | 150 | No raids on a home this close to a city or town (0 = off). |
+| `bHomeRaidConsequences` | 1 | 0 = a lost or ignored raid wrecks nothing. |
+| `iSpouseRaidMode` | 0 | 0 = your spouse takes cover with the children, 1 = fights. |
+| `bSpouseCanDie` | 0 | 1 = a fighting spouse can die (children never can). |
 
 ## Test mode
 For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (all off or inert by default):

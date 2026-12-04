@@ -81,6 +81,8 @@ def main():
     L.append('inline constexpr const char* kRoadTitle[] = { ' + ', '.join('"' + t.replace('"', '\\"') + '"' for t, x in BD.CAMP_ROAD) + ' };')
     L.append('inline constexpr const char* kRoadText[] = { ' + ', '.join('"' + x.replace('"', '\\"') + '"' for t, x in BD.CAMP_ROAD) + ' };')
     L.append(f'inline constexpr RE::FormID kHorseRest = 0x{BD.BLOCK3["horse_spell"]:03X};  // 0.23.0 #13')
+    h = BD.HOME
+    L.append(f'inline constexpr RE::FormID kHomeQuest = 0x{h["quest"]:03X}, kHearthDefended = 0x{h["buff_spell"]:03X}, kRecovering = 0x{h["recover_spell"]:03X};  // 0.31.0')
     L.append('inline constexpr float      kStaffSpot[3][2] = { ' + ', '.join(f'{{ {x:.1f}f, {y:.1f}f }}' for x, y in BD.staff_spots()) + ' };  // 0.23.0 #10: cook, guard, smith at the Keep')
     L.append('enum Glob : std::int32_t { ' + ', '.join(f'kG{g[7:]} = {i}' for i, g in enumerate(BD.ALL_GLOBS)) + ' };')
     L.append('enum Tok : std::int32_t { ' + ', '.join(f'kT{r[0][11:]} = {i}' for i, r in enumerate(BD.ALL_RECIPES)) + ' };')

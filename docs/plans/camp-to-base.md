@@ -146,7 +146,7 @@ the spots they were saved at).
 | 2 | 0.28.0 | The piece stash and "Place a piece" at the bench. Floors and foundations catalog (rugs, pelts, plank and stone platforms). Camp rank I-V unlocks categories (section 1) | **done** |
 | 3 | 0.29.0 | Prebuilt lairs and styled-camp layouts retired: lair powers and hearts off, every style a piece set (section 2), the save migration (section 4), co-save v12. The Hearthward Road rewritten for camp -> base | **done** (see the 0.29.0 notes below) |
 | 4 | 0.30.0 | Base growth piece by piece: walls, roofs, doors, stairs, palisade, gates, towers and keep pieces; navmesh rebuilt after structure moves; resident beds as pieces | **done** (see the 0.30.0 notes below) |
-| 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | |
+| 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | **done** (see the 0.31.0 notes below) |
 
 **As built in 0.30.0:** at camp rank III the workbench founds your camp as a base (Imperial, Nordic or Wild theme;
 the instance is a War, Caravan or Roost ledger). Such a base has no prebuilt stages: Hall (rank IV, a hall), Wings
@@ -159,6 +159,21 @@ buffs, stations) and the Hunter's Camp upgrades are style pieces. The road's bas
 Deviations: roofs, doors and stairs are not separate pieces (halls and towers are whole vanilla buildings); resident
 beds are still placed with the stage; a piece-mode Keep needs no Renown; `NorTowerRuins01` was left out (its origin
 sits below ground); a road completed in 0.29.0 does not reopen for the new steps.
+
+**As built in 0.31.0:** `src/HomeRaid.inl`, the quest `HW_HomeDefense` (stages 10 warned, 20 attack, 100 held, 110 held
+without you, 150 overrun, 160 repaired), section `[HomeDefense]`, co-save HWS1 v14. Raided: the camp at rank III+ and
+bases with a spouse or child, never within `fHomeRaidSafeMeters` of a city or town (location world markers with the
+LocTypeCity or LocTypeTown keyword), never in the test mode unless its raid check forces one, never within the
+cooldown. Attackers follow the priority list plus the civil war sides and the Penitus Oculatus for a Dark Brotherhood
+member (the Vigilants stand in for the Dawnguard without Dawnguard.esm). Defenses are counted from placed pieces
+(walls/4 + towers + stakes/3 + braziers/2, at most 5). Children are protected four ways (ghost, essential, restrained,
+health restored every second) and attackers are pulled off them; the spouse takes cover or fights. Rewards are tiered
+(points, kills, a theme material bundle, a trophy piece at IV+, Hearth Defended at V). A lost or ignored raid wrecks
+1-3 placed catalog pieces (disabled, never deleted; style pieces, lights, furniture, stations and chests are spared),
+repaired at half their materials from the building menu.
+Deviations: no storage loot and no lost-child rescue (no item loss; children are never taken); no bounty threat;
+raiders fight the player instead of pathing to a hearth piece; Hearth Defended applies at home only; spouse injury is
+read from health (no bleedout check); the camp's map marker shows only while its anchor is loaded.
 
 Every milestone: the strict 1.7.104 Address Library and format-5 versionlib checks, `tools/assetcheck.py`, ESL flag
 only, Skyrim.esm the only master, and the in-game test mode extended for what it adds.

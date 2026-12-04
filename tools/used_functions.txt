@@ -1,6 +1,7 @@
 # Every CommonLibSSE-NG function Renzo-Hearthward calls that could resolve an Address Library ID.
 # Virtual calls (Actor::SetPosition 0xA9, IsDead, IsInCombat, TESObjectREFR::Disable, SetDelete,
 # IVirtualMachine::DispatchStaticCall, D3D11 calls) go through the vtable: no ID.
+# 0.31.0 (home defense): no new functions; ghost, restraint, combat and quest stages go through Papyrus (no ID).
 PlayerCharacter::GetSingleton
 SendHUDMessage::ShowHUDMessage
 TESForm::LookupByID

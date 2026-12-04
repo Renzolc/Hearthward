@@ -88,8 +88,13 @@ def camp_road(B):  # 0.29.0
     return B.qust(BD.CAMP_QUEST, 'HW_CampRoad', 'The Hearthward Road', stages, objs, [])
 
 
+def home_quest(B):  # 0.31.0
+    objs = [(i, t, 0) for i, t in BD.HOME_OBJECTIVES]
+    return B.qust(BD.HOME['quest'], 'HW_HomeDefense', 'Defend Your Home', BD.HOME_STAGES, objs, ['Home'])
+
+
 def records(B):
-    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B), main_quest(B), camp_road(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[], MGEF=[], SPEL=[])
+    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B), main_quest(B), camp_road(B), home_quest(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[], MGEF=[], SPEL=[])
     for kind in ('sleep', 'eat', 'sandbox'):
         out['PACK'] += [pack(B, kind, n) for n in range(BD.SLOTS)]
     G = {e: BD.glob_id(i) for i, e in enumerate(BD.ALL_GLOBS)}
@@ -114,4 +119,12 @@ def records(B):
     out['MGEF'] = [B.buff_mgef(hr + k, e, n, av, d) for k, (e, n, av, _, d) in enumerate(BD.HORSE_REST)]
     out['SPEL'] = [B.ability(BD.BLOCK3['horse_spell'], 'HW_HorseRest', "Horse's Rest", 'Rested at camp: more stamina, faster stamina regeneration.',
                              [(hr + k, m) for k, (_, _, _, m, _) in enumerate(BD.HORSE_REST)])]
+    # 0.31.0 home defense: Hearth Defended (a won raid at tier V) and Recovering (a spouse hurt in a raid)
+    h = BD.HOME
+    out['MGEF'] += [B.buff_mgef(h['buff_mgef'], 'HW_HearthDefended_Damage', 'Hearth Defended', 154, 'Attacks do 10% more damage.'),
+                    B.buff_mgef(h['recover_mgef'], 'HW_Recovering_Heal', 'Recovering', 155, 'Health regenerates 50% slower.', detrimental=True)]
+    out['SPEL'] += [B.ability(h['buff_spell'], 'HW_HearthDefended', 'Hearth Defended', 'You held your home against a raid: at home your attacks do 10% more damage for a day.',
+                              [(h['buff_mgef'], 0.1)]),
+                    B.ability(h['recover_spell'], 'HW_Recovering', 'Recovering', 'Hurt defending the home: health regenerates 50% slower for a week.',
+                              [(h['recover_mgef'], 50)])]
     return out

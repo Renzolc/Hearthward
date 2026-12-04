@@ -145,4 +145,7 @@ namespace HW::Sites
     std::vector<TestLine> TestBaseBuild();       // 0.30.0: found the camp as a base, set down hall, tents, walls, gate, towers, keep and style pieces
     std::vector<TestLine> TestBaseBuildAfter();  // 0.30.0: the stages, the road's base steps, the navmesh, style effects, a wall moved
     std::vector<TestLine> TestBaseBuildMoved();  // 0.30.0: the navmesh rebuilt after the move; masks and rank put back
+    std::vector<TestLine> TestHomeRaid();        // 0.31.0: attackers matched to you, a raid on the test base, a child that hides and cannot be hurt, the defend quest
+    std::vector<TestLine> TestHomeRaidWon();     // 0.31.0: the raid held (rewards, never gold), then lost (wrecked, not destroyed) and repaired
+    std::vector<TestLine> TestHomeRaidAfter();   // 0.31.0: the repair stands, a raid left alone takes nothing, the cooldown, the cleanup
 }

@@ -31,6 +31,9 @@ void         OpenStyles();  // Migration.inl
 void         OpenFound();   // BaseBuild.inl (0.30.0)
 std::string  BaseLine(RE::PlayerCharacter* a_player);
 bool         C2BFoundOffer();
+void         OpenHomeDefense();  // HomeRaid.inl (0.31.0)
+std::string  HomeDefenseLabel();
+std::size_t  g_buildMenuPage{ 0 };
 std::size_t  g_stylePage{ 0 };
 std::string RankWord(std::int32_t a_r) { return a_r <= 0 ? std::string("the camp") : std::format("camp rank {}", Roman(a_r)); }
 
@@ -200,11 +203,19 @@ void OpenBuilding2()
         g_stylePage = 0;
         OpenStyles();
     });
+    if (C2B()) {
+        add(HomeDefenseLabel(), [] { OpenHomeDefense(); });  // 0.31.0
+    }
     if (g_buildBench) {
         add("Move this workbench", [] { Arrange::HoldRef(g_buildBench); });
     }
+    const auto title = std::format("Building ({}). {} piece{} in the stash, {} built piece{} placed.{}", RankWord(rank), stash, stash == 1 ? "" : "s", Arrange::FreeCount(),
+        Arrange::FreeCount() == 1 ? "" : "s", BaseLine(RE::PlayerCharacter::GetSingleton()));
+    if (labels.size() >= 6) {  // 0.31.0: a message box has six buttons at most
+        auto acts = std::move(g_acts);
+        ShowPaged(title, labels, acts, g_buildMenuPage, [] { OpenBuilding2(); }, [] {});
+        return;
+    }
     add("Close", [] {});
-    ShowButtons(std::format("Building ({}). {} piece{} in the stash, {} built piece{} placed.{}", RankWord(rank), stash, stash == 1 ? "" : "s", Arrange::FreeCount(),
-                    Arrange::FreeCount() == 1 ? "" : "s", BaseLine(RE::PlayerCharacter::GetSingleton())),
-        labels);
+    ShowButtons(title, labels);
 }
