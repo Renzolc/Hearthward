@@ -96,7 +96,7 @@ std::vector<TestLine> TestObjectives()
     g_obj = ObjState{};
     g_obj.huntFloor = snap.obj.huntFloor;
     g_objTestNoGates = false;
-    const bool gates = Settings::Get().progressionGates && !GoldMode();
+    const bool gates = Settings::Get().progressionGates;
     // 2. the tier gate: points for rank I, none of its kills -> rank 0, and the ledger says what is missing
     s.points = kRankPoints[0];
     s.rankFloor = 0;
@@ -106,7 +106,7 @@ std::vector<TestLine> TestObjectives()
         out.push_back(Mk(RankNow(site) == 0 ? "PASS" : "FAIL", "rank I refused without its objective", std::format("{}: rank {} with {} points; shows \"{}\"", d.key, RankNow(site), s.points, need)));
         out.push_back(Mk(need.find("0/") != std::string::npos ? "PASS" : "FAIL", "objective progress shows", need));
     } else {
-        out.push_back(Mk("SKIP", "rank I refused without its objective", "bProgressionGates=0 or bGoldCosts=1"));
+        out.push_back(Mk("SKIP", "rank I refused without its objective", "bProgressionGates=0"));
     }
     // 3. the level gate: every count of tier V met, level below 40 -> refused
     {

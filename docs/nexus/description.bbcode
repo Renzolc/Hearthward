@@ -1,202 +1,169 @@
 [center][size=6][b][color=#e8c36a]Hearthward[/color][/b][/size]
-[size=4][i]Summoned lairs and camps for the wandering adventurer: raise a furnished, warded camp anywhere in the wild, build it up, then pack it all away again.[/i][/size]
-[size=2]Version 0.16.4 · by Renzo[/size][/center]
+[size=4][i]Summoned lairs, camps and homes for the wandering adventurer. Raise a furnished camp anywhere in the wild, earn its ranks by what you hunt and fight, and grow it into a permanent home.[/i][/size]
+[size=2]Version 0.25.0 · by Renzo · DRAFT, not published[/size][/center]
 
 [line]
 
-[size=5][b][color=#e8c36a]Overview[/color][/b][/size]
-Hearthward gives you four [b]lesser powers[/b], each of which raises a complete themed lair in front of you: a raised stone floor with stairs, a glowing force-field dome, a bed, a hearth with cooking, storage, a centre shrine and crafting stations. Cast the same power again and the whole lair is packed up. Every tree, rock, blade of grass and piece of ground it touched goes back the way it was. Four [b]camp bundles[/b] (Hunter's Camp, War Camp, Night Roost, Nomad's Caravan) do the same for the road.
+[size=5][b][color=#e8c36a]1. Overview[/color][/b][/size]
+Hearthward gives you camps and lairs that stand up in front of you and pack away again, leaving the ground exactly as it was. Every site has its own [b]Site Ledger[/b]: ranks I-V, 12 upgrades built at its workbench, five journal quests and a companion who stays there. One guided quest line, [b]The Hearthward Road[/b], walks you from your first camp to a walled keep.
 
-[b]New since 0.7.2:[/b] the [b]Hunter's Camp[/b] grew into a full camp with ranks, upgrades and five quests, and [b]all seven sites[/b] now have their own [b]Site Ledger[/b]: an offering board, ranks I–V, 12 upgrades, five journal quests and a companion who stays at the site. The lair dome is [b]Hearthward's own animated force field[/b] (no Tentapalooza needed). Lair floors stand [b]raised with style-matched stairs[/b], and the lairs get [b]real navmesh built at runtime[/b] so followers walk up onto them.
+[b]New in 0.25.0: no gold anywhere.[/b] Every price that used to be gold (147 of them) now costs its materials plus [b]kills that fit the site[/b]: a War Camp grows on the bandits and Forsworn you defeat, a Night Roost on what you kill by night, a Dwemer Field Station on the automatons you break. Ranks also need your character level, places you have visited and nights you have camped, so a site grows with your character instead of your purse.
 
-There are no new hotkeys, no Papyrus scripts and no new player dialogue. One SKSE plugin, one ESL-flagged plugin, an INI and the dome's mesh and textures, with an optional settings page in SKSE Menu Framework.
+One SKSE plugin, one ESL-flagged plugin, an INI and the dome's own mesh and textures. No Papyrus scripts, no new hotkeys.
 
-[line]
-
-[size=5][b][color=#e8c36a]The four lairs[/color][/b][/size]
-[list]
-[*][b][color=#f3d27a]Sanctuary of Mara's Mercy[/color][/b] (Restoration). A Snow Elf waygate dais under a warm gold dome, with a canopy bed, a shrine and statue of Mara, candelabras, rugs, braziers, planters, a cooking table and a hearth. Sleeping here grants [i]Mara's Mercy[/i]: faster Health regeneration, 10% stronger Restoration and Resist Disease.
-[*][b][color=#9fe3ff]Bastion of Stone[/color][/b] (Alteration). A square Nordic platform under an icy cyan dome, with a bed on furs and a shrine of Kynareth. [i]Stoneward Repose[/i]: +40 armor and 10% cheaper Alteration.
-[*][b][color=#c79bff]Daedric Pocket Lair[/color][/b] (Conjuration). A round Apocrypha slab under a violet dome, with a Dunmer double bed and Azura's shrine. [i]Oblivion's Pact[/i]: summons last longer and Conjuration costs 10% less.
-[*][b][color=#e0a060]Dwemer Field Station[/color][/b] (Dwemer). A long Dwemer platform under a bronze dome, with a Dwemer bed, Zenithar's shrine, a workbench, grindstone and smelter. [i]Tonal Attunement[/i]: 10% better Smithing improvements and faster Stamina regeneration.
+[size=5][b][color=#e8c36a]2. Quick start[/color][/b][/size]
+[list=1]
+[*]Craft a [b]Camp Kit[/b] at any tanning rack and use it outdoors: your [b]neutral camp[/b] stands up with a builder workbench.
+[*]Open your journal: [b]The Hearthward Road[/b] names the next step.
+[*]Kill things that fit a style (5 beasts or bow kills for the Hunter's Camp, 5 warriors felled for the War Camp...). Once the style's skill requirement is met, dedicate the camp at its workbench.
+[*]Offer at the site's ledger for points, meet the rank's objective, and build upgrades at the workbench. Every recipe shows what it still needs.
 [/list]
 
-[size=5][b][color=#e8c36a]Camp bundles[/color][/b][/size]
-Each bundle is crafted at [b]any tanning rack[/b], weighs 10 to 15 and goes in your pack. [b]Drop it[/b] outdoors and the camp is set up in front of you: the ground is levelled, grass, rocks and plants in the way are hidden, and the pieces are locked in place. Use the [b]camp kit[/b] to pack it back into the bundle; everything the camp touched comes back. One camp of each kind can stand at a time.
+[size=5][b][color=#e8c36a]3. The Hearthward Road[/color][/b][/size]
+[list=1]
+[*][b]Pitch camp:[/b] craft a Camp Kit at a tanning rack, then pitch your neutral camp.
+[*][b]The Hunter's Way:[/b] Archery 25, then dedicate a camp to the Hunter's Camp (5 beasts or bow kills).
+[*][b]Muster:[/b] Smithing 30 with Steel Smithing, then dedicate a War Camp (5 warriors felled).
+[*][b]The Long Road:[/b] Speech 25 and a pack horse of your own, then dedicate a Nomad's Caravan (5 bandits on the roads).
+[*][b]Blood Tithe:[/b] Alchemy 30 as a vampire, or Alchemy 30 and Sneak 40 if not, then dedicate a Night Roost (5 kills by night).
+[*][b]First Ward:[/b] cast spells while standing at your camps, then dedicate an Arcane Camp (5 kills with magic).
+[*][b]Attunement:[/b] raise the Arcane Camp to rank III and reach a school's attunement skill.
+[*][b]First lair:[/b] craft a lair heart at the Arcane Camp's workbench (its materials, 15 kills of that school's theme, level 25).
+[*][b]Permanent base:[/b] raise a camp to rank III and found it as a permanent base (Site care > Home).
+[*][b]The Hall:[/b] materials, 20 kills of its theme, level 24.
+[*][b]The Wings:[/b] materials, 30 kills, level 30.
+[*][b]The Walls:[/b] materials, 40 kills, level 36.
+[*][b]The Keep:[/b] materials, 50 kills, level 42.
+[*][b]Portal stone:[/b] bring a site to rank V.
+[*][b]The Factor and your staff:[/b] finish the Caravan Factor's quest, then hire a cook, a guard or a smith at a rank III site.
+[/list]
+Every refusal tells you exactly what is missing.
+
+[size=5][b][color=#e8c36a]4. The neutral camp and dedicating it[/color][/b][/size]
+Every site starts as a neutral camp from a Camp Kit. Its builder workbench lists one [i]Dedicate[/i] recipe per style; each needs that style's unlock (the Road step above) and 5 kills of its theme. Slots for more sites open with [b]Renown[/b], the sum of your sites' points.
+
+[size=5][b][color=#e8c36a]5. The five camp styles[/color][/b][/size]
 [list]
-[*][b][color=#b5c98a]Hunter's Camp[/color][/b] (Archery 25). A hide lean-to, a fur bedroll, a fire with a cook pot, a tanning rack and a [b]meat-drying rack[/b] for [i]Hunter's Jerky[/i]. Its own [b]Set up Camp[/b] lesser power (learn it from the Field Manual) places it or packs it up.
-[*][b][color=#d6a36a]War Camp[/color][/b] (Smithing 30 and Steel Smithing). A command tent with a cot, anvil, grindstone and armour workbench, a [b]weapon rack[/b] and a [b]training dummy[/b] that teaches One-Handed, Two-Handed or Block up to 50. [i]Drilled[/i]: melee +5%, blocking +10%.
-[*][b][color=#c25a5a]Night Roost[/color][/b] (vampires only, Alchemy 30). A closed tent with a coffin, a [b]blood chalice[/b], an alchemy table, and [b]shelter from the sun[/b] inside the tent (vanilla, Dawnguard and Better Vampires). [i]Night's Repose[/i]: Magicka regen +25% at night, Illusion +10%.
-[*][b][color=#d9b87a]Nomad's Caravan[/color][/b] (Speech 25 and a horse of your own). A vendor cart, a lean-to, a fire, a [b]trunk that travels with you[/b] and a [b]hitching post[/b] to [b]travel[/b] with your horse to any hold capital or your own map marker (costs horse feed and time). [i]Wayfarer's Rest[/i]: carry weight +25, Stamina regen +10%.
+[*][b][color=#b5c98a]Hunter's Camp[/color][/b]: hide lean-to, fur bedroll, fire and cook pot, tanning rack, meat-drying rack for Hunter's Jerky. Ledger: the Trophy Board and the Hunter's Ledger. Theme: [i]beasts or bow kills[/i].
+[*][b][color=#d6a36a]War Camp[/color][/b]: command tent, anvil, grindstone, armour workbench, weapon rack and a training dummy. Muster Roll; companion Recruit Hilde. Theme: [i]warriors felled[/i].
+[*][b][color=#c25a5a]Night Roost[/color][/b]: closed tent with a coffin and shelter from the sun, blood chalice, alchemy table. Blood Altar; companion Thrall Edric. Theme: [i]kills by night[/i].
+[*][b][color=#d9b87a]Nomad's Caravan[/color][/b]: vendor cart, travelling trunk, hitching post for horse travel. Trader's Ledger; companion Factor Saadia. Theme: [i]bandits on the roads[/i].
+[*][b][color=#9fb7ff]Arcane Camp[/color][/b]: the path to the lairs. Companion Apprentice Mirel. Theme: [i]kills with magic[/i].
 [/list]
 
-[line]
-
-[size=5][b][color=#e8c36a]The Hunter's Camp: ranks, upgrades and the Hunter's Ledger[/color][/b][/size]
+[size=5][b][color=#e8c36a]6. The lairs[/color][/b][/size]
 [list]
-[*][b]Upgrades:[/b] the camp kit opens [i]Upgrade Camp[/i]; upgrades are paid with materials and saved with the camp.
-[*][b]Trophy Board ranks 0–V:[/b] offer pelts to rank up. Rank 0 is [i]Skinner's Rest[/i] (faster skinning with Simple Hunting Overhaul, a chance of an extra hide); later ranks add bow damage, draw speed and Stamina regen, a sneak-bow bonus at ranks III–V and [i]Detect Animals[/i] (30 m at IV, 60 m at V).
-[*][b]Five quests[/b] (journal, objectives and markers): [i]Orphans of the Pack[/i] (raise a wolf pup; Pack Bond), [i]Beast of the Hunt[/i] (Greymantle; Ghost Step), [i]The White Stag[/i] (spare or hunt it; Stag's Blessing or Stag Strike), [i]The Sabre Cat Pair[/i] (Cat's Eye: [b]Predator Vision[/b]'s toggle while rested, or Night Eye without it) and [i]The Hunter's Apprentice[/i] (Lore of the Hunt).
+[*][b]Sanctuary of Mara's Mercy[/b] (Restoration, Votive Ledger, Acolyte Ilsabet): finish [i]The Book of Love[/i]. Theme: [i]undead laid to rest[/i].
+[*][b]Bastion of Stone[/b] (Alteration, Resonance Stone, Apprentice Corvin): finish Tolfdir's [i]Alteration Ritual Spell[/i]. Theme: [i]hostile mages[/i].
+[*][b]Daedric Pocket Lair[/b] (Conjuration, Sigil Altar, a Bound Dremora): read the Spell Tome (rare necromancer drop; court wizards stock it at Conjuration 50). Theme: [i]daedra banished[/i].
+[*][b]Dwemer Field Station[/b] (Salvage Ledger, a Spider Worker): finish [i]Lost to the Ages[/i]. Theme: [i]Dwemer automatons[/i].
+[*][b]Elemental Forgecamp[/b] (Destruction, Kindler Varro) and [b]Veiled Hollow[/b] (Illusion, Sela the Quiet): only through the Arcane Camp's attunement and a lair heart. Themes: [i]Destruction kills[/i], [i]kills from hiding[/i].
+[/list]
+Lairs stand on a raised floor with stairs under a glowing dome that holds hostiles about 3 m outside and stops their projectiles.
+
+[size=5][b][color=#e8c36a]7. Ranks and objectives (new in 0.25.0)[/color][/b][/size]
+A site reaches a rank when it has the points (10 / 35 / 80 / 150 / 260 for ranks I-V) [b]and[/b] its tier:
+[list]
+[*][b]Rank I:[/b] the first themed foes (War Camp: 5 bandits; Hunter's Camp: 3 wolves; Night Roost: 5 skeevers and 5 kills by night).
+[*][b]Rank II:[/b] level 8, 5 places visited, 1 night at your sites, and more themed kills (War Camp: 15 bandits + 5 draugr).
+[*][b]Rank III:[/b] level 18, 20 places, 5 nights (War Camp: 8 draugr of level 14+ and 2 trolls).
+[*][b]Rank IV:[/b] level 28, 40 places, 10 nights (War Camp: 10 Forsworn and a giant).
+[*][b]Rank V:[/b] level 40, 70 places, 20 nights and the big ones: dragons, dragon priests, vampire lords, draugr deathlords, centurions (War Camp: 5 draugr of level 36+ and 3 dragons).
+[/list]
+The ledger shows it as you go, for example: [i]rank II: Bandits 6/15, draugr 0/5, places visited 3/5, nights at your sites 1/1, level 8 (you 6)[/i], followed by what that rank unlocks.
+
+[size=5][b][color=#e8c36a]8. What counts as a kill[/color][/b][/size]
+Kills by you [b]or your followers[/b] count. One kill can count for several themes. Bow, magic and Destruction kills are the killing blow's source; kills by night are between 20:00 and 06:00 and need a foe that fought back; kills from hiding need you sneaking; bandits on the roads are bandits killed outdoors. The themes are kept in banks: building spends from the site's bank, while the lifetime counts that gate ranks are never spent.
+
+[size=5][b][color=#e8c36a]9. Building upgrades[/color][/b][/size]
+Each site's 12 upgrades are recipes at its workbench. An upgrade of rank I-V takes its materials plus 3 / 5 / 8 / 12 / 16 kills of the site's theme. Examples:
+[list]
+[*][b]War Chest[/b] (War Camp, rank I): 2 Firewood, 1 Iron Ingot, 3 warriors felled. A chest that keeps its contents and packs up with the camp.
+[*][b]Field Kitchen[/b] (War Camp, rank II): 4 Firewood, 1 Iron Ingot, 5 warriors felled.
+[*][b]Healing Font[/b] (Sanctuary, rank II): 1 Silver Ingot, 2 Salt Piles, 5 undead laid to rest.
+[*][b]Smelting Crucible[/b] (Dwemer Field Station, rank II): 2 Dwarven Metal Ingots, 3 Firewood, 5 Dwemer automatons.
+[*][b]Market Stall[/b] (Caravan, rank II): 4 Firewood, 1 Leather, 5 bandits on the roads.
+[*][b]Warlord's Standard[/b] (War Camp, rank V): 1 Ebony Ingot, 3 Leather, 16 warriors felled.
 [/list]
 
-[size=5][b][color=#e8c36a]Site Ledgers: every lair and camp[/color][/b][/size]
-Each of the other seven sites has its own board. Offer the things that site cares about to earn its points, climb [b]ranks I–V[/b], build [b]12 upgrades[/b] that appear in the site, and follow [b]five journal quests[/b]. The last quest brings a [b]companion[/b] who stays at the site (they follow you only with [font=Courier New]bSiteCompanionsFollow=1[/font]).
+[size=5][b][color=#e8c36a]10. Ledgers, quests and companions[/color][/b][/size]
+Offer what each site cares about at its ledger for points. Every site has five journal quests with markers; the last brings its companion, who stays at the site. A few Caravan steps that used to take gold now send you after bandits ("Clear the roads: defeat 6 bandits in the open, then report to the Trader's Ledger"). Rank, quest and upgrade buffs are rested buffs: active for 24 game hours after you sleep at that site.
 
-[b]At a glance[/b] (rank V buffs):
+[size=5][b][color=#e8c36a]11. Customize[/color][/b][/size]
+Site care > Customize: style presets, lights, containers, banner, rug, dome colour, the pet, and every built upgrade's furniture variant, piece by piece. A permanent base's Home > Furnishings sets the bed style and banners. Rename any site from the ledger list.
+
+[size=5][b][color=#e8c36a]12. Pets[/color][/b][/size]
+Lairs, the Night Roost and the Arcane Camp keep a pet. In 0.25.0 a pet kind is [b]earned[/b] once (Customize > Earn a pet...) with 6-10 kills of its theme, then chosen at any of your sites. Each has a role:
 [list]
-[*][b][color=#f3d27a]Sanctuary of Mara's Mercy: Votive Ledger[/color][/b]. Offer healing potions, herbs and Amulets of Mara, and lay undead to rest. Rank V: Restoration +15, Magicka regen +20%, Poison resist 30, Health +25. Quests: The Fevered Pilgrim, The Restless Dead, A Knot of Two Hearts, The Garden of Mercy, The Acolyte. Companion: the [b]Acolyte[/b].
-[*][b][color=#9fe3ff]Bastion of Stone: Resonance Stone[/color][/b]. Ore, gems and filled soul gems. Rank V: armor +60, Alteration +15, Shock resist 20, Magicka +25. Upgrades include a Transmutation Table (iron to silver, silver to gold ore). Quests: The Thirteen Stones, Shards of the Sky, Wind of Kynareth, The Rogue Transmuter, Apprentice of Stone. Companion: [b]Apprentice Corvin[/b].
-[*][b][color=#c79bff]Daedric Pocket Lair: Sigil Altar[/color][/b]. Daedra hearts, salts, ectoplasm, bone meal and filled soul gems. Rank V: Conjuration +15, Fire resist 25, stronger summons, Magicka +30. Upgrades include an Altar of Recharging. Quests: Bound in Service, The Sigil Thief, Azura's Twilight, The Necromancer's Grimoire, The Familiar. Companion: a [b]Bound Dremora[/b].
-[*][b][color=#e0a060]Dwemer Field Station: Salvage Ledger[/color][/b]. Dwemer scrap, cogs, gyros, ingots, oil and dynamo cores. Rank V: Smithing +15, Shock resist 25, Heavy Armor +20, Lockpicking +20. Upgrades include a Smelting Crucible (scrap into Dwarven ingots). Quests: Spare Parts, The Tonal Lexicon, Zenithar's Bargain, Deep Survey, The Spider Assistant. Companion: a [b]Spider Worker[/b].
-[*][b][color=#d6a36a]War Camp: Muster Roll[/color][/b]. Ingots, leather, firewood, and the bandits and Forsworn you defeat. Rank V: melee damage +15%, Block +25, armor +60, Stamina regen +20%. Upgrades include a War Chest that packs up with the camp. Quests: Clear the Roads, The Warlord's Banner, The Old Soldier's Map, Steel and Sinew, The Recruit. Companion: [b]Recruit Hilde[/b].
-[*][b][color=#c25a5a]Night Roost: Blood Altar[/color][/b]. Hearts and flesh, vampire dust, nightshade, deathbell, moon sugar, bone meal and black soul gems. Rank V: Sneak +20, Frost resist 30, Illusion +15, Magicka +30. Quests: Hunters of the Night, The Old Blood, Moonless Night, The Bone Garden, The Thrall. Companion: [b]Thrall Edric[/b].
-[*][b][color=#d9b87a]Nomad's Caravan: Trader's Ledger[/color][/b]. Gold, gems, gold and silver ingots, and salt. Rank V: Speech +15, carry weight +75, Stamina regen +25%, Pickpocket +15. Upgrades include a Market Stall (sell loot once a day). Quests: The Long Road, The Bandit Toll, Ledger of Debts, The Strongbox, The Factor. Companion: the [b]Factor[/b].
+[*][b]Night Wolf[/b]: hunts hostile animals near the site. [b]Ember Hound[/b]: a war dog that fights any hostile near the site.
+[*][b]Sanctuary Fox[/b]: a little game meat in the site's storage every day. [b]Bastion Goat[/b]: goat hide every 2 days.
+[*][b]Familiar[/b] and [b]Arcane Familiar[/b]: an empty petty soul gem every 3 days. [b]Tamed Frostbite Spider[/b]: spider eggs every 2 days. [b]Pale Fox[/b]: a glowing mushroom every 2 days.
 [/list]
-[b]All site buffs are rested-only[/b]: rank, quest-reward and upgrade buffs are active only for the 24 game hours after you sleep at that site, on top of its base sleep buff. They [b]never stack across sites[/b]: only the site you last slept at is active. [font=Courier New]bSiteLedgers=0[/font] turns the boards and new quest steps off (earned rewards stay).
+Gifts wait in storage (up to 10); there is no catch-up for days away. Pets you already had before 0.25.0 stay yours.
 
-[line]
+[size=5][b][color=#e8c36a]13. Staff, wanderers and Horse's Rest[/color][/b][/size]
+Once the Caravan's Factor works for you, rank III+ sites can hire a [b]Hearth Cook[/b] (5 kills of the site's theme), a [b]Watch Guard[/b] or a [b]Camp Smith[/b] (8 each). They work the site while you are away: meals; leather and road tolls; ingots and arrows. Themed wanderers stop by rank II+ sites with a small trade and a rumor. Sleeping at a camp with your horse close gives it Horse's Rest.
 
-[size=5][b][color=#e8c36a]Features[/color][/b][/size]
-[b]The dome and the True Barrier[/b]
+[size=5][b][color=#e8c36a]14. Permanent bases and residents[/color][/b][/size]
+A rank III site can be founded where it stands as a permanent base: a palisade compound in Imperial, Nordic or Wild style that grows from the Hearth to the [b]Hall[/b] (level 24), the [b]Wings[/b] (level 30), the [b]Walls[/b] (level 36) and the [b]Keep[/b] (level 42) at its builder workbench, each costing materials and kills of the home's theme. It works as a player home: your spouse, up to six adopted children and up to three followers can live there.
+
+[size=5][b][color=#e8c36a]15. Portal stones, raids, comfort and dreams[/color][/b][/size]
 [list]
-[*][b]Hearthward's own force field[/b] (new in 0.16.1): a hex-lattice shell with a soft bright rim, slow aurora curtains inside, a band of runes and a rune circle on the ground, tinted per lair (gold, icy cyan, violet, bronze). It fades in when the lair rises, shimmers gently, and [b]flares[/b] when it holds back a hostile or stops a projectile. No lights, shadows or particles, so it's cheap to render. No third-party art.
-[*]Hostiles are held about 3 m outside the dome, and incoming hostile projectiles stop at it.
-[*][i]Sanctuary Pact[/i]: your own attacks from inside fizzle. Landing a hit on a hostile breaks the ward ([i]Hearth Broken[/i]) for a short cooldown.
-[/list]
-
-[b]Raised platforms, stairs and runtime navmesh (new in 0.16.3 / 0.16.4)[/b]
-[list]
-[*]All four lairs stand at the Sanctuary's height (about 0.9 m above the levelled ground), each with [b]stairs in its own style[/b] (Snow Elf, Nordic, Apocrypha, Dwemer) at the front, where you cast. Every floor and stair piece has real collision.
-[*][b]Real navmesh, built at runtime:[/b] a couple of seconds after a lair has loaded, Hearthward builds navmesh from the lair's own collision and stitches it into the cell's navmesh, so followers and site companions path [b]up the stairs, across the platform and to the beds, chests and crafting stations[/b]. When the lair is packed up the cell's own navmesh is put back. This uses [b]SkyBuild[/b]'s runtime navmesh by [b]Sokco[/b] with [b]Recast[/b], ported into Hearthward under the GPL.
-[*][b]Follower assist[/b] (fallback): if a follower is still stuck on the ground below the floor (inside the barrier, out of combat), it is moved to the top of the stairs after 15 seconds (6 seconds when navmesh is off). [font=Courier New]bLairFollowerAssist=0[/font] turns it off; [font=Courier New]bLairNavmesh=0[/font] turns navmesh off.
+[*][b]Portal stones:[/b] every rank V site gets one; touch to link, then travel to any other linked stone that stands. The stones then rest for a day.
+[*][b]Raids:[/b] established sites are sometimes raided by themed attackers; at a lair the dome throws them back first. Nothing is ever destroyed.
+[*][b]Comfort:[/b] a site left alone for more than five days gathers dust; tidy it or leave firewood and food.
+[*][b]Dreams:[/b] sleeping at a site can bring a dream, some leaving a cache nearby.
 [/list]
 
-[b]Lair builders (Hearthfire-style)[/b]
-[list]
-[*]Every lair has a builder using Hearthfire's carpenter's workbench: Mara's Ledger, Runecarver's Table, Summoning Table or Engineer's Schematic Table.
-[*][b]49 free recipes[/b] switch the crafting stations on or off, add furnishings, decor, lights and up to 3 follower beds, and choose the [b]centre shrine[/b]: the nine Divines, plus 32 Wintersun deities when Wintersun is installed (listed once you have that deity's blessing). Choices are remembered per lair.
-[/list]
-
-[b]The Campfire hearth[/b]
-[list]
-[*]With [url=https://www.nexusmods.com/skyrimspecialedition/mods/667]Campfire[/url] installed, every lair's hearth is Campfire's own interactive campfire. Without Campfire, a classic static hearth is used. Campfire is [b]not[/b] a master.
-[*]Sleeping in a standing lair or camp awards [b]Campfire Camping experience[/b] like a Campfire tent (once per game day). Toggle with [b]bCampingXP[/b].
-[/list]
-
-[b]Raising and packing up[/b]
-[list]
-[*]Cast a lair's power anywhere outdoors. You arrive at the entrance and the lair is built in front of you.
-[*][b]Real ground levelling:[/b] the ground under the floor is levelled and blended back over a ring around it, using [b]SkyBuild[/b]'s terrain code: the visible ground, its collision and the game's height data all match. Grass, logs, rocks, plants and loose items inside the dome are hidden and come back on pack-up. Rain and snow are kept out of the dome (visual only).
-[*]Every piece is locked in place. [b]Lair Storage[/b] is one persistent chest shared by all four lairs.
-[*][b]Pack-up[/b] removes every piece and puts back the trees, rocks, plants, grass, terrain and navmesh. Nothing is written to the plugin or the world permanently.
-[*]A standing lair costs a small Magicka upkeep while you are away (never below 25%). With Survival Mode Improved, the dome is a warm [i]Kindled Haven[/i].
-[/list]
-
-[b]Earning the powers[/b]
-[list]
-[*][b]Sanctuary of Mara's Mercy[/b]: finish [i]The Book of Love[/i] (Temple of Mara, Riften).
-[*][b]Bastion of Stone[/b]: finish Tolfdir's [i]Alteration Ritual Spell[/i] (College of Winterhold).
-[*][b]Dwemer Field Station[/b]: finish [i]Lost to the Ages[/i] (Dawnguard), any ending.
-[*][b]Daedric Pocket Lair[/b]: read the [i]Spell Tome: Daedric Pocket Lair[/i] (rare necromancer drop; court wizards and Phinis Gestor stock it once your Conjuration reaches 50).
-[*][b]Set up Camp[/b] (Hunter's Camp): craft the Field Manual at a tanning rack once.
-[*]Quests you finished before installing count right away.
-[/list]
-
-[b]SKSE Menu Framework page[/b] (optional)
-[list]
-[*]A [b]Hearthward[/b] section in SKSE Menu Framework (F1 opens the framework): Lairs, Camp Bundles and Status pages, with Save to INI / Reload from INI.
-[*]A [b]Debug[/b] page, off until you tick [i]Enable debug tools[/i] (never saved): add or remove powers, bundles and buffs, jump the Hunter's Camp tier, and swap a standing lair's shrine. Meant for testing; normal play doesn't need it.
-[/list]
-
-[b]INI options[/b] ([font=Courier New]SKSE/Plugins/Renzo-Hearthward.ini[/font]): [General], [Unlocks], [Barrier], [Ground] (now with bLairNavmesh and bLairFollowerAssist), [Survival] and [Bundles] (camp, Hunter's Camp and Site Ledger options: bHunterQuests, bSiteLedgers, bSiteCompanionsFollow). Every line is commented.
+[size=5][b][color=#e8c36a]16. The ground, the dome and navmesh[/color][/b][/size]
+The ground under a site is levelled and blended back; grass, rocks, plants and loose items inside are hidden and come back on pack-up. Lairs get real navmesh built at runtime from their own collision, so followers walk up the stairs to the beds and stations; the cell's own navmesh is put back on pack-up.
 
 [line]
 
 [size=5][b][color=#e8c36a]Requirements[/color][/b][/size]
 [list]
-[*][b]Skyrim Special Edition / Anniversary Edition 1.7.104[/b] (the current Steam release; developed and tested on AE 1.7.104). The plugin is built and checked against the 1.7.104 Address Library only. Older runtimes (1.5.97, 1.6.x) and VR are [b]not supported[/b].
-[*][url=https://skse.silverlock.org/]SKSE64[/url] for your game version.
-[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url].
-[*]Dawnguard and Dragonborn (included in every SE/AE install).
-[*][b]Tentapalooza is not needed.[/b] The dome is Hearthward's own; nothing of Tentapalooza is used. (If it is installed, sleeping in its conjured shelters also gives Camping XP.)
+[*]Skyrim Special Edition / Anniversary Edition [b]1.7.104[/b] (built and checked against the 1.7.104 Address Library only; 1.5.97, 1.6.x and VR are not supported).
+[*]SKSE64 and Address Library for SKSE Plugins.
+[*]Dawnguard and Dragonborn (in every SE/AE install).
 [/list]
-[b]Optional[/b]
-[list]
-[*][b]Predator Vision[/b]: the Hunter's Camp's Cat's Eye reward grants its toggle power while you are rested (Night Eye otherwise).
-[*][b]Campfire[/b]: interactive hearth and Camping XP (strongly recommended).
-[*][b]SKSE Menu Framework[/b]: the in-game Hearthward settings page.
-[*][b]Wintersun - Faiths of Skyrim[/b]: 32 more centre-shrine deities.
-[*][b]Survival Mode Improved[/b]: Kindled Haven warmth. [b]Survival Mode[/b] (Creation Club): jerky feeds you, the caravan makes you tired.
-[*][b]Simple Hunting Overhaul[/b]: faster skinning at the Hunter's Camp.
-[*][b]Better Vampires[/b]: covered by the Night Roost.
-[/list]
+[b]Optional:[/b] Campfire (interactive hearth, Camping XP), SKSE Menu Framework (settings page), Wintersun (more shrine deities), Survival Mode Improved, Simple Hunting Overhaul, Predator Vision, Better Vampires.
 
-[size=5][b][color=#e8c36a]Installation[/color][/b][/size]
+[size=5][b][color=#e8c36a]Installation and updating[/color][/b][/size]
 [list=1]
-[*]Install with Vortex or Mod Organizer 2 (the archive is laid out as Data). Manual: extract into [font=Courier New]Skyrim Special Edition/Data[/font].
-[*]Enable [font=Courier New]Renzo-Hearthward.esp[/font]. It is ESL-flagged and its only master is Skyrim.esm. Load order is not critical.
-[*]Load a save outdoors. Earn a power (see above) or set [font=Courier New]bGiveTestPowers=1[/font] to try all four.
+[*]Install with Vortex or Mod Organizer 2, or extract into Data.
+[*]Enable [font=Courier New]Renzo-Hearthward.esp[/font] (ESL-flagged, master: Skyrim.esm).
+[*][b]Updating to 0.25.0:[/b] safe mid-game. Your sites keep their ranks, earned pets stay earned, built upgrades stay built. Kill counts start at 0 from the update.
 [/list]
-[b]Updating from 0.7.x:[/b] pack up any standing lair and camp first if you can. A lair standing from an older version keeps its old pieces and height until you pack it up and raise it again. Hunter's Camp and Site Ledger progress starts fresh.
-[b]Uninstalling:[/b] empty Lair Storage and any site chests (War Chest, Crypt Chest, Strongbox and the like), set bPrepareUninstall=1 in the INI and load your save: the standing lair and every standing camp are packed up and everything they cleared is put back; the weapon rack, the caravan trunk and drying meat give their contents back, and camp buffs are removed. Wait a few seconds, save, then remove the mod.
+[b]Uninstalling:[/b] empty your site chests, set [font=Courier New]bPrepareUninstall=1[/font], load your save, wait a few seconds, save, then remove the mod.
 
 [size=5][b][color=#e8c36a]Compatibility[/color][/b][/size]
 [list]
-[*][b]Grass mods:[/b] works with Grass Cache, No Grass In Objects, GrassControl and Community Shaders' grass. Grass is hidden through SkyBuild's grass mask as it loads.
-[*][b]SkyBuild:[/b] if SkyBuild itself is installed, Hearthward's copy of its navmesh code switches itself off (the follower assist still works).
-[*][b]Quest and merchant mods:[/b] unlocks read vanilla quest stages at run time, and the tome is added to vendors while the game runs; no container or quest records are overridden.
-[*][b]Location overhauls:[/b] lairs refuse to rise inside towns, settlements and interiors.
-[*][b]Tent and camping mods:[/b] fine alongside Campfire, Tentapalooza and others.
+[*][b]Perk overhauls[/b] (Ordinator, Vokrii, Adamant): kills are read from vanilla races, keywords and factions, not perks, so they work alongside.
+[*][b]Creature and enemy mods:[/b] new foes count when they use the vanilla races, ActorType keywords or factions (bandits, vampires, Forsworn, warlocks).
+[*][b]Grass mods[/b], [b]tent and camping mods[/b], [b]quest and merchant mods[/b]: no vanilla records are overridden.
+[*]If SkyBuild itself is installed, Hearthward's copy of its navmesh code switches itself off.
 [/list]
 
-[size=5][b][color=#e8c36a]Known limitations[/color][/b][/size]
+[size=5][b][color=#e8c36a]INI[/color][/b][/size]
+[font=Courier New]SKSE/Plugins/Renzo-Hearthward.ini[/font], every line commented. New in 0.25.0 under [Bundles]:
 [list]
-[*][b]Runtime navmesh is new in 0.16.4.[/b] It was verified offline on all four lairs' real collision (every bed, chest and station reachable; the platform reachable only by the stairs), but it is fresh: please report any follower that won't climb a lair, with your Renzo-Hearthward.log.
-[*]Navmesh is built only when you are near the lair, and the game pauses for a moment while it is published. It isn't saved: after a load it is rebuilt for a standing lair. Bed and item tops form tiny separate patches (harmless).
-[*]Right after raising, a lair's ground takes a second or two to build, and after a load an edited cell shows the old ground for a moment.
-[*]Camps on rough ground: followers path over the world's navmesh; the follower assist covers the lairs only.
-[*]Campfire's fire starts unlit; its sit spots may clip nearby lair pieces.
-[*]Caravan travel uses the game's own fast travel; where a quest blocks travel, the trip doesn't start and your feed comes back. Only your own horse can pull the caravan.
-[*]The spell tome appears at the next vendor restock after Conjuration 50.
+[*][font=Courier New]bGoldCosts=0[/font]: 1 brings back the old gold prices instead of the kill objectives.
+[*][font=Courier New]fGrindMultiplier=1.0[/font]: scales every kill, place and night count (0.25-4). 0.5 = half the grind.
+[*][font=Courier New]bProgressionGates=1[/font]: 0 = ranks follow points only (no level or foe gate).
+[*][font=Courier New]bPetsEarned=1[/font]: 0 = every pet kind is free again.
 [/list]
 
-[size=5][b][color=#e8c36a]Planned Features[/color][/b][/size]
-[i]Everything in this section is planned and not built yet.[/i]
-[list=1]
-[*][b]Real study rewards[/b]: studying at the lairs' scriptoriums and lexicons teaches something real.
-[*][b]War Camp bounty board[/b]: bounties to take on from the camp.
-[*][b]Lair raids[/b]: enemies sometimes test your wards.
-[*][b]Companion life at sites[/b]: site companions with routines and things to do.
-[*][b]Season and weather link[/b]: sites that respond to the season and the weather.
-[*][b]Lair fast-travel portal stones[/b]: travel between your standing sites.
-[*][b]Trophy wall[/b]: show off your hunts and quest trophies.
-[*][b]Site Ledger UI page[/b]: a proper ledger page instead of message boxes.
-[*][b]Site decay and upkeep[/b]: sites that need looking after.
-[*][b]Hired staff[/b]: hire hands to run a site.
-[*][b]Site-specific crafting[/b]: recipes you can only make at a particular site.
-[*][b]Rested dreams[/b]: dreams when you sleep at a site.
-[*][b]Pets and mounts[/b]: animals that live at your sites.
-[*][b]Visitors[/b]: travellers who stop by.
-[*][b]Day/night changes[/b]: sites that change between day and night.
-[*][b]Customization[/b]: banners, rugs and dome colour.
+[size=5][b][color=#e8c36a]FAQ[/color][/b][/size]
+[list]
+[*][b]My site has the points but won't rank up.[/b] Its tier isn't met: the ledger header lists the missing level, foes, places or nights.
+[*][b]Do my followers' kills count?[/b] Yes. Bow, magic and sneak kills are your own killing blows only.
+[*][b]I updated and my rank V site is still rank V?[/b] Yes: ranks you had are kept. New ranks need the new objectives.
+[*][b]I want the old gold system.[/b] Set [font=Courier New]bGoldCosts=1[/font].
+[*][b]It's too grindy / too easy.[/b] Change [font=Courier New]fGrindMultiplier[/font]; levels never scale.
 [/list]
 
 [size=5][b][color=#e8c36a]Credits[/color][/b][/size]
-[list]
-[*][b]Renzo[/b]: author.
-[*][b]SkyBuild[/b] by [b]Sokco[/b] ([url=https://www.nexusmods.com/skyrimspecialedition/mods/196275]SkyBuild - Real Building In Skyrim[/url], [url=https://github.com/Sokco/SkyBuild]source[/url]): the terrain levelling, collision, grass clearing and load-recovery code and, since 0.16.4, the runtime navmesh generation, ported into Hearthward under the GPL. Thank you!
-[*][b]Recast[/b] (recastnavigation) by Mikko Mononen and contributors ([url=https://github.com/recastnavigation/recastnavigation]source[/url], zlib license): navmesh generation.
-[*][b]MC33++[/b] by David E. Vega M. and [b]MinHook[/b] by Tsuda Kageyu: used by the terrain code (their own licenses, see THIRD_PARTY_NOTICES).
-[*][b]Tentapalooza[/b]: the original inspiration for summoned camps.
-[*][b]SKSE64[/b], [b]Address Library for SKSE Plugins[/b], [b]CommonLibSSE-NG[/b]: the plugin foundation. [b]Campfire[/b], [b]Wintersun[/b], [b]Survival Mode Improved[/b], [b]Simple Hunting Overhaul[/b], [b]Better Vampires[/b], [b]Predator Vision[/b], [b]SKSE Menu Framework[/b]: optional integrations.
-[*]Hearthfire, Dawnguard and Dragonborn, for the vanilla pieces the lairs are built from.
-[/list]
-[size=2]No third-party meshes or textures are included; the dome's mesh and textures are Hearthward's own. Licenses and notices are also installed in SKSE/Plugins/Renzo-Hearthward-licenses.[/size]
+[b]Renzo[/b]: author.
 
-[size=5][b][color=#e8c36a]License and Source[/color][/b][/size]
-[list]
-[*][b]License:[/b] Hearthward is free software under the [b]GNU General Public License v3.0[/b] (GPL-3.0-or-later) only. Copyright (C) 2026 Renzo. Full license text: [url=https://www.gnu.org/licenses/gpl-3.0.html]gnu.org/licenses/gpl-3.0[/url].
-[*][b]Built with:[/b] [url=https://github.com/alandtse/CommonLibSSE-NG]CommonLibSSE-NG[/url] (GPL-3.0); includes SkyBuild's GPL-3.0 terrain and navmesh code by Sokco and Recast (zlib).
-[*][b]Full source included:[/b] the main download contains [b]LICENSE.txt[/b] (the unmodified GPL-3.0 text), [b]README.txt[/b] (copyright notice and GPL disclaimer) and the complete, buildable source in its [b]Source/[/b] folder (including the exact CommonLibSSE-NG source used). The same source is in the repository [url=https://github.com/Renzolc/Renzo-Hearthward]github.com/Renzolc/Renzo-Hearthward[/url] (tag 0.16.4).
-[*][b]Permissions:[/b] open. You may modify and redistribute Hearthward under the terms of GPL-3.0: keep the copyright and license notices, license your changes under the GPL, and provide the source with anything you distribute.
-[/list]
+[size=5][b][color=#e8c36a]License and source[/color][/b][/size]
+Hearthward is free software under the [b]GNU General Public License v3.0[/b] (GPL-3.0-or-later). Copyright (C) 2026 Renzo. It includes GPL-3.0 code from CommonLibSSE-NG and SkyBuild and zlib-licensed Recast; their notices are installed in SKSE/Plugins/Renzo-Hearthward-licenses. Source: [url=https://github.com/Renzolc/Renzo-Hearthward]github.com/Renzolc/Renzo-Hearthward[/url].

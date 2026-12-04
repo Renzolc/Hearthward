@@ -234,7 +234,7 @@ std::string NeedText(std::span<const Count> a_items, const Req& a_r)
     std::string out;
     auto*       p = RE::PlayerCharacter::GetSingleton();
     for (const auto& c : a_items) {
-        out += std::format("{}{} {} {}/{}", out.empty() ? "" : ", ", Name(c.form), "", p ? std::min(CountItem(p, Bound(c.form)), c.n) : 0, c.n);
+        out += std::format("{}{} {}/{}", out.empty() ? "" : ", ", Name(c.form), p ? std::min(CountItem(p, Bound(c.form)), c.n) : 0, c.n);
     }
     const auto o = ReqText(a_r);
     if (!o.empty()) {
