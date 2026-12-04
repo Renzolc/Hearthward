@@ -1,0 +1,660 @@
+{
+ "BedrollGround": {
+  "p": "Skyrim.esm",
+  "id": 754545,
+  "t": "FURN",
+  "m": "Furniture\\Bedroll\\BedrollGround.nif",
+  "b": [
+   -59,
+   -123,
+   -14,
+   63,
+   61,
+   21
+  ]
+ },
+ "CandleHornFloor01": {
+  "p": "Skyrim.esm",
+  "id": 127561,
+  "t": "STAT",
+  "m": "Clutter\\Candles\\CandleHornFloor01.nif",
+  "b": [
+   -26,
+   -26,
+   0,
+   26,
+   26,
+   127
+  ]
+ },
+ "CommonBed01": {
+  "p": "Skyrim.esm",
+  "id": 196753,
+  "t": "FURN",
+  "m": "Furniture\\Common\\CommonBed01.nif",
+  "b": [
+   -84,
+   -88,
+   0,
+   87,
+   88,
+   72
+  ]
+ },
+ "CommonBench01": {
+  "p": "Skyrim.esm",
+  "id": 190159,
+  "t": "FURN",
+  "m": "Furniture\\Common\\CommonBench01.nif",
+  "b": [
+   -83,
+   -73,
+   0,
+   83,
+   15,
+   98
+  ]
+ },
+ "CommonChair01": {
+  "p": "Skyrim.esm",
+  "id": 191516,
+  "t": "FURN",
+  "m": "Furniture\\Common\\CommonChair01.nif",
+  "b": [
+   -62,
+   -20,
+   0,
+   62,
+   73,
+   98
+  ]
+ },
+ "CommonCrate01": {
+  "p": "Skyrim.esm",
+  "id": 896640,
+  "t": "STAT",
+  "m": "Clutter\\Common\\CommonCrate01.nif",
+  "b": [
+   -64,
+   -19,
+   0,
+   64,
+   26,
+   31
+  ]
+ },
+ "CommonTableRound01": {
+  "p": "Skyrim.esm",
+  "id": 191519,
+  "t": "STAT",
+  "m": "Clutter\\Common\\CommonTableRound01.nif",
+  "b": [
+   -40,
+   -40,
+   0,
+   40,
+   40,
+   62
+  ]
+ },
+ "CommonTableSquare01": {
+  "p": "Skyrim.esm",
+  "id": 193081,
+  "t": "STAT",
+  "m": "Clutter\\Common\\CommonTableSquare01.nif",
+  "b": [
+   -45,
+   -45,
+   0,
+   45,
+   45,
+   63
+  ]
+ },
+ "CraftingAlchemyWorkbench": {
+  "p": "Skyrim.esm",
+  "id": 765196,
+  "t": "FURN",
+  "m": "Furniture\\AlchemyWorkbench.nif",
+  "b": [
+   -60,
+   -10,
+   -34,
+   60,
+   123,
+   112
+  ]
+ },
+ "CraftingBlacksmithAnvil": {
+  "p": "Skyrim.esm",
+  "id": 107181,
+  "t": "FURN",
+  "m": "Furniture\\Clutter\\BlacksmithAnvil.nif",
+  "b": [
+   -32,
+   -10,
+   -33,
+   50,
+   94,
+   65
+  ]
+ },
+ "CraftingBlacksmithArmorWorkbench": {
+  "p": "Skyrim.esm",
+  "id": 889647,
+  "t": "FURN",
+  "m": "Furniture\\BlacksmithWorkbench01.nif",
+  "b": [
+   -71,
+   -72,
+   -34,
+   26,
+   72,
+   69
+  ]
+ },
+ "CraftingBlacksmithSharpeningWheel": {
+  "p": "Skyrim.esm",
+  "id": 453058,
+  "t": "FURN",
+  "m": "Furniture\\Clutter\\BlacksmithSharpeningWheelAnimating.nif",
+  "b": [
+   -31,
+   -9,
+   -2,
+   32,
+   143,
+   96
+  ]
+ },
+ "CraftingCookingPotSm": {
+  "p": "Skyrim.esm",
+  "id": 1052851,
+  "t": "FURN",
+  "m": "Furniture\\SmallCookingPot.nif",
+  "b": [
+   -32,
+   -10,
+   -34,
+   32,
+   64,
+   94
+  ]
+ },
+ "CraftingEnchantingWorkbench": {
+  "p": "Skyrim.esm",
+  "id": 765197,
+  "t": "FURN",
+  "m": "Furniture\\EnchantingWorkbench.nif",
+  "b": [
+   -88,
+   -10,
+   -34,
+   88,
+   160,
+   166
+  ]
+ },
+ "CraftingSmelterMarker1": {
+  "p": "Skyrim.esm",
+  "id": 640718,
+  "t": "FURN",
+  "m": "Furniture\\SmelterMarker.nif",
+  "b": [
+   -229,
+   -149,
+   -34,
+   212,
+   305,
+   254
+  ]
+ },
+ "CraftingTanningRackMarker": {
+  "p": "Skyrim.esm",
+  "id": 468897,
+  "t": "FURN",
+  "m": "Furniture\\TanningRackMarker.nif",
+  "b": [
+   -56,
+   -10,
+   -34,
+   56,
+   112,
+   120
+  ]
+ },
+ "Firewood01": {
+  "p": "Skyrim.esm",
+  "id": 457107,
+  "t": "MISC",
+  "m": "Clutter\\Firewood\\Firewood01.nif",
+  "b": [
+   -11,
+   -32,
+   0,
+   10,
+   32,
+   15
+  ]
+ },
+ "FirewoodPileSmall01": {
+  "p": "Skyrim.esm",
+  "id": 99766,
+  "t": "STAT",
+  "m": "Clutter\\Firewood\\FirewoodPileSmall01.nif",
+  "b": [
+   -31,
+   -33,
+   -1,
+   23,
+   33,
+   27
+  ]
+ },
+ "HHBigPlanter01": {
+  "p": "Skyrim.esm",
+  "id": 195970,
+  "t": "STAT",
+  "m": "Furniture\\HighHrothgar\\HHBigPlanter01.nif",
+  "b": [
+   -46,
+   -46,
+   0,
+   46,
+   46,
+   76
+  ]
+ },
+ "ImpBrazier01": {
+  "p": "Skyrim.esm",
+  "id": 389671,
+  "t": "STAT",
+  "m": "Clutter\\Imperial\\ImpBrazier01.nif",
+  "b": [
+   -37,
+   -37,
+   0,
+   37,
+   37,
+   33
+  ]
+ },
+ "ImperialTentSmall": {
+  "p": "Skyrim.esm",
+  "id": 524508,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\SmallImperialTent.nif",
+  "b": [
+   -164,
+   -109,
+   -4,
+   164,
+   109,
+   183
+  ]
+ },
+ "IngotIron": {
+  "p": "Skyrim.esm",
+  "id": 371940,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotIron01.nif",
+  "b": [
+   -12,
+   -5,
+   -2,
+   12,
+   5,
+   2
+  ]
+ },
+ "IngotSteel": {
+  "p": "Skyrim.esm",
+  "id": 371941,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotSteel.nif",
+  "b": [
+   -12,
+   -5,
+   -2,
+   12,
+   5,
+   2
+  ]
+ },
+ "Lantern": {
+  "p": "Skyrim.esm",
+  "id": 595228,
+  "t": "STAT",
+  "m": "Clutter\\Common\\CandleLantern01.nif",
+  "b": [
+   -9,
+   -8,
+   0,
+   9,
+   15,
+   31
+  ]
+ },
+ "Leather01": {
+  "p": "Skyrim.esm",
+  "id": 898514,
+  "t": "MISC",
+  "m": "Clutter\\Common\\LeatherHide.nif",
+  "b": [
+   -14,
+   -8,
+   -2,
+   13,
+   9,
+   2
+  ]
+ },
+ "LeatherStrips": {
+  "p": "Skyrim.esm",
+  "id": 524516,
+  "t": "MISC",
+  "m": "Clutter\\Common\\LeatherStrips01.nif",
+  "b": [
+   -18,
+   -12,
+   -2,
+   18,
+   12,
+   2
+  ]
+ },
+ "NobleChestDrawers01": {
+  "p": "Skyrim.esm",
+  "id": 797189,
+  "t": "CONT",
+  "m": "Furniture\\Noble\\NobleChestDrawers01.nif",
+  "b": [
+   -44,
+   -24,
+   0,
+   44,
+   12,
+   63
+  ]
+ },
+ "NobleShelf01": {
+  "p": "Skyrim.esm",
+  "id": 438959,
+  "t": "STAT",
+  "m": "Furniture\\Noble\\NobleShelf01.nif",
+  "b": [
+   -50,
+   -25,
+   0,
+   50,
+   25,
+   202
+  ]
+ },
+ "NorTentSmall": {
+  "p": "Skyrim.esm",
+  "id": 524514,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\SmallNordicTent01.nif",
+  "b": [
+   -133,
+   -131,
+   -20,
+   136,
+   137,
+   161
+  ]
+ },
+ "NorThroneSTATIC": {
+  "p": "Skyrim.esm",
+  "id": 157653,
+  "t": "STAT",
+  "m": "Furniture\\Nordic\\Ruins_Chair01.nif",
+  "b": [
+   -45,
+   -30,
+   0,
+   45,
+   29,
+   139
+  ]
+ },
+ "NorTmpExtPlatFloorRaised01CutStone": {
+  "p": "Skyrim.esm",
+  "id": 1066187,
+  "t": "STAT",
+  "m": "Dungeons\\Nordic\\Exterior\\NorTmpExtPlatFloorRaised01Stone.nif",
+  "b": [
+   -219,
+   -208,
+   0,
+   206,
+   239,
+   19
+  ]
+ },
+ "PeltFloor01": {
+  "p": "Skyrim.esm",
+  "id": 376853,
+  "t": "STAT",
+  "m": "Clutter\\Pelts\\PeltFloor01.nif",
+  "b": [
+   -96,
+   -96,
+   0,
+   96,
+   96,
+   0
+  ]
+ },
+ "PeltFloor02": {
+  "p": "Skyrim.esm",
+  "id": 376854,
+  "t": "STAT",
+  "m": "Clutter\\Pelts\\PeltFloor02.nif",
+  "b": [
+   -96,
+   -96,
+   0,
+   96,
+   96,
+   0
+  ]
+ },
+ "PeltFloor03": {
+  "p": "Skyrim.esm",
+  "id": 376855,
+  "t": "STAT",
+  "m": "Clutter\\Pelts\\PeltFloor03.nif",
+  "b": [
+   -96,
+   -96,
+   0,
+   96,
+   96,
+   0
+  ]
+ },
+ "PlayerHouseChest": {
+  "p": "Skyrim.esm",
+  "id": 997667,
+  "t": "CONT",
+  "m": "Clutter\\Upperclass\\UpperChest01.nif",
+  "b": [
+   -48,
+   -23,
+   0,
+   48,
+   26,
+   49
+  ]
+ },
+ "Rug01": {
+  "p": "Skyrim.esm",
+  "id": 605497,
+  "t": "STAT",
+  "m": "Clutter\\Common\\Rug01.nif",
+  "b": [
+   -64,
+   -73,
+   0,
+   64,
+   73,
+   0
+  ]
+ },
+ "Rug04": {
+  "p": "Skyrim.esm",
+  "id": 605503,
+  "t": "STAT",
+  "m": "Clutter\\Common\\Rug04.nif",
+  "b": [
+   -69,
+   -94,
+   -1,
+   69,
+   94,
+   2
+  ]
+ },
+ "Rug09": {
+  "p": "Skyrim.esm",
+  "id": 753214,
+  "t": "STAT",
+  "m": "Clutter\\Common\\Rug09.nif",
+  "b": [
+   -73,
+   -171,
+   0,
+   73,
+   169,
+   2
+  ]
+ },
+ "RugRound01": {
+  "p": "Skyrim.esm",
+  "id": 611480,
+  "t": "STAT",
+  "m": "Clutter\\Common\\RugRound01.nif",
+  "b": [
+   -85,
+   -88,
+   0,
+   85,
+   88,
+   3
+  ]
+ },
+ "RuinsLinenPile01": {
+  "p": "Skyrim.esm",
+  "id": 216278,
+  "t": "MISC",
+  "m": "Clutter\\Ruins\\RuinsLinenWrap01.nif",
+  "b": [
+   -6,
+   -30,
+   -7,
+   6,
+   31,
+   5
+  ]
+ },
+ "StockadeScaffoldTop2Sided02": {
+  "p": "Skyrim.esm",
+  "id": 340919,
+  "t": "STAT",
+  "m": "Clutter\\Stockade\\StockadeScaffoldTop2Sided02.nif",
+  "b": [
+   -123,
+   -133,
+   -15,
+   124,
+   129,
+   51
+  ]
+ },
+ "StockadeScaffoldTop4Sided01": {
+  "p": "Skyrim.esm",
+  "id": 340930,
+  "t": "STAT",
+  "m": "Clutter\\Stockade\\StockadeScaffoldTop4Sided01.nif",
+  "b": [
+   -123,
+   -133,
+   -8,
+   124,
+   129,
+   51
+  ]
+ },
+ "UpperTableSquare01": {
+  "p": "Skyrim.esm",
+  "id": 136044,
+  "t": "STAT",
+  "m": "Clutter\\Upperclass\\UpperTableSquare01.nif",
+  "b": [
+   -45,
+   -45,
+   0,
+   45,
+   45,
+   63
+  ]
+ },
+ "WRBrazier01": {
+  "p": "Skyrim.esm",
+  "id": 534413,
+  "t": "STAT",
+  "m": "Architecture\\WhiteRun\\WRClutter\\WRBrazier01.nif",
+  "b": [
+   -41,
+   -40,
+   -80,
+   41,
+   40,
+   41
+  ]
+ },
+ "WRIntFloorMid01": {
+  "p": "Skyrim.esm",
+  "id": 381308,
+  "t": "STAT",
+  "m": "Architecture\\WhiteRun\\WRInteriors\\WRIntFloorMid01.nif",
+  "b": [
+   -128,
+   -128,
+   0,
+   128,
+   127,
+   5
+  ]
+ },
+ "WRIntFloorMid02": {
+  "p": "Skyrim.esm",
+  "id": 381309,
+  "t": "STAT",
+  "m": "Architecture\\WhiteRun\\WRInteriors\\WRIntFloorMid02.nif",
+  "b": [
+   -128,
+   -128,
+   0,
+   128,
+   127,
+   5
+  ]
+ },
+ "WolfPelt": {
+  "p": "Skyrim.esm",
+  "id": 241012,
+  "t": "MISC",
+  "m": "Clutter\\WolfPelts\\WolfPelt.nif",
+  "b": [
+   -23,
+   -60,
+   -6,
+   23,
+   80,
+   5
+  ]
+ }
+}

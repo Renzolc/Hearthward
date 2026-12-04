@@ -1387,6 +1387,7 @@ namespace HW::Bundles
                 }
             }
             RemovePlaced(c.objects);
+            Arrange::OwnerGone(c.center, Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter + 100.0f);  // 0.28.0: built pieces into the stash
             for (const auto id : Ground::RestoreFlora(c.flora)) {
                 gp.pending.push_back(id);
             }

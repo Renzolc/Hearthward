@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <functional>
 #include <string_view>
+#include <vector>
 
 // 0.27.0 camp-to-base, milestone 1: arrange mode. Every piece a camp, site or lair places (furniture, crafting
 // stations, beds, decor, lights, boards, rugs...) can be picked up and moved, turned, raised or lowered, then set
@@ -28,7 +29,7 @@
 namespace HW::Arrange
 {
     constexpr std::uint32_t kRecord = 'HWA1';
-    constexpr std::uint32_t kVersion = 1;
+    constexpr std::uint32_t kVersion = 2;  // 0.28.0: v2 adds the stash and the built (free) pieces; v1 still loads
 
     // An owner is a placing site: OwnerId('C', "4") a Bundles camp kind, ('S', key) a ledger site, ('L', id) a lair,
     // ('B', instance) a permanent base. Pieces of different owners never share an arrangement.
@@ -44,6 +45,28 @@ namespace HW::Arrange
     std::int32_t ResetWithin(const RE::NiPoint3& a_center, float a_radius);  // put every arranged piece there back; returns how many
     std::int32_t CountWithin(const RE::NiPoint3& a_center, float a_radius);  // arranged pieces there
     std::string  HelpText();
+
+    // ---- 0.28.0 milestone 2: built pieces (src/Catalog.h) ----
+    // A built piece is either in the stash (not placed) or a free piece standing at a camp, site or base. Placing one
+    // holds it in arrange mode; it is set down within fArrangeMaxMeters of a standing camp, site or base and belongs to
+    // the nearest one. The reset key (iArrangeReset, Delete) takes a held built piece back into the stash; a layout
+    // piece goes back to its own spot as before. When a camp packs up or a lair is dismissed, its built pieces go back into the stash and remember their
+    // spot, so "Put back the pieces as they were" places them again once the camp stands.
+    struct StashLine
+    {
+        std::uint16_t piece{ 0 };    // index into Catalog::kPieces
+        std::uint16_t count{ 0 };
+        std::uint16_t spotted{ 0 };  // of them with a remembered spot
+    };
+    std::vector<StashLine> StashSummary();
+    std::size_t            StashCount();
+    std::size_t            FreeCount();
+    std::size_t            RememberedReady();  // stash entries whose camp, site or base stands near you now
+    void                   AddToStash(std::uint16_t a_piece);
+    bool                   PlaceFromStash(std::uint16_t a_piece);  // spawn one in front of you, held
+    std::int32_t           PutBackRemembered();
+    void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius);  // a camp packed up / a lair dismissed there
+    bool                   HoldRef(RE::FormID a_ref);                                // pick up this piece (the bench's "Move this workbench")
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);

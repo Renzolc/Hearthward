@@ -483,3 +483,4 @@ CrosshairPickData::GetSingleton
 TESObjectREFR::Is3DLoaded
 TESObjectREFR::GetParentCell
 TES::GetLandHeight
+# 0.28.0: no new ID-resolving functions (the piece catalog, stash and building menu reuse PlaceObjectAtMe, SetPosition, SetAngle, GetInventory, RemoveItem, Disable, SetDelete, LookupForm, LookupFormID, MessageBoxMenu::Create)

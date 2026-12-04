@@ -1364,6 +1364,7 @@ namespace HW::Lair
             const auto* def = Current();
             // Everything goes back the way it was: pieces, flora, grass, ground (heights, render, collision).
             RemovePlaced(g.objects);
+            Arrange::OwnerGone(g.center, Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter + 100.0f);  // 0.28.0: built pieces into the stash
             StowChest();
             RetireDome(DomeRef());  // 0.16.1: fades out, then deleted
             ClearSelfTest("dismiss");

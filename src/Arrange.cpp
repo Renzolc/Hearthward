@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Arrange.h"
+#include "Catalog.h"
 #include "Bundles.h"
 #include "Lair.h"
 #include "Settings.h"
@@ -67,6 +68,37 @@ namespace HW::Arrange
             float        yawOff{ 0.0f };  // piece yaw minus player heading
             float        raise{ 0.0f };   // above the floor under it
         };
+        // ---- 0.28.0: built pieces ----
+        struct Spot  // where a built piece stood, in its owner's frame
+        {
+            std::uint32_t owner{ 0 };
+            float         x{ 0.0f }, y{ 0.0f }, z{ 0.0f }, yaw{ 0.0f };
+            std::uint8_t  floor{ 1 };
+        };
+        struct Stashed
+        {
+            std::uint16_t piece{ 0 };
+            std::uint8_t  hasSpot{ 0 };
+            Spot          spot{};
+        };
+        struct Free  // a built piece standing in the world
+        {
+            std::uint16_t piece{ 0 };
+            std::uint8_t  placed{ 0 };  // set down at least once (a fresh one cancelled goes back into the stash)
+            Spot          spot{};
+        };
+        struct Frame
+        {
+            RE::NiPoint3      center{};
+            float             heading{ 0.0f };
+            clock::time_point seen{};
+        };
+        constexpr std::size_t                     kMaxStash = 2048;
+        std::vector<Stashed>                      g_stash;
+        std::unordered_map<RE::FormID, Free>      g_free;
+        std::unordered_map<std::uint32_t, Frame>  g_frames;  // owners seen by the scan (not saved)
+        std::array<RE::FormID, 7>                 g_benches{};  // Renzo-Hearthward.esp bench bases (0x870-0x876)
+
         Held              g_held;
         std::atomic<bool> g_holding{ false };
         std::mutex        g_keyLock;
@@ -218,11 +250,28 @@ namespace HW::Arrange
         }
         void Scan()
         {
-            const Visit v = [](RE::FormID a_id, std::uint32_t a_owner, const RE::NiPoint3& a_c, float a_h) { Offer(a_id, a_owner, a_c, a_h); };
+            const auto  now = clock::now();
+            const Visit v = [now](RE::FormID a_id, std::uint32_t a_owner, const RE::NiPoint3& a_c, float a_h) {
+                g_frames[a_owner] = Frame{ a_c, a_h, now };
+                Offer(a_id, a_owner, a_c, a_h);
+            };
             Bundles::ForEachArrangeable(v);
             Lair::ForEachArrangeable(v);
             Sites::ForEachArrangeable(v);
             std::erase_if(g_reg, [](const auto& a_kv) { return a_kv.first != g_held.ref && !Ref(a_kv.first); });  // packed up or rebuilt
+            std::erase_if(g_frames, [now](const auto& a_kv) { return now - a_kv.second.seen > 30s; });
+            for (auto it = g_free.begin(); it != g_free.end();) {  // a built piece deleted by something else (console, cleanup mod)
+                auto* r = it->first ? RE::TESForm::LookupByID<RE::TESObjectREFR>(it->first) : nullptr;
+                if ((!r || r->IsDeleted()) && it->first != g_held.ref) {
+                    logger::warn("Arrange: built piece {:08X} ({}) is gone; it goes back into the stash", it->first, Catalog::kPieces[it->second.piece].label);
+                    if (g_stash.size() < kMaxStash) {
+                        g_stash.push_back(Stashed{ it->second.piece, 0, {} });
+                    }
+                    it = g_free.erase(it);
+                } else {
+                    ++it;
+                }
+            }
         }
 
         void SnapQueue()
@@ -273,6 +322,12 @@ namespace HW::Arrange
             r->SetAngle(ang);
             (void)a_final;
         }
+        bool IsBench(RE::TESObjectREFR* a_ref)
+        {
+            auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
+            return base && std::ranges::find(g_benches, base->GetFormID()) != g_benches.end();
+        }
+        void Hold(RE::PlayerCharacter* a_player, RE::TESObjectREFR* r);
         void PickUp(RE::PlayerCharacter* a_player)
         {
             auto* r = LookedAt();
@@ -280,13 +335,18 @@ namespace HW::Arrange
                 return;  // the key is free for anything else when you look at nothing
             }
             Scan();
-            const auto it = g_reg.find(r->GetFormID());
-            if (it == g_reg.end()) {
+            const bool ours = g_reg.contains(r->GetFormID()) || g_free.contains(r->GetFormID());
+            if (!ours || r->IsDisabled()) {
                 return;  // not one of Hearthward's pieces: leave the key alone
             }
-            if (r->IsDisabled()) {
+            if (IsBench(r)) {  // 0.28.0: the bench opens its building menu (build, place, put back, move the bench)
+                Sites::OpenBuilding(r->GetFormID());
                 return;
             }
+            Hold(a_player, r);
+        }
+        void Hold(RE::PlayerCharacter* a_player, RE::TESObjectREFR* r)
+        {
             g_held = {};
             g_held.ref = r->GetFormID();
             g_held.fromPos = r->GetPosition();
@@ -306,9 +366,72 @@ namespace HW::Arrange
             auto* base = r->GetBaseObject();
             Notify(std::format("Arranging the {}. {}", base && *base->GetName() ? base->GetName() : "piece", HelpText()));
         }
+        void ToStash(RE::FormID a_ref, const Spot* a_spot, bool a_quiet);
+        // the standing camp, site or base nearest to a point (seen by the scan in the last few seconds)
+        std::uint32_t NearestOwner(const RE::NiPoint3& a_pos, float a_max)
+        {
+            const auto    now = clock::now();
+            std::uint32_t best = 0;
+            float         bestD = a_max;
+            for (const auto& [owner, f] : g_frames) {
+                const float d = std::hypot(a_pos.x - f.center.x, a_pos.y - f.center.y);
+                if (now - f.seen < 5s && d <= bestD && std::abs(a_pos.z - f.center.z) < 2000.0f) {
+                    best = owner;
+                    bestD = d;
+                }
+            }
+            return best;
+        }
+        Spot SpotOf(RE::TESObjectREFR* a_ref, std::uint32_t a_owner, bool a_floor)
+        {
+            Spot        sp;
+            const auto& f = g_frames[a_owner];
+            const auto  pos = a_ref->GetPosition();
+            sp.owner = a_owner;
+            ToLocal(f.heading, pos.x - f.center.x, pos.y - f.center.y, sp.x, sp.y);
+            sp.z = pos.z - f.center.z;
+            sp.yaw = a_ref->GetAngle().z - f.heading;
+            sp.floor = a_floor ? 1 : 0;
+            return sp;
+        }
+        void SetDownFree(bool a_restore, Free& a_free, RE::TESObjectREFR* r)
+        {
+            const char* label = Catalog::kPieces[a_free.piece].label;
+            if (a_restore) {
+                if (!a_free.placed) {  // a fresh piece never set down: back into the stash
+                    ToStash(g_held.ref, nullptr, true);
+                    Notify(std::format("The {} goes back into the stash.", label));
+                } else {
+                    r->SetPosition(g_held.fromPos);
+                    r->SetAngle(g_held.fromAng);
+                    Notify("Put back where it was.");
+                }
+                g_held = {};
+                g_holding = false;
+                return;
+            }
+            const float maxDist = Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter;
+            const auto  owner = NearestOwner(r->GetPosition(), maxDist);
+            if (!owner) {
+                Notify(std::format("Set it down at your camp, site or base (within {:.0f} m of it).", Settings::Get().arrangeMaxMeters));
+                return;  // keep holding
+            }
+            a_free.spot = SpotOf(r, owner, g_held.raise < 1.0f);
+            a_free.placed = 1;
+            const auto pos = r->GetPosition();
+            logger::info("Arrange: built {} {:08X} set down {:.0f},{:.0f},{:.0f} (owner {:08X}, local {:.0f},{:.0f})", label, g_held.ref, pos.x, pos.y, pos.z, owner,
+                a_free.spot.x, a_free.spot.y);
+            Notify(std::format("{} set down.", label));
+            g_held = {};
+            g_holding = false;
+        }
         void SetDown(bool a_restore)
         {
             auto* r = Ref(g_held.ref);
+            if (const auto fit = g_free.find(g_held.ref); r && fit != g_free.end()) {
+                SetDownFree(a_restore, fit->second, r);
+                return;
+            }
             const auto it = g_reg.find(g_held.ref);
             if (r && a_restore) {
                 r->SetPosition(g_held.fromPos);
@@ -344,7 +467,15 @@ namespace HW::Arrange
         }
         void ResetHeld()
         {
-            auto*      r = Ref(g_held.ref);
+            auto* r = Ref(g_held.ref);
+            if (const auto fit = g_free.find(g_held.ref); r && fit != g_free.end()) {  // 0.28.0: a built piece goes into the stash
+                const char* label = Catalog::kPieces[fit->second.piece].label;
+                ToStash(g_held.ref, nullptr, false);
+                Notify(std::format("The {} is stored in the stash.", label));
+                g_held = {};
+                g_holding = false;
+                return;
+            }
             const auto it = g_reg.find(g_held.ref);
             if (r && it != g_reg.end()) {
                 g_ovr.erase(it->second.key);
@@ -357,6 +488,96 @@ namespace HW::Arrange
             g_held = {};
             g_holding = false;
         }
+        std::int32_t EmptyInto(RE::TESObjectREFR* a_from, RE::TESObjectREFR* a_to)  // a built storage piece's contents go to you
+        {
+            std::int32_t moved = 0;
+            if (!a_from || !a_to || !a_from->GetBaseObject() || !a_from->GetBaseObject()->Is(RE::FormType::Container)) {
+                return 0;
+            }
+            auto inv = a_from->GetInventory();
+            for (auto& [obj, data] : inv) {
+                auto& [count, entry] = data;
+                std::int32_t left = count;
+                if (left <= 0) {
+                    continue;
+                }
+                if (entry && entry->extraLists) {
+                    std::vector<RE::ExtraDataList*> lists(entry->extraLists->begin(), entry->extraLists->end());
+                    for (auto* xl : lists) {
+                        const auto n = xl ? std::min(xl->GetCount(), left) : 0;
+                        if (n > 0) {
+                            a_from->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kStoreInContainer, xl, a_to);
+                            left -= n;
+                            moved += n;
+                        }
+                    }
+                }
+                if (left > 0) {
+                    a_from->RemoveItem(obj, left, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, a_to);
+                    moved += left;
+                }
+            }
+            return moved;
+        }
+        void ToStash(RE::FormID a_ref, const Spot* a_spot, bool a_quiet)
+        {
+            const auto it = g_free.find(a_ref);
+            if (it == g_free.end()) {
+                return;
+            }
+            Stashed st;
+            st.piece = it->second.piece;
+            if (a_spot && a_spot->owner) {
+                st.hasSpot = 1;
+                st.spot = *a_spot;
+            }
+            g_free.erase(it);
+            if (auto* r = Ref(a_ref)) {
+                if (const auto n = EmptyInto(r, RE::PlayerCharacter::GetSingleton()); n > 0 && !a_quiet) {
+                    Notify(std::format("You take {} item{} out of the {}.", n, n == 1 ? "" : "s", Catalog::kPieces[st.piece].label));
+                }
+                r->Disable();
+                r->SetDelete(true);
+            }
+            if (g_stash.size() < kMaxStash) {
+                g_stash.push_back(st);
+            }
+        }
+        // a built piece placed at a point (empty: a container comes with nothing in it)
+        RE::TESObjectREFR* Spawn(std::uint16_t a_piece, const RE::NiPoint3& a_pos, float a_yaw)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (!player || !dh || a_piece >= Catalog::kPieces.size()) {
+                return nullptr;
+            }
+            auto* base = dh->LookupForm<RE::TESBoundObject>(Catalog::kPieces[a_piece].id, Catalog::kPlugin);
+            if (!base) {
+                logger::warn("Arrange: catalog piece {} ({:06X}) not found", Catalog::kPieces[a_piece].label, Catalog::kPieces[a_piece].id);
+                return nullptr;
+            }
+            auto ref = player->PlaceObjectAtMe(base, true);  // persistent: it stands until you store it or the camp packs up
+            if (!ref) {
+                return nullptr;
+            }
+            ref->SetPosition(a_pos);
+            auto ang = ref->GetAngle();
+            ang.x = 0.0f, ang.y = 0.0f, ang.z = a_yaw;
+            ref->SetAngle(ang);
+            if (base->Is(RE::FormType::Container)) {
+                auto inv = ref->GetInventory();
+                for (auto& [obj, data] : inv) {
+                    if (data.first > 0) {
+                        ref->RemoveItem(obj, data.first, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                    }
+                }
+            }
+            Free f;
+            f.piece = a_piece;
+            g_free[ref->GetFormID()] = f;
+            return ref.get();
+        }
+
         bool InputBlocked()
         {
             auto* ui = RE::UI::GetSingleton();
@@ -451,6 +672,11 @@ namespace HW::Arrange
 
     void Install()
     {
+        if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+            for (std::size_t i = 0; i < g_benches.size(); ++i) {
+                g_benches[i] = dh->LookupFormID(static_cast<RE::FormID>(0x870 + i), "Renzo-Hearthward.esp");
+            }
+        }
         if (auto* dev = RE::BSInputDeviceManager::GetSingleton()) {
             dev->AddEventSink<RE::InputEvent*>(InputSink::Get());
             logger::info("Arrange: input sink installed (key {:02X})", Settings::Get().arrangeKey);
@@ -506,6 +732,131 @@ namespace HW::Arrange
     }
     bool Holding() { return g_holding; }
 
+    // ---- 0.28.0: the stash and built pieces ----
+    std::vector<StashLine> StashSummary()
+    {
+        std::vector<StashLine> out;
+        for (const auto& st : g_stash) {
+            auto it = std::ranges::find_if(out, [&](const StashLine& l) { return l.piece == st.piece; });
+            if (it == out.end()) {
+                out.push_back(StashLine{ st.piece, 0, 0 });
+                it = out.end() - 1;
+            }
+            ++it->count;
+            it->spotted += st.hasSpot;
+        }
+        std::ranges::sort(out, [](const StashLine& a, const StashLine& b) { return a.piece < b.piece; });
+        return out;
+    }
+    std::size_t StashCount() { return g_stash.size(); }
+    std::size_t FreeCount() { return g_free.size(); }
+    std::size_t RememberedReady()
+    {
+        Scan();
+        const auto now = clock::now();
+        return static_cast<std::size_t>(std::ranges::count_if(g_stash, [&](const Stashed& st) {
+            const auto it = g_frames.find(st.spot.owner);
+            return st.hasSpot && it != g_frames.end() && now - it->second.seen < 5s;
+        }));
+    }
+    void AddToStash(std::uint16_t a_piece)
+    {
+        if (a_piece < Catalog::kPieces.size() && g_stash.size() < kMaxStash) {
+            g_stash.push_back(Stashed{ a_piece, 0, {} });
+        }
+    }
+    bool PlaceFromStash(std::uint16_t a_piece)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || g_holding) {
+            return false;
+        }
+        // a piece without a remembered spot first (a remembered one is kept for "put back as they were")
+        auto it = std::ranges::find_if(g_stash, [&](const Stashed& st) { return st.piece == a_piece && !st.hasSpot; });
+        if (it == g_stash.end()) {
+            it = std::ranges::find_if(g_stash, [&](const Stashed& st) { return st.piece == a_piece; });
+        }
+        if (it == g_stash.end()) {
+            return false;
+        }
+        const float h = player->GetAngleZ();
+        const auto  pp = player->GetPosition();
+        auto*       r = Spawn(a_piece, RE::NiPoint3{ pp.x + std::sin(h) * 180.0f, pp.y + std::cos(h) * 180.0f, pp.z }, h + kPi);
+        if (!r) {
+            Notify("That piece cannot be placed here.");
+            return false;
+        }
+        g_stash.erase(it);
+        Hold(player, r);
+        g_held.dist = 180.0f;
+        g_held.raise = 0.0f;
+        g_held.yawOff = kPi;  // facing you
+        return true;
+    }
+    std::int32_t PutBackRemembered()
+    {
+        Scan();
+        const auto   now = clock::now();
+        std::int32_t n = 0;
+        for (auto it = g_stash.begin(); it != g_stash.end();) {
+            const auto fit = it->hasSpot ? g_frames.find(it->spot.owner) : g_frames.end();
+            if (fit == g_frames.end() || now - fit->second.seen >= 5s) {
+                ++it;
+                continue;
+            }
+            const auto& f = fit->second;
+            float       wx = 0.0f, wy = 0.0f;
+            ToWorld(f.heading, it->spot.x, it->spot.y, wx, wy);
+            const RE::NiPoint3 pos{ f.center.x + wx, f.center.y + wy, f.center.z + it->spot.z };
+            auto*              r = Spawn(it->piece, pos, f.heading + it->spot.yaw);
+            if (!r) {
+                ++it;
+                continue;
+            }
+            auto& fr = g_free[r->GetFormID()];
+            fr.placed = 1;
+            fr.spot = it->spot;
+            if (it->spot.floor) {
+                g_snapQueue.emplace_back(r->GetFormID(), clock::now() + 10s);
+            }
+            it = g_stash.erase(it);
+            ++n;
+        }
+        logger::info("Arrange: {} built piece(s) put back where they stood", n);
+        return n;
+    }
+    void OwnerGone(const RE::NiPoint3& a_center, float a_radius)
+    {
+        std::vector<std::pair<RE::FormID, Spot>> go;
+        for (const auto& [id, f] : g_free) {
+            auto* r = Ref(id);
+            if (!r || (g_holding && id == g_held.ref)) {
+                continue;
+            }
+            const auto pos = r->GetPosition();
+            if (std::hypot(pos.x - a_center.x, pos.y - a_center.y) <= a_radius) {
+                go.emplace_back(id, f.placed ? f.spot : Spot{});
+            }
+        }
+        for (const auto& [id, sp] : go) {
+            ToStash(id, &sp, false);
+        }
+        if (!go.empty()) {
+            Notify(std::format("{} built piece{} packed into the stash; the bench can put them back as they were.", go.size(), go.size() == 1 ? "" : "s"));
+            logger::info("Arrange: {} built piece(s) stashed with their spots (site packed up)", go.size());
+        }
+    }
+    bool HoldRef(RE::FormID a_ref)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* r = Ref(a_ref);
+        if (!player || !r || g_holding || !(g_reg.contains(a_ref) || g_free.contains(a_ref))) {
+            return false;
+        }
+        Hold(player, r);
+        return g_holding;
+    }
+
     std::int32_t CountWithin(const RE::NiPoint3& a_center, float a_radius)
     {
         std::int32_t n = 0;
@@ -553,11 +904,11 @@ namespace HW::Arrange
             default: return std::format("key {:02X}", a_code);
             }
         };
-        return std::format("{}: set down. {} {}: turn. {} {}: height. {} {}: distance. {}: cancel. {}: own spot.", k(st.arrangeKey), k(st.arrangeTurnLeft),
+        return std::format("{}: set down. {} {}: turn. {} {}: height. {} {}: distance. {}: cancel. {}: own spot (a built piece: into the stash).", k(st.arrangeKey), k(st.arrangeTurnLeft),
             k(st.arrangeTurnRight), k(st.arrangeRaise), k(st.arrangeLower), k(st.arrangeNearer), k(st.arrangeFarther), k(st.arrangeCancel), k(st.arrangeReset));
     }
 
-    // ---- co-save HWA1 v1: overrides, then the registry ----
+    // ---- co-save HWA1 v2: overrides, the registry, then (v2) the stash and the built pieces ----
     void Save(SKSE::SerializationInterface* a_intfc)
     {
         if (g_holding) {  // a save while holding keeps the piece where it was picked up
@@ -595,19 +946,47 @@ namespace HW::Arrange
             a_intfc->WriteRecordData(r.center);
             a_intfc->WriteRecordData(r.heading);
         }
-        logger::info("Co-save: HWA1 v{}: {} arranged spot(s), {} known piece(s)", kVersion, n, live.size());
+        // v2: the stash, then the built pieces standing in the world
+        auto wSpot = [&](const Spot& a_s) {
+            a_intfc->WriteRecordData(a_s.owner);
+            a_intfc->WriteRecordData(a_s.x), a_intfc->WriteRecordData(a_s.y), a_intfc->WriteRecordData(a_s.z), a_intfc->WriteRecordData(a_s.yaw);
+            a_intfc->WriteRecordData(a_s.floor);
+        };
+        a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_stash.size()));
+        for (const auto& st : g_stash) {
+            a_intfc->WriteRecordData(st.piece);
+            a_intfc->WriteRecordData(st.hasSpot);
+            wSpot(st.spot);
+        }
+        std::vector<std::pair<RE::FormID, Free>> freeLive;
+        for (const auto& kv : g_free) {
+            if (Ref(kv.first)) {
+                freeLive.push_back(kv);
+            }
+        }
+        a_intfc->WriteRecordData(static_cast<std::uint32_t>(freeLive.size()));
+        for (const auto& [id, f] : freeLive) {
+            a_intfc->WriteRecordData(id);
+            a_intfc->WriteRecordData(f.piece);
+            a_intfc->WriteRecordData(f.placed);
+            wSpot(f.spot);
+        }
+        logger::info("Co-save: HWA1 v{}: {} arranged spot(s), {} known piece(s), {} in the stash, {} built piece(s) placed", kVersion, n, live.size(), g_stash.size(),
+            freeLive.size());
     }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
         if (a_type != kRecord) {
             return false;
         }
-        if (a_version != kVersion) {
+        if (a_version < 1 || a_version > kVersion) {
             logger::warn("Co-save: HWA1 version {} not understood; arrangements skipped", a_version);
             return true;
         }
         g_ovr.clear();
         g_reg.clear();
+        g_stash.clear();
+        g_free.clear();
         std::uint32_t n = 0;
         a_intfc->ReadRecordData(n);
         for (std::uint32_t i = 0; i < n && i < kMaxOverrides * 2; ++i) {
@@ -641,6 +1020,53 @@ namespace HW::Arrange
             }
         }
         logger::info("Co-save: HWA1 v{}: {} arranged spot(s), {} of {} known piece(s)", a_version, g_ovr.size(), kept, m);
+        if (a_version < 2) {
+            return true;  // 0.27.0: no stash and no built pieces yet
+        }
+        auto rSpot = [&](Spot& a_s) {
+            a_intfc->ReadRecordData(a_s.owner);
+            a_intfc->ReadRecordData(a_s.x), a_intfc->ReadRecordData(a_s.y), a_intfc->ReadRecordData(a_s.z), a_intfc->ReadRecordData(a_s.yaw);
+            a_intfc->ReadRecordData(a_s.floor);
+            const bool ok = std::isfinite(a_s.x) && std::isfinite(a_s.y) && std::isfinite(a_s.z) && std::isfinite(a_s.yaw);
+            if (!ok) {
+                a_s = {};
+            }
+            return ok;
+        };
+        std::uint32_t ns = 0;
+        a_intfc->ReadRecordData(ns);
+        for (std::uint32_t i = 0; i < ns && i < kMaxStash * 2; ++i) {
+            Stashed st;
+            a_intfc->ReadRecordData(st.piece);
+            a_intfc->ReadRecordData(st.hasSpot);
+            if (!rSpot(st.spot)) {
+                st.hasSpot = 0;
+            }
+            if (st.piece < Catalog::kPieces.size() && g_stash.size() < kMaxStash) {
+                g_stash.push_back(st);
+            }
+        }
+        std::uint32_t nf = 0, keptF = 0;
+        a_intfc->ReadRecordData(nf);
+        for (std::uint32_t i = 0; i < nf && i < 65536; ++i) {
+            RE::FormID id = 0;
+            Free       f;
+            a_intfc->ReadRecordData(id);
+            a_intfc->ReadRecordData(f.piece);
+            a_intfc->ReadRecordData(f.placed);
+            rSpot(f.spot);
+            RE::FormID now = 0;
+            if (f.piece >= Catalog::kPieces.size()) {
+                continue;
+            }
+            if (a_intfc->ResolveFormID(id, now) && now) {
+                g_free[now] = f;
+                ++keptF;
+            } else if (g_stash.size() < kMaxStash) {  // its ref did not survive the load: the piece is not lost
+                g_stash.push_back(Stashed{ f.piece, 0, {} });
+            }
+        }
+        logger::info("Co-save: HWA1 v{}: {} in the stash, {} of {} built piece(s) standing", a_version, g_stash.size(), keptF, nf);
         return true;
     }
     void Revert()
@@ -648,6 +1074,9 @@ namespace HW::Arrange
         g_ovr.clear();
         g_reg.clear();
         g_snapQueue.clear();
+        g_stash.clear();
+        g_free.clear();
+        g_frames.clear();
         g_held = {};
         g_holding = false;
         std::scoped_lock l(g_keyLock);

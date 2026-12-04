@@ -1,0 +1,47 @@
+// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Copyright (C) 2026 Renzo
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+#include <array>
+#include <cstdint>
+
+// 0.28.0 camp-to-base, milestone 2: the piece catalog (docs/plans/camp-to-base.md section 1). Each piece is a vanilla
+// Skyrim.esm form built at a bench from materials (never gold) once its category's camp rank is reached; a built
+// piece waits in the stash until it is placed. The table itself is generated (tools/catalog_gen.py).
+namespace HW::Arrange::Catalog
+{
+    constexpr const char* kPlugin = "Skyrim.esm";
+    struct Cost
+    {
+        std::uint32_t id{ 0 };  // Skyrim.esm local id of the material
+        std::uint8_t  n{ 0 };
+    };
+    struct Piece
+    {
+        std::uint32_t        id{ 0 };  // Skyrim.esm local id of the placed form
+        const char*          label{ "" };
+        std::uint8_t         cat{ 0 };
+        std::array<Cost, 3>  cost{};
+    };
+    struct Cat
+    {
+        const char*  name{ "" };
+        std::int32_t rank{ 0 };  // camp rank that unlocks it (0: the camp itself)
+    };
+#include "CatalogDefs.inl"
+}

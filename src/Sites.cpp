@@ -23,6 +23,7 @@
 // spells ride on the host's own sleep buff (Lair/Bundles add and remove it), so they last exactly as long.
 #include "Sites.h"
 #include "Arrange.h"
+#include "Catalog.h"
 #include "Bundles.h"
 #include "DayNight.h"
 #include "Lair.h"
@@ -2105,6 +2106,9 @@ namespace HW::Sites
             if (BaseMenuShown(a_i)) {
                 add("Home", [a_i] { OpenHome(a_i); });
             }
+            if (Settings::Get().arrange && labels.size() < 5) {
+                add("Build and place pieces", [] { OpenBuilding(0); });  // 0.28.0
+            }
             add("Back", [a_i] { OpenBoard(a_i); });
             ShowButtons(std::format("{}: {} (comfort {:.0f}).", d.title, ComfortWord(s.comfort), s.comfort), labels);
         }
@@ -3478,6 +3482,7 @@ namespace HW::Sites
 #include "Chain.inl"
 #include "ObjectivesSave.inl"
 #include "Bench.inl"
+#include "Building.inl"
     }
 
     void Install()
@@ -4030,6 +4035,43 @@ namespace HW::Sites
     // 0.27.0 arrange mode: the ledger sites' pieces (board, upgrades, decor, banner, rug, trophies, the builder
     // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. The base's
     // palisade and stage buildings stay where they are until bases are built piece by piece (docs/plans/camp-to-base.md).
+    void OpenBuilding(RE::FormID a_bench)
+    {
+        g_buildBench = a_bench;
+        g_buildCatPage = g_buildPiecePage = g_placePage = 0;
+        OpenBuilding2();
+    }
+    // 0.28.0: every catalog piece and material resolves in Skyrim.esm; categories unlock at ranks 0-V; no gold
+    std::vector<TestLine> TestCatalog()
+    {
+        std::vector<TestLine> out;
+        std::int32_t          bad = 0, mats = 0;
+        std::string           first;
+        for (const auto& p : Arrange::Catalog::kPieces) {
+            auto* f = CatForm(p.id);
+            auto* m = f ? f->As<RE::TESModel>() : nullptr;
+            if (!f || !m || !m->GetModel() || !*m->GetModel() || p.cat >= Arrange::Catalog::kCats.size()) {
+                ++bad;
+                first = first.empty() ? p.label : first;
+            }
+            for (const auto& c : p.cost) {
+                if (c.n) {
+                    ++mats;
+                    if (!CatForm(c.id) || c.id == kGold) {
+                        ++bad;
+                        first = first.empty() ? std::string(p.label) + " (material)" : first;
+                    }
+                }
+            }
+        }
+        out.push_back(Mk(bad == 0 ? "PASS" : "FAIL", "catalog forms resolve",
+            std::format("{} pieces, {} material costs, {} bad{}", Arrange::Catalog::kPieces.size(), mats, bad, first.empty() ? "" : ": " + first)));
+        const bool ranks = std::ranges::all_of(Arrange::Catalog::kCats, [](const auto& c) { return c.rank >= 0 && c.rank <= 5; });
+        const auto r = CampRank();
+        out.push_back(Mk(ranks && r >= 0 && r <= 5 ? "PASS" : "FAIL", "camp rank gates", std::format("camp rank {}, {} categories", r, Arrange::Catalog::kCats.size())));
+        out.push_back(Mk("INFO", "stash", std::format("{} in the stash, {} built pieces placed", Arrange::StashCount(), Arrange::FreeCount())));
+        return out;
+    }
     void ForEachArrangeable(const Arrange::Visit& a_fn)
     {
         for (std::size_t i = 0; i < kN; ++i) {

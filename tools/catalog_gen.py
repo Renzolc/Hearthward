@@ -1,0 +1,137 @@
+# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Copyright (C) 2026 Renzo
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""0.28.0 camp-to-base milestone 2: the piece catalog (docs/plans/camp-to-base.md section 1). Writes src/CatalogDefs.inl
+from the table below and esp/catalog_ids.json (the vanilla forms it uses, which tools/assetcheck.py reads too).
+With HW_FORMS=<esmindex.json> the ids file is (re)written from that index first; otherwise it is read as it is.
+Vanilla Skyrim.esm forms only (HearthFires and the other DLC are never masters). Costs are materials, never gold."""
+import json, os, sys
+from pathlib import Path
+
+R = Path(__file__).resolve().parent.parent
+IDS_PATH = R / 'esp' / 'catalog_ids.json'
+OUT = R / 'src' / 'CatalogDefs.inl'
+
+# categories: (name, camp rank that unlocks it). Rank 0 is the camp itself.
+CATS = [
+    ('Camp basics', 0),
+    ('Lights I', 0),
+    ('Furniture I', 1),
+    ('Floors I', 1),
+    ('Decor I', 1),
+    ('Crafting stations I', 2),
+    ('Lights II', 2),
+    ('Tents', 2),
+    ('Foundations', 3),
+    ('Floors II', 3),
+    ('Furniture II', 4),
+    ('Crafting stations II', 5),
+]
+C = {n: i for i, (n, _) in enumerate(CATS)}
+
+MATS = ['Firewood01', 'Leather01', 'LeatherStrips', 'IngotIron', 'IngotSteel', 'WolfPelt', 'RuinsLinenPile01']
+FW, LE, LS, IR, ST, WP, LN = MATS
+
+# (EDID, label, category, [(material, n)...])
+PIECES = [
+    ('BedrollGround', 'Bedroll', 'Camp basics', [(LE, 1), (LN, 1)]),
+    ('CraftingCookingPotSm', 'Cooking pot', 'Camp basics', [(IR, 2)]),
+    ('PlayerHouseChest', 'Storage chest', 'Camp basics', [(FW, 4), (IR, 1)]),
+    ('FirewoodPileSmall01', 'Firewood pile', 'Camp basics', [(FW, 4)]),
+    ('Lantern', 'Lantern', 'Lights I', [(IR, 1)]),
+    ('CandleHornFloor01', 'Candle stand', 'Lights I', [(FW, 1), (LS, 1)]),
+    ('CommonChair01', 'Chair', 'Furniture I', [(FW, 2)]),
+    ('CommonBench01', 'Bench', 'Furniture I', [(FW, 3)]),
+    ('CommonTableSquare01', 'Square table', 'Furniture I', [(FW, 3), (IR, 1)]),
+    ('CommonTableRound01', 'Round table', 'Furniture I', [(FW, 3), (IR, 1)]),
+    ('Rug01', 'Small rug', 'Floors I', [(LN, 2)]),
+    ('Rug04', 'Rug', 'Floors I', [(LN, 2), (LS, 1)]),
+    ('Rug09', 'Long runner', 'Floors I', [(LN, 3), (LS, 1)]),
+    ('RugRound01', 'Round rug', 'Floors I', [(LN, 3)]),
+    ('PeltFloor01', 'Fur rug', 'Floors I', [(WP, 1), (LS, 1)]),
+    ('PeltFloor02', 'Fur rug, dark', 'Floors I', [(WP, 1), (LS, 1)]),
+    ('PeltFloor03', 'Fur rug, large', 'Floors I', [(WP, 2), (LS, 1)]),
+    ('WRIntFloorMid01', 'Plank floor', 'Floors I', [(FW, 4)]),
+    ('CommonCrate01', 'Crate', 'Decor I', [(FW, 2)]),
+    ('HHBigPlanter01', 'Planter', 'Decor I', [(FW, 2)]),
+    ('CraftingTanningRackMarker', 'Tanning rack', 'Crafting stations I', [(FW, 3), (LS, 2)]),
+    ('CraftingBlacksmithSharpeningWheel', 'Grindstone', 'Crafting stations I', [(FW, 2), (IR, 2)]),
+    ('CraftingBlacksmithArmorWorkbench', 'Workbench', 'Crafting stations I', [(FW, 3), (IR, 2)]),
+    ('CraftingAlchemyWorkbench', 'Alchemy lab', 'Crafting stations I', [(FW, 2), (IR, 2), (ST, 1)]),
+    ('CraftingEnchantingWorkbench', 'Arcane enchanter', 'Crafting stations I', [(FW, 2), (ST, 2)]),
+    ('ImpBrazier01', 'Brazier', 'Lights II', [(IR, 2)]),
+    ('WRBrazier01', 'Standing brazier', 'Lights II', [(IR, 3)]),
+    ('NorTentSmall', 'Nordic tent', 'Tents', [(FW, 4), (LE, 4)]),
+    ('ImperialTentSmall', 'Imperial tent', 'Tents', [(FW, 4), (LE, 4)]),
+    ('StockadeScaffoldTop4Sided01', 'Wooden platform', 'Foundations', [(FW, 8), (IR, 2)]),
+    ('StockadeScaffoldTop2Sided02', 'Wooden platform, open', 'Foundations', [(FW, 6), (IR, 2)]),
+    ('NorTmpExtPlatFloorRaised01CutStone', 'Stone platform', 'Foundations', [(FW, 4), (ST, 4)]),
+    ('WRIntFloorMid02', 'Plank floor, worn', 'Floors II', [(FW, 4)]),
+    ('CommonBed01', 'Bed', 'Furniture II', [(FW, 4), (LE, 2), (LN, 1)]),
+    ('NobleShelf01', 'Tall shelf', 'Furniture II', [(FW, 4), (IR, 1)]),
+    ('UpperTableSquare01', 'Fine table', 'Furniture II', [(FW, 4), (ST, 1)]),
+    ('NobleChestDrawers01', 'Chest of drawers', 'Furniture II', [(FW, 4), (IR, 1)]),
+    ('CraftingBlacksmithAnvil', 'Anvil', 'Crafting stations II', [(IR, 4), (ST, 2)]),
+    ('CraftingSmelterMarker1', 'Smelter', 'Crafting stations II', [(FW, 4), (IR, 6)]),
+    ('NorThroneSTATIC', "Jarl's chair", 'Crafting stations II', [(FW, 6), (ST, 2)]),
+]
+PLACEABLE = {'STAT', 'FURN', 'CONT', 'MSTT', 'ACTI', 'LIGH', 'MISC'}
+
+
+def refresh_ids():
+    idx = json.loads(Path(os.environ['HW_FORMS']).read_text())
+    by = {}
+    for ed in sorted({p[0] for p in PIECES} | set(MATS)):
+        hits = [e for e in idx.get(ed, []) if e['p'] == 'Skyrim.esm']
+        assert hits, ed
+        e = hits[0]
+        by[ed] = dict(p=e['p'], id=int(e['id'], 16), t=e['t'], m=e.get('m'), b=e.get('b'))
+    IDS_PATH.write_text(json.dumps(by, indent=1) + '\n')
+
+
+def c_str(s):
+    return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+def main():
+    if os.environ.get('HW_FORMS'):
+        refresh_ids()
+    ids = json.loads(IDS_PATH.read_text())
+    for ed in MATS:
+        assert ids[ed]['t'] in ('MISC', 'INGR'), (ed, ids[ed]['t'])
+    lines = []
+    for ed, label, cat, cost in PIECES:
+        v = ids[ed]
+        assert v['t'] in PLACEABLE and v['m'], (ed, v)
+        assert 1 <= len(cost) <= 3
+        cs = ', '.join(f'Cost{{ 0x{ids[m]["id"]:06X}, {n} }}' for m, n in cost)
+        lines.append(f'    Piece{{ 0x{v["id"]:06X}, {c_str(label)}, {C[cat]}, {{ {cs} }} }},  // {ed} ({v["t"]}) {v["m"]}')
+    cats = '\n'.join(f'    Cat{{ {c_str(n)}, {r} }},' for n, r in CATS)
+    head = open(__file__).read().split('"""')[0].replace('#', '//')
+    OUT.write_text(head + f'''// Generated by tools/catalog_gen.py; do not edit. Included by src/Arrange.cpp (namespace HW::Arrange::Catalog).
+// Vanilla Skyrim.esm forms (local ids); costs are Skyrim.esm materials.
+
+inline constexpr std::array kCats{{
+{cats}
+}};
+inline constexpr std::array kPieces{{
+''' + '\n'.join(lines) + '\n};\n')
+    print(f'catalog: {len(PIECES)} pieces in {len(CATS)} categories -> {OUT.relative_to(R)}, {IDS_PATH.relative_to(R)}')
+
+
+if __name__ == '__main__':
+    main()

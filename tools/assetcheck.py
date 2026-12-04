@@ -106,7 +106,7 @@ def main():
     data = Path(sys.argv[1])
     textures = '--no-textures' not in sys.argv
     models = set()
-    for f in ('sites_ids.json', 'base_ids.json'):
+    for f in ('sites_ids.json', 'base_ids.json', 'catalog_ids.json'):  # 0.28.0: the piece catalog
         for ed, v in json.loads((R / 'esp' / f).read_text()).items():
             if v.get('m') and v['m'].lower().endswith('.nif'):  # items such as an amulet (ARMO) carry no placed model
                 models.add(v['m'])

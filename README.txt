@@ -1,5 +1,5 @@
 Renzo-Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (1.7.104)
-Version 0.27.0
+Version 0.28.0
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify

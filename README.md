@@ -191,15 +191,42 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 | Key | Default | What it does |
 |---|---|---|
 | `bArrange` | 1 | 0 = arrange mode off (saved arrangements are still applied). |
-| `iArrangeKey` | 34 (G) | Pick up the piece you look at; press again to set it down. |
+| `iArrangeKey` | 34 (G) | Pick up the piece you look at; press again to set it down. On a builder workbench it opens the building menu (0.28.0). |
 | `iArrangeTurnLeft` / `iArrangeTurnRight` | 26 ([) / 27 (]) | Turn the held piece by `fArrangeTurnStep` (15) degrees. |
 | `iArrangeRaise` / `iArrangeLower` | 201 (Page Up) / 209 (Page Down) | Raise or lower it by 6 units. At 0 it sits on the floor or ground under it. |
 | `iArrangeNearer` / `iArrangeFarther` | 199 (Home) / 207 (End) | Bring it nearer or push it farther (60-800 units). |
 | `iArrangeCancel` | 14 (Backspace) | Put it back where you picked it up. |
-| `iArrangeReset` | 211 (Delete) | Return it to its own layout spot and forget its arrangement. |
+| `iArrangeReset` | 211 (Delete) | Return it to its own layout spot and forget its arrangement. A built piece (0.28.0) goes back into the stash. |
 | `fArrangeMaxMeters` | 40 | A piece is only set down within this distance of its site's centre. |
 
 Combat, death or a save while holding puts the piece back where you picked it up. Arrangements are kept per spot (the site, the piece and its layout position), so a rebuilt site or a camp pitched elsewhere gets them back. A piece set down on the floor is snapped onto it again after a rebuild.
+
+## Building pieces (0.28.0)
+Look at a camp or lair builder workbench and press `G` (or Site care > "Build and place pieces") to open the building menu:
+
+- **Build a piece:** pick a category, then a piece. It costs materials only and goes into the **stash**.
+- **Place a piece:** a stashed piece appears in front of you, held as in arrange mode. `G` sets it down within `fArrangeMaxMeters` of a standing camp, site or base. Backspace (before it was ever set down) or Delete takes it back into the stash; a storage piece's contents go to you first.
+- **Put back n pieces as they were:** pieces stashed when their camp packed up (or their lair was dismissed) return to their spots in that camp, wherever it is pitched now.
+- **Move this workbench:** picks the bench itself up.
+
+Camp rank unlocks the categories. Until the ledgers merge (milestone 3) it is the best rank among your ledger sites, lairs and the Hunter's Camp; a founded base counts as rank III (Hall IV, Wings or more V).
+
+| Category | Camp rank | Pieces |
+|---|---|---|
+| Camp basics | camp | Bedroll, Cooking pot, Storage chest, Firewood pile |
+| Lights I | camp | Lantern, Candle stand |
+| Furniture I | I | Chair, Bench, Square table, Round table |
+| Floors I | I | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor |
+| Decor I | I | Crate, Planter |
+| Crafting stations I | II | Tanning rack, Grindstone, Workbench, Alchemy lab, Arcane enchanter |
+| Lights II | II | Brazier, Standing brazier |
+| Tents | II | Nordic tent, Imperial tent |
+| Foundations | III | Wooden platform, Wooden platform, open, Stone platform |
+| Floors II | III | Plank floor, worn |
+| Furniture II | IV | Bed, Tall shelf, Fine table, Chest of drawers |
+| Crafting stations II | V | Anvil, Smelter, Jarl's chair |
+
+Pieces and costs come from `tools/catalog_gen.py` (`src/CatalogDefs.inl`, `esp/catalog_ids.json`). Built pieces and the stash are saved in co-save `HWA1` v2.
 
 ## Test mode
 For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (all off or inert by default):

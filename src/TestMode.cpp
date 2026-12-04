@@ -795,6 +795,7 @@ namespace HW::Test
             R.Raw("--- 0.25.0 objectives (no gold) ---");
             Mark("HW-test-stage.txt", "spawned sites: objectives");
             R.AddAll(Checked("objectives", OnMain([] { return Sites::TestObjectives(); })), "objectives");
+            R.AddAll(Checked("catalog", OnMain([] { return Sites::TestCatalog(); })), "catalog");  // 0.28.0
             R.Raw("--- Customize choices, set 1 ---");
             Mark("HW-test-stage.txt", "spawned sites: choices 1");
             R.AddAll(Checked("choices 1", OnMain([] { return Sites::TestApplyChoices(1); })), "spawned");

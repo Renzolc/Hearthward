@@ -137,5 +137,7 @@ namespace HW::Sites
     bool         HuntReq(std::int32_t a_n, std::int32_t a_gold, std::string& a_text, bool a_spend);  // a_n beasts or bow kills (or a_gold with bGoldCosts=1)
     std::int32_t HuntUpSpend(std::int32_t a_rank);                                          // kills a Hunter's Camp upgrade of that rank takes
 
-    void ForEachArrangeable(const Arrange::Visit& a_fn);  // 0.27.0 arrange mode: ledger site and base pieces (main thread)
+    void ForEachArrangeable(const Arrange::Visit& a_fn);
+    void OpenBuilding(RE::FormID a_bench);
+    std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range  // 0.28.0: the building menu (build, place, put back; a_bench 0: opened from Site care)  // 0.27.0 arrange mode: ledger site and base pieces (main thread)
 }
