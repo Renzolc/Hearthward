@@ -210,11 +210,12 @@ std::vector<TestLine> TestObjectives()
             g_obj.bank = {};
             const auto pr = PetReq(t);
             g_obj.bank[pr.pool] = pr.n;
-            const bool canEarn = ReqMet(pr);
+            const bool levelLow = PlayerLevel() < pr.level;
+            const bool canEarn = ReqMet(pr) || levelLow;  // below the kind's level the refusal is right; the earning below is test-only
             ReqSpend(pr);
             g_obj.petEarned |= 1u << t;
             const bool open = PetPick(lair) != nullptr;
-            out.push_back(Mk(refused && canEarn && open ? "PASS" : "FAIL", "pet earned, not given", std::format("{}: unearned {} -> earned {} ({})", kSites[lair].key, refused ? "refused" : "SHOWN", open ? "open" : "CLOSED", ReqText(pr))));
+            out.push_back(Mk(refused && canEarn && open ? "PASS" : "FAIL", "pet earned, not given", std::format("{}: unearned {} -> earned {} ({}{})", kSites[lair].key, refused ? "refused" : "SHOWN", open ? "open" : "CLOSED", ReqText(pr), levelLow ? "; refused below its level, earned test-only" : "")));
             auto* box = Storage(kSites[lair]);
             auto* gift = Bound(kPetGift[t]);
             std::int32_t before = 0, after = 0;

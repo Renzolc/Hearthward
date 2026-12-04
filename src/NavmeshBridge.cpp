@@ -191,6 +191,9 @@ namespace
                 if (!PlayerNearLair(1024.0f)) {
                     break;  // generated around the player's cell: wait until the player is at the lair
                 }
+                if (g_owner != Owner::kBase && g_leaves > 0 && g_genCell != 0 && PlayerCellID() != g_genCell) {
+                    break;  // 0.25.0: after a leave, wait until the player is back in the lair's cell (not the neighbouring cell's navmesh)
+                }
                 if (!loaded && age < 15s) {
                     break;
                 }
