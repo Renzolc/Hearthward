@@ -660,7 +660,7 @@ void GuestTick(std::size_t a_i, const Frame& f, RE::PlayerCharacter* a_player)
         live.guestRolled = false;
         return;
     }
-    if (live.guestRolled || !Settings::Get().siteWanderers || t < 0 || kWandererTheme[t][0] < 0 || RankNow(a_i) < kWandererRank) {
+    if (live.guestRolled || !Settings::Get().siteWanderers || Settings::Get().autoTest || t < 0 || kWandererTheme[t][0] < 0 || RankNow(a_i) < kWandererRank) {
         return;
     }
     live.guestRolled = true;  // one roll per visit

@@ -604,6 +604,21 @@ namespace HW::Test
             if (!g_shotHost) {
                 return false;
             }
+            // nothing over the picture: close a message box or dialogue left open (a guest, a notification menu)
+            OnMain([] {
+                auto* ui = RE::UI::GetSingleton();
+                auto* q = RE::UIMessageQueue::GetSingleton();
+                if (ui && q) {
+                    if (ui->IsMenuOpen(RE::MessageBoxMenu::MENU_NAME)) {
+                        q->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);
+                    }
+                    if (ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
+                        q->AddMessage(RE::DialogueMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);
+                    }
+                }
+                return true;
+            });
+            Sleep(400);
             ++g_shotSeq;
             const auto id = std::format("{:02d}", g_shotSeq);
             Mark(std::format("HW-shot-request-{}.txt", id), std::format("tier={}\nlabel={}\nseq={}", a_tier, a_label, id));

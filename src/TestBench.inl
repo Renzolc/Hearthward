@@ -96,7 +96,29 @@ std::vector<std::string> TestStandingKeys()
     return out;
 }
 
-// the player stands outside the site looking at it (third person); a_view 0 the front, 1 the side
+// how far a line from a_from towards a_to gets before it hits something (1 = clear)
+float LineClear(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to)
+{
+    auto* player = RE::PlayerCharacter::GetSingleton();
+    auto* cell = player ? player->GetParentCell() : nullptr;
+    auto* world = cell ? cell->GetbhkWorld() : nullptr;
+    if (!world) {
+        return 1.0f;
+    }
+    const float      sc = RE::bhkWorld::GetWorldScale();
+    RE::bhkPickData  pick;
+    pick.rayInput.from = RE::hkVector4(a_from.x * sc, a_from.y * sc, a_from.z * sc, 0.0f);
+    pick.rayInput.to = RE::hkVector4(a_to.x * sc, a_to.y * sc, a_to.z * sc, 0.0f);
+    pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
+    {
+        RE::BSReadLockGuard lock(world->worldLock);
+        world->PickObject(pick);
+    }
+    return pick.rayOutput.HasHit() ? pick.rayOutput.hitFraction : 1.0f;
+}
+
+// the player stands outside the site looking at it (third person). Eight directions around the site are tried and
+// ranked by how clear the line of sight to the site's centre is; a_view 0 takes the clearest, 1 the clearest at least 90 degrees from it
 bool TestView(const std::string& a_key, std::int32_t a_view)
 {
     auto* player = RE::PlayerCharacter::GetSingleton();
@@ -105,16 +127,48 @@ bool TestView(const std::string& a_key, std::int32_t a_view)
         if (a_key != kSites[i].key || !TNear(i, f)) {
             continue;
         }
-        const float dist = std::max(650.0f, f.radius + 350.0f);
-        const float lx = a_view == 0 ? 0.0f : dist * 0.7071f, ly = a_view == 0 ? -dist : -dist * 0.7071f;
-        auto        from = Local(f.center, f.heading, lx, ly);
-        float       gz = f.center.z;
-        GroundAt(from.x, from.y, f.center.z, gz);
-        from.z = gz + 60.0f;
+        const float dist = std::max(700.0f, f.radius + 400.0f);
+        struct Cand { int k; float clear; RE::NiPoint3 at; };
+        std::vector<Cand> cands;
+        const RE::NiPoint3 target{ f.center.x, f.center.y, f.center.z + 90.0f };
+        for (int k = 0; k < 8; ++k) {
+            const float a = static_cast<float>(k) * 0.785398f;
+            auto        from = Local(f.center, f.heading, dist * std::sin(a), -dist * std::cos(a));
+            float       gz = f.center.z;
+            if (!GroundAt(from.x, from.y, f.center.z, gz) || std::abs(gz - f.center.z) > 450.0f) {
+                continue;
+            }
+            from.z = gz;
+            // the camera sits roughly 140 up and behind the player; judge the line from there
+            const float clear = LineClear(RE::NiPoint3{ from.x, from.y, gz + 140.0f }, target) - (k == 0 ? 0.0f : 0.01f);
+            cands.push_back({ k, clear, from });
+        }
+        if (cands.empty()) {
+            return false;
+        }
+        std::stable_sort(cands.begin(), cands.end(), [](const Cand& x, const Cand& y) { return x.clear > y.clear; });
+        const Cand* pick = &cands.front();
+        if (a_view == 1) {
+            pick = nullptr;
+            for (const auto& c : cands) {
+                const int d = std::abs(c.k - cands.front().k) % 8;
+                if (std::min(d, 8 - d) >= 2) {
+                    pick = &c;
+                    break;
+                }
+            }
+            if (!pick) {
+                pick = cands.size() > 1 ? &cands[1] : &cands.front();
+            }
+        }
+        auto from = pick->at;
+        from.z += 8.0f;
+        logger::info("Test: view {} of {}: direction {} clear {:.2f}", a_view, a_key, pick->k, pick->clear);
         player->SetPosition(from, true);
         const float yaw = std::atan2(f.center.x - from.x, f.center.y - from.y);
         player->SetHeading(yaw);
         player->data.angle.z = yaw;
+        player->data.angle.x = 0.12f;  // look a little down onto the site
         if (auto* cam = RE::PlayerCamera::GetSingleton()) {
             cam->ForceThirdPerson();
         }
