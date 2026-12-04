@@ -103,6 +103,9 @@ namespace HW::Arrange
     bool                       MoveFreeTo(RE::FormID a_ref, const RE::NiPoint3& a_pos);  // test mode: as if moved and set down there
     // 0.31.0 home defense: what a built piece is (false if it is not one); disabled ones too (a raid's wrecked pieces)
     bool                       FreeInfo(RE::FormID a_ref, std::uint16_t& a_piece, RE::FormID& a_form, bool& a_extras);
+    // 0.31.3 test mode: press an arrange key through the input handler (main thread; no input sent), read the held piece
+    void                       TestKey(std::uint32_t a_code);
+    bool                       TestHeld(RE::FormID& a_ref, float& a_yawOff, float& a_raise, float& a_dist);
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);

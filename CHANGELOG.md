@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.3 (test mode only)
+- **`bAutoTestFlatSite`** (`[Test]`, default 0, inert unless `bAutoTest=1`): before the base build check the test camp and the player move to a spot where a base may be founded, `fAutoTestFlatX`/`fAutoTestFlatY` or the first of 97 spots up to 7200 units around the camp that passes the normal founding check (slope, water, towns, roads, cells, other bases). The founding check itself is unchanged.
+- **Arrange and build flow check:** a catalog piece is built into the stash (materials taken, no gold), placed from the stash (held), turned, raised, lowered, moved nearer and farther, set down (G), picked up and cancelled (Backspace), picked up and stored (Delete); a camp layout piece is picked up and cancelled, set down arranged and reset. The keys go through arrange mode's own key handler; no input is sent.
+- **Home defense check:** the spouse taking cover is checked, with a stand-in adult when the save has no spouse.
+
 ## 0.31.2 (test mode only)
 - Test mode: the base build check sets the camp up 10 seconds before it checks the founding spot. Set up in the same call, the spot read "the land here is not loaded", so the base build and home defense checks were skipped in the first in-game run.
 

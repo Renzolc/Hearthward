@@ -162,6 +162,9 @@ namespace HW
         bool        autoTestRoundTrip{ false };    // bAutoTestRoundTrip: save "HWTest-roundtrip", load it back and compare every Customize choice
         bool        autoTestSpawnSite{ false };    // bAutoTestSpawnSite: when no site stands near the player, spawn temporary ones (in memory; the run NEVER saves, quits at the end)
         bool        autoTestQuit{ false };         // bAutoTestQuit: quit the game cleanly to the desktop when the checks are done
+        bool        autoTestFlatSite{ false };     // 0.31.3 bAutoTestFlatSite: before the base build check, move the test camp to a spot where a base may be founded
+        float       autoTestFlatX{ 0.0f };         // fAutoTestFlatX/Y: that spot (world units, the player's worldspace); 0,0 = search around the camp
+        float       autoTestFlatY{ 0.0f };
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
         int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };
         float hunterSkinTime[6]{ 0.75f, 0.70f, 0.65f, 0.60f, 0.55f, 0.50f };

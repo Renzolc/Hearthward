@@ -33,6 +33,7 @@ namespace
         bool                    ran{ false };
         std::uint32_t           inst{ 0 };
         RE::FormID              child{ 0 };
+        RE::FormID              spouse{ 0 };  // 0.31.3: a stand-in when the save has no spouse
         std::int32_t            rankBefore{ 0 };
         std::int32_t            pointsBefore{ 0 };
         std::int32_t            bankBefore{ 0 };
@@ -155,6 +156,18 @@ std::vector<TestLine> TestHomeRaid()
             g_hrTest.child = r->GetFormID();
         }
     }
+    // 0.31.3: the spouse (a stand-in adult when the save has none)
+    if (!Spouse()) {
+        if (auto* adult = Bound(Form{ "Skyrim.esm", 0x1034E6 })) {  // WEFarmerFemale (NPC_)
+            auto at = Local(h.center, h.heading, -350.0f, 350.0f);
+            GroundAt(at.x, at.y, h.center.z, at.z);
+            at.z += 16.0f;
+            if (auto* r = PlaceAt(adult, at, false)) {
+                g_hrTest.spouse = r->GetFormID();
+                g_hrl.testSpouse = g_hrTest.spouse;
+            }
+        }
+    }
     auto* child = LiveActor(g_hrTest.child);
     out.push_back(Mk(child && child->IsChild() ? "PASS" : "FAIL", "a child at home", child ? std::format("{} {:08X}, child {}", child->GetDisplayFullName(), child->GetFormID(), child->IsChild()) : "not placed"));
     // warned
@@ -188,6 +201,17 @@ std::vector<TestLine> TestHomeRaid()
         const float healed = av->GetActorValue(RE::ActorValue::kHealth);
         out.push_back(Mk(!child->IsDead() && healed > hurt && g_hrl.guarded > g0 ? "PASS" : "FAIL", "a hurt child is healed at once",
             std::format("health {:.0f} -> {:.0f} -> {:.0f} of {:.0f}", full, hurt, healed, full)));
+    }
+    if (auto* sp = Spouse() ? Spouse() : LiveActor(g_hrTest.spouse)) {
+        const auto p = std::ranges::find_if(g_hr.prot, [&](const HR::Prot& x) { return x.id == sp->GetFormID(); });
+        const bool ess = sp->GetActorRuntimeData().boolFlags.all(RE::Actor::BOOL_FLAGS::kEssential);
+        const bool cover = Settings::Get().spouseRaidMode == 0;
+        out.push_back(Mk(p != g_hr.prot.end() && (p->flags & 8) && (!cover || (p->flags & 1)) && ess ? "PASS" : "FAIL",
+            cover ? "the spouse takes cover with the children" : "the spouse fights, protected",
+            std::format("{}{}: {}", sp->GetDisplayFullName(), Spouse() ? "" : " (stand-in)",
+                p != g_hr.prot.end() ? std::format("flags {}, essential {}", p->flags, ess) : std::string("not protected"))));
+    } else {
+        out.push_back(Mk("WARN", "the spouse takes cover", "no spouse and no stand-in could be placed"));
     }
     std::size_t prot = g_hr.prot.size();
     out.push_back(Mk(prot >= (child ? 1u : 0u) ? "PASS" : "FAIL", "residents protected", std::format("{} protected (children hide; the spouse per iSpouseRaidMode; followers essential)", prot)));
@@ -336,6 +360,8 @@ std::vector<TestLine> TestHomeRaidAfter()
     g_hr.stage = 0;
     g_camp.rank = g_hrTest.rankBefore;
     Unplace(g_hrTest.child);
+    Unplace(g_hrTest.spouse);
+    g_hrl.testSpouse = 0;
     out.push_back(Mk(g_hr.phase == 0 && g_hr.prot.empty() && g_hr.raiders.empty() ? "PASS" : "FAIL", "the raid check cleaned up",
         std::format("won {}, lost {}, left alone {}; co-save HWS1 v{}", g_hr.won, g_hr.lost, g_hr.ignored, kVersion)));
     g_hrTest.ran = false;

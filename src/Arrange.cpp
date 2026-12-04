@@ -1197,6 +1197,22 @@ namespace HW::Arrange
         return true;
     }
 
+    // 0.31.3 test mode: a key press through the same handler the input sink uses (no input is sent)
+    void TestKey(std::uint32_t a_code)
+    {
+        if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+            HandleKey(player, a_code);
+        }
+    }
+    bool TestHeld(RE::FormID& a_ref, float& a_yawOff, float& a_raise, float& a_dist)
+    {
+        a_ref = g_holding ? g_held.ref : 0;
+        a_yawOff = g_held.yawOff;
+        a_raise = g_held.raise;
+        a_dist = g_held.dist;
+        return g_holding;
+    }
+
     std::string HelpText()
     {
         const auto& st = Settings::Get();

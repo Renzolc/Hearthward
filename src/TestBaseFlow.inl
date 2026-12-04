@@ -1,0 +1,212 @@
+// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Copyright (C) 2026 Renzo
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// 0.31.3 test mode (included in Sites.cpp's Sites namespace, before the home defense checks):
+// - TestFlatSite: with bAutoTestFlatSite=1, find a spot where a base may be founded (fAutoTestFlatX/Y, or a search of
+//   the loaded land around the camp with the same founding check normal play uses; nothing is loosened), pack the test
+//   camp away and move the player there. The base build check then sets the camp up on that spot.
+// - TestArrangeFlow: build a catalog piece into the stash, place it, turn, raise, lower, nearer, farther, set it down,
+//   pick it up and cancel, pick it up and store it; pick up a camp layout piece, cancel, set it down arranged and put
+//   it back. The keys go through Arrange's own key handler (no input is sent).
+
+std::string TestFlatSite()
+{
+    const auto& st = Settings::Get();
+    auto*       player = RE::PlayerCharacter::GetSingleton();
+    if (!st.autoTest || !st.autoTestFlatSite || !player || !C2B()) {
+        return {};
+    }
+    auto* ws = player->GetWorldspace();
+    if (!ws) {
+        return "INFO|the player is not outdoors";
+    }
+    Bundles::CampInfo ci;
+    const bool        camp = Bundles::CampFrame(4, ci);
+    const auto        from = camp ? ci.center : player->GetPosition();
+    const float       heading = camp ? ci.heading : player->GetAngleZ();
+    std::vector<RE::NiPoint3> cands;
+    if (st.autoTestFlatX != 0.0f || st.autoTestFlatY != 0.0f) {
+        cands.push_back(RE::NiPoint3{ st.autoTestFlatX, st.autoTestFlatY, from.z });
+    } else {
+        cands.push_back(from);
+        for (const float r : { 1200.0f, 2400.0f, 3600.0f, 4800.0f, 6000.0f, 7200.0f }) {
+            for (int k = 0; k < 16; ++k) {
+                const float a = static_cast<float>(k) * 0.392699f;
+                cands.push_back(RE::NiPoint3{ from.x + r * std::cos(a), from.y + r * std::sin(a), from.z });
+            }
+        }
+    }
+    std::map<std::string, int> why;
+    for (auto c : cands) {
+        if (!GroundAt(c.x, c.y, from.z, c.z)) {
+            ++why["the land here is not loaded"];
+            continue;
+        }
+        const auto spot = CheckSpot(ws->GetFormID(), c, heading, 0, 2, nullptr, player, BD::kTypeTheme[2]);
+        if (!spot.ok) {
+            ++why[spot.why.substr(0, spot.why.find(" ("))];
+            continue;
+        }
+        if (camp) {
+            Bundles::PackUpNoReturn(4);
+        }
+        player->SetPosition(RE::NiPoint3{ c.x, c.y, c.z + 40.0f }, true);
+        logger::info("Test: flat site at ({:.0f}, {:.0f}, {:.0f}), {:.0f} units from the camp", c.x, c.y, c.z, Dist2D(c, from));
+        return std::format("PASS|a spot where a base may be founded: ({:.0f}, {:.0f}), {:.0f} m from the camp; the camp packed away, you moved there", c.x, c.y,
+            Dist2D(c, from) / Settings::kUnitsPerMeter);
+    }
+    std::string list;
+    for (const auto& [w, n] : why) {
+        list += std::format("{}{} x{}", list.empty() ? "" : "; ", w, n);
+    }
+    return std::format("WARN|no spot among {} candidate(s): {}", cands.size(), list);
+}
+
+std::vector<TestLine> TestArrangeFlow()
+{
+    std::vector<TestLine> out;
+    auto*                 player = RE::PlayerCharacter::GetSingleton();
+    Bundles::CampInfo     ci;
+    if (!player || !C2B() || !Bundles::CampFrame(4, ci)) {
+        out.push_back(Mk("SKIP", "arrange and build flow", "no camp standing"));
+        return out;
+    }
+    const auto& st = Settings::Get();
+    // build: the first camp-rank piece that is not a structure
+    std::size_t piece = Arrange::Catalog::kPieces.size();
+    for (std::size_t i = 0; i < Arrange::Catalog::kPieces.size(); ++i) {
+        const auto& p = Arrange::Catalog::kPieces[i];
+        if (Arrange::Catalog::kCats[p.cat].rank <= CampRank() && p.role == 0) {
+            piece = i;
+            break;
+        }
+    }
+    if (piece >= Arrange::Catalog::kPieces.size()) {
+        out.push_back(Mk("FAIL", "a piece to build", "none at this rank"));
+        return out;
+    }
+    const auto& p = Arrange::Catalog::kPieces[piece];
+    for (const auto& c : p.cost) {
+        if (auto* f = c.n ? CatForm(c.id) : nullptr) {
+            player->AddObjectToContainer(f, nullptr, c.n, nullptr);
+        }
+    }
+    std::vector<std::int32_t> have;
+    for (const auto& c : p.cost) {
+        have.push_back(c.n ? CountItem(player, CatForm(c.id)) : 0);
+    }
+    const auto  stash0 = Arrange::StashCount();
+    std::string missing;
+    const bool  paid = PayPiece(p, true, missing);
+    if (paid) {
+        Arrange::AddToStash(static_cast<std::uint16_t>(piece));
+    }
+    bool spent = true;
+    for (std::size_t k = 0; k < p.cost.size(); ++k) {
+        if (p.cost[k].n) {
+            spent = spent && CountItem(player, CatForm(p.cost[k].id)) == have[k] - p.cost[k].n;
+        }
+    }
+    out.push_back(Mk(paid && spent && Arrange::StashCount() == stash0 + 1 ? "PASS" : "FAIL", "a piece built into the stash (materials, no gold)",
+        std::format("{} ({}): stash {} -> {}{}", p.label, CostText(p), stash0, Arrange::StashCount(), missing.empty() ? "" : ", short " + missing)));
+    // place it: held in front of you
+    const auto free0 = Arrange::FreeCount();
+    const bool placed = Arrange::PlaceFromStash(static_cast<std::uint16_t>(piece));
+    RE::FormID held = 0;
+    float      yaw0 = 0.0f, raise0 = 0.0f, dist0 = 0.0f;
+    const bool holding = Arrange::TestHeld(held, yaw0, raise0, dist0);
+    out.push_back(Mk(placed && holding && held && Arrange::StashCount() == stash0 ? "PASS" : "FAIL", "placing it from the stash holds it",
+        std::format("ref {:08X}, stash {}", held, Arrange::StashCount())));
+    if (!holding) {
+        return out;
+    }
+    // the keys
+    struct K
+    {
+        int         code;
+        const char* name;
+    };
+    std::string keys;
+    bool        keysOk = true;
+    auto        press = [&](int a_code, const char* a_name, auto a_ok) {
+        float y0 = 0, r0 = 0, d0 = 0, y1 = 0, r1 = 0, d1 = 0;
+        RE::FormID id = 0;
+        Arrange::TestHeld(id, y0, r0, d0);
+        Arrange::TestKey(static_cast<std::uint32_t>(a_code));
+        Arrange::TestHeld(id, y1, r1, d1);
+        const bool ok = a_ok(y1 - y0, r1 - r0, d1 - d0);
+        keysOk = keysOk && ok;
+        keys += std::format("{}{} {}", keys.empty() ? "" : ", ", a_name, ok ? "ok" : "NO");
+    };
+    press(st.arrangeTurnRight, "turn right", [](float y, float, float) { return y > 0.0f; });
+    press(st.arrangeTurnLeft, "turn left", [](float y, float, float) { return y < 0.0f; });
+    press(st.arrangeRaise, "raise", [](float, float r, float) { return r > 0.0f; });
+    press(st.arrangeLower, "lower", [](float, float r, float) { return r < 0.0f; });
+    press(st.arrangeFarther, "farther", [](float, float, float d) { return d > 0.0f; });
+    press(st.arrangeNearer, "nearer", [](float, float, float d) { return d < 0.0f; });
+    out.push_back(Mk(keysOk ? "PASS" : "FAIL", "arrange keys move the held piece", keys));
+    // set it down (G)
+    Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeKey));
+    RE::FormID x = 0;
+    float      a = 0, b = 0, c = 0;
+    const bool still = Arrange::TestHeld(x, a, b, c);
+    out.push_back(Mk(!still && Arrange::IsFree(held) && Arrange::FreeCount() == free0 + 1 ? "PASS" : "FAIL", "set down (G)",
+        std::format("holding {}, built pieces standing {} -> {}", still, free0, Arrange::FreeCount())));
+    if (still) {
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeReset));
+        return out;
+    }
+    // pick up and cancel (Backspace): it stays a standing piece where it was
+    auto*      r = Ref(held);
+    const auto at = r ? r->GetPosition() : RE::NiPoint3{};
+    Arrange::HoldRef(held);
+    const bool h2 = Arrange::TestHeld(x, a, b, c);
+    Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeCancel));
+    const bool still2 = Arrange::TestHeld(x, a, b, c);
+    const auto at2 = r ? r->GetPosition() : RE::NiPoint3{};
+    out.push_back(Mk(h2 && !still2 && Arrange::IsFree(held) && Dist2D(at, at2) < 2.0f ? "PASS" : "FAIL", "picked up again and cancelled (Backspace)",
+        std::format("held {}, then holding {}, moved {:.1f} units", h2, still2, Dist2D(at, at2))));
+    // pick up and store (Delete): back into the stash
+    Arrange::HoldRef(held);
+    Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeReset));
+    const bool still3 = Arrange::TestHeld(x, a, b, c);
+    out.push_back(Mk(!still3 && !Arrange::IsFree(held) && Arrange::StashCount() == stash0 + 1 && Arrange::FreeCount() == free0 ? "PASS" : "FAIL",
+        "stored back in the stash (Delete)", std::format("stash {}, built pieces standing {}", Arrange::StashCount(), Arrange::FreeCount())));
+    // a camp layout piece: pick up, cancel; pick up, raise, set down (arranged); put back
+    if (auto* lay = ci.anchor; lay && !Arrange::IsFree(lay->GetFormID())) {
+        const auto lp = lay->GetPosition();
+        const bool l1 = Arrange::HoldRef(lay->GetFormID());
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeTurnRight));
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeCancel));
+        const bool lh = Arrange::TestHeld(x, a, b, c);
+        out.push_back(Mk(l1 && !lh && Dist2D(lp, lay->GetPosition()) < 2.0f ? "PASS" : "FAIL", "a camp piece picked up and put back (Backspace)",
+            std::format("{:08X}: held {}, holding after {}", lay->GetFormID(), l1, lh)));
+        const auto n0 = Arrange::CountWithin(ci.center, 3000.0f);
+        Arrange::HoldRef(lay->GetFormID());
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeRaise));
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeTurnLeft));
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeKey));
+        const auto n1 = Arrange::CountWithin(ci.center, 3000.0f);
+        const auto reset = Arrange::ResetWithin(ci.center, 3000.0f);
+        out.push_back(Mk(n1 == n0 + 1 && reset >= 1 && Arrange::CountWithin(ci.center, 3000.0f) == 0 ? "PASS" : "WARN", "a camp piece arranged, then reset to its spot",
+            std::format("arranged {} -> {}, {} put back", n0, n1, reset)));
+    } else {
+        out.push_back(Mk("SKIP", "a camp piece arranged", "the camp's anchor is not loaded"));
+    }
+    return out;
+}

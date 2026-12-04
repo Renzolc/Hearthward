@@ -175,6 +175,7 @@ namespace HR
         std::vector<std::pair<RE::FormID, RE::NiPoint3>> cities;
         bool              citiesRead{ false };
         std::int32_t      guarded{ 0 };       // health restores (test mode)
+        RE::FormID        testSpouse{ 0 };    // 0.31.3: the raid check's stand-in spouse (only while forced)
     };
 }
 HR::State g_hr;
@@ -426,6 +427,9 @@ void HRProtectAll(const HomeAt& h)
 {
     const auto& st = Settings::Get();
     auto*       sp = Spouse();
+    if (!sp && g_hrl.force) {
+        sp = LiveActor(g_hrl.testSpouse);  // 0.31.3: the test save has no spouse
+    }
     std::size_t n = 0;
     auto        visit = [&](RE::Actor* a) {
         if (!a || a->IsDead() || a == RE::PlayerCharacter::GetSingleton()) {

@@ -192,6 +192,9 @@ namespace HW
             else if (key == "bautotestroundtrip") autoTestRoundTrip = b;
             else if (key == "bautotestspawnsite") autoTestSpawnSite = b;
             else if (key == "bautotestquit") autoTestQuit = b;
+            else if (key == "bautotestflatsite") autoTestFlatSite = b;  // 0.31.3
+            else if (key == "fautotestflatx") autoTestFlatX = f;
+            else if (key == "fautotestflaty") autoTestFlatY = f;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
             else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')
                 hunterRankPoints[key.back() - '0'] = std::clamp(static_cast<int>(f), 1, 10000);

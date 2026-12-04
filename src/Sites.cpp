@@ -4463,6 +4463,7 @@ namespace HW::Sites
         PlacedTick();
         return out;
     }
+#include "TestBaseFlow.inl"  // 0.31.3
 #include "TestHomeRaid.inl"  // 0.31.0
     void ForEachArrangeable(const Arrange::Visit& a_fn)
     {

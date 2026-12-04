@@ -839,9 +839,18 @@ namespace HW::Test
             R.AddAll(Checked("migration after", OnMain([] { return Sites::TestMigrationAfter(); })), "migration");
             R.Raw("--- 0.30.0 bases built piece by piece ---");
             Mark("HW-test-stage.txt", "base built piece by piece");
+            if (const auto flat = OnMain([] { return Sites::TestFlatSite(); }); !flat.empty()) {  // 0.31.3 bAutoTestFlatSite
+                const auto bar = flat.find('|');
+                R.Add(flat.substr(0, bar).c_str(), "flat test site", bar == std::string::npos ? flat : flat.substr(bar + 1), "base build");
+                if (flat.starts_with("PASS")) {
+                    Sleep(12000);  // the land around the new spot loads
+                }
+            }
             if (OnMain([] { return Sites::TestBaseBuildPrep(); })) {
                 Sleep(10000);  // 0.31.2: the anchor and the levelled ground settle before the founding spot is checked
             }
+            R.AddAll(Checked("arrange flow", OnMain([] { return Sites::TestArrangeFlow(); })), "arrange");  // 0.31.3
+            Sleep(3000);
             R.AddAll(Checked("base build", OnMain([] { return Sites::TestBaseBuild(); })), "base build");
             Sleep(8000);
             R.AddAll(Checked("base build after", OnMain([] { return Sites::TestBaseBuildAfter(); })), "base build");
