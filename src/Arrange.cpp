@@ -101,6 +101,29 @@ namespace HW::Arrange
         std::unordered_map<RE::FormID, Free>      g_free;
         std::unordered_map<std::uint32_t, Frame>  g_frames;  // owners seen by the scan (not saved)
         std::array<RE::FormID, 7>                 g_benches{};  // Renzo-Hearthward.esp bench bases (0x870-0x876)
+        std::unordered_map<std::uint32_t, float>  g_reach;    // 0.30.0: owners whose pieces may stand farther out (not saved)
+        Change                                    g_change;   // 0.30.0
+        float ReachOf(std::uint32_t a_owner, float a_default)
+        {
+            const auto it = g_reach.find(a_owner);
+            return it != g_reach.end() ? std::max(a_default, it->second) : a_default;
+        }
+        void Changed(RE::TESObjectREFR* a_ref, const RE::NiPoint3* a_at = nullptr)
+        {
+            if (!a_ref) {
+                return;
+            }
+            float size = 0.0f;
+            if (auto* bo = a_ref->GetBaseObject() ? a_ref->GetBaseObject()->As<RE::TESBoundObject>() : nullptr) {
+                const auto& bd = bo->boundData;
+                size = static_cast<float>(std::max(bd.boundMax.x - bd.boundMin.x, bd.boundMax.y - bd.boundMin.y)) * a_ref->GetScale();
+            }
+            ++g_change.serial;
+            g_change.pos = a_ref->GetPosition();
+            g_change.from = a_at ? *a_at : g_change.pos;
+            g_change.size = size;
+            g_change.ref = a_ref->GetFormID();
+        }
 
         bool IsCat(std::uint16_t a_piece) { return a_piece < Catalog::kPieces.size(); }
         // ---- 0.29.0: a light piece's light and flame ----
@@ -478,7 +501,7 @@ namespace HW::Arrange
             float         bestD = a_max;
             for (const auto& [owner, f] : g_frames) {
                 const float d = std::hypot(a_pos.x - f.center.x, a_pos.y - f.center.y);
-                if (now - f.seen < 5s && d <= bestD && std::abs(a_pos.z - f.center.z) < 2000.0f) {
+                if (now - f.seen < 5s && d <= std::max(bestD, ReachOf(owner, a_max)) && (best == 0 || d <= bestD) && std::abs(a_pos.z - f.center.z) < 2000.0f) {
                     best = owner;
                     bestD = d;
                 }
@@ -522,6 +545,7 @@ namespace HW::Arrange
             }
             a_free.spot = SpotOf(r, owner, g_held.raise < 1.0f);
             a_free.placed = 1;
+            Changed(r, &g_held.fromPos);  // where it stood before counts too (the navmesh there opens up)
             const auto pos = r->GetPosition();
             logger::info("Arrange: built {} {:08X} set down {:.0f},{:.0f},{:.0f} (owner {:08X}, local {:.0f},{:.0f})", label, g_held.ref, pos.x, pos.y, pos.z, owner,
                 a_free.spot.x, a_free.spot.y);
@@ -544,7 +568,7 @@ namespace HW::Arrange
             } else if (r && it != g_reg.end()) {
                 const auto& reg = it->second;
                 auto        pos = r->GetPosition();
-                const float maxDist = Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter;
+                const float maxDist = ReachOf(reg.owner, Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter);
                 if (std::hypot(pos.x - reg.center.x, pos.y - reg.center.y) > maxDist) {
                     Notify(std::format("Too far from its site (more than {:.0f} m); move it closer.", Settings::Get().arrangeMaxMeters));
                     return;  // keep holding
@@ -564,6 +588,7 @@ namespace HW::Arrange
                 }
                 logger::info("Arrange: {:08X} set down {:.0f},{:.0f},{:.0f} (layout +{:.0f},{:.0f},{:.0f}, turn {:.0f} deg){}", g_held.ref, pos.x, pos.y, pos.z, o.dx,
                     o.dy, o.dz, o.dyaw * 180.0f / kPi, o.floor ? " on the floor" : "");
+                Changed(r, &g_held.fromPos);
                 Notify("Set down.");
             }
             g_held = {};
@@ -587,6 +612,7 @@ namespace HW::Arrange
                 auto ang = r->GetAngle();
                 ang.z = it->second.defYaw;
                 r->SetAngle(ang);
+                Changed(r);
                 Notify("Back on its own spot.");
             }
             g_held = {};
@@ -637,8 +663,12 @@ namespace HW::Arrange
                 st.hasSpot = 1;
                 st.spot = *a_spot;
             }
+            const bool wasPlaced = it->second.placed != 0;
             g_free.erase(it);
             if (auto* r = Ref(a_ref)) {
+                if (wasPlaced) {
+                    Changed(r);
+                }
                 if (const auto n = EmptyInto(r, RE::PlayerCharacter::GetSingleton()); n > 0 && !a_quiet) {
                     Notify(std::format("You take {} item{} out of the {}.", n, n == 1 ? "" : "s", LabelOf(st.piece, st.form)));
                 }
@@ -958,6 +988,7 @@ namespace HW::Arrange
             auto& fr = g_free[r->GetFormID()];
             fr.placed = 1;
             fr.spot = it->spot;
+            Changed(r);
             if (it->spot.floor) {
                 g_snapQueue.emplace_back(r->GetFormID(), clock::now() + 10s);
             }
@@ -1026,11 +1057,133 @@ namespace HW::Arrange
                 auto ang = ref->GetAngle();
                 ang.z = r.defYaw;
                 ref->SetAngle(ang);
+                Changed(ref);
             }
             ++n;
         }
         logger::info("Arrange: {} piece(s) put back on their layout spots", n);
         return n;
+    }
+
+    // ---- 0.30.0 ----
+    Change LastChange() { return g_change; }
+    void   SetReach(std::uint32_t a_owner, float a_units) { g_reach[a_owner] = a_units; }
+    std::vector<RE::FormID> FreeRefsWithin(const RE::NiPoint3& a_center, float a_radius)
+    {
+        std::vector<RE::FormID> out;
+        for (const auto& [id, f] : g_free) {
+            auto* r = f.placed ? Ref(id) : nullptr;
+            if (r && !r->IsDisabled() && std::hypot(r->GetPositionX() - a_center.x, r->GetPositionY() - a_center.y) <= a_radius) {
+                out.push_back(id);
+            }
+        }
+        return out;
+    }
+    std::array<std::uint16_t, 8> RolesWithin(const RE::NiPoint3& a_center, float a_radius)
+    {
+        std::array<std::uint16_t, 8> n{};
+        for (const auto id : FreeRefsWithin(a_center, a_radius)) {
+            const auto& f = g_free[id];
+            if (IsCat(f.piece) && Catalog::kPieces[f.piece].role < n.size()) {
+                ++n[Catalog::kPieces[f.piece].role];
+            }
+        }
+        return n;
+    }
+    float FarthestWithin(const RE::NiPoint3& a_center, float a_radius)
+    {
+        float far_ = 0.0f;
+        for (const auto id : FreeRefsWithin(a_center, a_radius)) {
+            if (auto* r = Ref(id)) {
+                far_ = std::max(far_, std::hypot(r->GetPositionX() - a_center.x, r->GetPositionY() - a_center.y));
+            }
+        }
+        return far_;
+    }
+    std::vector<RE::FormID> PlacedBases()
+    {
+        std::vector<RE::FormID> out;
+        for (const auto& [id, f] : g_free) {
+            if (!f.placed) {
+                continue;
+            }
+            if (auto* b = BaseOf(f.piece, f.form)) {
+                out.push_back(b->GetFormID());
+            }
+        }
+        return out;
+    }
+    bool        IsFree(RE::FormID a_ref) { return g_free.contains(a_ref); }
+    std::size_t CountForm(RE::FormID a_base)
+    {
+        std::size_t n = 0;
+        for (const auto& st : g_stash) {
+            auto* b = BaseOf(st.piece, st.form);
+            n += b && b->GetFormID() == a_base;
+        }
+        for (const auto& [id, f] : g_free) {
+            auto* b = BaseOf(f.piece, f.form);
+            n += b && b->GetFormID() == a_base;
+        }
+        return n;
+    }
+    void RenameOwner(std::uint32_t a_from, std::uint32_t a_to)
+    {
+        std::size_t n = 0;
+        for (auto& [id, f] : g_free) {
+            if (f.spot.owner == a_from) {
+                f.spot.owner = a_to;
+                ++n;
+            }
+        }
+        for (auto& st : g_stash) {
+            if (st.hasSpot && st.spot.owner == a_from) {
+                st.spot.owner = a_to;
+                ++n;
+            }
+        }
+        if (const auto it = g_frames.find(a_from); it != g_frames.end()) {
+            g_frames[a_to] = it->second;
+        }
+        logger::info("Arrange: {} piece(s) now belong to owner {:08X} (was {:08X})", n, a_to, a_from);
+    }
+    RE::FormID PlaceFreeAt(std::uint16_t a_piece, RE::FormID a_form, const RE::NiPoint3& a_pos, float a_yaw)
+    {
+        Scan();
+        const auto owner = NearestOwner(a_pos, Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter);
+        if (!owner) {
+            return 0;
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* r = Spawn(a_piece, a_form, a_pos, a_yaw);
+        if (!r || !player) {
+            return 0;
+        }
+        const float floor = FloorAt(r, a_pos.x, a_pos.y, a_pos.z);
+        r->SetPosition(RE::NiPoint3{ a_pos.x, a_pos.y, floor + BottomOffset(r) });
+        auto& f = g_free[r->GetFormID()];
+        f.placed = 1;
+        f.spot = SpotOf(r, owner, true);
+        MoveExtras(f, r);
+        Changed(r);
+        return r->GetFormID();
+    }
+    bool MoveFreeTo(RE::FormID a_ref, const RE::NiPoint3& a_pos)
+    {
+        auto* r = Ref(a_ref);
+        const auto it = g_free.find(a_ref);
+        if (!r || it == g_free.end()) {
+            return false;
+        }
+        const auto from = r->GetPosition();
+        const float floor = FloorAt(r, a_pos.x, a_pos.y, a_pos.z);
+        r->SetPosition(RE::NiPoint3{ a_pos.x, a_pos.y, floor + BottomOffset(r) });
+        if (const auto owner = NearestOwner(r->GetPosition(), Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter)) {
+            it->second.spot = SpotOf(r, owner, true);
+        }
+        MoveExtras(it->second, r);
+        Changed(r, &from);
+        return true;
     }
 
     std::string HelpText()
@@ -1246,6 +1399,7 @@ namespace HW::Arrange
         g_stash.clear();
         g_free.clear();
         g_frames.clear();
+        g_reach.clear();
         g_held = {};
         g_holding = false;
         std::scoped_lock l(g_keyLock);

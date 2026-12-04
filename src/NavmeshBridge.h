@@ -38,6 +38,12 @@ namespace HW::Navmesh
     // 0.21.0 permanent bases (lower priority than a standing lair): the base the player is at, and leaving it
     void BaseNear(std::int32_t a_base, const std::vector<RE::FormID>& a_objects, const RE::NiPoint3& a_centre, float a_radius);
     void BaseLeft(std::int32_t a_base);  // 0: whichever base has it
+    // 0.30.0: pieces of that base (or the camp, id kCampNav) were placed or moved: generate again with this set (a
+    // generation already running finishes first, then runs again). False when the navmesh is off or a lair owns it.
+    constexpr std::int32_t kCampNav = 100;
+    bool Refresh(std::int32_t a_base, const std::vector<RE::FormID>& a_objects, const RE::NiPoint3& a_centre, float a_radius);
+    [[nodiscard]] std::int32_t OwnerBase();  // the base (or kCampNav) the navmesh is for, 0 none
+    [[nodiscard]] int          TestRefreshCount();  // Refresh calls taken
     [[nodiscard]] bool LairOwned();
     [[nodiscard]] bool Enabled();
     [[nodiscard]] bool Installed();  // the lair's navmesh is published in the engine

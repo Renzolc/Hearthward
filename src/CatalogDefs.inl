@@ -31,46 +31,70 @@ inline constexpr std::array kCats{
     Cat{ "Floors II", 3 },
     Cat{ "Furniture II", 4 },
     Cat{ "Crafting stations II", 5 },
+    Cat{ "Palisade", 3 },
+    Cat{ "Halls", 4 },
+    Cat{ "Walls and gates", 5 },
+    Cat{ "Towers", 5 },
+    Cat{ "Keep", 5 },
 };
 inline constexpr std::array kPieces{
-    Piece{ 0x0B8371, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x034CD6, 1 } }, {  } },  // BedrollGround (FURN) Furniture\Bedroll\BedrollGround.nif
-    Piece{ 0x1010B3, "Cooking pot", 0, { Cost{ 0x05ACE4, 2 } }, {  } },  // CraftingCookingPotSm (FURN) Furniture\SmallCookingPot.nif
-    Piece{ 0x0F3923, "Storage chest", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  } },  // PlayerHouseChest (CONT) Clutter\Upperclass\UpperChest01.nif
-    Piece{ 0x0185B6, "Firewood pile", 0, { Cost{ 0x06F993, 4 } }, {  } },  // FirewoodPileSmall01 (STAT) Clutter\Firewood\FirewoodPileSmall01.nif
-    Piece{ 0x09151C, "Lantern", 1, { Cost{ 0x05ACE4, 1 } }, { Extra{ 0x05C677, -8 } } },  // Lantern (STAT) Clutter\Common\CandleLantern01.nif
-    Piece{ 0x01F249, "Candle stand", 1, { Cost{ 0x06F993, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x05C677, -12 } } },  // CandleHornFloor01 (STAT) Clutter\Candles\CandleHornFloor01.nif
-    Piece{ 0x02EC1C, "Chair", 2, { Cost{ 0x06F993, 2 } }, {  } },  // CommonChair01 (FURN) Furniture\Common\CommonChair01.nif
-    Piece{ 0x02E6CF, "Bench", 2, { Cost{ 0x06F993, 3 } }, {  } },  // CommonBench01 (FURN) Furniture\Common\CommonBench01.nif
-    Piece{ 0x02F239, "Square table", 2, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 1 } }, {  } },  // CommonTableSquare01 (STAT) Clutter\Common\CommonTableSquare01.nif
-    Piece{ 0x02EC1F, "Round table", 2, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 1 } }, {  } },  // CommonTableRound01 (STAT) Clutter\Common\CommonTableRound01.nif
-    Piece{ 0x093D39, "Small rug", 3, { Cost{ 0x034CD6, 2 } }, {  } },  // Rug01 (STAT) Clutter\Common\Rug01.nif
-    Piece{ 0x093D3F, "Rug", 3, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 } }, {  } },  // Rug04 (STAT) Clutter\Common\Rug04.nif
-    Piece{ 0x0B7E3E, "Long runner", 3, { Cost{ 0x034CD6, 3 }, Cost{ 0x0800E4, 1 } }, {  } },  // Rug09 (STAT) Clutter\Common\Rug09.nif
-    Piece{ 0x095498, "Round rug", 3, { Cost{ 0x034CD6, 3 } }, {  } },  // RugRound01 (STAT) Clutter\Common\RugRound01.nif
-    Piece{ 0x05C015, "Fur rug", 3, { Cost{ 0x03AD74, 1 }, Cost{ 0x0800E4, 1 } }, {  } },  // PeltFloor01 (STAT) Clutter\Pelts\PeltFloor01.nif
-    Piece{ 0x05C016, "Fur rug, dark", 3, { Cost{ 0x03AD74, 1 }, Cost{ 0x0800E4, 1 } }, {  } },  // PeltFloor02 (STAT) Clutter\Pelts\PeltFloor02.nif
-    Piece{ 0x05C017, "Fur rug, large", 3, { Cost{ 0x03AD74, 2 }, Cost{ 0x0800E4, 1 } }, {  } },  // PeltFloor03 (STAT) Clutter\Pelts\PeltFloor03.nif
-    Piece{ 0x05D17C, "Plank floor", 3, { Cost{ 0x06F993, 4 } }, {  } },  // WRIntFloorMid01 (STAT) Architecture\WhiteRun\WRInteriors\WRIntFloorMid01.nif
-    Piece{ 0x0DAE80, "Crate", 4, { Cost{ 0x06F993, 2 } }, {  } },  // CommonCrate01 (STAT) Clutter\Common\CommonCrate01.nif
-    Piece{ 0x02FD82, "Planter", 4, { Cost{ 0x06F993, 2 } }, {  } },  // HHBigPlanter01 (STAT) Furniture\HighHrothgar\HHBigPlanter01.nif
-    Piece{ 0x0727A1, "Tanning rack", 5, { Cost{ 0x06F993, 3 }, Cost{ 0x0800E4, 2 } }, {  } },  // CraftingTanningRackMarker (FURN) Furniture\TanningRackMarker.nif
-    Piece{ 0x06E9C2, "Grindstone", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 2 } }, {  } },  // CraftingBlacksmithSharpeningWheel (FURN) Furniture\Clutter\BlacksmithSharpeningWheelAnimating.nif
-    Piece{ 0x0D932F, "Workbench", 5, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 2 } }, {  } },  // CraftingBlacksmithArmorWorkbench (FURN) Furniture\BlacksmithWorkbench01.nif
-    Piece{ 0x0BAD0C, "Alchemy lab", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x05ACE5, 1 } }, {  } },  // CraftingAlchemyWorkbench (FURN) Furniture\AlchemyWorkbench.nif
-    Piece{ 0x0BAD0D, "Arcane enchanter", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE5, 2 } }, {  } },  // CraftingEnchantingWorkbench (FURN) Furniture\EnchantingWorkbench.nif
-    Piece{ 0x05F227, "Brazier", 6, { Cost{ 0x05ACE4, 2 } }, { Extra{ 0x0CD824, -6 }, Extra{ 0x0BBAE5, 40 } } },  // ImpBrazier01 (STAT) Clutter\Imperial\ImpBrazier01.nif
-    Piece{ 0x08278D, "Standing brazier", 6, { Cost{ 0x05ACE4, 3 } }, { Extra{ 0x0CD824, -6 }, Extra{ 0x0BBAE5, 40 } } },  // WRBrazier01 (STAT) Architecture\WhiteRun\WRClutter\WRBrazier01.nif
-    Piece{ 0x0800E2, "Nordic tent", 7, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 4 } }, {  } },  // NorTentSmall (STAT) Architecture\Tents\SmallNordicTent01.nif
-    Piece{ 0x0800DC, "Imperial tent", 7, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 4 } }, {  } },  // ImperialTentSmall (STAT) Architecture\Tents\SmallImperialTent.nif
-    Piece{ 0x0533C2, "Wooden platform", 8, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE4, 2 } }, {  } },  // StockadeScaffoldTop4Sided01 (STAT) Clutter\Stockade\StockadeScaffoldTop4Sided01.nif
-    Piece{ 0x0533B7, "Wooden platform, open", 8, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 } }, {  } },  // StockadeScaffoldTop2Sided02 (STAT) Clutter\Stockade\StockadeScaffoldTop2Sided02.nif
-    Piece{ 0x1044CB, "Stone platform", 8, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 4 } }, {  } },  // NorTmpExtPlatFloorRaised01CutStone (STAT) Dungeons\Nordic\Exterior\NorTmpExtPlatFloorRaised01Stone.nif
-    Piece{ 0x05D17D, "Plank floor, worn", 9, { Cost{ 0x06F993, 4 } }, {  } },  // WRIntFloorMid02 (STAT) Architecture\WhiteRun\WRInteriors\WRIntFloorMid02.nif
-    Piece{ 0x030091, "Bed", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 }, Cost{ 0x034CD6, 1 } }, {  } },  // CommonBed01 (FURN) Furniture\Common\CommonBed01.nif
-    Piece{ 0x06B2AF, "Tall shelf", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  } },  // NobleShelf01 (STAT) Furniture\Noble\NobleShelf01.nif
-    Piece{ 0x02136C, "Fine table", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 1 } }, {  } },  // UpperTableSquare01 (STAT) Clutter\Upperclass\UpperTableSquare01.nif
-    Piece{ 0x0C2A05, "Chest of drawers", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  } },  // NobleChestDrawers01 (CONT) Furniture\Noble\NobleChestDrawers01.nif
-    Piece{ 0x01A2AD, "Anvil", 11, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 2 } }, {  } },  // CraftingBlacksmithAnvil (FURN) Furniture\Clutter\BlacksmithAnvil.nif
-    Piece{ 0x09C6CE, "Smelter", 11, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 6 } }, {  } },  // CraftingSmelterMarker1 (FURN) Furniture\SmelterMarker.nif
-    Piece{ 0x0267D5, "Jarl's chair", 11, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 2 } }, {  } },  // NorThroneSTATIC (STAT) Furniture\Nordic\Ruins_Chair01.nif
+    Piece{ 0x0B8371, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x034CD6, 1 } }, {  }, 0 },  // BedrollGround (FURN) Furniture\Bedroll\BedrollGround.nif
+    Piece{ 0x1010B3, "Cooking pot", 0, { Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingCookingPotSm (FURN) Furniture\SmallCookingPot.nif
+    Piece{ 0x0F3923, "Storage chest", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // PlayerHouseChest (CONT) Clutter\Upperclass\UpperChest01.nif
+    Piece{ 0x0185B6, "Firewood pile", 0, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // FirewoodPileSmall01 (STAT) Clutter\Firewood\FirewoodPileSmall01.nif
+    Piece{ 0x09151C, "Lantern", 1, { Cost{ 0x05ACE4, 1 } }, { Extra{ 0x05C677, -8 } }, 0 },  // Lantern (STAT) Clutter\Common\CandleLantern01.nif
+    Piece{ 0x01F249, "Candle stand", 1, { Cost{ 0x06F993, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x05C677, -12 } }, 0 },  // CandleHornFloor01 (STAT) Clutter\Candles\CandleHornFloor01.nif
+    Piece{ 0x02EC1C, "Chair", 2, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // CommonChair01 (FURN) Furniture\Common\CommonChair01.nif
+    Piece{ 0x02E6CF, "Bench", 2, { Cost{ 0x06F993, 3 } }, {  }, 0 },  // CommonBench01 (FURN) Furniture\Common\CommonBench01.nif
+    Piece{ 0x02F239, "Square table", 2, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // CommonTableSquare01 (STAT) Clutter\Common\CommonTableSquare01.nif
+    Piece{ 0x02EC1F, "Round table", 2, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // CommonTableRound01 (STAT) Clutter\Common\CommonTableRound01.nif
+    Piece{ 0x093D39, "Small rug", 3, { Cost{ 0x034CD6, 2 } }, {  }, 0 },  // Rug01 (STAT) Clutter\Common\Rug01.nif
+    Piece{ 0x093D3F, "Rug", 3, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // Rug04 (STAT) Clutter\Common\Rug04.nif
+    Piece{ 0x0B7E3E, "Long runner", 3, { Cost{ 0x034CD6, 3 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // Rug09 (STAT) Clutter\Common\Rug09.nif
+    Piece{ 0x095498, "Round rug", 3, { Cost{ 0x034CD6, 3 } }, {  }, 0 },  // RugRound01 (STAT) Clutter\Common\RugRound01.nif
+    Piece{ 0x05C015, "Fur rug", 3, { Cost{ 0x03AD74, 1 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor01 (STAT) Clutter\Pelts\PeltFloor01.nif
+    Piece{ 0x05C016, "Fur rug, dark", 3, { Cost{ 0x03AD74, 1 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor02 (STAT) Clutter\Pelts\PeltFloor02.nif
+    Piece{ 0x05C017, "Fur rug, large", 3, { Cost{ 0x03AD74, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor03 (STAT) Clutter\Pelts\PeltFloor03.nif
+    Piece{ 0x05D17C, "Plank floor", 3, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // WRIntFloorMid01 (STAT) Architecture\WhiteRun\WRInteriors\WRIntFloorMid01.nif
+    Piece{ 0x0DAE80, "Crate", 4, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // CommonCrate01 (STAT) Clutter\Common\CommonCrate01.nif
+    Piece{ 0x02FD82, "Planter", 4, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // HHBigPlanter01 (STAT) Furniture\HighHrothgar\HHBigPlanter01.nif
+    Piece{ 0x0727A1, "Tanning rack", 5, { Cost{ 0x06F993, 3 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // CraftingTanningRackMarker (FURN) Furniture\TanningRackMarker.nif
+    Piece{ 0x06E9C2, "Grindstone", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingBlacksmithSharpeningWheel (FURN) Furniture\Clutter\BlacksmithSharpeningWheelAnimating.nif
+    Piece{ 0x0D932F, "Workbench", 5, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingBlacksmithArmorWorkbench (FURN) Furniture\BlacksmithWorkbench01.nif
+    Piece{ 0x0BAD0C, "Alchemy lab", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x05ACE5, 1 } }, {  }, 0 },  // CraftingAlchemyWorkbench (FURN) Furniture\AlchemyWorkbench.nif
+    Piece{ 0x0BAD0D, "Arcane enchanter", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE5, 2 } }, {  }, 0 },  // CraftingEnchantingWorkbench (FURN) Furniture\EnchantingWorkbench.nif
+    Piece{ 0x05F227, "Brazier", 6, { Cost{ 0x05ACE4, 2 } }, { Extra{ 0x0CD824, -6 }, Extra{ 0x0BBAE5, 40 } }, 0 },  // ImpBrazier01 (STAT) Clutter\Imperial\ImpBrazier01.nif
+    Piece{ 0x08278D, "Standing brazier", 6, { Cost{ 0x05ACE4, 3 } }, { Extra{ 0x0CD824, -6 }, Extra{ 0x0BBAE5, 40 } }, 0 },  // WRBrazier01 (STAT) Architecture\WhiteRun\WRClutter\WRBrazier01.nif
+    Piece{ 0x0800E2, "Nordic tent", 7, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 4 } }, {  }, 5 },  // NorTentSmall (STAT) Architecture\Tents\SmallNordicTent01.nif
+    Piece{ 0x0800DC, "Imperial tent", 7, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 4 } }, {  }, 5 },  // ImperialTentSmall (STAT) Architecture\Tents\SmallImperialTent.nif
+    Piece{ 0x0533C2, "Wooden platform", 8, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // StockadeScaffoldTop4Sided01 (STAT) Clutter\Stockade\StockadeScaffoldTop4Sided01.nif
+    Piece{ 0x0533B7, "Wooden platform, open", 8, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // StockadeScaffoldTop2Sided02 (STAT) Clutter\Stockade\StockadeScaffoldTop2Sided02.nif
+    Piece{ 0x1044CB, "Stone platform", 8, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 4 } }, {  }, 0 },  // NorTmpExtPlatFloorRaised01CutStone (STAT) Dungeons\Nordic\Exterior\NorTmpExtPlatFloorRaised01Stone.nif
+    Piece{ 0x05D17D, "Plank floor, worn", 9, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // WRIntFloorMid02 (STAT) Architecture\WhiteRun\WRInteriors\WRIntFloorMid02.nif
+    Piece{ 0x030091, "Bed", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 }, Cost{ 0x034CD6, 1 } }, {  }, 0 },  // CommonBed01 (FURN) Furniture\Common\CommonBed01.nif
+    Piece{ 0x06B2AF, "Tall shelf", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // NobleShelf01 (STAT) Furniture\Noble\NobleShelf01.nif
+    Piece{ 0x02136C, "Fine table", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 1 } }, {  }, 0 },  // UpperTableSquare01 (STAT) Clutter\Upperclass\UpperTableSquare01.nif
+    Piece{ 0x0C2A05, "Chest of drawers", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // NobleChestDrawers01 (CONT) Furniture\Noble\NobleChestDrawers01.nif
+    Piece{ 0x01A2AD, "Anvil", 11, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 2 } }, {  }, 0 },  // CraftingBlacksmithAnvil (FURN) Furniture\Clutter\BlacksmithAnvil.nif
+    Piece{ 0x09C6CE, "Smelter", 11, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 6 } }, {  }, 0 },  // CraftingSmelterMarker1 (FURN) Furniture\SmelterMarker.nif
+    Piece{ 0x0267D5, "Jarl's chair", 11, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 2 } }, {  }, 0 },  // NorThroneSTATIC (STAT) Furniture\Nordic\Ruins_Chair01.nif
+    Piece{ 0x06EAAD, "Plank fence", 12, { Cost{ 0x06F993, 3 } }, {  }, 1 },  // WRFenceStr01 (STAT) Architecture\WhiteRun\WRFarmFence\WRFenceStr01.nif
+    Piece{ 0x06EAAE, "Plank fence gate", 12, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 2 },  // WRFenceStrGate01 (STAT) Architecture\WhiteRun\WRFarmFence\WRFenceStrGate01.nif
+    Piece{ 0x0008A6, "Woven fence", 12, { Cost{ 0x06F993, 2 } }, {  }, 1 },  // FenceWoven01 (STAT) Architecture\Farmhouse\FenceWoven01.NIF
+    Piece{ 0x0ACB33, "Stake fence", 12, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 1 },  // HagravenFence02 (STAT) Clutter\Hagraven\HagravenFence02.nif
+    Piece{ 0x05A835, "Stake", 12, { Cost{ 0x06F993, 1 } }, {  }, 0 },  // StockadePike01 (STAT) Clutter\Stockade\StockadePike01.nif
+    Piece{ 0x0800D9, "Large Imperial tent (hall)", 13, { Cost{ 0x06F993, 8 }, Cost{ 0x0DB5D2, 8 }, Cost{ 0x0800E4, 2 } }, {  }, 6 },  // ImperialTentLarge (STAT) Architecture\Tents\LargeImperialTent01.nif
+    Piece{ 0x0800DE, "Large Nordic tent (hall)", 13, { Cost{ 0x06F993, 8 }, Cost{ 0x0DB5D2, 8 }, Cost{ 0x0800E4, 2 } }, {  }, 6 },  // NorTentLarge (STAT) Architecture\Tents\LargeNordicTent01.nif
+    Piece{ 0x0C07F2, "Long hall table", 13, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // NobleTableLongBench01 (FURN) Furniture\Noble\NobleTableLongBench01.nif
+    Piece{ 0x03F201, "Imperial wall", 14, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 2 }, Cost{ 0x06F993, 6 } }, {  }, 1 },  // ImpExtWall01 (STAT) Dungeons\Imperial\Exterior\ImpExtWall01.nif
+    Piece{ 0x03F948, "Imperial wall gate", 14, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 3 }, Cost{ 0x06F993, 6 } }, {  }, 2 },  // ImpExtWallGate01 (STAT) Dungeons\Imperial\Exterior\ImpExtWallGate01.nif
+    Piece{ 0x01AE15, "Stockade wall", 14, { Cost{ 0x06F993, 10 }, Cost{ 0x05ACE4, 2 } }, {  }, 1 },  // StockadeWallStraight01 (STAT) Clutter\Stockade\StockadeWallStraight01.nif
+    Piece{ 0x01AE17, "Stockade corner", 14, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE4, 1 } }, {  }, 1 },  // StockadeWallCornerOut01 (STAT) Clutter\Stockade\StockadeWallCornerOut01.nif
+    Piece{ 0x0DCD6A, "Timber wall", 14, { Cost{ 0x06F993, 12 }, Cost{ 0x05ACE4, 2 } }, {  }, 1 },  // WRWallStr01Stockades03 (STAT) Architecture\WhiteRun\WRCityWalls\WRWallStr01Stockades03.nif
+    Piece{ 0x01AE1B, "Stockade tower", 15, { Cost{ 0x06F993, 20 }, Cost{ 0x05ACE4, 4 }, Cost{ 0x0800E4, 4 } }, {  }, 3 },  // StockadeTower01 (STAT) Clutter\Stockade\StockadeTower01.nif
+    Piece{ 0x06F729, "Imperial gate tower", 15, { Cost{ 0x05ACE5, 6 }, Cost{ 0x05ACE4, 6 }, Cost{ 0x06F993, 10 } }, {  }, 3 },  // ImpExtTowerShort01 (STAT) Dungeons\Imperial\Exterior\ImpExtTowerShort01.nif
+    Piece{ 0x03F1F9, "Imperial keep tower", 16, { Cost{ 0x05ACE5, 12 }, Cost{ 0x05ACE4, 10 }, Cost{ 0x06F993, 20 } }, {  }, 4 },  // ImpExtTower01 (STAT) Dungeons\Imperial\Exterior\ImpExtTower01.nif
+    Piece{ 0x060166, "Imperial banner", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 }, Cost{ 0x06F993, 1 } }, {  }, 0 },  // CivilWarBanner01 (STAT) Clutter\CivilWar\CivilWarBanner01.nif
+    Piece{ 0x060165, "Stormcloak banner", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 }, Cost{ 0x06F993, 1 } }, {  }, 0 },  // CivilWarBanner02 (STAT) Clutter\CivilWar\CivilWarBanner02.nif
+    Piece{ 0x1083D7, "Banner post", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x06F993, 2 } }, {  }, 0 },  // FarmBannerPost01 (STAT) Architecture\Farmhouse\FarmBannerPost01.nif
 };

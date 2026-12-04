@@ -19,6 +19,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <array>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -78,6 +79,28 @@ namespace HW::Arrange
     // owner's frame (same local spot), so they come back at your camp
     void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner = 0);
     bool                   HoldRef(RE::FormID a_ref);                                // pick up this piece (the bench's "Move this workbench")
+
+    // ---- 0.30.0 milestone 4: bases built piece by piece ----
+    struct Change  // the last piece set down, moved back, stored or put back (Sites rebuilds the navmesh there)
+    {
+        std::uint32_t serial{ 0 };
+        RE::NiPoint3  pos{};
+        RE::NiPoint3  from{};        // where it stood before (= pos for a new or stored piece)
+        float         size{ 0.0f };  // the piece's larger horizontal extent (units)
+        RE::FormID    ref{ 0 };
+    };
+    Change                     LastChange();
+    void                       SetReach(std::uint32_t a_owner, float a_units);  // an owner whose pieces may stand farther out (a base's ring)
+    std::vector<RE::FormID>    FreeRefsWithin(const RE::NiPoint3& a_center, float a_radius);  // built pieces standing there
+    std::array<std::uint16_t, 8> RolesWithin(const RE::NiPoint3& a_center, float a_radius);  // built structure pieces there by Catalog role
+    float                      FarthestWithin(const RE::NiPoint3& a_center, float a_radius);  // farthest built piece there (0 none)
+    std::vector<RE::FormID>    PlacedBases();       // base forms of the built pieces standing (set down)
+    bool                       IsFree(RE::FormID a_ref);
+    std::size_t                CountForm(RE::FormID a_base);  // stash + standing, by base form
+    void                       RenameOwner(std::uint32_t a_from, std::uint32_t a_to);  // a camp founded as a base: its pieces' spots follow
+    // test mode: a built piece set down at a point (owner: the nearest standing camp, site or base); 0 if none is near
+    RE::FormID                 PlaceFreeAt(std::uint16_t a_piece, RE::FormID a_form, const RE::NiPoint3& a_pos, float a_yaw);
+    bool                       MoveFreeTo(RE::FormID a_ref, const RE::NiPoint3& a_pos);  // test mode: as if moved and set down there
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);

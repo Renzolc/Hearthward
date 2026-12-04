@@ -83,7 +83,7 @@ def main_quest(B):
 
 def camp_road(B):  # 0.29.0
     stages = [((i + 1) * 10, f'{t}: {x}', False) for i, (t, x) in enumerate(BD.CAMP_ROAD)]
-    stages.append(((len(BD.CAMP_ROAD) + 1) * 10, 'My camp stands as I built it, piece by piece.', True))
+    stages.append(((len(BD.CAMP_ROAD) + 1) * 10, 'My base stands as I built it, piece by piece.', True))
     objs = [((i + 1) * 10, x, None) for i, (t, x) in enumerate(BD.CAMP_ROAD)]
     return B.qust(BD.CAMP_QUEST, 'HW_CampRoad', 'The Hearthward Road', stages, objs, [])
 

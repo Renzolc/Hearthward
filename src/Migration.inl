@@ -58,7 +58,11 @@ std::int32_t CampRank()
 {
     std::int32_t r = std::clamp(g_camp.rank, 0, 5);
     for (const auto& b : g_bases) {
-        r = std::max(r, std::min(5, 3 + static_cast<std::int32_t>(b.stage)));
+        if (b.pieceMode) {
+            r = std::max(r, 3);  // 0.30.0: a base you build piece by piece counts as III; its stages come from the ledger rank
+        } else {
+            r = std::max(r, std::min(5, 3 + static_cast<std::int32_t>(b.stage)));
+        }
     }
     return std::clamp(r, 0, 5);
 }
@@ -105,6 +109,7 @@ bool OurForm(RE::FormID a_id)
 }
 // a placed form worth keeping as a style piece: it has a model; Hearthward's own boards, workbenches, chests and
 // tokens stay behind (they belong to the retired site), its plain decor statics and lights come along
+bool IsStationForm(RE::FormID a_id, std::size_t* a_site = nullptr, std::int32_t* a_idx = nullptr);  // BaseBuild.inl
 bool KeepAsPiece(RE::TESBoundObject* a_base)
 {
     if (!a_base || a_base->GetFormID() < 0x800 || a_base->As<RE::Actor>() || a_base->Is(RE::FormType::NPC)) {
@@ -115,7 +120,8 @@ bool KeepAsPiece(RE::TESBoundObject* a_base)
         return false;
     }
     if (OurForm(a_base->GetFormID())) {
-        return a_base->Is(RE::FormType::Static) || a_base->Is(RE::FormType::MovableStatic) || a_base->Is(RE::FormType::Light);
+        return a_base->Is(RE::FormType::Static) || a_base->Is(RE::FormType::MovableStatic) || a_base->Is(RE::FormType::Light) ||
+               IsStationForm(a_base->GetFormID());  // 0.30.0: a style's station works where you place it
     }
     return true;
 }
@@ -378,6 +384,8 @@ void MigrationTick(RE::PlayerCharacter* a_player)
 // ---- 0.29.0 section 2: style pieces at the bench (a style's ledger upgrades, built once, placed anywhere) ----
 std::size_t g_styleUpPage{ 0 };
 void        OpenStyleUps(std::size_t a_i);
+std::size_t g_huntPage{ 0 };  // 0.30.0 (BaseBuild.inl)
+void        OpenHuntUps();
 void        OpenStyles()
 {
     std::vector<std::string>           labels;
@@ -392,11 +400,11 @@ void        OpenStyles()
             OpenStyleUps(i);
         });
     }
-    if (labels.empty()) {
-        g_acts.assign(1, [] { OpenBuilding2(); });
-        ShowButtons("No style ledger is rank I yet. Kills that fit a style feed its ledger.", { "Back" });
-        return;
-    }
+    labels.push_back(std::format("Hunter's Camp (Hunter rank {})", Roman(Bundles::DebugHunterRank())));  // 0.30.0
+    acts.push_back([] {
+        g_huntPage = 0;
+        OpenHuntUps();
+    });
     ShowPaged("Style pieces: a style's upgrades, built once and placed where you like.", labels, acts, g_stylePage, [] { OpenStyles(); }, [] { OpenBuilding2(); });
 }
 void OpenStyleUps(std::size_t a_i)

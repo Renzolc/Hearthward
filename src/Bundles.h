@@ -45,7 +45,7 @@ namespace HW::Bundles
     };
     bool CampFrame(std::int32_t a_kind, CampInfo& a_out);  // main thread; false unless that camp is standing
     // 0.21.0 permanent bases: hand a standing camp's refs to a base (its kit bundle comes back to you) and forget them.
-    bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out);
+    bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out, bool a_allowNeutral = false);  // 0.30.0: the neutral camp too (camp-to-base founding)
     void GrantCampBuff(std::int32_t a_kind);  // the camp's after-sleep buff (one Hearthward sleep buff at a time)
 
     bool        AnyCampWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_radius);
@@ -84,6 +84,20 @@ namespace HW::Bundles
     // materials back into your pack (never gold); styled bundles in your pack refunded and removed.
     bool               RetireCamp(std::int32_t a_kind, std::int32_t& a_items);
     RE::TESObjectREFR* NeutralChest();
+    // 0.30.0: the Hunter's Camp upgrades as style pieces
+    struct HuntUp
+    {
+        std::int32_t bit{ 0 };
+        std::int32_t rank{ 0 };
+        std::string  name;
+        std::string  brief;
+        bool         built{ false };
+        std::string  need;  // materials and kills still missing ("" when it can be built)
+    };
+    std::vector<HuntUp>     HunterUpgrades();
+    bool                    BuildHunterUpgrade(std::int32_t a_bit, std::string& a_msg);  // takes materials and kills; true when built now
+    std::vector<RE::FormID> HunterUpgradeForms(std::int32_t a_bit);                      // base forms of its layout pieces
+    void                    GrantHunterRest();  // the Hunter's rested buff (slept at your camp with Hunter pieces placed)
     std::int32_t       RefundRecipe(RE::TESBoundObject* a_item, std::int32_t a_count, std::string& a_what);
     std::int32_t       RetireBundles(std::string& a_log, bool a_giveKit);
 }

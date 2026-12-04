@@ -79,6 +79,12 @@ CAMP_ROAD = [
     ('Camp rank IV', 'Reach camp rank IV: beds, tall shelves and fine furniture open.'),
     ('Camp rank V', 'Reach camp rank V: the anvil, the smelter and the finest pieces open.'),
     ('A camp of your own', 'Have 25 built pieces standing at your camp. Founding it as a base, piece by piece, comes next.'),
+    # 0.30.0 milestone 4: the base steps (appended: quest stages only go forward)
+    ('Found a base', "At camp rank III, open your camp's workbench (G) and found your camp as a permanent base."),
+    ('The Hall', 'Reach camp rank IV and raise a hall at your base: build a large tent and set it down there.'),
+    ('The Wings', 'Three buildings at your base: halls or tents.'),
+    ('The Walls', 'At camp rank V, ring your base: eight wall or palisade sections and a gate.'),
+    ('The Keep', 'Two towers and a keep tower at your base.'),
 ]
 HORSE_REST = [  # (edid, name, ActorValue index, magnitude, description)
     ('HW_HorseRest_Stamina', "Horse's Rest: Wind", 26, 50, 'Stamina +50.'),

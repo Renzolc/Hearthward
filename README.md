@@ -241,8 +241,28 @@ Camp rank unlocks the categories. Since 0.29.0 it is the camp ledger: the best r
 | Floors II | III | Plank floor, worn |
 | Furniture II | IV | Bed, Tall shelf, Fine table, Chest of drawers |
 | Crafting stations II | V | Anvil, Smelter, Jarl's chair |
+| Palisade | III | Plank fence, Plank fence gate, Woven fence, Stake fence, Stake |
+| Halls | IV | Large Imperial tent (hall), Large Nordic tent (hall), Long hall table |
+| Walls and gates | V | Imperial wall, Imperial wall gate, Stockade wall, Stockade corner, Timber wall |
+| Towers | V | Stockade tower, Imperial gate tower |
+| Keep | V | Imperial keep tower, Imperial banner, Stormcloak banner, Banner post |
 
 Pieces and costs come from `tools/catalog_gen.py` (`src/CatalogDefs.inl`, `esp/catalog_ids.json`). Built pieces and the stash are saved in co-save `HWA1` v2.
+
+### Bases built piece by piece (0.30.0)
+At camp rank III your camp's workbench offers **Found your camp as a permanent base** (theme: Imperial, Nordic or Wild). The base stays where the camp stands and has no prebuilt layout: it grows from the structures you build and set down there.
+
+| Stage | Camp rank | Set down at the base |
+|---|---|---|
+| Hearth | III | (founding) |
+| Hall | IV | a hall (large tent) |
+| Wings | IV | three buildings (halls or tents) |
+| Walls | V | eight wall or palisade sections and a gate |
+| Keep | V | two towers and a keep tower |
+
+A stage never goes down. A few seconds after a structure is set down, moved or stored at a base (or at a camp with structure pieces), the SkyBuild runtime navmesh there is generated again, and residents standing in the way are moved to their beds first. Older bases keep their prebuilt stages, and their palisade and buildings can now be moved in arrange mode.
+
+**Style effects on placed pieces:** a built style upgrade works where its pieces stand at your camp or base (provisions into the base or camp chest, the rested blessing and upgrade buffs when you sleep there, stations when activated). **Style pieces** also lists the Hunter's Camp upgrades. The Hearthward Road's base steps (Found a base, The Hall, The Wings, The Walls, The Keep) follow the camp ranks. Co-save `HWS1` v13.
 
 ## Test mode
 For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (all off or inert by default):

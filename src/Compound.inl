@@ -64,7 +64,9 @@ struct Base
     std::array<std::uint8_t, kBedSlots>   bedWanted{};  // crafted (placed again if the ref is lost)
     std::array<RE::FormID, kResidentSlots> resident{};
     std::int32_t                          fedDay{ -100 };
+    std::uint8_t                          pieceMode{ 0 };  // 0.30.0: founded from your camp and built piece by piece (HWS1 v13 tail, BaseBuild.inl)
     // not saved
+    clock::time_point                     navDirtyAt{};    // 0.30.0: pieces placed or moved here (the navmesh is generated again)
     bool                                  verify{ true };
     bool                                  building{ false };
     bool                                  nav{ false };
@@ -270,13 +272,15 @@ void BuildCompound(std::uint32_t a_inst, bool a_beds)
     const auto t = std::min<std::size_t>(b->theme, 2);
     const auto variant = BD::kForgeType[b->type] ? 1 : 0;
     std::vector<Piece> list;
-    for (std::size_t s = 0; s <= StageOf(*b); ++s) {
+    for (std::size_t s = 0; s <= StageOf(*b) && !b->pieceMode; ++s) {  // 0.30.0: a base built piece by piece has no prebuilt stage layout
         for (const auto& p : BD::kStagePieces[t][s][variant]) {
             list.push_back(ApplyV(p, b->stageVar[s]));  // 0.24.1: this stage's decor variant
         }
     }
     for (const auto& p : BD::kRings[t][StageOf(*b)]) {
-        list.push_back(p);
+        if (!b->pieceMode) {
+            list.push_back(p);
+        }
     }
     logger::info("Bases: building '{}' {} ({}): {} pieces", BaseName(*b), BD::kStageName[StageOf(*b)], BD::kThemeName[t], list.size());
     for (std::size_t k = 0; k < list.size(); k += 12) {
@@ -331,6 +335,8 @@ std::vector<RE::FormID> BaseRefs(const Base& b)
     if (b.chest) {
         out.push_back(b.chest);
     }
+    const auto built = Arrange::FreeRefsWithin(b.center, b.pieceMode ? BD::kRingR[kLastStage] + 700.0f : RingOf(b) + 300.0f);  // 0.30.0: built pieces
+    out.insert(out.end(), built.begin(), built.end());
     if (const auto stone = PortalStoneOf(b.inst)) {
         out.push_back(stone);
     }
@@ -998,6 +1004,8 @@ void Abandon(std::uint32_t a_inst)
         SkyBuild::Terrain::QueueRestore(b->stroke);
     }
     HW::Navmesh::BaseLeft(b->slot + 1);
+    // 0.30.0: built pieces standing there go into the stash with their spots (they come back around your camp)
+    Arrange::OwnerGone(b->center, (b->pieceMode ? BD::kRingR[kLastStage] : RingOf(*b)) + 700.0f, Arrange::OwnerId('C', "4"));
     if (auto* anchor = AnchorOf(*b)) {
         auto* dh = RE::TESDataHandler::GetSingleton();
         if (auto* mark = Ref(dh->LookupFormID(kHoldingMarker, kPlugin))) {
@@ -1127,7 +1135,7 @@ void BaseSyncGlobs(RE::PlayerCharacter* a_player)
     set(BD::kGFollowerBeds, b ? static_cast<float>(std::max(0, FollowerRoom(*b))) : 0.0f);
     std::int32_t ok = -1;  // the next stage, when it can go up here
     const auto   next = b ? static_cast<std::size_t>(b->stage) + 1 : 0;
-    if (b && next <= kLastStage && RankNow(SiteOfBase(*b)) >= BD::kStageRank[next] && (Linear() || Renown() >= BD::kStageRenown[next])) {
+    if (b && !b->pieceMode && next <= kLastStage && RankNow(SiteOfBase(*b)) >= BD::kStageRank[next] && (Linear() || Renown() >= BD::kStageRenown[next])) {
         const auto idx = static_cast<std::int32_t>(b - g_bases.data());
         const auto now = clock::now();
         if (g_spotBase != idx || now - g_spotAt > 10s) {  // the check reads ~400 land heights and the nearby refs: at most every 10 s
@@ -1456,7 +1464,7 @@ void BaseTick(RE::PlayerCharacter* a_player)
         }
         if (b.verify && !b.building) {
             b.verify = false;
-            const bool lost = std::ranges::any_of(b.pieces, [](RE::FormID id) { return !Ref(id); }) || b.pieces.empty() ||
+            const bool lost = std::ranges::any_of(b.pieces, [](RE::FormID id) { return !Ref(id); }) || (b.pieces.empty() && !b.pieceMode) ||
                               std::ranges::any_of(std::views::iota(std::size_t{ 0 }, kBedSlots), [&b](std::size_t k) { return b.bedWanted[k] && !Ref(b.bed[k]); });
             if (lost) {
                 logger::info("Bases: '{}' is missing pieces; building it again", in->name);

@@ -27,6 +27,34 @@
    127
   ]
  },
+ "CivilWarBanner01": {
+  "p": "Skyrim.esm",
+  "id": 393574,
+  "t": "STAT",
+  "m": "Clutter\\CivilWar\\CivilWarBanner01.nif",
+  "b": [
+   -9,
+   -80,
+   0,
+   17,
+   80,
+   420
+  ]
+ },
+ "CivilWarBanner02": {
+  "p": "Skyrim.esm",
+  "id": 393573,
+  "t": "STAT",
+  "m": "Clutter\\CivilWar\\CivilWarBanner02.nif",
+  "b": [
+   -9,
+   -80,
+   0,
+   17,
+   80,
+   420
+  ]
+ },
  "CommonBed01": {
   "p": "Skyrim.esm",
   "id": 196753,
@@ -251,6 +279,34 @@
    37
   ]
  },
+ "FarmBannerPost01": {
+  "p": "Skyrim.esm",
+  "id": 1082327,
+  "t": "STAT",
+  "m": "Architecture\\Farmhouse\\FarmBannerPost01.nif",
+  "b": [
+   -80,
+   -16,
+   0,
+   79,
+   16,
+   422
+  ]
+ },
+ "FenceWoven01": {
+  "p": "Skyrim.esm",
+  "id": 2214,
+  "t": "STAT",
+  "m": "Architecture\\Farmhouse\\FenceWoven01.NIF",
+  "b": [
+   -142,
+   -6,
+   0,
+   145,
+   6,
+   107
+  ]
+ },
  "Firewood01": {
   "p": "Skyrim.esm",
   "id": 457107,
@@ -293,6 +349,20 @@
    76
   ]
  },
+ "HagravenFence02": {
+  "p": "Skyrim.esm",
+  "id": 707379,
+  "t": "STAT",
+  "m": "Clutter\\Hagraven\\HagravenFence02.nif",
+  "b": [
+   -12,
+   -91,
+   -13,
+   12,
+   91,
+   143
+  ]
+ },
  "ImpBrazier01": {
   "p": "Skyrim.esm",
   "id": 389671,
@@ -305,6 +375,76 @@
    37,
    37,
    33
+  ]
+ },
+ "ImpExtTower01": {
+  "p": "Skyrim.esm",
+  "id": 258553,
+  "t": "STAT",
+  "m": "Dungeons\\Imperial\\Exterior\\ImpExtTower01.nif",
+  "b": [
+   -530,
+   -530,
+   -10,
+   539,
+   539,
+   1391
+  ]
+ },
+ "ImpExtTowerShort01": {
+  "p": "Skyrim.esm",
+  "id": 456489,
+  "t": "STAT",
+  "m": "Dungeons\\Imperial\\Exterior\\ImpExtTowerShort01.nif",
+  "b": [
+   -528,
+   -528,
+   -10,
+   528,
+   528,
+   622
+  ]
+ },
+ "ImpExtWall01": {
+  "p": "Skyrim.esm",
+  "id": 258561,
+  "t": "STAT",
+  "m": "Dungeons\\Imperial\\Exterior\\ImpExtWall01.nif",
+  "b": [
+   -193,
+   -273,
+   0,
+   193,
+   273,
+   570
+  ]
+ },
+ "ImpExtWallGate01": {
+  "p": "Skyrim.esm",
+  "id": 260424,
+  "t": "STAT",
+  "m": "Dungeons\\Imperial\\Exterior\\ImpExtWallGate01.nif",
+  "b": [
+   -193,
+   -273,
+   0,
+   193,
+   273,
+   570
+  ]
+ },
+ "ImperialTentLarge": {
+  "p": "Skyrim.esm",
+  "id": 524505,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\LargeImperialTent01.nif",
+  "b": [
+   -205,
+   -290,
+   -10,
+   205,
+   293,
+   308
   ]
  },
  "ImperialTentSmall": {
@@ -417,6 +557,34 @@
    50,
    25,
    202
+  ]
+ },
+ "NobleTableLongBench01": {
+  "p": "Skyrim.esm",
+  "id": 788466,
+  "t": "FURN",
+  "m": "Furniture\\Noble\\NobleTableLongBench01.nif",
+  "b": [
+   -161,
+   -162,
+   0,
+   161,
+   60,
+   98
+  ]
+ },
+ "NorTentLarge": {
+  "p": "Skyrim.esm",
+  "id": 524510,
+  "t": "STAT",
+  "m": "Architecture\\Tents\\LargeNordicTent01.nif",
+  "b": [
+   -294,
+   -225,
+   -5,
+   291,
+   232,
+   237
   ]
  },
  "NorTentSmall": {
@@ -587,6 +755,20 @@
    5
   ]
  },
+ "StockadePike01": {
+  "p": "Skyrim.esm",
+  "id": 370741,
+  "t": "STAT",
+  "m": "Clutter\\Stockade\\StockadePike01.nif",
+  "b": [
+   -11,
+   -11,
+   0,
+   11,
+   11,
+   255
+  ]
+ },
  "StockadeScaffoldTop2Sided02": {
   "p": "Skyrim.esm",
   "id": 340919,
@@ -615,6 +797,48 @@
    51
   ]
  },
+ "StockadeTower01": {
+  "p": "Skyrim.esm",
+  "id": 110107,
+  "t": "STAT",
+  "m": "Clutter\\Stockade\\StockadeTower01.nif",
+  "b": [
+   -271,
+   -307,
+   0,
+   318,
+   208,
+   525
+  ]
+ },
+ "StockadeWallCornerOut01": {
+  "p": "Skyrim.esm",
+  "id": 110103,
+  "t": "STAT",
+  "m": "Clutter\\Stockade\\StockadeWallCornerOut01.nif",
+  "b": [
+   -191,
+   -195,
+   0,
+   182,
+   194,
+   298
+  ]
+ },
+ "StockadeWallStraight01": {
+  "p": "Skyrim.esm",
+  "id": 110101,
+  "t": "STAT",
+  "m": "Clutter\\Stockade\\StockadeWallStraight01.nif",
+  "b": [
+   -222,
+   -86,
+   -148,
+   200,
+   84,
+   145
+  ]
+ },
  "UpperTableSquare01": {
   "p": "Skyrim.esm",
   "id": 136044,
@@ -641,6 +865,34 @@
    41,
    40,
    41
+  ]
+ },
+ "WRFenceStr01": {
+  "p": "Skyrim.esm",
+  "id": 453293,
+  "t": "STAT",
+  "m": "Architecture\\WhiteRun\\WRFarmFence\\WRFenceStr01.nif",
+  "b": [
+   -9,
+   -126,
+   -53,
+   8,
+   156,
+   53
+  ]
+ },
+ "WRFenceStrGate01": {
+  "p": "Skyrim.esm",
+  "id": 453294,
+  "t": "STAT",
+  "m": "Architecture\\WhiteRun\\WRFarmFence\\WRFenceStrGate01.nif",
+  "b": [
+   -9,
+   -126,
+   -53,
+   6,
+   156,
+   53
   ]
  },
  "WRFireLightNS": {
@@ -683,6 +935,20 @@
    128,
    127,
    5
+  ]
+ },
+ "WRWallStr01Stockades03": {
+  "p": "Skyrim.esm",
+  "id": 904554,
+  "t": "STAT",
+  "m": "Architecture\\WhiteRun\\WRCityWalls\\WRWallStr01Stockades03.nif",
+  "b": [
+   -338,
+   -36,
+   -140,
+   352,
+   36,
+   140
   ]
  },
  "WolfPelt": {

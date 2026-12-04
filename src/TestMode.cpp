@@ -837,6 +837,13 @@ namespace HW::Test
             R.AddAll(Checked("migration", OnMain([] { return Sites::TestMigration(); })), "migration");
             Sleep(5000);
             R.AddAll(Checked("migration after", OnMain([] { return Sites::TestMigrationAfter(); })), "migration");
+            R.Raw("--- 0.30.0 bases built piece by piece ---");
+            Mark("HW-test-stage.txt", "base built piece by piece");
+            R.AddAll(Checked("base build", OnMain([] { return Sites::TestBaseBuild(); })), "base build");
+            Sleep(8000);
+            R.AddAll(Checked("base build after", OnMain([] { return Sites::TestBaseBuildAfter(); })), "base build");
+            Sleep(8000);
+            R.AddAll(Checked("base build moved", OnMain([] { return Sites::TestBaseBuildMoved(); })), "base build");
             OnMain([] {
                 Sites::TestForceClaims(false);
                 return true;

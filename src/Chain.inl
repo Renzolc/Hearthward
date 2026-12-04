@@ -94,6 +94,13 @@ bool RoadStepDone(std::size_t a_k)
         return CampRank() >= 5;
     case 10:
         return Arrange::PlacedTotal() >= 25;
+    case 11:  // 0.30.0: the base steps
+        return !g_bases.empty();
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+        return std::ranges::any_of(g_bases, [a_k](const Base& b) { return b.stage >= static_cast<std::uint8_t>(a_k - 11); });
     default:
         return true;
     }

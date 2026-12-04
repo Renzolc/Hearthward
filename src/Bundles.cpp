@@ -3235,9 +3235,9 @@ namespace HW::Bundles
         return true;
     }
 
-    bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out)
+    bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out, bool a_allowNeutral)
     {
-        if (a_kind < 0 || a_kind >= kKinds || a_kind == kNeutral || a_kind == kHunter || !g_camps[a_kind].active) {
+        if (a_kind < 0 || a_kind >= kKinds || (a_kind == kNeutral && !a_allowNeutral) || a_kind == kHunter || !g_camps[a_kind].active) {
             return false;  // the neutral camp and the Hunter's Camp are never founded as bases
         }
         auto&       c = g_camps[a_kind];
@@ -3539,6 +3539,80 @@ namespace HW::Bundles
         }
         return Ref(PieceRef(kNeutral, f.neutralChest->GetFormID()));
     }
+    std::vector<HuntUp> HunterUpgrades()
+    {
+        std::vector<HuntUp> out;
+        auto*               player = RE::PlayerCharacter::GetSingleton();
+        for (const auto& u : kUpgrades) {
+            HuntUp h;
+            h.bit = u.bit;
+            h.rank = u.rank;
+            h.name = u.name;
+            h.brief = u.brief;
+            h.built = HunterBit(u.bit);
+            if (!h.built && player) {
+                std::string missing, kills;
+                HasCosts(player, u, missing);
+                Sites::HuntReq(Sites::HuntUpSpend(u.rank), u.bit == 16 ? 200 : 0, kills, false);
+                h.need = missing + (missing.empty() || kills.empty() ? "" : ", ") + kills;
+            }
+            out.push_back(std::move(h));
+        }
+        return out;
+    }
+    bool BuildHunterUpgrade(std::int32_t a_bit, std::string& a_msg)
+    {
+        auto*             player = RE::PlayerCharacter::GetSingleton();
+        const UpgradeDef* u = nullptr;
+        for (const auto& x : kUpgrades) {
+            if (x.bit == a_bit) {
+                u = &x;
+            }
+        }
+        if (!player || !u) {
+            return false;
+        }
+        std::string missing, kills;
+        if (HunterBit(u->bit)) {
+            a_msg = std::format("{} is already built.", u->name);
+            return false;
+        }
+        if (HunterRank() < u->rank) {
+            a_msg = std::format("{} needs Hunter rank {} (it is rank {}).", u->name, u->rank, HunterRank());
+            return false;
+        }
+        const bool mats = HasCosts(player, *u, missing);
+        const bool slain = Sites::HuntReq(Sites::HuntUpSpend(u->rank), u->bit == 16 ? 200 : 0, kills, false);
+        if (!mats || !slain) {
+            a_msg = std::format("Need: {}{}{}.", missing, missing.empty() || kills.empty() ? "" : ", ", kills);
+            return false;
+        }
+        PayCosts(player, *u);
+        Sites::HuntReq(Sites::HuntUpSpend(u->rank), u->bit == 16 ? 200 : 0, kills, true);
+        g_hunter.mask |= (1u << u->bit);
+        PublishHunter();
+        LedgerCheck();
+        logger::info("Hunter upgrade {} built as style pieces: mask {:08X}", u->name, g_hunter.mask);
+        a_msg = std::format("You build the {}.", u->name);
+        return true;
+    }
+    std::vector<RE::FormID> HunterUpgradeForms(std::int32_t a_bit)
+    {
+        std::vector<RE::FormID> out;
+        bool                    prevResolved = false;
+        for (const auto& p : BundleLayouts::kHunter) {
+            if (p.alt && prevResolved) {
+                continue;  // the Campfire piece before it is there
+            }
+            auto* base = Bound(p.it.id, p.it.plugin);
+            prevResolved = base != nullptr;
+            if (p.up == a_bit && base) {
+                out.push_back(base->GetFormID());
+            }
+        }
+        return out;
+    }
+    void GrantHunterRest() { ApplyHunterBuffNow(); }
     std::int32_t RefundRecipe(RE::TESBoundObject* a_item, std::int32_t a_count, std::string& a_what)
     {
         auto* dh = RE::TESDataHandler::GetSingleton();

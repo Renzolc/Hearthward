@@ -145,8 +145,20 @@ the spots they were saved at).
 | 1 | 0.27.0 | Arrange mode (move, turn, raise, set down, reset; saved per spot), The Hearthward Road objective spam fix, this plan | **done** |
 | 2 | 0.28.0 | The piece stash and "Place a piece" at the bench. Floors and foundations catalog (rugs, pelts, plank and stone platforms). Camp rank I-V unlocks categories (section 1) | **done** |
 | 3 | 0.29.0 | Prebuilt lairs and styled-camp layouts retired: lair powers and hearts off, every style a piece set (section 2), the save migration (section 4), co-save v12. The Hearthward Road rewritten for camp -> base | **done** (see the 0.29.0 notes below) |
-| 4 | 0.30.0 | Base growth piece by piece: walls, roofs, doors, stairs, palisade, gates, towers and keep pieces; navmesh rebuilt after structure moves; resident beds as pieces | |
+| 4 | 0.30.0 | Base growth piece by piece: walls, roofs, doors, stairs, palisade, gates, towers and keep pieces; navmesh rebuilt after structure moves; resident beds as pieces | **done** (see the 0.30.0 notes below) |
 | 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | |
+
+**As built in 0.30.0:** at camp rank III the workbench founds your camp as a base (Imperial, Nordic or Wild theme;
+the instance is a War, Caravan or Roost ledger). Such a base has no prebuilt stages: Hall (rank IV, a hall), Wings
+(rank IV, three buildings), Walls (rank V, eight wall or palisade sections and a gate) and Keep (rank V, two towers
+and a keep tower) follow from the structure pieces set down there (new categories Palisade, Halls, Walls and gates,
+Towers, Keep). The SkyBuild runtime navmesh is generated again 4 s after a structure is set down, moved or stored at
+a base or a camp with structures (`NavmeshBridge::Refresh`), and residents in the way are moved to their beds. Older
+bases' palisade and stage buildings can be moved. Style upgrades work where their pieces stand (provisions, sleep
+buffs, stations) and the Hunter's Camp upgrades are style pieces. The road's base steps are back (HWS1 v13).
+Deviations: roofs, doors and stairs are not separate pieces (halls and towers are whole vanilla buildings); resident
+beds are still placed with the stage; a piece-mode Keep needs no Renown; `NorTowerRuins01` was left out (its origin
+sits below ground); a road completed in 0.29.0 does not reopen for the new steps.
 
 Every milestone: the strict 1.7.104 Address Library and format-5 versionlib checks, `tools/assetcheck.py`, ESL flag
 only, Skyrim.esm the only master, and the in-game test mode extended for what it adds.

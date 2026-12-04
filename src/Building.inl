@@ -28,6 +28,9 @@ RE::FormID  g_buildBench{ 0 };
 // A founded base counts as rank III, its Hall as IV and its Wings or more as V.
 std::int32_t CampRank();
 void         OpenStyles();  // Migration.inl
+void         OpenFound();   // BaseBuild.inl (0.30.0)
+std::string  BaseLine(RE::PlayerCharacter* a_player);
+bool         C2BFoundOffer();
 std::size_t  g_stylePage{ 0 };
 std::string RankWord(std::int32_t a_r) { return a_r <= 0 ? std::string("the camp") : std::format("camp rank {}", Roman(a_r)); }
 
@@ -190,6 +193,9 @@ void OpenBuilding2()
             Notify(std::format("{} piece{} put back where {} stood.", n, n == 1 ? "" : "s", n == 1 ? "it" : "they"));
         });
     }
+    if (C2BFoundOffer()) {
+        add("Found your camp as a permanent base", [] { OpenFound(); });
+    }
     add("Style pieces (your style ledgers' upgrades)", [] {
         g_stylePage = 0;
         OpenStyles();
@@ -198,7 +204,7 @@ void OpenBuilding2()
         add("Move this workbench", [] { Arrange::HoldRef(g_buildBench); });
     }
     add("Close", [] {});
-    ShowButtons(std::format("Building ({}). {} piece{} in the stash, {} built piece{} placed.", RankWord(rank), stash, stash == 1 ? "" : "s", Arrange::FreeCount(),
-                    Arrange::FreeCount() == 1 ? "" : "s"),
+    ShowButtons(std::format("Building ({}). {} piece{} in the stash, {} built piece{} placed.{}", RankWord(rank), stash, stash == 1 ? "" : "s", Arrange::FreeCount(),
+                    Arrange::FreeCount() == 1 ? "" : "s", BaseLine(RE::PlayerCharacter::GetSingleton())),
         labels);
 }

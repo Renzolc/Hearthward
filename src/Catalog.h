@@ -43,7 +43,10 @@ namespace HW::Arrange::Catalog
         std::uint8_t         cat{ 0 };
         std::array<Cost, 3>  cost{};
         std::array<Extra, 2> extras{};
+        std::uint8_t         role{ 0 };  // 0.30.0: kRole* (what it counts as when a base grows)
     };
+    // 0.30.0 structure roles
+    constexpr std::uint8_t kRoleWall = 1, kRoleGate = 2, kRoleTower = 3, kRoleKeep = 4, kRoleBuilding = 5, kRoleHall = 6, kRoles = 7;
     struct Cat
     {
         const char*  name{ "" };

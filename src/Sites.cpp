@@ -50,7 +50,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 12;  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 13;  // 0.30.0: + bases built piece by piece  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -286,6 +286,11 @@ namespace HW::Sites
         }
         bool On() { return Settings::Get().siteLedgers; }
         bool InstOn();  // 0.19.0 (SiteInstances.inl)
+        std::uint32_t EffMask(std::size_t a_i);           // 0.30.0 (BaseBuild.inl): upgrades in effect (placed style pieces in camp-to-base mode)
+        bool          StyleStationActivated(RE::FormID a_ref);
+        std::int32_t  StyleSlept(float a_slept);
+        RE::TESObjectREFR* StyleChest();
+        bool          C2B();                              // Chain.inl
         void FirstWardCast(RE::PlayerCharacter* a_player);  // 0.20.0 (SiteInstances.inl)
 
         // ---- 0.18.1 #5 seasons: Seasons of Skyrim's own month map when it is installed, else the calendar ----
@@ -970,7 +975,7 @@ namespace HW::Sites
                 const Upgrade* best = nullptr;
                 for (std::size_t b = 0; b < d.upgrades.size(); ++b) {
                     const auto& u = d.upgrades[b];
-                    if (u.eff == Eff::kUpbuff && u.slot == slot && ((s.mask >> b) & 1u)) {
+                    if (u.eff == Eff::kUpbuff && u.slot == slot && ((EffMask(a_i) >> b) & 1u)) {
                         best = &u;  // the later (higher) upgrade of the slot wins
                     }
                 }
@@ -1238,10 +1243,12 @@ namespace HW::Sites
             if (day - s.provDay[a_slot] < a_days) {
                 return;
             }
-            if (UpkeepOn() && s.comfort < kComfortLow) {
+            Frame      hf;
+            const bool home = C2B() && !HostFrame(kSites[a_i], hf);  // 0.30.0: placed style pieces fill your base's or camp's chest
+            if (UpkeepOn() && s.comfort < kComfortLow && !home) {
                 return;  // 0.17.0: provisions wait (not lost) until the site is tended
             }
-            auto* box = Storage(kSites[a_i]);
+            auto* box = home ? StyleChest() : Storage(kSites[a_i]);
             if (!box) {
                 return;
             }
@@ -1259,7 +1266,7 @@ namespace HW::Sites
             const auto& d = kSites[a_i];
             auto&       s = g_s[a_i];
             for (std::size_t b = 0; b < d.upgrades.size() && b < 12; ++b) {
-                if (d.upgrades[b].eff == Eff::kProv && ((s.mask >> b) & 1u)) {
+                if (d.upgrades[b].eff == Eff::kProv && ((EffMask(a_i) >> b) & 1u)) {
                     Provide(a_i, b, d.upgrades[b].prov, d.upgrades[b].days);
                 }
             }
@@ -2987,6 +2994,9 @@ namespace HW::Sites
             if (PortalActivated(a_ref)) {  // 0.22.0 #6
                 return;
             }
+            if (StyleStationActivated(a_ref)) {  // 0.30.0: a station placed as a style piece
+                return;
+            }
             for (std::size_t i = 0; i < kN; ++i) {
                 const auto& d = kSites[i];
                 auto&       s = g_s[i];
@@ -3323,6 +3333,7 @@ namespace HW::Sites
                             atSite = true;
                         }
                     }
+                    atSite = StyleSlept(slept) > 0 || atSite;  // 0.30.0: your camp or base with style pieces placed
                     if (atSite || Bundles::CampStanding(0) || Bundles::CampStanding(4)) {
                         ObjSlept(slept);  // 0.25.0: a night at your sites (lifetime count; the Hunter's and neutral camps count too when standing)
                     }
@@ -3484,6 +3495,7 @@ namespace HW::Sites
 #include "Bench.inl"
 #include "Building.inl"
 #include "Migration.inl"
+#include "BaseBuild.inl"
     }
 
     void Install()
@@ -3634,6 +3646,7 @@ namespace HW::Sites
         FolkTick(player);         // 0.23.0 #10 #13 #14
         ChainTick(player);        // 0.24.0 linear progression
         MigrationTick(player);    // 0.29.0 camp to base
+        BaseBuildTick(player);    // 0.30.0 bases piece by piece, navmesh after moves, style effects
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -3688,6 +3701,7 @@ namespace HW::Sites
         ObjSave(a_intfc);                                 // v10 (0.25.0)
         StackSave(a_intfc);                               // v11 (0.26.0)
         MigrationSave(a_intfc);                           // v12 (0.29.0)
+        BaseBuildSave(a_intfc);                           // v13 (0.30.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3799,6 +3813,9 @@ namespace HW::Sites
         if (a_version >= 12) {  // 0.29.0 (older saves: the migration is pending and runs at the first tick)
             MigrationLoad(a_intfc);
         }
+        if (a_version >= 13) {  // 0.30.0 (older bases keep their prebuilt stages)
+            BaseBuildLoad(a_intfc);
+        }
         ObjMigrate(a_version);  // v9 and older: ranks and pets you had are kept
         return true;
     }
@@ -3815,6 +3832,7 @@ namespace HW::Sites
         g_stack.clear();  // 0.26.0
         ChainRevert();    // 0.27.0
         MigrationRevert();  // 0.29.0
+        BaseBuildRevert();  // 0.30.0
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -4040,8 +4058,8 @@ namespace HW::Sites
 #include "TestBench.inl"
 
     // 0.27.0 arrange mode: the ledger sites' pieces (board, upgrades, decor, banner, rug, trophies, the builder
-    // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. The base's
-    // palisade and stage buildings stay where they are until bases are built piece by piece (docs/plans/camp-to-base.md).
+    // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. Since 0.30.0 the
+    // base's palisade and stage buildings move too (see ForEachArrangeable below and BaseBuild.inl).
     void OpenBuilding(RE::FormID a_bench)
     {
         g_buildBench = a_bench;
@@ -4154,8 +4172,276 @@ namespace HW::Sites
         out.push_back(Mk(standing == 0 ? "PASS" : "FAIL", "old sites retired", std::format("{} standing before, {} now", g_migTest.standingBefore, standing)));
         auto* q = RE::TESForm::LookupByID<RE::TESQuest>(RE::TESDataHandler::GetSingleton()->LookupFormID(BD::kCampQuest, kPlugin));
         out.push_back(Mk(q && C2B() ? "PASS" : "FAIL", "The Hearthward Road is the camp road", q ? std::format("{} stage {}", q->GetFormEditorID(), q->GetCurrentStageID()) : "quest missing"));
-        out.push_back(Mk(kVersion == 12 ? "PASS" : "FAIL", "co-save HWS1 v12", std::format("writes v{} (camp ledger rank {}, {} points)", kVersion, g_camp.rank, g_camp.points)));
+        out.push_back(Mk(kVersion >= 12 ? "PASS" : "FAIL", "co-save HWS1 v12+", std::format("writes v{} (camp ledger rank {}, {} points)", kVersion, g_camp.rank, g_camp.points)));
         out.push_back(Mk(CampRank() >= g_migTest.rankBefore ? "PASS" : "FAIL", "camp rank kept", std::format("{} before, {} now", g_migTest.rankBefore, CampRank())));
+        return out;
+    }
+    // ---- 0.30.0 test mode: bases built piece by piece, the navmesh, style effects on placed pieces ----
+    namespace
+    {
+        struct BaseBuildTestState
+        {
+            bool                         ran{ false };
+            std::uint32_t                inst{ 0 };
+            std::int32_t                 rankBefore{ 0 };
+            int                          navBefore{ 0 };
+            int                          navAfterPlace{ 0 };
+            std::int32_t                 refreshesBefore{ 0 };
+            std::vector<RE::FormID>      placed;
+            RE::FormID                   moved{ 0 };
+            std::vector<RE::FormID>      walls;
+            std::vector<std::pair<std::size_t, std::uint32_t>> masks;  // site, mask before
+        };
+        BaseBuildTestState g_bbTest;
+        std::int32_t       FirstOfRole(std::uint8_t a_role)
+        {
+            for (std::size_t k = 0; k < Arrange::Catalog::kPieces.size(); ++k) {
+                if (Arrange::Catalog::kPieces[k].role == a_role) {
+                    return static_cast<std::int32_t>(k);
+                }
+            }
+            return -1;
+        }
+    }
+    std::vector<TestLine> TestBaseBuild()
+    {
+        std::vector<TestLine> out;
+        g_bbTest = BaseBuildTestState{};
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !C2B()) {
+            out.push_back(Mk("SKIP", "base build", "not in camp-to-base mode"));
+            return out;
+        }
+        if (!BasesOn() || FreeBaseSlot() < 0) {
+            out.push_back(Mk("SKIP", "base build", "bases switched off or no free base slot"));
+            return out;
+        }
+        Bundles::CampInfo ci;
+        if (!Bundles::CampFrame(4, ci)) {
+            Bundles::DebugSetUpKind(4);
+        }
+        out.push_back(Mk(Bundles::CampFrame(4, ci) ? "PASS" : "FAIL", "your camp stands", "the neutral camp at the test spot"));
+        if (!Bundles::CampFrame(4, ci)) {
+            return out;
+        }
+        g_bbTest.rankBefore = g_camp.rank;
+        g_camp.rank = std::max(g_camp.rank, 5);
+        out.push_back(Mk(C2BFoundOffer() ? "PASS" : "FAIL", "the building menu offers founding", std::format("camp rank {}", Roman(CampRank()))));
+        const auto spot = CheckSpot(ci.worldspace, ci.center, ci.heading, 0, 2, nullptr, ci.anchor, BD::kTypeTheme[2]);
+        if (!spot.ok) {
+            out.push_back(Mk("WARN", "found a base here", std::format("the test spot is not allowed: {}", spot.why)));
+            g_camp.rank = g_bbTest.rankBefore;
+            return out;
+        }
+        const auto nBefore = g_bases.size();
+        const bool founded = FoundFromCamp(2);
+        Base*      b = founded && g_bases.size() > nBefore ? &g_bases.back() : nullptr;
+        out.push_back(Mk(b ? "PASS" : "FAIL", "camp founded as a base", b ? std::format("{} (Imperial), {} camp pieces handed over", BaseName(*b), b->host.size()) : "FoundFromCamp failed"));
+        if (!b) {
+            g_camp.rank = g_bbTest.rankBefore;
+            return out;
+        }
+        g_bbTest.ran = true;
+        g_bbTest.inst = b->inst;
+        out.push_back(Mk(b->pieceMode && b->pieces.empty() ? "PASS" : "FAIL", "no prebuilt stage layout", std::format("piece mode {}, {} prebuilt piece(s)", b->pieceMode, b->pieces.size())));
+        out.push_back(Mk(Ref(b->chest) ? "PASS" : "FAIL", "the base has a chest", Ref(b->chest) ? std::format("{:08X}", b->chest) : "none"));
+        out.push_back(Mk(!Bundles::CampFrame(4, ci) ? "PASS" : "FAIL", "the camp became the base", "the neutral camp no longer stands on its own"));
+        Arrange::SetReach(BaseOwner(*b), BaseReach(*b));
+        g_bbTest.navBefore = HW::Navmesh::TestRefreshCount();
+        g_bbTest.refreshesBefore = g_bb.refreshes;
+        // the structures, in base space: a hall, three tents, eight wall sections with a gate, two towers and a keep
+        const auto c = b->center;
+        const float h = b->heading;
+        auto put = [&](std::int32_t a_role, float a_x, float a_y, float a_yaw) {
+            const auto k = FirstOfRole(static_cast<std::uint8_t>(a_role));
+            if (k < 0) {
+                return RE::FormID{ 0 };
+            }
+            const auto id = Arrange::PlaceFreeAt(static_cast<std::uint16_t>(k), 0, Local(c, h, a_x, a_y), h + a_yaw);
+            if (id) {
+                g_bbTest.placed.push_back(id);
+                if (a_role == Arrange::Catalog::kRoleWall) {
+                    g_bbTest.walls.push_back(id);
+                }
+            }
+            return id;
+        };
+        put(Arrange::Catalog::kRoleHall, 0.0f, 1100.0f, 0.0f);
+        put(Arrange::Catalog::kRoleBuilding, -1100.0f, 0.0f, 1.57f);
+        put(Arrange::Catalog::kRoleBuilding, 1100.0f, 0.0f, -1.57f);
+        for (int k = 0; k < 8; ++k) {
+            const float a = static_cast<float>(k) * 0.785398f;
+            put(Arrange::Catalog::kRoleWall, 2600.0f * std::sin(a), 2600.0f * std::cos(a), a + 1.5708f);
+        }
+        put(Arrange::Catalog::kRoleGate, 2600.0f * std::sin(3.534f), 2600.0f * std::cos(3.534f), 3.534f + 1.5708f);
+        put(Arrange::Catalog::kRoleTower, 2300.0f * std::sin(3.85f), 2300.0f * std::cos(3.85f), 0.0f);
+        put(Arrange::Catalog::kRoleTower, 2300.0f * std::sin(3.22f), 2300.0f * std::cos(3.22f), 0.0f);
+        put(Arrange::Catalog::kRoleKeep, 0.0f, 2000.0f, 0.0f);
+        out.push_back(Mk(g_bbTest.placed.size() == 16 ? "PASS" : "FAIL", "structure pieces set down", std::format("{} of 16 (hall, 2 tents, 8 walls, gate, 2 towers, keep)", g_bbTest.placed.size())));
+        const auto roles = Arrange::RolesWithin(c, BaseReach(*b));
+        out.push_back(Mk(roles[Arrange::Catalog::kRoleWall] >= 8 && roles[Arrange::Catalog::kRoleGate] >= 1 && roles[Arrange::Catalog::kRoleKeep] >= 1 ? "PASS" : "FAIL", "pieces counted by role",
+            std::format("walls {}, gates {}, towers {}, keep {}, buildings {}, halls {}", roles[1], roles[2], roles[3], roles[4], roles[5], roles[6])));
+        // style effects on placed pieces: one upbuff, one station and one provision upgrade of a retired site
+        bool upb = false, sta = false, prv = false;
+        for (std::size_t i = 0; i < kN; ++i) {
+            Frame f;
+            if (HostFrame(kSites[i], f)) {
+                continue;
+            }
+            const auto& d = kSites[i];
+            for (std::size_t u = 0; u < d.upgrades.size() && u < 32; ++u) {
+                const auto& up = d.upgrades[u];
+                bool*       want = up.eff == Eff::kUpbuff ? &upb : up.eff == Eff::kStation ? &sta : up.eff == Eff::kProv && u < 12 ? &prv : nullptr;
+                if (!want || *want || up.pieces.empty()) {
+                    continue;
+                }
+                auto* form = Bound(up.pieces.front().base);
+                if (!form) {
+                    continue;
+                }
+                const float a = 0.8f + static_cast<float>(g_bbTest.masks.size()) * 0.6f;
+                if (Arrange::PlaceFreeAt(Arrange::kFormPiece, form->GetFormID(), Local(c, h, 600.0f * std::sin(a), 600.0f * std::cos(a)), h)) {
+                    g_bbTest.masks.emplace_back(i, g_s[i].mask);
+                    g_s[i].mask |= 1u << u;
+                    *want = true;
+                    logger::info("Test: style piece {} of {} ({}) set down", up.name, d.key, form->GetFormID());
+                }
+            }
+        }
+        out.push_back(Mk(upb && sta && prv ? "PASS" : "WARN", "style pieces set down", std::format("upgrade buff {}, station {}, provisions {}", upb, sta, prv)));
+        PlacedTick();
+        std::int32_t on = 0;
+        for (const auto& [i, m] : g_bbTest.masks) {
+            on += (EffMask(i) & ~m) ? 1 : 0;
+        }
+        out.push_back(Mk(on == static_cast<std::int32_t>(g_bbTest.masks.size()) && on > 0 ? "PASS" : "FAIL", "placed style pieces take effect", std::format("{} of {} upgrades in effect", on, g_bbTest.masks.size())));
+        return out;
+    }
+    std::vector<TestLine> TestBaseBuildAfter()
+    {
+        std::vector<TestLine> out;
+        auto*                 player = RE::PlayerCharacter::GetSingleton();
+        Base*                 b = g_bbTest.ran ? BaseOfInst(g_bbTest.inst) : nullptr;
+        if (!b || !player) {
+            out.push_back(Mk("SKIP", "base build after", "the base build test did not found a base"));
+            return out;
+        }
+        PieceStageTick(*b);
+        out.push_back(Mk(b->stage == kLastStage ? "PASS" : "FAIL", "the base grew to the Keep", std::format("stage {} ({}), {} stage-up(s)", b->stage, BD::kStageName[StageOf(*b)], g_bb.stageUps)));
+        std::string road;
+        bool        all = true;
+        for (std::size_t k = 11; k < BD::kRoad; ++k) {
+            all = all && RoadStepDone(k);
+            road += std::format("{}{} {}", road.empty() ? "" : ", ", BD::kRoadTitle[k], RoadStepDone(k) ? "done" : "open");
+        }
+        out.push_back(Mk(all && BD::kRoad == 16 ? "PASS" : "FAIL", "the road's base steps", road));
+        const auto refs = BaseRefs(*b);
+        const auto inRefs = std::ranges::count_if(g_bbTest.placed, [&](RE::FormID id) { return std::ranges::find(refs, id) != refs.end(); });
+        out.push_back(Mk(inRefs == static_cast<std::ptrdiff_t>(g_bbTest.placed.size()) ? "PASS" : "FAIL", "built pieces belong to the base", std::format("{} of {} in the base's objects ({} total)", inRefs, g_bbTest.placed.size(), refs.size())));
+        const auto nav = HW::Navmesh::TestRefreshCount();
+        g_bbTest.navAfterPlace = nav;
+        if (!HW::Navmesh::Enabled()) {
+            out.push_back(Mk("SKIP", "navmesh rebuilt after building", "the runtime navmesh is off"));
+        } else {
+            out.push_back(Mk(nav > g_bbTest.navBefore || g_bb.refreshes > g_bbTest.refreshesBefore ? "PASS" : "FAIL", "navmesh rebuilt after building",
+                std::format("{} refresh call(s), {} base refresh(es)", nav - g_bbTest.navBefore, g_bb.refreshes - g_bbTest.refreshesBefore)));
+        }
+        // move a wall section 300 units out: the navmesh follows
+        if (auto* r = g_bbTest.walls.empty() ? nullptr : Ref(g_bbTest.walls.front())) {
+            auto       at = r->GetPosition();
+            const auto d = at - b->center;
+            const float len = std::max(1.0f, std::sqrt(d.x * d.x + d.y * d.y));
+            at.x += d.x / len * 300.0f;
+            at.y += d.y / len * 300.0f;
+            if (Arrange::MoveFreeTo(r->GetFormID(), at)) {
+                g_bbTest.moved = r->GetFormID();
+            }
+        }
+        out.push_back(Mk(g_bbTest.moved ? "PASS" : "FAIL", "a wall section moved", g_bbTest.moved ? std::format("{:08X}", g_bbTest.moved) : "none"));
+        // style effects: sleeping at home, a station, provisions
+        std::int32_t buffs = 0;
+        for (const auto& [i, m] : g_bbTest.masks) {
+            if (auto* sp = Own<RE::SpellItem>(kSites[i].baseBuff); sp && player->HasSpell(sp)) {
+                ++buffs;
+            }
+        }
+        const auto slept = StyleSlept(Settings::Get().sleepMinHours + 1.0f);
+        std::int32_t buffsAfter = 0;
+        for (const auto& [i, m] : g_bbTest.masks) {
+            if (auto* sp = Own<RE::SpellItem>(kSites[i].baseBuff); sp && player->HasSpell(sp)) {
+                ++buffsAfter;
+            }
+        }
+        out.push_back(Mk(slept > 0 && buffsAfter > 0 ? "PASS" : "FAIL", "sleeping at your base grants the style blessings", std::format("{} blessing(s) given, {} held before, {} after", slept, buffs, buffsAfter)));
+        bool stationOk = false, provOk = false;
+        std::string stationWhy = "no station piece placed", provWhy = "no provision piece placed";
+        auto* chest = StyleChest();
+        for (const auto& [i, m] : g_bbTest.masks) {
+            const auto& d = kSites[i];
+            for (std::size_t u = 0; u < d.upgrades.size() && u < 32; ++u) {
+                if (((m >> u) & 1u) || !((g_s[i].mask >> u) & 1u)) {
+                    continue;
+                }
+                const auto& up = d.upgrades[u];
+                if (up.eff == Eff::kStation) {
+                    auto* form = Bound(up.pieces.front().base);
+                    stationWhy = std::format("{} not found near the base", up.name);
+                    for (const auto id : Arrange::FreeRefsWithin(b->center, BaseReach(*b))) {
+                        auto* r = Ref(id);
+                        if (r && form && r->GetBaseObject() == form) {
+                            stationOk = StyleStationActivated(id);
+                            stationWhy = std::format("{} ({}) {}", up.name, d.shortName, stationOk ? "used" : "did nothing");
+                            break;
+                        }
+                    }
+                } else if (up.eff == Eff::kProv && chest) {
+                    const auto before = chest->GetInventoryCounts();
+                    std::int32_t n0 = 0;
+                    for (const auto& [obj, cnt] : before) {
+                        n0 += cnt;
+                    }
+                    g_s[i].provDay[u] = DayNow() - up.days - 1;
+                    ProvisionUpkeep(i);
+                    std::int32_t n1 = 0;
+                    for (const auto& [obj, cnt] : chest->GetInventoryCounts()) {
+                        n1 += cnt;
+                    }
+                    provOk = n1 > n0;
+                    provWhy = std::format("{} ({}): {} item(s) into the base chest", up.name, d.shortName, n1 - n0);
+                }
+            }
+        }
+        out.push_back(Mk(stationOk ? "PASS" : "WARN", "a placed station works", stationWhy));
+        out.push_back(Mk(provOk ? "PASS" : (chest ? "WARN" : "FAIL"), "placed provisions fill the base chest", chest ? provWhy : "no chest"));
+        // the Hunter's Camp upgrades as style pieces
+        const auto hus = Bundles::HunterUpgrades();
+        std::size_t withForms = 0;
+        for (const auto& hu : hus) {
+            withForms += Bundles::HunterUpgradeForms(hu.bit).empty() ? 0 : 1;
+        }
+        out.push_back(Mk(!hus.empty() && withForms == hus.size() ? "PASS" : "FAIL", "Hunter's Camp upgrades offered as style pieces", std::format("{} upgrade(s), {} with pieces (Hunter rank {})", hus.size(), withForms, Bundles::DebugHunterRank())));
+        out.push_back(Mk(kVersion == 13 ? "PASS" : "FAIL", "co-save HWS1 v13", std::format("writes v{} (base piece mode)", kVersion)));
+        return out;
+    }
+    std::vector<TestLine> TestBaseBuildMoved()
+    {
+        std::vector<TestLine> out;
+        if (!g_bbTest.ran) {
+            out.push_back(Mk("SKIP", "base build moved", "the base build test did not found a base"));
+            return out;
+        }
+        if (HW::Navmesh::Enabled()) {
+            const auto nav = HW::Navmesh::TestRefreshCount();
+            out.push_back(Mk(g_bbTest.moved && nav > g_bbTest.navAfterPlace ? "PASS" : "FAIL", "navmesh rebuilt after a move", std::format("{} refresh call(s) since", nav - g_bbTest.navAfterPlace)));
+        } else {
+            out.push_back(Mk("SKIP", "navmesh rebuilt after a move", "the runtime navmesh is off"));
+        }
+        out.push_back(Mk("INFO", "residents moved clear", std::format("{} resident(s) moved off set-down structures this session", g_bb.residentsMoved)));
+        for (const auto& [i, m] : g_bbTest.masks) {
+            g_s[i].mask = m;
+        }
+        g_camp.rank = std::max(g_bbTest.rankBefore, 0);
+        PlacedTick();
         return out;
     }
     void ForEachArrangeable(const Arrange::Visit& a_fn)
@@ -4190,6 +4476,9 @@ namespace HW::Sites
                 visit(id);
             }
             visit(b.chest);
+            for (const auto id : b.pieces) {  // 0.30.0: the palisade and stage buildings move too (the navmesh follows, residents are moved clear)
+                visit(id);
+            }
         }
     }
 }

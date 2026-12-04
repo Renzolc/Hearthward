@@ -82,6 +82,8 @@ namespace
     int  g_leavesTotal{ 0 };     // ever (test mode)
     std::function<void()> g_testOnRequest;  // test mode: runs once, on the main thread, right after the next request is made
     int  g_generatedCount{ 0 };  // requests that reached SkyBuild stage "generated" (test mode)
+    bool g_refreshPending{ false };  // 0.30.0: pieces moved while a generation ran: generate again once it is in
+    int  g_refreshCount{ 0 };
     bool g_genSeen{ false };     // this request already counted
 
     RE::FormID PlayerCellID()
@@ -227,12 +229,23 @@ namespace
                         SkyBuild::Navmesh::ForgetCommittedCache();
                         g_installed = false;
                         SetPhase(Phase::kIdle);
+                        if (g_refreshPending && g_owner == Owner::kBase) {
+                            g_refreshPending = false;
+                            g_tries = 0;
+                            SetPhase(Phase::kWaitRaise);
+                        }
                     } else {
                         logger::info("Navmesh: lair navmesh installed in the engine: {} vertices, {} triangles, {} new navmesh forms", st.vertices, st.triangles,
                             st.pendingNativeForms);
                         g_installed = true;
                         g_leaves = 0;
                         SetPhase(Phase::kInstalled);
+                        if (g_refreshPending && g_owner == Owner::kBase) {
+                            g_refreshPending = false;
+                            logger::info("Navmesh: pieces moved while it was generating; generating again");
+                            g_tries = 0;
+                            SetPhase(Phase::kWaitRaise);
+                        }
                     }
                     break;
                 }
@@ -427,6 +440,7 @@ namespace HW::Navmesh
     {
         void Release()
         {
+            g_refreshPending = false;
             const bool had = g_installed || g_phase == Phase::kRequested || g_phase == Phase::kInstalled;
             {
                 std::scoped_lock l(g_lock);
@@ -529,4 +543,38 @@ namespace HW::Navmesh
             SetPhase(Phase::kIdle);
         }
     }
+
+    bool Refresh(std::int32_t a_base, const std::vector<RE::FormID>& a_objects, const RE::NiPoint3& a_centre, float a_radius)
+    {
+        if (!g_enabled || !g_initialized || !g_sceneLoaded || g_owner == Owner::kLair) {
+            return false;
+        }
+        {
+            std::scoped_lock l(g_lock);
+            g_objects.clear();
+            for (const auto id : a_objects) {
+                if (id) {
+                    g_objects.push_back(id);
+                }
+            }
+            g_ids = std::set<RE::FormID>(g_objects.begin(), g_objects.end());
+            g_centre = a_centre;
+            g_radius = a_radius;
+            g_owner = Owner::kBase;
+            g_baseId = a_base;
+        }
+        ++g_refreshCount;
+        if (g_phase == Phase::kRequested || g_phase == Phase::kWaitRestore || g_phase == Phase::kRestoreRequested) {
+            g_refreshPending = true;
+            logger::info("Navmesh: base {} changed ({} references, radius {:.0f}); generating again once the current run is in", a_base, g_objects.size(), a_radius);
+            return true;
+        }
+        logger::info("Navmesh: base {} changed ({} references, radius {:.0f}); generating again", a_base, g_objects.size(), a_radius);
+        g_tries = 0;
+        g_leaves = 0;
+        SetPhase(Phase::kWaitRaise);
+        return true;
+    }
+    std::int32_t OwnerBase() { return g_owner == Owner::kBase ? g_baseId : 0; }
+    int          TestRefreshCount() { return g_refreshCount; }
 }
