@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.24.1 LANGUAGES C CXX)
+project(RenzoHearthward VERSION 0.24.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Sites.cpp
         src/CampingXP.cpp
         src/DevShots.cpp
+        src/TestMode.cpp
         src/Menu.cpp
         src/NavmeshBridge.cpp
 )

@@ -85,6 +85,28 @@ namespace HW::Sites
     void          Rename(std::uint32_t a_id, std::string a_name);  // any thread (queued)
     void          RenamePet(std::uint32_t a_id, std::string a_name);  // 0.24.0: any thread (queued)
 
+    // 0.24.2 test mode (src/TestMode.cpp, [Test] bAutoTest). Main thread only; nothing here runs unless the harness calls it.
+    // A line is PASS, FAIL, WARN (suspicious, not a failure), SKIP (cannot be checked from where the player is) or INFO.
+    struct TestLine
+    {
+        std::string status;
+        std::string name;
+        std::string detail;
+    };
+    struct ChainSnap  // The Hearthward Road quest as the save left it (taken at kPostLoadGame, before the first chain tick)
+    {
+        bool          have{ false };
+        bool          enabled{ false };
+        std::uint16_t stage{ 0 };
+    };
+    ChainSnap             TestChainSnapshot();
+    std::vector<TestLine> TestChain(const ChainSnap& a_atLoad, bool& a_settled);  // a_settled: the quest has reached the step derived from ownership
+    std::vector<TestLine> TestCounts();                                           // sites, ledgers, co-save version, instance consistency
+    std::vector<TestLine> TestCustomize(bool a_reapply);                          // choices in range; placed refs match them; optionally rebuild first
+    std::vector<TestLine> TestRefs();                                             // orphaned / duplicated refs
+    std::vector<TestLine> TestDome();                                             // a standing site's dome (lairs) or camp anchor is there
+    std::string           TestCustomizeDump();                                    // every Customize choice as text: compared across a save and load
+
     // 0.21.0 permanent bases: a base's palisade (plus a_extra) covers this point
     bool        BaseWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_extra);
     std::string BasesText();  // main thread: one line per base (debug menu)

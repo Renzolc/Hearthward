@@ -35,6 +35,8 @@
 #include "terrain/TerrainTool.h"
 
 #include <fstream>
+#include <map>
+#include <set>
 
 namespace HW::Sites
 {
@@ -145,6 +147,7 @@ namespace HW::Sites
         };
         std::array<State, kN> g_s{};
         std::array<std::int32_t, std::size(kTrophyKinds)> g_trophyPending{};  // 0.18.0 #7: trophies taken, not yet mounted (saved)
+        std::uint32_t         g_loadedVersion{ 0 };  // 0.24.2: the HWS1 version of the record this session loaded (0: none); read by the test mode
         std::int32_t          g_seasonApplied{ -1 };                              // 0.18.1 #5: the season whose rested spell is on (0 none)
         std::int32_t          g_siteHere{ -1 };                                   // 0.18.1 #11: the HW_SiteHere value last written
         std::int32_t          g_trophyApplied{ -1 };                              //            the trophy spell's current count
@@ -3540,6 +3543,7 @@ namespace HW::Sites
             logger::warn("Co-save: HWS1 version {} not understood; skipped", a_version);
             return true;
         }
+        g_loadedVersion = a_version;
         std::uint32_t n = 0;
         R(a_intfc, n);
         for (std::uint32_t k = 0; k < n && k < 64; ++k) {
@@ -3649,6 +3653,7 @@ namespace HW::Sites
         g_attuneAsked = 0;
         g_active = {};
         g_instLoaded = false;
+        g_loadedVersion = 0;
         g_s = {};
         g_trophyPending = {};
         g_trophyApplied = -1;
@@ -3811,4 +3816,6 @@ namespace HW::Sites
             }
         });
     }
+
+#include "TestChecks.inl"
 }

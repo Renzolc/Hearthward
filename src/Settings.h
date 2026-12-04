@@ -121,6 +121,13 @@ namespace HW
         float wandererDays{ 2.0f };          // 0.23.0 #14: game days between wanderers at a site (1-14)
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
+        // 0.24.2 [Test]: the built-in test mode (src/TestMode.cpp). Off and completely inert unless bAutoTest=1.
+        bool        autoTest{ false };             // bAutoTest: from the main menu load a save, run the in-save checks, write PASS/FAIL lines to Renzo-Hearthward-Test.log
+        std::string autoTestSave;                  // sAutoTestSave: a save name (no extension); empty = the newest save
+        int         autoTestSettleSeconds{ 20 };   // iAutoTestSettleSeconds: wait this long after the save loads before the checks (5-300)
+        bool        autoTestReapply{ true };       // bAutoTestReapply: also rebuild each standing site (re-applies its Customize choices) and compare the placed refs
+        bool        autoTestRoundTrip{ false };    // bAutoTestRoundTrip: save "HWTest-roundtrip", load it back and compare every Customize choice
+        bool        autoTestQuit{ false };         // bAutoTestQuit: quit the game cleanly to the desktop when the checks are done
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
         int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };
         float hunterSkinTime[6]{ 0.75f, 0.70f, 0.65f, 0.60f, 0.55f, 0.50f };

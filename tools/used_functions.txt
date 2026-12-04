@@ -449,3 +449,17 @@ ExtraDataList::GetOwner
 ExtraDataList::GetEncounterZone
 # 0.22.0: no new ID-resolving functions (walls, keep, portal stones reuse PlaceObjectAtMe, MoveTo, SetPosition, SetAngle, IsInCombat, Is3DLoaded)
 # 0.23.0: no new ID-resolving functions (staff, pets, wanderers and Horse's Rest reuse PlaceObjectAtMe, SetPosition, AddSpell, RemoveSpell, HasSpell, IsInFaction, GetItemCount, RemoveItem, AddObjectToContainer, UI::IsMenuOpen, UI::GameIsPaused)
+# 0.24.2: the built-in test mode (src/TestMode.cpp, inert unless [Test] bAutoTest=1) and the in-save checks (src/TestChecks.inl). Also lists the
+# save-load and quit calls the 0.8.0 dev harness (DevShots.cpp) made without being listed.
+BGSSaveLoadManager::GetSingleton
+BGSSaveLoadManager::Save
+BGSSaveLoadManager::Load
+BGSSaveLoadManager::LoadMostRecentSaveGame
+Main::GetSingleton
+TESQuest::IsStarting
+TESQuest::IsActive
+TESQuest::IsEnabled
+TESQuest::StartsEnabled
+TESObjectREFR::GetPosition
+BGSSaveLoadManager::Save_Impl
+BGSSaveLoadManager::Load_Impl

@@ -23,6 +23,7 @@
 #include "Menu.h"
 #include "NavmeshBridge.h"
 #include "Settings.h"
+#include "TestMode.h"
 #include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
 
 namespace
@@ -56,17 +57,20 @@ namespace
                 SkyBuild::Terrain::Initialize();
                 HW::Navmesh::OnDataLoaded();  // 0.16.4
                 HW::Dev::Start();  // 0.8.0 dev-only, does nothing unless [Dev] bDevAutoShots=1
+                HW::Test::Start();  // 0.24.2: the built-in test mode, does nothing unless [Test] bAutoTest=1
             }
             break;
         case SKSE::MessagingInterface::kPreLoadGame:
             SkyBuild::Terrain::SetSceneLoaded(false);
             HW::Navmesh::SetSceneLoaded(false);
+            HW::Test::OnPreLoad();
             break;
         case SKSE::MessagingInterface::kPostLoadGame:
         case SKSE::MessagingInterface::kNewGame:
             SkyBuild::Terrain::SetSceneLoaded(true);
             HW::Navmesh::SetSceneLoaded(true);
             HW::Dev::OnPostLoad();
+            HW::Test::OnPostLoad();  // 0.24.2: inert unless [Test] bAutoTest=1
             if (g_ok) {
                 HW::Lair::OnGameReady(a_msg->type == SKSE::MessagingInterface::kNewGame);
             }

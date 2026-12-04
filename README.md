@@ -4,6 +4,10 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.24.2: a built-in test mode.** `[Test] bAutoTest=1` (default 0; with 0 it does nothing at all) loads a save from the main menu with the game's own load-game call (no key presses or mouse input are sent), waits for it to settle and writes PASS / FAIL lines to `Renzo-Hearthward-Test.log` next to the Hearthward log: The Hearthward Road quest at the step its ownership gives (this also proves the native Quest.Start works on it), site, ledger and co-save v9 counts, every site's Customize choices (read back, re-applied and compared with the placed refs), the dome, and orphaned or duplicated refs. Optional: `sAutoTestSave` (a named save, else the newest), `iAutoTestSettleSeconds`, `bAutoTestReapply`, `bAutoTestRoundTrip` (save, reload, compare), `bAutoTestQuit` (quit to the desktop when done). See "Test mode" below.
+
+**0.24.1: customize piece by piece.** Site care > Customize > Furniture lists every built upgrade with swappable pieces (tables, shelves, storage, braziers, candles...); each cycles through its variants. A permanent base's Home > Furnishings sets the bed style and each stage's banners. Only variants that passed the overlap and area checks (`tools/sites_layout.py --variants`, `tools/basecheck.py --variants`) are offered, and in linear mode variant n opens with the (n-1)th style you unlock. Customize and Furnishings are paged, so Done is always in reach. The plugin's own pieces (stations, chests, boards), workbenches, real thrones, coffins, tents, palisades and towers stay as built. Saves: co-save v9.
+
 **0.24.0: The Hearthward Road.** One guided main quest line (journal: "The Hearthward Road"): each stage unlocks the next, slots follow the chain, and every refusal names the next step. Everything about a site is customizable under Site care > Customize (style presets, lights, containers, banner, rug, dome colour, pet) and stays swappable once unlocked. The dome no longer flickers. `bLinearProgression=0` restores the old open mode.
 
 **0.23.0: hired staff, pets and wanderers.** Once the Caravan's Factor works for you, rank III+ sites can hire a cook, a guard and a smith; they work the site while you are away and leave meals, leather, gold, ingots and arrows in its storage (at a Keep base they live in the staff quarters). Lairs, the Night Roost and the Arcane Camp keep a pet that comes to greet you; sleeping at a camp with your horse close gives it Horse's Rest (stamina). Themed wanderers (pilgrims, scholars, peddlers, hunters, sellswords) stop by rank II+ sites with a small trade and a rumor. `bSiteStaff`, `bSitePets`, `bHorseRest`, `bSiteWanderers`, `fWandererDays`.
@@ -168,6 +172,20 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 A standing lair costs a small Magicka upkeep while you're away.
 
 No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
+
+## Test mode
+For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (all off or inert by default):
+
+| Key | Default | What it does |
+|---|---|---|
+| `bAutoTest` | 0 | 1 = at the main menu load a save and run the checks. 0 = completely inert: no thread, no files, no game calls. |
+| `sAutoTestSave` | (empty) | Name of a save in the Saves folder, without `.ess`. Empty = the newest one. |
+| `iAutoTestSettleSeconds` | 20 | Seconds to wait after the save has loaded before the checks run (5-300). |
+| `bAutoTestReapply` | 1 | Also rebuild each standing site near the player (this re-applies its Customize choices) and compare the placed refs with them. |
+| `bAutoTestRoundTrip` | 0 | 1 = save `HWTest-roundtrip`, load it back and compare every Customize choice, then run the checks again. The temporary save is deleted afterwards. |
+| `bAutoTestQuit` | 0 | 1 = quit the game cleanly to the desktop when the checks are done. |
+
+Output, next to `Renzo-Hearthward.log`: `Renzo-Hearthward-Test.log` (one `PASS`, `FAIL`, `WARN`, `SKIP` or `INFO` line per check and a final `RESULT:` line), `HW-test-done.txt` (the RESULT line, written last), `HW-test-stage.txt` (progress) and `HW-test-snapshot.txt` (the Customize choices of the last run; the next run of the same, unchanged save must read back the same). Checks that need a site standing near the player (placed refs, orphans, the dome) report `SKIP` when the loaded save is elsewhere; use a save made at a site.
 
 ## Credits and license
 - **SkyBuild** by Sokco (Nexus 196275, https://github.com/Sokco/SkyBuild): the terrain levelling, collision, grass clearing and load recovery are SkyBuild's code, ported in `src/skybuild/` (GPL-3.0-or-later). Thank you, Sokco.
