@@ -43,6 +43,8 @@ namespace HW::Navmesh
     // 0.24.4 test mode (main thread)
     [[nodiscard]] int         TestGeneratedCount();  // requests that reached stage "generated"
     [[nodiscard]] int         TestLeaveCount();      // requests dropped because the player left mid-generation
+    [[nodiscard]] int         TestActiveLeaveCount();  // of those, cut-offs of a generation that was really running
+    [[nodiscard]] bool        TestGenerationRunning(); // the request was taken and SkyBuild is capturing or building now
     [[nodiscard]] std::string TestState();
     bool                      TestRegenerate();      // ask again for the standing lair's navmesh
 }

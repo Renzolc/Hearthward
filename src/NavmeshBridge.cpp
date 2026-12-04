@@ -80,6 +80,7 @@ namespace
     // 0.24.4: leaving mid-generation (walked off, cell change, fast travel) and the test mode's view of it
     int  g_leaves{ 0 };          // requests dropped because the player left, since the lair last stood
     int  g_leavesTotal{ 0 };     // ever (test mode)
+    int  g_leavesActive{ 0 };    // of those, how many cut off a generation that was really running (test mode)
     int  g_generatedCount{ 0 };  // requests that reached SkyBuild stage "generated" (test mode)
     bool g_genSeen{ false };     // this request already counted
 
@@ -241,6 +242,7 @@ namespace
                     }
                     if (active) {
                         SkyBuild::Navmesh::AbortGeneration("the player left the lair before its navmesh was ready");
+                        ++g_leavesActive;
                     }
                     ++g_leaves;
                     ++g_leavesTotal;
@@ -439,6 +441,16 @@ namespace HW::Navmesh
     // 0.24.4 test mode
     int TestGeneratedCount() { return g_generatedCount; }
     int TestLeaveCount() { return g_leavesTotal; }
+    int TestActiveLeaveCount() { return g_leavesActive; }
+    // the request was taken by SkyBuild and its capture or worker is running right now
+    bool TestGenerationRunning()
+    {
+        if (g_phase != Phase::kRequested || !g_sawWork) {
+            return false;
+        }
+        const auto st = SkyBuild::Navmesh::GetStatus();
+        return st.stage == SkyBuild::Navmesh::RuntimeStage::kCapturing || st.stage == SkyBuild::Navmesh::RuntimeStage::kBuilding;
+    }
     std::string TestState()
     {
         const auto st = SkyBuild::Navmesh::GetStatus();

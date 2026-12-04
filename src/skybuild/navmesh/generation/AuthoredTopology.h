@@ -64,6 +64,14 @@ struct TopologyAudit {
            asymmetricPortals == 0 && overlappingTriangles == 0;
   }
 };
+// Hearthward 0.24.5: some authored navmeshes (0401B42B in Solstheim cell
+// 0400EE0C) carry a local edge whose neighbour does not link back. The game
+// tolerates that; the audit below rejects it. This repairs the WORKING COPY
+// only: such an edge becomes a border (unlinked) edge, so the copy stays
+// internally consistent. The game's records and the engine's navmesh are never
+// written. Out-of-range links and every other defect are left for the audit.
+// Returns the number of edges turned into borders.
+std::size_t RepairNonReciprocalLocalEdges(AuthoredMesh &mesh);
 // Missing target meshes are reported separately, never treated as verified.
 [[nodiscard]] TopologyAudit
 AuditAuthoredTopology(const std::map<std::uint32_t, AuthoredMesh> &meshes);

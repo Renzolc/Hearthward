@@ -19,6 +19,8 @@
 
 #include "navmesh/native/NativeTopologyCapture.h"
 #include <cstring>
+#include <mutex>
+#include <set>
 namespace SkyBuild::Navmesh {
 AuthoredMesh CaptureNativeTopology(const RE::BSNavmesh &mesh,
                                    std::uint32_t formID) {
@@ -68,6 +70,21 @@ AuthoredMesh CaptureNativeTopology(const RE::BSNavmesh &mesh,
     copy.doorTriangles.push_back(record.owningTriangleIndex);
   for (const auto &record : mesh.closedDoors)
     copy.closedDoorTriangles.push_back(record.triangleIndex);
+  // Hearthward 0.24.5: tolerate flawed authored adjacency (see
+  // RepairNonReciprocalLocalEdges). Every consumer, and every comparison of a
+  // native mesh against an earlier capture, sees the same repaired copy; the
+  // engine's navmesh itself is not touched.
+  if (const auto repaired = RepairNonReciprocalLocalEdges(copy)) {
+    static std::mutex warnedMutex;
+    static std::set<std::uint32_t> warned;
+    const std::scoped_lock lock(warnedMutex);
+    if (warned.insert(formID).second)
+      spdlog::warn("Navmesh {:08X}: {} local edge(s) had no matching edge on "
+                   "the neighbouring triangle (flawed authored data); treating "
+                   "them as unlinked borders in the working copy. The game's "
+                   "record is not modified.",
+                   formID, repaired);
+  }
   return copy;
 }
 } // namespace SkyBuild::Navmesh

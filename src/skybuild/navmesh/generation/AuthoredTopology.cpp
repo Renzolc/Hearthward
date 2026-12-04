@@ -60,6 +60,44 @@ BuildAuthoredCover(const std::vector<AuthoredTriangle> &triangles) {
   }
   return cover;
 }
+std::size_t RepairNonReciprocalLocalEdges(AuthoredMesh &mesh) {
+  std::size_t repaired = 0;
+  if (mesh.triangles.size() > 65535)
+    return 0;
+  // Clearing an edge can leave its former neighbour pointing at a triangle
+  // that no longer points back, so repeat until nothing changes (bounded: each
+  // pass clears at least one of at most 3 * triangles edges).
+  for (bool changed = true; changed;) {
+    changed = false;
+    for (std::size_t index = 0; index < mesh.triangles.size(); ++index) {
+      auto &triangle = mesh.triangles[index];
+      if ((triangle.flags & 8U) || (triangle.flags & 32U))
+        continue; // same exclusions as the audit
+      for (unsigned edge = 0; edge < 3; ++edge) {
+        const auto link = triangle.edges[edge];
+        if ((triangle.flags & (1U << edge)) || link == 0xFFFF ||
+            link >= mesh.triangles.size())
+          continue; // external, already a border, or out of range (rejected)
+        if (triangle.vertices[0] >= mesh.vertices.size() ||
+            triangle.vertices[1] >= mesh.vertices.size() ||
+            triangle.vertices[2] >= mesh.vertices.size())
+          continue; // vertex range errors stay the audit's to report
+        const auto &other = mesh.triangles[link];
+        bool reciprocal = false;
+        for (unsigned e = 0; e < 3; ++e)
+          reciprocal |= !(other.flags & (1U << e)) && other.edges[e] == index &&
+                        other.vertices[e] == triangle.vertices[(edge + 1) % 3] &&
+                        other.vertices[(e + 1) % 3] == triangle.vertices[edge];
+        if (!reciprocal || (other.flags & 8U)) {
+          triangle.edges[edge] = 0xFFFF;
+          ++repaired;
+          changed = true;
+        }
+      }
+    }
+  }
+  return repaired;
+}
 TopologyAudit
 AuditAuthoredTopology(const std::map<std::uint32_t, AuthoredMesh> &meshes) {
   TopologyAudit result;

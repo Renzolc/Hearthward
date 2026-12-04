@@ -490,57 +490,78 @@ namespace HW::Test
                 }
             }
             const float reach = lc.r + 1024.0f - 200.0f;  // the navmesh is only asked for while the player is this close to the lair
-            const float in = std::min(best.d - 150.0f, reach);
+            const float in = std::min(best.d - 40.0f, reach);  // close to the border: leaving is one quick step
             const RE::NiPoint3 S{ lc.c.x + best.ux * in, lc.c.y + best.uy * in, lc.c.z };
             const RE::NiPoint3 E{ lc.c.x + best.ux * (best.d + 700.0f), lc.c.y + best.uy * (best.d + 700.0f), lc.c.z };
             R.Raw(std::format("leave: lair centre ({:.0f}, {:.0f}), nearest cell border {:.0f} units away; waiting {:.0f} units from the centre, running {:.0f} units out",
                 lc.c.x, lc.c.y, best.d, in, best.d + 700.0f - in));
-            WalkTo(S);
-            Sleep(4000);
-            const int gen0 = OnMain([] { return Navmesh::TestGeneratedCount(); });
-            const int left0 = OnMain([] { return Navmesh::TestLeaveCount(); });
-            if (!OnMain([] { return Navmesh::TestRegenerate(); })) {
-                R.Add("SKIP", "leave mid-generation", "the lair navmesh could not be asked for again (" + OnMain([] { return Navmesh::TestState(); }) + ")", kPh);
-                return;
-            }
-            // wait for the bridge to request generation (after the lair's 3D checks), then run
-            std::string st;
-            bool        started = false;
-            for (int t = 0; t < 30000 && !started; t += 16) {
-                st = OnMain([] { return Navmesh::TestState(); });
-                started = st.starts_with("phase generating");
-                if (!started) {
-                    Sleep(16);
+            // The cut-off only counts when the request was picked up and SkyBuild is capturing or building at the moment the player leaves.
+            // Up to three tries: a generation that is over before the player is out of the cell is not a cut-off.
+            bool cut = false, ranOnce = false;
+            int  gen0 = 0;
+            std::string lastState;
+            for (int attempt = 1; attempt <= 3 && !cut; ++attempt) {
+                WalkTo(S);
+                Sleep(4000);
+                gen0 = OnMain([] { return Navmesh::TestGeneratedCount(); });
+                const int active0 = OnMain([] { return Navmesh::TestActiveLeaveCount(); });
+                if (!OnMain([] { return Navmesh::TestRegenerate(); })) {
+                    R.Add("SKIP", "leave mid-generation", "the lair navmesh could not be asked for again (" + OnMain([] { return Navmesh::TestState(); }) + ")", kPh);
+                    return;
+                }
+                // wait until the request has been taken and SkyBuild is really capturing or building, then run at once
+                bool running = false;
+                for (int t = 0; t < 30000 && !running; t += 10) {
+                    running = OnMain([] { return Navmesh::TestGenerationRunning(); }, 5000);
+                    if (!running) {
+                        lastState = OnMain([] { return Navmesh::TestState(); }, 5000);
+                        if (lastState.starts_with("phase idle") || lastState.starts_with("phase installed")) {
+                            break;  // finished (or failed) before it was ever seen running
+                        }
+                        Sleep(10);
+                    }
+                }
+                if (!running) {
+                    R.Raw(std::format("leave: try {}: generation was not seen running ({})", attempt, lastState));
+                    WalkTo(S);
+                    continue;
+                }
+                R.Raw(std::format("leave: try {}: generation is running ({}); running out of the cell", attempt, OnMain([] { return Navmesh::TestState(); })));
+                ranOnce = true;
+                WalkTo(E, 2500.0f);
+                Sleep(3000);
+                const int  gen1 = OnMain([] { return Navmesh::TestGeneratedCount(); });
+                const int  active1 = OnMain([] { return Navmesh::TestActiveLeaveCount(); });
+                lastState = OnMain([] { return Navmesh::TestState(); });
+                if (active1 > active0 && gen1 == gen0) {
+                    cut = true;
+                    R.Add("PASS", "leave mid-generation: cut off cleanly", "the player left while the generation was running; it was cancelled and the request waits for the player (" + lastState + ")", kPh);
+                } else if (gen1 > gen0) {
+                    R.Raw(std::format("leave: try {}: the navmesh was generated before the player was out of the cell (not a cut-off)", attempt));
+                } else {
+                    R.Raw(std::format("leave: try {}: the bridge did not cancel a running generation ({})", attempt, lastState));
+                }
+                if (!cut) {
+                    WalkTo(S);
                 }
             }
-            if (!started) {
-                R.Add("SKIP", "leave mid-generation", "generation did not start within 30 s (" + st + ")", kPh);
+            if (!cut) {
+                if (!ranOnce) {
+                    R.Add("SKIP", "leave mid-generation: cut off cleanly", "no generation was ever seen running, so there was nothing to cut off (" + lastState + ")", kPh);
+                } else {
+                    R.Add("FAIL", "leave mid-generation: cut off cleanly", "the player left a running generation 3 times and the bridge never cancelled it (" + lastState + ")", kPh);
+                }
+                WalkTo(Side(a_here, 0.0f));
+                Sleep(3000);
                 return;
-            }
-            R.Raw("leave: generation started (" + st + "); running out of the cell");
-            WalkTo(E, 1400.0f);
-            Sleep(3000);
-            const int  gen1 = OnMain([] { return Navmesh::TestGeneratedCount(); });
-            const int  left1 = OnMain([] { return Navmesh::TestLeaveCount(); });
-            const auto st1 = OnMain([] { return Navmesh::TestState(); });
-            if (left1 > left0 && gen1 == gen0) {
-                R.Add("PASS", "leave mid-generation: cut off cleanly", "the player left before the navmesh was ready; the request was dropped and waits for the player (" + st1 + ")", kPh);
-            } else if (gen1 > gen0) {
-                R.Add("INFO", "leave mid-generation: cut off cleanly", "the navmesh was generated before the player was out of the cell, so the cut-off path was not hit this time (" + st1 + ")", kPh);
-            } else {
-                R.Add("WARN", "leave mid-generation: cut off cleanly", "the bridge has not seen the player leave (" + st1 + ")", kPh);
             }
             Mark("HW-test-stage.txt", "leave mid-generation: away for 20 s");
             Sleep(20000);
             R.Add("PASS", "leave mid-generation: still running 20 s later", "no crash while away (" + OnMain([] { return Navmesh::TestState(); }) + ")", kPh);
             Mark("HW-test-stage.txt", "leave mid-generation: walking back");
             WalkTo(S);
-            const int genBack = OnMain([] { return Navmesh::TestGeneratedCount(); });
             std::string st2;
-            const bool  again = genBack > gen0 || WaitNavmeshGenerated(gen0, 60000, st2);
-            if (st2.empty()) {
-                st2 = OnMain([] { return Navmesh::TestState(); });
-            }
+            const bool  again = WaitNavmeshGenerated(gen0, 60000, st2);
             R.Add(again ? "PASS" : "FAIL", "leave mid-generation: generated again after coming back", again ? "stage generated (" + st2 + ")" : "not generated within 60 s of coming back (" + st2 + ")", kPh);
             WalkTo(Side(a_here, 0.0f));
             Sleep(3000);
