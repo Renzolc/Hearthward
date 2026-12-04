@@ -142,8 +142,9 @@ namespace HW::Sites
     std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range  // 0.28.0: the building menu (build, place, put back; a_bench 0: opened from Site care)  // 0.27.0 arrange mode: ledger site and base pieces (main thread)
     std::vector<TestLine> TestMigration();       // 0.29.0: seed the spawned sites' storage, run the camp-to-base migration on them, check nothing was lost
     std::vector<TestLine> TestMigrationAfter();  // 0.29.0: a few seconds later: the hosts are gone, the road switched, ledger and stash kept
-    std::string           TestFlatSite();        // 0.31.3: bAutoTestFlatSite: "STATUS|detail" (empty when off)
+    std::string           TestFlatSite(int a_hop);  // 0.31.3: bAutoTestFlatSite: "STATUS|detail" (empty when off; HOP = moved, call again)
     std::vector<TestLine> TestArrangeFlow();     // 0.31.3: build into the stash, place, the arrange keys, set down, cancel, store
+    std::vector<TestLine> TestArrangeFinish();   // 0.31.3: the camp piece held by TestArrangeFlow set down arranged, then reset
     bool                  TestBaseBuildPrep();   // 0.31.2: the camp set up first (true: it was set up now)
     std::vector<TestLine> TestBaseBuild();       // 0.30.0: found the camp as a base, set down hall, tents, walls, gate, towers, keep and style pieces
     std::vector<TestLine> TestBaseBuildAfter();  // 0.30.0: the stages, the road's base steps, the navmesh, style effects, a wall moved

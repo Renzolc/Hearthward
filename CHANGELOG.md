@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.4 (test mode only)
+- `bAutoTestFlatSite`: when no spot near the camp passes the founding check (a mountain save), the test moves you to the Whiterun, then Morthal, then Dawnstar carriage stop and searches there. You stand behind the spot so the camp is set up centred on it.
+- Arrange check: the arranged camp piece is set down after it has followed its new offsets for two seconds (it was set down in the same frame, so nothing had moved).
+
 ## 0.31.3 (test mode only)
 - **`bAutoTestFlatSite`** (`[Test]`, default 0, inert unless `bAutoTest=1`): before the base build check the test camp and the player move to a spot where a base may be founded, `fAutoTestFlatX`/`fAutoTestFlatY` or the first of 97 spots up to 7200 units around the camp that passes the normal founding check (slope, water, towns, roads, cells, other bases). The founding check itself is unchanged.
 - **Arrange and build flow check:** a catalog piece is built into the stash (materials taken, no gold), placed from the stash (held), turned, raised, lowered, moved nearer and farther, set down (G), picked up and cancelled (Backspace), picked up and stored (Delete); a camp layout piece is picked up and cancelled, set down arranged and reset. The keys go through arrange mode's own key handler; no input is sent.

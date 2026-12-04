@@ -24,8 +24,11 @@
 //   pick it up and cancel, pick it up and store it; pick up a camp layout piece, cancel, set it down arranged and put
 //   it back. The keys go through Arrange's own key handler (no input is sent).
 
-std::string TestFlatSite()
+// a_hop 0 searches around the camp; when nothing there passes, the player is moved to a carriage stop on the open
+// plains of Skyrim (test only) and the next call (a_hop 1..3) searches around the player there.
+std::string TestFlatSite(int a_hop)
 {
+    constexpr RE::FormID kHops[] = { 0x108D8D, 0x0177B0, 0x01773A };  // the carriage markers at Whiterun, Morthal, Dawnstar
     const auto& st = Settings::Get();
     auto*       player = RE::PlayerCharacter::GetSingleton();
     if (!st.autoTest || !st.autoTestFlatSite || !player || !C2B()) {
@@ -37,8 +40,10 @@ std::string TestFlatSite()
     }
     Bundles::CampInfo ci;
     const bool        camp = Bundles::CampFrame(4, ci);
-    const auto        from = camp ? ci.center : player->GetPosition();
-    const float       heading = camp ? ci.heading : player->GetAngleZ();
+    const bool        atCamp = camp && a_hop == 0 && ci.worldspace == ws->GetFormID();
+    const auto        from = atCamp ? ci.center : player->GetPosition();
+    const float       heading = player->GetAngleZ();
+    constexpr float   kFront = 330.0f;  // the neutral camp is set up this far in front of you
     std::vector<RE::NiPoint3> cands;
     if (st.autoTestFlatX != 0.0f || st.autoTestFlatY != 0.0f) {
         cands.push_back(RE::NiPoint3{ st.autoTestFlatX, st.autoTestFlatY, from.z });
@@ -62,19 +67,62 @@ std::string TestFlatSite()
             ++why[spot.why.substr(0, spot.why.find(" ("))];
             continue;
         }
+        // you stand behind the spot, so the camp set up in front of you is centred on it
+        RE::NiPoint3 at{ c.x - kFront * std::sin(heading), c.y - kFront * std::cos(heading), c.z };
+        float        gz = c.z;
+        if (GroundAt(at.x, at.y, c.z, gz)) {
+            at.z = gz;
+        }
         if (camp) {
             Bundles::PackUpNoReturn(4);
         }
-        player->SetPosition(RE::NiPoint3{ c.x, c.y, c.z + 40.0f }, true);
-        logger::info("Test: flat site at ({:.0f}, {:.0f}, {:.0f}), {:.0f} units from the camp", c.x, c.y, c.z, Dist2D(c, from));
-        return std::format("PASS|a spot where a base may be founded: ({:.0f}, {:.0f}), {:.0f} m from the camp; the camp packed away, you moved there", c.x, c.y,
-            Dist2D(c, from) / Settings::kUnitsPerMeter);
+        player->SetPosition(RE::NiPoint3{ at.x, at.y, at.z + 40.0f }, true);
+        logger::info("Test: flat site at ({:.0f}, {:.0f}, {:.0f}) in {:08X}, {:.0f} units from the search centre (hop {})", c.x, c.y, c.z, ws->GetFormID(),
+            Dist2D(c, from), a_hop);
+        return std::format("PASS|a spot where a base may be founded: ({:.0f}, {:.0f}) in {:08X}, {:.0f} m from the search centre{}; the camp packed away, you moved there", c.x,
+            c.y, ws->GetFormID(), Dist2D(c, from) / Settings::kUnitsPerMeter, a_hop ? std::format(" (after {} move(s) to open land)", a_hop) : std::string{});
     }
     std::string list;
     for (const auto& [w, n] : why) {
         list += std::format("{}{} x{}", list.empty() ? "" : "; ", w, n);
     }
+    if (a_hop < static_cast<int>(std::size(kHops)) && st.autoTestFlatX == 0.0f && st.autoTestFlatY == 0.0f) {
+        if (auto* m = Ref(kHops[a_hop])) {
+            player->MoveTo(m);
+            logger::info("Test: flat site: nothing here ({}); moving to {:08X}", list, kHops[a_hop]);
+            return std::format("HOP|nothing near ({:.0f}, {:.0f}) in {:08X} ({}); moved to carriage marker {:08X}", from.x, from.y, ws->GetFormID(), list, kHops[a_hop]);
+        }
+    }
     return std::format("WARN|no spot among {} candidate(s): {}", cands.size(), list);
+}
+
+struct ArrangeTestState
+{
+    bool         pending{ false };
+    RE::FormID   ref{ 0 };
+    RE::NiPoint3 center{};
+    std::size_t  n0{ 0 };
+};
+ArrangeTestState g_arrTest;
+
+std::vector<TestLine> TestArrangeFinish()
+{
+    std::vector<TestLine> out;
+    if (!g_arrTest.pending) {
+        return out;
+    }
+    g_arrTest.pending = false;
+    const auto& st = Settings::Get();
+    Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeKey));
+    RE::FormID x = 0;
+    float      a = 0, b = 0, c = 0;
+    const bool still = Arrange::TestHeld(x, a, b, c);
+    const auto n1 = Arrange::CountWithin(g_arrTest.center, 3000.0f);
+    const auto reset = Arrange::ResetWithin(g_arrTest.center, 3000.0f);
+    const auto n2 = Arrange::CountWithin(g_arrTest.center, 3000.0f);
+    out.push_back(Mk(!still && n1 == g_arrTest.n0 + 1 && reset >= 1 && n2 == 0 ? "PASS" : "FAIL", "a camp piece arranged, then reset to its spot",
+        std::format("{:08X}: holding after G {}, arranged {} -> {}, {} put back, {} left", g_arrTest.ref, still, g_arrTest.n0, n1, reset, n2)));
+    return out;
 }
 
 std::vector<TestLine> TestArrangeFlow()
@@ -196,15 +244,16 @@ std::vector<TestLine> TestArrangeFlow()
         const bool lh = Arrange::TestHeld(x, a, b, c);
         out.push_back(Mk(l1 && !lh && Dist2D(lp, lay->GetPosition()) < 2.0f ? "PASS" : "FAIL", "a camp piece picked up and put back (Backspace)",
             std::format("{:08X}: held {}, holding after {}", lay->GetFormID(), l1, lh)));
-        const auto n0 = Arrange::CountWithin(ci.center, 3000.0f);
-        Arrange::HoldRef(lay->GetFormID());
-        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeRaise));
-        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeTurnLeft));
-        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeKey));
-        const auto n1 = Arrange::CountWithin(ci.center, 3000.0f);
-        const auto reset = Arrange::ResetWithin(ci.center, 3000.0f);
-        out.push_back(Mk(n1 == n0 + 1 && reset >= 1 && Arrange::CountWithin(ci.center, 3000.0f) == 0 ? "PASS" : "WARN", "a camp piece arranged, then reset to its spot",
-            std::format("arranged {} -> {}, {} put back", n0, n1, reset)));
+        // picked up, raised and turned now; set down by TestArrangeFinish after the held piece has followed for a while
+        g_arrTest.n0 = Arrange::CountWithin(ci.center, 3000.0f);
+        g_arrTest.center = ci.center;
+        g_arrTest.ref = lay->GetFormID();
+        g_arrTest.pending = Arrange::HoldRef(lay->GetFormID());
+        for (int k = 0; k < 3; ++k) {
+            Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeRaise));
+            Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeTurnLeft));
+            Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeFarther));
+        }
     } else {
         out.push_back(Mk("SKIP", "a camp piece arranged", "the camp's anchor is not loaded"));
     }
