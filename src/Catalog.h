@@ -31,12 +31,18 @@ namespace HW::Arrange::Catalog
         std::uint32_t id{ 0 };  // Skyrim.esm local id of the material
         std::uint8_t  n{ 0 };
     };
+    struct Extra  // 0.29.0: a light (LIGH) or flame (MSTT) placed with the piece
+    {
+        std::uint32_t id{ 0 };
+        float         dz{ 0.0f };  // above the top of the piece's bounds
+    };
     struct Piece
     {
         std::uint32_t        id{ 0 };  // Skyrim.esm local id of the placed form
         const char*          label{ "" };
         std::uint8_t         cat{ 0 };
         std::array<Cost, 3>  cost{};
+        std::array<Extra, 2> extras{};
     };
     struct Cat
     {

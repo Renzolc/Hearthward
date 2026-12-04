@@ -78,4 +78,12 @@ namespace HW::Bundles
     void         PackUpNoReturn(std::int32_t a_kind);   // 0.20.0: pack a standing camp away without giving its bundle back (a lair conversion)
 
     void ForEachArrangeable(const Arrange::Visit& a_fn);  // 0.27.0 arrange mode (main thread)
+
+    // 0.29.0 camp to base (main thread): retire a standing styled camp (its containers, the caravan trunk too, empty
+    // into your pack; no bundle back); the neutral camp's chest (null unless it stands); a crafted item's recipe
+    // materials back into your pack (never gold); styled bundles in your pack refunded and removed.
+    bool               RetireCamp(std::int32_t a_kind, std::int32_t& a_items);
+    RE::TESObjectREFR* NeutralChest();
+    std::int32_t       RefundRecipe(RE::TESBoundObject* a_item, std::int32_t a_count, std::string& a_what);
+    std::int32_t       RetireBundles(std::string& a_log, bool a_giveKit);
 }

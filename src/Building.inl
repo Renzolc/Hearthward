@@ -24,19 +24,11 @@
 std::size_t g_buildCatPage{ 0 }, g_buildPiecePage{ 0 }, g_placePage{ 0 };
 RE::FormID  g_buildBench{ 0 };
 
-// Camp rank until milestone 3 merges the ledgers: the best rank among your ledger sites and the Hunter's Camp. A
-// founded base counts as rank III, its Hall as IV and its Wings or more as V.
-std::int32_t CampRank()
-{
-    std::int32_t r = std::clamp(Bundles::DebugHunterRank(), 0, 5);
-    for (std::size_t i = 0; i < std::size(kSites); ++i) {
-        r = std::max(r, RankNow(i));
-    }
-    for (const auto& b : g_bases) {
-        r = std::max(r, std::min(5, 3 + static_cast<std::int32_t>(b.stage)));
-    }
-    return std::clamp(r, 0, 5);
-}
+// Camp rank (0.29.0): the merged camp ledger (Migration.inl): the best rank any of your ledgers reached, never lowered.
+// A founded base counts as rank III, its Hall as IV and its Wings or more as V.
+std::int32_t CampRank();
+void         OpenStyles();  // Migration.inl
+std::size_t  g_stylePage{ 0 };
 std::string RankWord(std::int32_t a_r) { return a_r <= 0 ? std::string("the camp") : std::format("camp rank {}", Roman(a_r)); }
 
 RE::TESBoundObject* CatForm(std::uint32_t a_id)
@@ -163,8 +155,8 @@ void OpenPlace()
     std::vector<std::string>           labels;
     std::vector<std::function<void()>> acts;
     for (const auto& l : lines) {
-        labels.push_back(std::format("{}{}", Arrange::Catalog::kPieces[l.piece].label, l.count > 1 ? std::format(" (x{})", l.count) : std::string()));
-        acts.push_back([piece = l.piece] { Arrange::PlaceFromStash(piece); });
+        labels.push_back(std::format("{}{}", l.label, l.count > 1 ? std::format(" (x{})", l.count) : std::string()));
+        acts.push_back([piece = l.piece, form = l.form] { Arrange::PlaceFromStash(piece, form); });
     }
     ShowPaged("Place a piece: it is held in front of you. G sets it down, Delete puts it back into the stash.", labels, acts, g_placePage, [] { OpenPlace(); },
         [] { OpenBuilding2(); });
@@ -198,6 +190,10 @@ void OpenBuilding2()
             Notify(std::format("{} piece{} put back where {} stood.", n, n == 1 ? "" : "s", n == 1 ? "it" : "they"));
         });
     }
+    add("Style pieces (your style ledgers' upgrades)", [] {
+        g_stylePage = 0;
+        OpenStyles();
+    });
     if (g_buildBench) {
         add("Move this workbench", [] { Arrange::HoldRef(g_buildBench); });
     }

@@ -81,8 +81,15 @@ def main_quest(B):
     return B.qust(BD.MAIN_QUEST, 'HW_MainQuest', 'The Hearthward Road', stages, objs, [])
 
 
+def camp_road(B):  # 0.29.0
+    stages = [((i + 1) * 10, f'{t}: {x}', False) for i, (t, x) in enumerate(BD.CAMP_ROAD)]
+    stages.append(((len(BD.CAMP_ROAD) + 1) * 10, 'My camp stands as I built it, piece by piece.', True))
+    objs = [((i + 1) * 10, x, None) for i, (t, x) in enumerate(BD.CAMP_ROAD)]
+    return B.qust(BD.CAMP_QUEST, 'HW_CampRoad', 'The Hearthward Road', stages, objs, [])
+
+
 def records(B):
-    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B), main_quest(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[], MGEF=[], SPEL=[])
+    out = dict(LCTN=[lctn(B, n) for n in range(BD.SLOTS)], PACK=[], QUST=[residents_quest(B), main_quest(B), camp_road(B)], GLOB=[], MISC=[], COBJ=[], ACTI=[], MGEF=[], SPEL=[])
     for kind in ('sleep', 'eat', 'sandbox'):
         out['PACK'] += [pack(B, kind, n) for n in range(BD.SLOTS)]
     G = {e: BD.glob_id(i) for i, e in enumerate(BD.ALL_GLOBS)}

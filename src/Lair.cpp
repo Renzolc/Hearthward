@@ -637,6 +637,10 @@ namespace HW::Lair
                 Notify("Hearthward is preparing to be uninstalled (bPrepareUninstall=1): no new lairs.");
                 return;
             }
+            if (!s.legacySites && !s.testMode) {  // 0.29.0 camp to base
+                Notify(std::format("The {} is retired: your camp grows into a base piece by piece instead.", L.name));
+                return;
+            }
             if (s.blockInSettlements && InSettlement(player)) {
                 Notify("There's no room to raise a lair here. Find open wilderness.");
                 return;

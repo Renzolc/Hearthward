@@ -141,6 +141,7 @@ namespace HW
         int   arrangeReset{ 0xD3 };          // iArrangeReset (Delete): back to its layout spot, forget the arrangement
         float arrangeTurnStep{ 15.0f };      // fArrangeTurnStep: degrees per turn press
         float arrangeMaxMeters{ 40.0f };     // fArrangeMaxMeters: how far from its site a piece may be set down
+        bool  legacySites{ false };          // 0.29.0 [CampToBase] bLegacySites: 1 = the old prebuilt lairs and styled camps (no camp-to-base migration)
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         // 0.24.2 [Test]: the built-in test mode (src/TestMode.cpp). Off and completely inert unless bAutoTest=1.

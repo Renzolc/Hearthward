@@ -56,12 +56,58 @@ bool ChainStepDone(std::size_t a_k)
         return true;
     }
 }
-// the first step not yet done (kChain = the road is walked)
+// ---- 0.29.0: The Hearthward Road rewritten for camp to base (quest HW_CampRoad; esp/base_data.py CAMP_ROAD) ----
+bool         C2B() { return !Settings::Get().legacySites; }
+std::int32_t CampRank();  // Building.inl
+std::size_t  CatIdx(std::string_view a_name)
+{
+    for (std::size_t c = 0; c < Arrange::Catalog::kCats.size(); ++c) {
+        if (a_name == Arrange::Catalog::kCats[c].name) {
+            return c;
+        }
+    }
+    return 999;
+}
+bool RoadStepDone(std::size_t a_k)
+{
+    const auto placed = [](std::string_view a_cat) { return Arrange::PlacedInCat(CatIdx(a_cat)) > 0; };
+    switch (a_k) {
+    case 0:
+        return !g_inst.empty() || Bundles::CampStanding(4) || !g_bases.empty();
+    case 1:
+        return Arrange::PlacedTotal() > 0;
+    case 2:
+        return CampRank() >= 1;
+    case 3:
+        return placed("Floors I") || placed("Floors II");
+    case 4:
+        return CampRank() >= 2;
+    case 5:
+        return placed("Crafting stations I") || placed("Crafting stations II");
+    case 6:
+        return CampRank() >= 3;
+    case 7:
+        return placed("Foundations");
+    case 8:
+        return CampRank() >= 4;
+    case 9:
+        return CampRank() >= 5;
+    case 10:
+        return Arrange::PlacedTotal() >= 25;
+    default:
+        return true;
+    }
+}
+std::size_t RoadLen() { return C2B() ? BD::kRoad : BD::kChain; }
+const char* RoadTitle(std::size_t a_k) { return C2B() ? BD::kRoadTitle[a_k] : BD::kChainTitle[a_k]; }
+const char* RoadText(std::size_t a_k) { return C2B() ? BD::kRoadText[a_k] : BD::kChainText[a_k]; }
+// the first step not yet done (RoadLen() = the road is walked)
 std::size_t ChainStep()
 {
     std::size_t last = 0;
-    for (std::size_t k = 0; k < BD::kChain; ++k) {
-        if (ChainStepDone(k)) {
+    const bool  c2b = C2B();
+    for (std::size_t k = 0; k < RoadLen(); ++k) {
+        if (c2b ? RoadStepDone(k) : ChainStepDone(k)) {
             last = k + 1;
         }
     }
@@ -70,9 +116,10 @@ std::size_t ChainStep()
 std::string NextStepText()
 {
     const auto k = ChainStep();
-    return k >= BD::kChain ? std::string("The Hearthward Road is walked.") :
-                             std::format("Next on The Hearthward Road, \"{}\": {}", BD::kChainTitle[k], BD::kChainText[k]);
+    return k >= RoadLen() ? std::string("The Hearthward Road is walked.") :
+                            std::format("Next on The Hearthward Road, \"{}\": {}", RoadTitle(k), RoadText(k));
 }
+bool g_oldRoadStopped{ false };
 
 std::size_t       g_chainShown{ 999 };
 clock::time_point g_chainAt{};
@@ -87,10 +134,18 @@ void ChainTick(RE::PlayerCharacter* a_player)
         return;
     }
     g_chainAt = clock::now();
-    auto* q = Own<RE::TESQuest>(BD::kMainQuest);
+    if (C2B() && !g_oldRoadStopped) {  // 0.29.0: the old road leaves the journal; the rewritten one takes over
+        g_oldRoadStopped = true;
+        if (auto* old = Own<RE::TESQuest>(BD::kMainQuest); old && old->GetCurrentStageID() != 0) {
+            Native(old, "Quest", "Stop");
+            logger::info("Chain: the old Hearthward Road (HW_MainQuest, stage {}) stopped; HW_CampRoad takes over", old->GetCurrentStageID());
+        }
+    }
+    auto* q = Own<RE::TESQuest>(C2B() ? BD::kCampQuest : BD::kMainQuest);
     if (!q) {
         return;
     }
+    const auto road = RoadLen();
     const auto k = ChainStep();
     const auto want = static_cast<std::int32_t>((k + 1) * 10);
     const auto stageNow = static_cast<std::int32_t>(q->GetCurrentStageID());
@@ -105,20 +160,20 @@ void ChainTick(RE::PlayerCharacter* a_player)
     if (first) {
         Native(q, "Quest", "Start");
     }
-    for (std::size_t j = 0; j < k && j < BD::kChain; ++j) {
+    for (std::size_t j = 0; j < k && j < road; ++j) {
         Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>((j + 1) * 10), true, true);
         Native(q, "Quest", "SetObjectiveCompleted", static_cast<std::int32_t>((j + 1) * 10), true);
     }
     Native(q, "Quest", "SetCurrentStageID", want);
-    if (k < BD::kChain) {
+    if (k < road) {
         Native(q, "Quest", "SetObjectiveDisplayed", want, true, false);
         if (newStep && (g_chainShown != 999 || first)) {  // only when the step really changes
-            Notify(std::format("The Hearthward Road: {}", BD::kChainTitle[k]));
+            Notify(std::format("The Hearthward Road: {}", RoadTitle(k)));
         }
     } else if (newStep && g_chainShown != 999) {
         Notify("The Hearthward Road is walked.");
     }
-    logger::info("Chain: step {} of {} ({}), stage {} -> {}", k, BD::kChain, k < BD::kChain ? BD::kChainTitle[k] : "done", stageNow, want);
+    logger::info("Chain: {} step {} of {} ({}), stage {} -> {}", C2B() ? "camp road" : "road", k, road, k < road ? RoadTitle(k) : "done", stageNow, want);
     g_chainShown = k;
     g_chainTried = want;
     g_chainTriedAt = stageNow;
@@ -126,6 +181,7 @@ void ChainTick(RE::PlayerCharacter* a_player)
 
 void ChainRevert()
 {
+    g_oldRoadStopped = false;
     g_chainShown = 999;
     g_chainTried = -1;
     g_chainTriedAt = -1;

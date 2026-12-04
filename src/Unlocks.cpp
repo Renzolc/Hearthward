@@ -125,6 +125,10 @@ namespace HW::Unlocks
 
         void Grant(const Power& a_p, RE::PlayerCharacter* a_player, const char* a_why)
         {
+            if (!Settings::Get().legacySites) {  // 0.29.0 camp to base: the prebuilt lairs are retired, their powers are no longer taught
+                logger::info("Unlocks: {} not taught ({}): lairs are retired (bLegacySites=0)", a_p.name, a_why);
+                return;
+            }
             a_player->AddSpell(a_p.spell);
             logger::info("Unlocks: learned {} ({})", a_p.name, a_why);
             Notify(std::format("You can now raise the {}. (Lesser power learned)", a_p.name));

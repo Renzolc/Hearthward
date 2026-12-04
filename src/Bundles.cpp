@@ -1171,6 +1171,9 @@ namespace HW::Bundles
             if (s.prepareUninstall) {
                 return refuse("Hearthward is preparing to be uninstalled (bPrepareUninstall=1): no new camps.");
             }
+            if (!s.legacySites && !s.testMode && a_kind != kNeutral) {  // 0.29.0 camp to base: one camp, built piece by piece (the test mode still spawns the old sites to check them)
+                return refuse(std::format("The {} is retired: pitch your Camp Kit and build its pieces at the workbench instead.", d.name));
+            }
             if (c.active) {
                 return refuse(std::format("Your {} is already standing. Pack it up at its camp kit first.", d.name));
             }
@@ -3504,6 +3507,98 @@ namespace HW::Bundles
         g_noReturn = true;
         PackUp(a_kind, true);
         g_noReturn = false;
+    }
+    // ---- 0.29.0 camp to base ----
+    bool RetireCamp(std::int32_t a_kind, std::int32_t& a_items)
+    {
+        a_items = 0;
+        if (a_kind < 0 || a_kind >= kKinds || a_kind == kNeutral || !g_camps[a_kind].active) {
+            return false;
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        for (const auto id : g_camps[a_kind].objects) {  // every container of the camp empties into your pack first
+            auto* r = Ref(id);
+            auto* b = r ? r->GetBaseObject() : nullptr;
+            if (player && b && b->Is(RE::FormType::Container)) {
+                a_items += MoveAllItems(r, player);
+            }
+        }
+        if (a_kind == kCaravan) {
+            if (auto* trunk = TrunkRef(); trunk && player) {
+                a_items += MoveAllItems(trunk, player);
+            }
+        }
+        PackUpNoReturn(a_kind);
+        logger::info("{}: retired (camp to base), {} item(s) to the player", kDefs[a_kind].id, a_items);
+        return true;
+    }
+    RE::TESObjectREFR* NeutralChest()
+    {
+        if (!g_camps[kNeutral].active || !f.neutralChest) {
+            return nullptr;
+        }
+        return Ref(PieceRef(kNeutral, f.neutralChest->GetFormID()));
+    }
+    std::int32_t RefundRecipe(RE::TESBoundObject* a_item, std::int32_t a_count, std::string& a_what)
+    {
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!dh || !player || !a_item || a_count <= 0) {
+            return 0;
+        }
+        std::int32_t n = 0;
+        for (auto* cobj : dh->GetFormArray<RE::BGSConstructibleObject>()) {
+            if (!cobj || cobj->createdItem != a_item) {
+                continue;
+            }
+            cobj->requiredItems.ForEachContainerObject([&](RE::ContainerObject& a_c) {
+                if (a_c.obj && a_c.count > 0 && a_c.obj->GetFormID() != 0xF) {  // never gold
+                    player->AddObjectToContainer(a_c.obj, nullptr, a_c.count * a_count, nullptr);
+                    n += a_c.count * a_count;
+                    const char* nm = a_c.obj->GetName();
+                    a_what += std::format("{}{} {}", a_what.empty() ? "" : ", ", a_c.count * a_count, nm && *nm ? nm : "?");
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+            break;  // the first recipe that makes it
+        }
+        return n;
+    }
+    std::int32_t RetireBundles(std::string& a_log, bool a_giveKit)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player) {
+            return 0;
+        }
+        std::int32_t removed = 0;
+        for (std::int32_t k = 0; k < kKinds; ++k) {
+            if (k == kNeutral || !f.bundle[k]) {
+                continue;
+            }
+            std::int32_t have = 0;
+            for (const auto& [obj, cnt] : player->GetInventoryCounts([&](RE::TESBoundObject& o) { return &o == f.bundle[k]; })) {
+                have += cnt;
+            }
+            if (have <= 0) {
+                continue;
+            }
+            std::string what;
+            RefundRecipe(f.bundle[k], have, what);
+            player->RemoveItem(f.bundle[k], have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+            removed += have;
+            a_log += std::format("{}{} x{} ({})", a_log.empty() ? "" : "; ", kDefs[k].name, have, what.empty() ? "no recipe materials" : "refunded: " + what);
+        }
+        if (a_giveKit && removed > 0 && !g_camps[kNeutral].active && f.bundle[kNeutral]) {
+            std::int32_t kits = 0;
+            for (const auto& [obj, cnt] : player->GetInventoryCounts([&](RE::TESBoundObject& o) { return &o == f.bundle[kNeutral]; })) {
+                kits += cnt;
+            }
+            if (kits == 0) {
+                player->AddObjectToContainer(f.bundle[kNeutral], nullptr, 1, nullptr);
+                a_log += "; a Camp Kit given (no camp stood and none was carried)";
+            }
+        }
+        return removed;
     }
     std::int32_t HunterPoints() { return g_hunter.points; }
     bool         HunterLearned() { return g_hunter.learned; }

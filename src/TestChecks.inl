@@ -198,7 +198,7 @@ namespace
 ChainSnap TestChainSnapshot()
 {
     ChainSnap out;
-    if (auto* q = Own<RE::TESQuest>(BD::kMainQuest)) {
+    if (auto* q = Own<RE::TESQuest>(C2B() ? BD::kCampQuest : BD::kMainQuest)) {  // 0.29.0
         out.have = true;
         out.enabled = q->IsEnabled();
         out.stage = q->GetCurrentStageID();
@@ -219,9 +219,10 @@ std::vector<TestLine> TestChain(const ChainSnap& a_atLoad, bool& a_settled)
         out.push_back(Mk("INFO", "The Hearthward Road quest", "site instances are not loaded yet"));
         return out;
     }
-    auto* q = Own<RE::TESQuest>(BD::kMainQuest);
+    const RE::FormID qid = C2B() ? BD::kCampQuest : BD::kMainQuest;  // 0.29.0: HW_CampRoad in camp-to-base mode
+    auto*            q = Own<RE::TESQuest>(qid);
     if (!q) {
-        out.push_back(Mk("FAIL", "The Hearthward Road quest", std::format("quest {:03X} is not in Renzo-Hearthward.esp", BD::kMainQuest)));
+        out.push_back(Mk("FAIL", "The Hearthward Road quest", std::format("quest {:03X} is not in Renzo-Hearthward.esp", qid)));
         a_settled = true;
         return out;
     }
@@ -229,9 +230,9 @@ std::vector<TestLine> TestChain(const ChainSnap& a_atLoad, bool& a_settled)
     const auto want = static_cast<std::uint16_t>((k + 1) * 10);
     const auto stage = q->GetCurrentStageID();
     const bool ok = q->IsEnabled() && !q->IsStarting() && stage == want && g_chainShown == k;
-    const auto title = k < BD::kChain ? std::string(BD::kChainTitle[k]) : std::string("walked");
+    const auto title = k < RoadLen() ? std::string(RoadTitle(k)) : std::string("walked");
     out.push_back(Mk(ok ? "PASS" : "FAIL", "The Hearthward Road quest at the step derived from ownership",
-        std::format("quest {:03X}: step {} of {} ({}), journal stage {} (want {}), enabled {}, starting {}, active {}, running {}, shown step {}", BD::kMainQuest, k, BD::kChain,
+        std::format("quest {:03X}: step {} of {} ({}), journal stage {} (want {}), enabled {}, starting {}, active {}, running {}, shown step {}", qid, k, RoadLen(),
             title, stage, want, q->IsEnabled(), q->IsStarting(), q->IsActive(), q->IsRunning(), g_chainShown == 999 ? -1 : static_cast<int>(g_chainShown))));
     if (ok && a_atLoad.have) {
         if (a_atLoad.stage == 0) {
@@ -252,7 +253,7 @@ std::vector<TestLine> TestCounts()
     std::vector<TestLine> out;
     constexpr std::size_t kExpectedLedgers = 10;
     out.push_back(Mk(kN == kExpectedLedgers ? "PASS" : "FAIL", "ledger count", std::format("{} site ledger(s) compiled in (expected {})", kN, kExpectedLedgers)));
-    out.push_back(Mk(kVersion == 11 ? "PASS" : "FAIL", "co-save format", std::format("this build writes HWS1 v{} (expected v11)", kVersion)));
+    out.push_back(Mk(kVersion == 12 ? "PASS" : "FAIL", "co-save format", std::format("this build writes HWS1 v{} (expected v12)", kVersion)));
     if (g_loadedVersion == 0) {
         out.push_back(Mk("INFO", "co-save version in this save", "no HWS1 record (a new game, or a save made without Hearthward)"));
     } else if (g_loadedVersion == kVersion) {

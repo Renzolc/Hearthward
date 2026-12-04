@@ -173,6 +173,7 @@ namespace HW
             else if (key == "iarrangereset") arrangeReset = std::clamp(static_cast<int>(f), 0, 255);
             else if (key == "farrangeturnstep") arrangeTurnStep = std::clamp(f, 1.0f, 90.0f);
             else if (key == "farrangemaxmeters") arrangeMaxMeters = std::clamp(f, 5.0f, 100.0f);
+            else if (key == "blegacysites") legacySites = b;
             else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "bautotest") autoTest = b;
@@ -335,6 +336,7 @@ namespace HW
             { "Arrange", "iArrangeReset", fi(arrangeReset) },
             { "Arrange", "fArrangeTurnStep", ff(arrangeTurnStep) },
             { "Arrange", "fArrangeMaxMeters", ff(arrangeMaxMeters) },
+            { "CampToBase", "bLegacySites", fb(legacySites) },
             { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },

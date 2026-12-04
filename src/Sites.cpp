@@ -50,7 +50,7 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 11;  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::uint32_t kVersion = 12;  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
@@ -3483,6 +3483,7 @@ namespace HW::Sites
 #include "ObjectivesSave.inl"
 #include "Bench.inl"
 #include "Building.inl"
+#include "Migration.inl"
     }
 
     void Install()
@@ -3632,6 +3633,7 @@ namespace HW::Sites
         }
         FolkTick(player);         // 0.23.0 #10 #13 #14
         ChainTick(player);        // 0.24.0 linear progression
+        MigrationTick(player);    // 0.29.0 camp to base
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -3685,6 +3687,7 @@ namespace HW::Sites
         FolkSave(a_intfc);                                // v8 (0.23.0)
         ObjSave(a_intfc);                                 // v10 (0.25.0)
         StackSave(a_intfc);                               // v11 (0.26.0)
+        MigrationSave(a_intfc);                           // v12 (0.29.0)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3793,6 +3796,9 @@ namespace HW::Sites
         if (a_version >= 11) {  // 0.26.0
             StackLoad(a_intfc);
         }
+        if (a_version >= 12) {  // 0.29.0 (older saves: the migration is pending and runs at the first tick)
+            MigrationLoad(a_intfc);
+        }
         ObjMigrate(a_version);  // v9 and older: ranks and pets you had are kept
         return true;
     }
@@ -3808,6 +3814,7 @@ namespace HW::Sites
         ObjRevert();  // 0.25.0
         g_stack.clear();  // 0.26.0
         ChainRevert();    // 0.27.0
+        MigrationRevert();  // 0.29.0
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -4070,6 +4077,85 @@ namespace HW::Sites
         const auto r = CampRank();
         out.push_back(Mk(ranks && r >= 0 && r <= 5 ? "PASS" : "FAIL", "camp rank gates", std::format("camp rank {}, {} categories", r, Arrange::Catalog::kCats.size())));
         out.push_back(Mk("INFO", "stash", std::format("{} in the stash, {} built pieces placed", Arrange::StashCount(), Arrange::FreeCount())));
+        return out;
+    }
+    std::vector<TestLine> TestMigration()
+    {
+        std::vector<TestLine> out;
+        auto*                 player = RE::PlayerCharacter::GetSingleton();
+        auto*                 dh = RE::TESDataHandler::GetSingleton();
+        auto*                 ingot = dh ? dh->LookupForm<RE::TESBoundObject>(0x05ACE4, "Skyrim.esm") : nullptr;  // Iron Ingot
+        if (!player || !ingot) {
+            out.push_back(Mk("FAIL", "migration setup", "no player or Iron Ingot"));
+            return out;
+        }
+        if (!C2B()) {
+            out.push_back(Mk("SKIP", "camp-to-base migration", "bLegacySites=1: the old sites stay"));
+            return out;
+        }
+        // seed every storage the migration will empty with 3 ingots, and teach one lair power to be taken away
+        std::vector<RE::TESObjectREFR*> stores;
+        std::int32_t                    inStores = 0;
+        for (std::size_t i = 0; i < kN; ++i) {
+            Frame bf;
+            auto* st = Storage(kSites[i]);
+            if (!st || BaseFrameFor(kSites[i], bf) || std::ranges::find(stores, st) != stores.end()) {
+                continue;
+            }
+            stores.push_back(st);
+            st->AddObjectToContainer(ingot, nullptr, 3, nullptr);
+            inStores += ItemsIn(st);
+        }
+        RE::SpellItem* power = nullptr;
+        for (std::size_t i = 0; i < kN && !power; ++i) {
+            if (kSites[i].host == 0) {
+                power = Lair::PowerFor(kSites[i].key);
+            }
+        }
+        if (power && !player->HasSpell(power)) {
+            player->AddSpell(power);
+        }
+        bool       toChest = false;
+        auto*      dest = MigDest(&toChest);
+        const auto destBefore = ItemsIn(dest);
+        const auto stashBefore = Arrange::StashCount();
+        const auto mig = g_mig;
+        g_migTest = { CampRank(), StandingOld(), true };
+        // force both phases now (the test mode skips the standing-site retirement otherwise)
+        g_mig.done = 0;
+        MigrateOnce(player);
+        RetireStanding(player, true);
+        std::int32_t left = 0;
+        for (auto* st : stores) {
+            left += ItemsIn(st);
+        }
+        const auto gained = ItemsIn(MigDest()) - destBefore;
+        out.push_back(Mk(g_mig.done ? "PASS" : "FAIL", "migration ran", std::format("{} item(s) moved, {} piece(s) stashed, {} power(s), {} bundle(s), {} site(s) retired",
+                                                                         g_mig.items - mig.items, g_mig.pieces - mig.pieces, g_mig.powers - mig.powers,
+                                                                         g_mig.bundles - mig.bundles, g_mig.retired - mig.retired)));
+        out.push_back(Mk(left == 0 ? "PASS" : "FAIL", "retired storage emptied", std::format("{} storage(s) held {} item(s), {} left", stores.size(), inStores, left)));
+        // the destination may be the chest of a camp that was itself retired (then the items went on to the player)
+        const bool kept = gained >= inStores || (g_mig.items - mig.items) >= inStores;
+        out.push_back(Mk(kept ? "PASS" : "FAIL", "no items lost", std::format("{} item(s) were in storage, the {} gained {}, the migration moved {}", inStores,
+                                                                     toChest ? "camp chest" : "pack", gained, g_mig.items - mig.items)));
+        out.push_back(Mk(!power || !player->HasSpell(power) ? "PASS" : "FAIL", "lair powers taken away", power ? std::format("{:08X}", power->GetFormID()) : "no lair power"));
+        out.push_back(Mk(g_migTest.standingBefore == 0 || Arrange::StashCount() > stashBefore ? "PASS" : "FAIL", "pieces kept in the stash",
+            std::format("{} site(s) standing before, stash {} -> {}", g_migTest.standingBefore, stashBefore, Arrange::StashCount())));
+        return out;
+    }
+    std::vector<TestLine> TestMigrationAfter()
+    {
+        std::vector<TestLine> out;
+        if (!g_migTest.ran) {
+            out.push_back(Mk("SKIP", "migration after", "the migration test did not run"));
+            return out;
+        }
+        const auto standing = StandingOld();
+        out.push_back(Mk(standing == 0 ? "PASS" : "FAIL", "old sites retired", std::format("{} standing before, {} now", g_migTest.standingBefore, standing)));
+        auto* q = RE::TESForm::LookupByID<RE::TESQuest>(RE::TESDataHandler::GetSingleton()->LookupFormID(BD::kCampQuest, kPlugin));
+        out.push_back(Mk(q && C2B() ? "PASS" : "FAIL", "The Hearthward Road is the camp road", q ? std::format("{} stage {}", q->GetFormEditorID(), q->GetCurrentStageID()) : "quest missing"));
+        out.push_back(Mk(kVersion == 12 ? "PASS" : "FAIL", "co-save HWS1 v12", std::format("writes v{} (camp ledger rank {}, {} points)", kVersion, g_camp.rank, g_camp.points)));
+        out.push_back(Mk(CampRank() >= g_migTest.rankBefore ? "PASS" : "FAIL", "camp rank kept", std::format("{} before, {} now", g_migTest.rankBefore, CampRank())));
         return out;
     }
     void ForEachArrangeable(const Arrange::Visit& a_fn)

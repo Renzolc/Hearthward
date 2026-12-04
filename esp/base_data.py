@@ -44,8 +44,9 @@ BLOCK2 = dict(glob=0xC24,         # 0xC24-0xC25 GLOB (GLOBS2 order)
 BLOCK2_END = 0xC2B
 BLOCK3 = dict(horse_mgef=0xC2B,   # 0.23.0 #13: 0xC2B-0xC2C MGEF Horse's Rest (stamina, stamina regeneration)
               horse_spell=0xC2D)  # SPEL HW_HorseRest (an ability on your horse, the DLL removes it after 12 game hours)
-MAIN_QUEST = 0xC2E     # 0.24.0 QUST HW_MainQuest "The Hearthward Road" (linear progression)
+MAIN_QUEST = 0xC2E     # 0.24.0 QUST HW_MainQuest "The Hearthward Road" (linear progression; 0.29.0: kept so saves resolve, stopped)
 BLOCK3_END = 0xC2F
+CAMP_QUEST = 0xC2F     # 0.29.0 QUST HW_CampRoad "The Hearthward Road" rewritten for camp to base (docs/plans/camp-to-base.md)
 # 0.24.0: the main line. Stage/objective index = 10 * (step + 1); the DLL (Chain.inl) derives the step from what you own.
 CHAIN = [
     ('Pitch camp', 'Craft a Camp Kit at a tanning rack, then pitch your neutral camp. Every unlock from here on is earned with materials and kills, never gold.'),
@@ -63,6 +64,21 @@ CHAIN = [
     ('The Keep', 'Build the Keep of your base (materials, 50 kills of its theme, level 42). Portal stones stand at rank V.'),
     ('Portal stone', 'Bring a site to rank V (level 40 and its rank V foes) to raise its portal stone.'),
     ('The Factor and your staff', "Finish the Caravan Factor's quest, then hire a cook, a guard or a smith at a rank III site (5-8 kills of its theme) (Site care > Tend the site)."),
+]
+# 0.29.0: The Hearthward Road, camp to base. Steps are derived from what you own (src/Chain.inl RoadStepDone); base
+# steps come back with milestone 4 (bases grown piece by piece), appended after these.
+CAMP_ROAD = [
+    ('Pitch camp', 'Craft a Camp Kit at a tanning rack, then pitch your camp in open wilderness. Everything you build from here on costs materials and kills, never gold.'),
+    ('First piece', "Look at your camp's workbench and press G: build a piece, then set it down at your camp."),
+    ('Camp rank I', 'Your kills feed the ledgers of the styles they fit (beasts the Hunter, warriors the War Camp, kills by night the Night Roost...). The camp ranks with its best ledger: reach camp rank I.'),
+    ('A floor of your own', 'Build a rug, a fur rug or a plank floor and lay it at your camp.'),
+    ('Camp rank II', 'Reach camp rank II: crafting stations, braziers and tents open at the workbench.'),
+    ('A place to work', 'Build a crafting station (a tanning rack, grindstone, workbench, alchemy lab or enchanter) and set it up at your camp.'),
+    ('Camp rank III', 'Reach camp rank III: foundations and finer floors open.'),
+    ('Foundations', 'Build a wooden or stone platform and set it down at your camp.'),
+    ('Camp rank IV', 'Reach camp rank IV: beds, tall shelves and fine furniture open.'),
+    ('Camp rank V', 'Reach camp rank V: the anvil, the smelter and the finest pieces open.'),
+    ('A camp of your own', 'Have 25 built pieces standing at your camp. Founding it as a base, piece by piece, comes next.'),
 ]
 HORSE_REST = [  # (edid, name, ActorValue index, magnitude, description)
     ('HW_HorseRest_Stamina', "Horse's Rest: Wind", 26, 50, 'Stamina +50.'),
@@ -366,6 +382,7 @@ def check():
     assert BLOCK['token'] + len(RECIPES) <= BLOCK['cobj']
     assert BLOCK2['glob'] + len(GLOBS2) <= BLOCK2['token'] and BLOCK2['token'] + len(RECIPES2) <= BLOCK2['cobj']
     assert BLOCK2['cobj'] + len(RECIPES2) <= BLOCK2['portal'] < BLOCK2_END <= 0xC40 and BLOCK2['glob'] >= BLOCK_END
+    assert BLOCK3_END <= CAMP_QUEST < 0xC40
     assert BLOCK3['horse_mgef'] >= BLOCK2_END and BLOCK3['horse_mgef'] + len(HORSE_REST) <= BLOCK3['horse_spell'] < BLOCK3_END <= 0xC40
     for t in range(len(THEMES)):
         for st in range(NSTAGES):

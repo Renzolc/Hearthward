@@ -832,6 +832,11 @@ namespace HW::Test
             Mark("HW-test-stage.txt", "dedicate the neutral camp");
             R.AddAll(Checked("dedicate", OnMain([] { return Sites::TestDedicate(); })), "objectives");
             Sleep(8000);
+            R.Raw("--- 0.29.0 camp-to-base migration (retires the spawned sites) ---");
+            Mark("HW-test-stage.txt", "camp-to-base migration");
+            R.AddAll(Checked("migration", OnMain([] { return Sites::TestMigration(); })), "migration");
+            Sleep(5000);
+            R.AddAll(Checked("migration after", OnMain([] { return Sites::TestMigrationAfter(); })), "migration");
             OnMain([] {
                 Sites::TestForceClaims(false);
                 return true;

@@ -108,6 +108,13 @@ Nothing a player built, earned or stored is lost:
 | A permanent base (any stage) | stays a base at the same stage. Its structures become placed pieces, and the residents stay |
 | Arrangements, the stash and built pieces (HWA1 v2) | kept |
 
+**As built in 0.29.0 (deviations from the table):** a standing styled camp or lair is not handed over in place; it
+is retired when the player comes near it (its refs must be loaded): its pieces go into the stash with their spots in
+the neutral camp's frame, so "Put back n pieces as they were" lays them out around your camp, and the site folds away.
+A dedicated camp is retired the same way (a Camp Kit is given when you have no camp). The upgrade effects of style
+pieces (stations, provisions, buffs) do not apply to placed pieces yet, and the Hunter's Camp upgrades are not offered
+as style pieces. The base steps of The Hearthward Road return in milestone 4. `bLegacySites=1` keeps the old sites.
+
 HWS1 v11 and older load as before, and the migration runs once at the first tick after the load (as 0.19.0's did),
 before the next save. A 0.27.0 save still loads in 0.26.x, which skips the HWA1 record (the arranged pieces keep
 the spots they were saved at).
@@ -137,7 +144,7 @@ the spots they were saved at).
 |---|---|---|---|
 | 1 | 0.27.0 | Arrange mode (move, turn, raise, set down, reset; saved per spot), The Hearthward Road objective spam fix, this plan | **done** |
 | 2 | 0.28.0 | The piece stash and "Place a piece" at the bench. Floors and foundations catalog (rugs, pelts, plank and stone platforms). Camp rank I-V unlocks categories (section 1) | **done** |
-| 3 | 0.29.0 | Prebuilt lairs and styled-camp layouts retired: lair powers and hearts off, every style a piece set (section 2), the save migration (section 4), co-save v12. The Hearthward Road rewritten for camp -> base | |
+| 3 | 0.29.0 | Prebuilt lairs and styled-camp layouts retired: lair powers and hearts off, every style a piece set (section 2), the save migration (section 4), co-save v12. The Hearthward Road rewritten for camp -> base | **done** (see the 0.29.0 notes below) |
 | 4 | 0.30.0 | Base growth piece by piece: walls, roofs, doors, stairs, palisade, gates, towers and keep pieces; navmesh rebuilt after structure moves; resident beds as pieces | |
 | 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | |
 

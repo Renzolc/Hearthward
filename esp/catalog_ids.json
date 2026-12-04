@@ -223,6 +223,34 @@
    120
   ]
  },
+ "DefaultCandleLight01_NoMove": {
+  "p": "Skyrim.esm",
+  "id": 378487,
+  "t": "LIGH",
+  "m": null,
+  "b": [
+   -38,
+   -40,
+   -74,
+   38,
+   40,
+   48
+  ]
+ },
+ "FXfireWithEmbers01_Cheap": {
+  "p": "Skyrim.esm",
+  "id": 841764,
+  "t": "MSTT",
+  "m": "Effects\\FXfireWithEmbers01_Cheap.nif",
+  "b": [
+   -33,
+   -33,
+   -31,
+   34,
+   34,
+   37
+  ]
+ },
  "Firewood01": {
   "p": "Skyrim.esm",
   "id": 457107,
@@ -613,6 +641,20 @@
    41,
    40,
    41
+  ]
+ },
+ "WRFireLightNS": {
+  "p": "Skyrim.esm",
+  "id": 768741,
+  "t": "LIGH",
+  "m": null,
+  "b": [
+   -38,
+   -40,
+   -74,
+   38,
+   40,
+   48
   ]
  },
  "WRIntFloorMid01": {

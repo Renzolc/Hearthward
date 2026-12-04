@@ -140,4 +140,6 @@ namespace HW::Sites
     void ForEachArrangeable(const Arrange::Visit& a_fn);
     void OpenBuilding(RE::FormID a_bench);
     std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range  // 0.28.0: the building menu (build, place, put back; a_bench 0: opened from Site care)  // 0.27.0 arrange mode: ledger site and base pieces (main thread)
+    std::vector<TestLine> TestMigration();       // 0.29.0: seed the spawned sites' storage, run the camp-to-base migration on them, check nothing was lost
+    std::vector<TestLine> TestMigrationAfter();  // 0.29.0: a few seconds later: the hosts are gone, the road switched, ledger and stash kept
 }

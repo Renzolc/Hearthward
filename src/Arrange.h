@@ -19,6 +19,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -29,7 +30,7 @@
 namespace HW::Arrange
 {
     constexpr std::uint32_t kRecord = 'HWA1';
-    constexpr std::uint32_t kVersion = 2;  // 0.28.0: v2 adds the stash and the built (free) pieces; v1 still loads
+    constexpr std::uint32_t kVersion = 3;  // 0.28.0 v2: the stash and built pieces; 0.29.0 v3: style pieces (any form) and lights. v1-v2 load
 
     // An owner is a placing site: OwnerId('C', "4") a Bundles camp kind, ('S', key) a ledger site, ('L', id) a lair,
     // ('B', instance) a permanent base. Pieces of different owners never share an arrangement.
@@ -52,20 +53,30 @@ namespace HW::Arrange
     // the nearest one. The reset key (iArrangeReset, Delete) takes a held built piece back into the stash; a layout
     // piece goes back to its own spot as before. When a camp packs up or a lair is dismissed, its built pieces go back into the stash and remember their
     // spot, so "Put back the pieces as they were" places them again once the camp stands.
+    constexpr std::uint16_t kFormPiece = 0xFFFF;  // 0.29.0: a style piece (a retired site's upgrade or layout piece), by base form
     struct StashLine
     {
-        std::uint16_t piece{ 0 };    // index into Catalog::kPieces
+        std::uint16_t piece{ 0 };    // index into Catalog::kPieces, or kFormPiece
         std::uint16_t count{ 0 };
         std::uint16_t spotted{ 0 };  // of them with a remembered spot
+        RE::FormID    form{ 0 };     // kFormPiece: the base form
+        std::string   label;
     };
     std::vector<StashLine> StashSummary();
     std::size_t            StashCount();
     std::size_t            FreeCount();
     std::size_t            RememberedReady();  // stash entries whose camp, site or base stands near you now
     void                   AddToStash(std::uint16_t a_piece);
-    bool                   PlaceFromStash(std::uint16_t a_piece);  // spawn one in front of you, held
+    bool                   PlaceFromStash(std::uint16_t a_piece, RE::FormID a_form = 0);  // spawn one in front of you, held
+    // 0.29.0 camp-to-base migration: a retired site's piece into the stash, by base form; a_owner != 0 remembers its
+    // spot (local x/y/z and turn in a_owner's frame) for "Put back the pieces as they were"
+    void                   StashForm(RE::FormID a_base, std::uint32_t a_owner, float a_x, float a_y, float a_z, float a_yaw);
+    std::size_t            PlacedInCat(std::size_t a_cat);  // built catalog pieces of a category standing (set down)
+    std::size_t            PlacedTotal();
     std::int32_t           PutBackRemembered();
-    void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius);  // a camp packed up / a lair dismissed there
+    // a camp packed up / a lair dismissed there; a_newOwner != 0 (0.29.0 migration): the remembered spots move to that
+    // owner's frame (same local spot), so they come back at your camp
+    void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner = 0);
     bool                   HoldRef(RE::FormID a_ref);                                // pick up this piece (the bench's "Move this workbench")
 
     void Save(SKSE::SerializationInterface* a_intfc);

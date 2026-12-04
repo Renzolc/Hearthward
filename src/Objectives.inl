@@ -537,11 +537,12 @@ void ObjSyncGlobs(std::int32_t a_site)
     for (std::uint32_t b = 0; b < 12; ++b) {
         setg(kGlobObjUp + b, atSite && b < kSites[a_site - 1].upgrades.size() && ReqMet(UpReq(static_cast<std::size_t>(a_site - 1), b)));
     }
+    const bool legacy = Settings::Get().legacySites || Settings::Get().testMode;  // 0.29.0: no dedication or lair heart recipes in camp-to-base mode
     for (std::int32_t t = 0; t < 5; ++t) {
-        setg(kGlobObjDed + t, ReqMet(DedReq(t)));
+        setg(kGlobObjDed + t, legacy && ReqMet(DedReq(t)));
     }
     for (std::int32_t l = 0; l < 6; ++l) {
-        setg(kGlobObjHeart + l, ReqMet(HeartReq(l)));
+        setg(kGlobObjHeart + l, legacy && ReqMet(HeartReq(l)));
     }
 }
 void ObjSyncBaseGlobs(std::int32_t a_pool)

@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.29.0: camp to base, milestone 3: the lairs and styled camps are retired.** Your camp is the one site now, and its rank is the best of all your ledgers (one camp ledger). Lair powers are taken away, lairs cannot be raised and styled bundles no longer pitch (`[CampToBase] bLegacySites=1` keeps the old sites). A save migration (co-save HWS1 v12) runs once: storage goes to your camp chest (or your pack), styled bundles and leftovers are refunded as materials, built upgrades become stash pieces, and a styled camp or lair that still stands folds away when you come near it, its pieces stashed with their spots ("Put back n pieces as they were" at your camp). The building menu offers your styles' upgrades as **Style pieces**. The Hearthward Road is rewritten for camp to base (`HW_CampRoad`). The catalog's lantern, candle stand and braziers give real light. See `CHANGELOG.md` for the details.
+
 **0.27.0: camp to base, milestone 1: arrange every piece.** Hearthward is moving to one camp that grows into your base, with no prebuilt lairs and every part customizable (plan and milestones: `docs/plans/camp-to-base.md`). The first step is **arrange mode**. Look at any piece of your camp, site or base (furniture, crafting stations, beds, decor, lights, boards, rugs, the builder workbench) and press `G` to pick it up. It follows your view and sits on the floor or ground under it. `[` and `]` turn it, Page Up and Page Down raise and lower it, and Home and End bring it nearer or push it farther. `G` sets it down, Backspace puts it back where it was, and Delete returns it to its own layout spot. Arrangements are saved per spot (co-save record `HWA1`; the HWS1 record stays v11) and come back after a rebuild or when the camp is pitched elsewhere. The 0.26.0 snap pass leaves arranged pieces alone. Site care > Customize counts the arranged pieces and can put them all back. Keys are set in `[Arrange]` (`bArrange=0` turns it off). Also fixed: The Hearthward Road no longer shows its objective ("Craft a Camp Kit...") again every 2 seconds when the quest does not take the stage. A base's palisade and stage buildings are not arrangeable yet (milestone 4), and the prebuilt lairs are retired with a save migration in milestone 3.
 
 **0.26.0: the building bench, cross-path elements and stacking sleep buffs.** The builder workbench at each site also builds three decor pieces per style (ranks I-III) and, once a style reaches rank III, its signature element at the other sites (2 slots); sleeping at a site with another style's element adds that style's blessing. Sleep blessings stack (`iSleepBuffStack=3`) instead of replacing each other. Floating pieces are lowered onto the floor with a Havok ray after each build (`bSnapPieces=1`). A home's spouse slot frees itself when that person is no longer your spouse; the Home board explains renaming. Co-save v11.
@@ -209,7 +211,21 @@ Look at a camp or lair builder workbench and press `G` (or Site care > "Build an
 - **Put back n pieces as they were:** pieces stashed when their camp packed up (or their lair was dismissed) return to their spots in that camp, wherever it is pitched now.
 - **Move this workbench:** picks the bench itself up.
 
-Camp rank unlocks the categories. Until the ledgers merge (milestone 3) it is the best rank among your ledger sites, lairs and the Hunter's Camp; a founded base counts as rank III (Hall IV, Wings or more V).
+Camp rank unlocks the categories. Since 0.29.0 it is the camp ledger: the best rank any of your ledgers (style ledgers and the Hunter's Ledger) reached, never lowered; a founded base counts as rank III (Hall IV, Wings or more V). **Style pieces** (0.29.0) builds a style ledger's upgrades (rank I or more) as pieces into the stash.
+
+### Camp to base: what an older save becomes (0.29.0, `[CampToBase]`)
+
+| The save has | After the migration |
+|---|---|
+| Lair powers | taken away |
+| Lair Storage, site chests, the caravan trunk | emptied into your camp chest, else your pack (a base's own chest is kept) |
+| Styled bundles in your pack | refunded as their recipe materials; a Camp Kit if you have no camp and no kit |
+| Built upgrades of a style ledger whose site does not stand | pieces in the stash |
+| A standing styled camp or lair | retired when you come near: pieces into the stash with their spots, containers emptied, then it folds away |
+| Ledger points and ranks | the camp ledger starts at the best of them |
+| A permanent base, arrangements, the stash | kept |
+
+`bLegacySites=1` (default 0) keeps the old sites and skips the migration.
 
 | Category | Camp rank | Pieces |
 |---|---|---|
