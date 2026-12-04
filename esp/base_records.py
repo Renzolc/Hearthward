@@ -87,14 +87,16 @@ def records(B):
         out['PACK'] += [pack(B, kind, n) for n in range(BD.SLOTS)]
     G = {e: BD.glob_id(i) for i, e in enumerate(BD.ALL_GLOBS)}
     out['GLOB'] = [B.glob(f, e) for e, f in G.items()]
-    gold = SR.vid('Gold001')
+    import sites_data as SD
     for i, (edid, name, model, comps, g, conds) in enumerate(BD.ALL_RECIPES):
         tok = BD.token_id(i)
         out['MISC'].append(B.token(tok, edid, name, model))
-        cc = [(SR.vid(e), c) for e, c in comps] + ([(gold, g)] if g else [])
+        cc = [(SR.vid(e), c) for e, c in comps]  # 0.25.0: no gold (the slay objective is HW_ObjBase<i>)
+        out['GLOB'].append(B.glob(SD.OBJ_BLOCK['base_ok'] + i, f'HW_ObjBase{i}'))
         subs = [B.sub('EDID', B.z('HW_Recipe_' + edid[7:])), B.sub('COCT', struct.pack('<I', len(cc)))]
         subs += [B.sub('CNTO', struct.pack('<Ii', f, c)) for f, c in cc]
         subs += [B.ctda(B.OWN | G[gl], op, v) for gl, op, v in conds]
+        subs.append(B.ctda(B.OWN | (SD.OBJ_BLOCK['base_ok'] + i), 0, 1))
         subs += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | BD.cobj_id(i), subs))
     pt = BD.PORTAL  # 0.22.0 #6: the portal stone (no script: the DLL handles its activation)

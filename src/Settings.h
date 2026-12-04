@@ -119,6 +119,11 @@ namespace HW
         bool  horseRest{ true };             // 0.23.0 #13: sleep at a camp with your horse close: Horse's Rest (stamina)
         bool  siteWanderers{ true };         // 0.23.0 #14: themed wanderers stop by your sites (small trades, rumors)
         float wandererDays{ 2.0f };          // 0.23.0 #14: game days between wanderers at a site (1-14)
+        // 0.25.0 objectives instead of gold (src/Objectives.inl, docs/plans/objectives.md)
+        bool  goldCosts{ false };            // bGoldCosts: 1 = the old gold prices instead of the slay objectives (materials stay)
+        float grindMultiplier{ 1.0f };       // fGrindMultiplier: every kill, location and night count x this (0.25-4)
+        bool  progressionGates{ true };      // bProgressionGates: ranks II-V also need the tier's level, kills, places and nights
+        bool  petsEarned{ true };            // bPetsEarned: a pet kind must be earned (its objective) before a site can keep it
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         // 0.24.2 [Test]: the built-in test mode (src/TestMode.cpp). Off and completely inert unless bAutoTest=1.

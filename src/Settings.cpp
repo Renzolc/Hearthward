@@ -154,6 +154,10 @@ namespace HW
             else if (key == "bhorserest") horseRest = b;
             else if (key == "bsitewanderers") siteWanderers = b;
             else if (key == "fwandererdays") wandererDays = std::clamp(f, 1.0f, 14.0f);
+            else if (key == "bgoldcosts") goldCosts = b;
+            else if (key == "fgrindmultiplier") grindMultiplier = std::clamp(f, 0.25f, 4.0f);
+            else if (key == "bprogressiongates") progressionGates = b;
+            else if (key == "bpetsearned") petsEarned = b;
             else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "bautotest") autoTest = b;
@@ -297,6 +301,10 @@ namespace HW
             { "Bundles", "bHorseRest", fb(horseRest) },
             { "Bundles", "bSiteWanderers", fb(siteWanderers) },
             { "Bundles", "fWandererDays", ff(wandererDays) },
+            { "Bundles", "bGoldCosts", fb(goldCosts) },
+            { "Bundles", "fGrindMultiplier", ff(grindMultiplier) },
+            { "Bundles", "bProgressionGates", fb(progressionGates) },
+            { "Bundles", "bPetsEarned", fb(petsEarned) },
             { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },

@@ -585,6 +585,9 @@ namespace HW::Test
                 return;
             }
             R.AddAll(Checked("spawned sites", OnMain([] { return Sites::TestSpawned(); })), "spawned");
+            R.Raw("--- 0.25.0 objectives (no gold) ---");
+            Mark("HW-test-stage.txt", "spawned sites: objectives");
+            R.AddAll(Checked("objectives", OnMain([] { return Sites::TestObjectives(); })), "objectives");
             R.Raw("--- Customize choices, set 1 ---");
             Mark("HW-test-stage.txt", "spawned sites: choices 1");
             R.AddAll(Checked("choices 1", OnMain([] { return Sites::TestApplyChoices(1); })), "spawned");
@@ -605,6 +608,10 @@ namespace HW::Test
             DumpPair(R, "Customize choices unchanged by the checks and the re-apply (set 2)", a2, OnMain([] { return Sites::TestCustomizeDump(); }));
             R.Add("INFO", "base choices (bed style, stage decor)", "not covered: a permanent base needs a rank V site and a built compound, which the test does not fabricate", "spawned");
             LeaveMidGeneration(R, here);  // 0.24.4: after the main checks
+            R.Raw("--- 0.25.0 dedication without gold ---");
+            Mark("HW-test-stage.txt", "dedicate the neutral camp");
+            R.AddAll(Checked("dedicate", OnMain([] { return Sites::TestDedicate(); })), "objectives");
+            Sleep(8000);
             OnMain([] {
                 Sites::TestForceClaims(false);
                 return true;

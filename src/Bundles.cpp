@@ -240,7 +240,7 @@ namespace HW::Bundles
         constexpr Cost kCPlaque[] = { { kSabrePelt, 1 }, { kSnowySabrePelt, 1 }, { kStrips, 4 } };
         constexpr Cost kCKennel[] = { { kFirewood, 6 }, { kLeather, 2 } };
         constexpr Cost kCWall[] = { { kFirewood, 12 }, { kLeather, 10 }, { kIron, 4 } };
-        constexpr Cost kCCot[] = { { kLeather, 8 }, { kFirewood, 6 }, { kGold, 200 } };
+        constexpr Cost kCCot[] = { { kLeather, 8 }, { kFirewood, 6 } };  // 0.25.0: the 200 gold is now the rank V kill objective
         constexpr Cost kCCrown[] = { { kFirewood, 4 }, { kStrips, 6 } };
         constexpr UpgradeDef kUpgrades[] = {
             { 0, 0, "Trophy Board", "the board that starts the pelt progression", kCBoard, 4 },
@@ -259,7 +259,7 @@ namespace HW::Bundles
             { 13, 4, "Sabre-cat plaque", "mount the sabre-cat pair", kCPlaque, 3 },
             { 14, 4, "Kennel", "hay under the lookout", kCKennel, 2 },
             { 15, 5, "Great trophy wall", "mounted heads on the lodge facade", kCWall, 3 },
-            { 16, 5, "Apprentice cot", "a bed for the apprentice (quest later)", kCCot, 3 },
+            { 16, 5, "Apprentice cot", "a bed for the apprentice (quest later)", kCCot, 2 },
             { 17, 5, "Antler ridge", "antlers and a banner on the lodge", kCCrown, 2 },
         };
 
@@ -594,7 +594,7 @@ namespace HW::Bundles
             }
             return r;
         }
-        std::int32_t HunterRank() { return HunterRankFromPoints(g_hunter.points); }
+        std::int32_t HunterRank() { return Sites::HuntRankCap(HunterRankFromPoints(g_hunter.points)); }  // 0.25.0: the tier gates
         bool         HunterBit(std::int8_t a_bit) { return a_bit >= 0 && (g_hunter.mask & (1u << a_bit)) != 0; }
         void         PublishHunter()
         {
@@ -1570,10 +1570,12 @@ namespace HW::Bundles
                     Notify(std::format("{} is already built.", u.name));
                 } else if (HunterRank() < u.rank) {
                     Notify(std::format("{} needs camp rank {} (you are rank {}).", u.name, u.rank, HunterRank()));
-                } else if (!HasCosts(player, u, missing)) {
-                    Notify(std::format("Need: {}.", missing));
+                } else if (std::string kills; !HasCosts(player, u, missing) || !Sites::HuntReq(Sites::HuntUpSpend(u.rank), u.bit == 16 ? 200 : 0, kills, false)) {
+                    Sites::HuntReq(Sites::HuntUpSpend(u.rank), u.bit == 16 ? 200 : 0, kills, false);
+                    Notify(std::format("Need: {}{}{}.", missing, missing.empty() || kills.empty() ? "" : ", ", kills));  // 0.25.0: + a kill objective
                 } else {
                     PayCosts(player, u);
+                    Sites::HuntReq(Sites::HuntUpSpend(u.rank), u.bit == 16 ? 200 : 0, kills, true);
                     g_hunter.mask |= (1u << u.bit);
                     PublishHunter();
                     if (g_camps[kHunter].active) {
@@ -1603,11 +1605,15 @@ namespace HW::Bundles
             for (std::size_t i = 0; i < shown; ++i) {
                 const auto& u = kUpgrades[g_upPage[first + i]];
                 std::string missing;
-                const bool ok = HasCosts(player, u, missing);
-                labels.push_back(std::format("{}{}", u.name, ok ? "" : " (need materials)"));
+                std::string kills;
+                const bool  ok = HasCosts(player, u, missing);
+                const bool  slain = Sites::HuntReq(Sites::HuntUpSpend(u.rank), u.bit == 16 ? 200 : 0, kills, false);
+                labels.push_back(std::format("{}{}", u.name, ok && slain ? "" : !ok ? " (need materials)" : " (need kills)"));
             }
             const bool more = first + shown < g_upPage.size();
-            const auto title = std::format("Build an upgrade (rank {}, {} Hunt Points):", HunterRank(), g_hunter.points);
+            std::string next = Sites::HuntRankNeed(HunterRank() + 1);
+            const auto  title = std::format("Build an upgrade (rank {}, {} Hunt Points){}:", HunterRank(), g_hunter.points,
+                 HunterRank() < 5 && HunterRankFromPoints(g_hunter.points) > HunterRank() ? std::format(". Rank {} needs: {}", HunterRank() + 1, next) : std::string());
             // MessageBoxMenu::Create takes up to a handful of buttons; we pass Pack/next via the last slot.
             auto* b0 = shown > 0 ? labels[0].c_str() : "Cancel";
             auto* b1 = shown > 1 ? labels[1].c_str() : (more ? "More" : "Cancel");

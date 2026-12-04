@@ -537,6 +537,7 @@ void SyncInstGlobs(RE::PlayerCharacter* a_player)
     for (std::uint32_t b = 0; b < 12; ++b) {
         SetG(kGlobBenchBuilt + b, atSite && ((g_s[site - 1].mask >> b) & 1u) ? 1.0f : 0.0f);
     }
+    ObjSyncGlobs(site);  // 0.25.0: the objective each recipe needs instead of gold
 }
 
 void InstTick(RE::PlayerCharacter* a_player)
@@ -548,6 +549,7 @@ void InstTick(RE::PlayerCharacter* a_player)
     if (const auto now = clock::now(); now - g_lastUnlock >= 2s) {
         g_lastUnlock = now;
         UnlockTick(a_player);
+        ObjRefreshCaps();  // 0.25.0: the rank tiers
     }
     SyncInstGlobs(a_player);
 }
@@ -664,17 +666,21 @@ void OnBenchToken(RE::FormID a_local, std::int32_t a_count)
         return;
     }
     Take(player, tok, a_count);
+    // 0.25.0: the recipe needed its objective (HW_Obj* == 1); it is spent here, as the gold was by the recipe
     if (a_local >= kHeartToken && a_local < kHeartToken + 6) {
+        ReqSpend(HeartReq(static_cast<std::int32_t>(a_local - kHeartToken)));
         Convert(static_cast<std::int32_t>(a_local - kHeartToken), player);
         return;
     }
     if (a_local >= kDedToken && a_local < kDedToken + static_cast<RE::FormID>(kStyles)) {
+        ReqSpend(DedReq(static_cast<std::int32_t>(a_local - kDedToken)));
         Dedicate(static_cast<std::int32_t>(a_local - kDedToken));
         return;
     }
     const auto n = a_local - kUpToken;
     const auto i = n / 12, b = n % 12;
     if (i < kN && b < kSites[i].upgrades.size() && !((g_s[i].mask >> b) & 1u)) {
+        ReqSpend(UpReq(i, b));
         Built(i, b);
     }
 }

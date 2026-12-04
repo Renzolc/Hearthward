@@ -984,7 +984,7 @@
             }
             out += line("The Hunter's Apprentice", q.stage[5],
                 q.stage[5] >= 100 ? "done (Lore of the Hunt)" : q.stage[5] >= 40 ? "give her jerky and a wolf pelt" : q.stage[5] >= 30 ? std::format("range practice ({}/20)", q.hits) :
-                q.stage[5] >= 20 ? std::format("skin animals with her close ({}/3)", q.skins) : "take her on: 200 gold, 3 bear pelts");
+                q.stage[5] >= 20 ? std::format("skin animals with her close ({}/3)", q.skins) : "take her on: 3 bear pelts and 4 beasts or bow kills");
             if (q.stage[5] == 0) {
                 out += " (rank 5, apprentice cot)";
             }
@@ -993,16 +993,16 @@
         void TakeApprentice()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
-            auto* gold = BoundID(kGold);
             auto* bear = BoundID(kBearPelt);
             if (!player || g_q.stage[5] != 10) {
                 return;
             }
-            if (CountItem(player, gold) < 200 || CountItem(player, bear) < 3) {
-                Notify("Taking her on costs 200 gold and 3 bear pelts.");
+            std::string kills;  // 0.25.0: 4 beasts or bow kills instead of 200 gold
+            if (CountItem(player, bear) < 3 || !Sites::HuntReq(4, 200, kills, false)) {
+                Notify(std::format("Taking her on takes 3 bear pelts (you have {}) and {}.", CountItem(player, bear), kills));
                 return;
             }
-            player->RemoveItem(gold, 200, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+            Sites::HuntReq(4, 200, kills, true);
             player->RemoveItem(bear, 3, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
             Advance(5, 20);
             Shadow(true);

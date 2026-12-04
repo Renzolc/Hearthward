@@ -112,8 +112,16 @@ namespace HW::Sites
     std::vector<TestLine> TestSpawned();                                                  // the spawned sites are tracked; the neutral camp stands
     std::vector<TestLine> TestDomeNif();                                                  // the standing lair's dome has its NIF attached
     std::string           TestCustomizeDump();                                    // every Customize choice as text: compared across a save and load
+    std::vector<TestLine> TestObjectives();  // 0.25.0: no gold anywhere; tier and level gates; kill counting; upgrade and pet objectives (undone after)
+    std::vector<TestLine> TestDedicate();    // 0.25.0: dedicate the spawned neutral camp through its token, no gold
 
     // 0.21.0 permanent bases: a base's palisade (plus a_extra) covers this point
     bool        BaseWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_extra);
     std::string BasesText();  // main thread: one line per base (debug menu)
+
+    // 0.25.0 objectives instead of gold (src/Objectives.inl). Main thread.
+    std::int32_t HuntRankCap(std::int32_t a_rank);                                          // the Hunter's Camp rank the tier gates allow (a rank you had is kept)
+    std::string  HuntRankNeed(std::int32_t a_rank);                                         // what Hunter's Camp rank a_rank needs ("" if none)
+    bool         HuntReq(std::int32_t a_n, std::int32_t a_gold, std::string& a_text, bool a_spend);  // a_n beasts or bow kills (or a_gold with bGoldCosts=1)
+    std::int32_t HuntUpSpend(std::int32_t a_rank);                                          // kills a Hunter's Camp upgrade of that rank takes
 }

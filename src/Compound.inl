@@ -1059,6 +1059,7 @@ void OnBaseToken(std::int32_t a_tok, std::int32_t a_count)
         Notify("Craft compound work at the workbench of a permanent base.");
         return;
     }
+    ReqSpend(BaseReq(a_tok, PoolOfSite(SiteOfBase(*b))));  // 0.25.0: the recipe's slay objective (HW_ObjBase<i>)
     switch (a_tok) {
     case BD::kTHall:
         StageUp(*b, 1);
@@ -1135,6 +1136,7 @@ void BaseSyncGlobs(RE::PlayerCharacter* a_player)
     set(BD::kGWingsOK, ok == 2 ? 1.0f : 0.0f);
     set(BD::kGWallsOK, ok == 3 ? 1.0f : 0.0f);
     set(BD::kGKeepOK, ok == 4 ? 1.0f : 0.0f);
+    ObjSyncBaseGlobs(b ? PoolOfSite(SiteOfBase(*b)) : -1);  // 0.25.0
 }
 
 // ---- the board: Site care > Home ----

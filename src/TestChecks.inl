@@ -237,7 +237,7 @@ std::vector<TestLine> TestCounts()
     std::vector<TestLine> out;
     constexpr std::size_t kExpectedLedgers = 10;
     out.push_back(Mk(kN == kExpectedLedgers ? "PASS" : "FAIL", "ledger count", std::format("{} site ledger(s) compiled in (expected {})", kN, kExpectedLedgers)));
-    out.push_back(Mk(kVersion == 9 ? "PASS" : "FAIL", "co-save format", std::format("this build writes HWS1 v{} (expected v9)", kVersion)));
+    out.push_back(Mk(kVersion == 10 ? "PASS" : "FAIL", "co-save format", std::format("this build writes HWS1 v{} (expected v10)", kVersion)));
     if (g_loadedVersion == 0) {
         out.push_back(Mk("INFO", "co-save version in this save", "no HWS1 record (a new game, or a save made without Hearthward)"));
     } else if (g_loadedVersion == kVersion) {
