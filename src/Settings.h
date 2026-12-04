@@ -127,6 +127,7 @@ namespace HW
         int         autoTestSettleSeconds{ 20 };   // iAutoTestSettleSeconds: wait this long after the save loads before the checks (5-300)
         bool        autoTestReapply{ true };       // bAutoTestReapply: also rebuild each standing site (re-applies its Customize choices) and compare the placed refs
         bool        autoTestRoundTrip{ false };    // bAutoTestRoundTrip: save "HWTest-roundtrip", load it back and compare every Customize choice
+        bool        autoTestSpawnSite{ false };    // bAutoTestSpawnSite: when no site stands near the player, spawn temporary ones (in memory; the run NEVER saves, quits at the end)
         bool        autoTestQuit{ false };         // bAutoTestQuit: quit the game cleanly to the desktop when the checks are done
         float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
         int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };

@@ -147,6 +147,7 @@ namespace HW::Sites
         };
         std::array<State, kN> g_s{};
         std::array<std::int32_t, std::size(kTrophyKinds)> g_trophyPending{};  // 0.18.0 #7: trophies taken, not yet mounted (saved)
+        bool                  g_testForce{ false };  // 0.24.3: ClaimHost lets a test-spawned site through (test mode only; never saved)
         std::uint32_t         g_loadedVersion{ 0 };  // 0.24.2: the HWS1 version of the record this session loaded (0: none); read by the test mode
         std::int32_t          g_seasonApplied{ -1 };                              // 0.18.1 #5: the season whose rested spell is on (0 none)
         std::int32_t          g_siteHere{ -1 };                                   // 0.18.1 #11: the HW_SiteHere value last written
@@ -3683,6 +3684,12 @@ namespace HW::Sites
         if (!InstOn() || a_type < 0 || a_type >= kTypes) {
             return Claim::kGo;
         }
+        if (g_testForce) {  // 0.24.3 test mode: a temporary site, no unlock, slot or renown needed (the run never saves)
+            if (std::ranges::none_of(g_inst, [a_type](const Inst& in) { return in.type == a_type; })) {
+                Create(a_type, IsLairType(a_type) ? 2 : (a_type == 0 ? 0 : 1), {});
+            }
+            return Claim::kGo;
+        }
         if (g_needMigrate) {
             if (auto* player = RE::PlayerCharacter::GetSingleton()) {
                 Migrate(player);
@@ -3818,4 +3825,5 @@ namespace HW::Sites
     }
 
 #include "TestChecks.inl"
+#include "TestSpawn.inl"
 }

@@ -3414,6 +3414,18 @@ namespace HW::Bundles
         SpawnWolf(false);
     }
 
+    bool DebugSetUpKind(std::int32_t a_kind)
+    {
+        if (a_kind < 0 || a_kind >= kKinds) {
+            return false;
+        }
+        if (!g_camps[a_kind].active) {
+            SetUpFromPower(a_kind);
+        }
+        logger::info("Test: set up camp kind {} -> active {}", a_kind, g_camps[a_kind].active);
+        return g_camps[a_kind].active;
+    }
+
     bool DebugSetUpHunter()
     {
         if (g_camps[kHunter].active) {

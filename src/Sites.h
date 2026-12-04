@@ -105,6 +105,12 @@ namespace HW::Sites
     std::vector<TestLine> TestCustomize(bool a_reapply);                          // choices in range; placed refs match them; optionally rebuild first
     std::vector<TestLine> TestRefs();                                             // orphaned / duplicated refs
     std::vector<TestLine> TestDome();                                             // a standing site's dome (lairs) or camp anchor is there
+    // 0.24.3: temporary test sites (bAutoTestSpawnSite). The run never saves.
+    void                  TestForceClaims(bool a_on);                                     // let test-spawned sites past the unlock, slot and renown rules
+    bool                  TestSiteNear();                                                 // a ledger site stands within reach of the player
+    std::vector<TestLine> TestApplyChoices(int a_pass);                                   // 1 or 2: a set of Customize choices on every standing ledger site, then Rebuild
+    std::vector<TestLine> TestSpawned();                                                  // the spawned sites are tracked; the neutral camp stands
+    std::vector<TestLine> TestDomeNif();                                                  // the standing lair's dome has its NIF attached
     std::string           TestCustomizeDump();                                    // every Customize choice as text: compared across a save and load
 
     // 0.21.0 permanent bases: a base's palisade (plus a_extra) covers this point

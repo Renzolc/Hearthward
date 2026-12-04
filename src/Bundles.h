@@ -61,6 +61,7 @@ namespace HW::Bundles
     void          DebugLearnCamp();
     void          DebugSetHunterTier(std::int32_t a_tier);  // 0-5
     void          DebugSpawnWolf();
+    bool          DebugSetUpKind(std::int32_t a_kind);                                   // 0.24.3 test mode: Set up a camp of that kind at the player (true if standing)
     bool          DebugSetUpHunter();                                                    // Dev harness: Set up Camp at the player (true if standing)
     bool          DebugCampLocal(float a_lx, float a_ly, RE::NiPoint3& a_world, float& a_heading);  // camp-local (units) -> world; z = camp ground
     std::string   DebugBuffReport();

@@ -161,6 +161,7 @@ namespace HW
             else if (key == "iautotestsettleseconds") autoTestSettleSeconds = std::clamp(static_cast<int>(f), 5, 300);
             else if (key == "bautotestreapply") autoTestReapply = b;
             else if (key == "bautotestroundtrip") autoTestRoundTrip = b;
+            else if (key == "bautotestspawnsite") autoTestSpawnSite = b;
             else if (key == "bautotestquit") autoTestQuit = b;
             else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
             else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')

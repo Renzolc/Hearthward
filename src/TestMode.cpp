@@ -29,6 +29,8 @@
 #include <sstream>
 #include <thread>
 
+#include "Bundles.h"
+#include "Lair.h"
 #include "Settings.h"
 #include "Sites.h"
 
@@ -232,7 +234,7 @@ namespace HW::Test
         }
 
         // the in-save checks; a_phase tags the lines ("loaded", "after reload")
-        void RunChecks(Results& R, const std::string& a_phase, bool a_reapply)
+        void RunChecks(Results& R, const std::string& a_phase, bool a_reapply, bool a_chain = true)
         {
             Sites::ChainSnap snap;
             {
@@ -240,7 +242,7 @@ namespace HW::Test
                 snap = g_snap;
             }
             ChainOut chain;
-            for (int i = 0; i < 30; ++i) {  // the chain mirrors the journal every 2 s; the native Start is dispatched, not immediate
+            for (int i = 0; i < (a_chain ? 30 : 0); ++i) {  // the chain mirrors the journal every 2 s; the native Start is dispatched, not immediate
                 chain = OnMain([snap] {
                     ChainOut o;
                     o.lines = Sites::TestChain(snap, o.settled);
@@ -251,7 +253,11 @@ namespace HW::Test
                 }
                 Sleep(2000);
             }
-            R.AddAll(Checked("The Hearthward Road quest", chain.lines), a_phase);
+            if (a_chain) {
+                R.AddAll(Checked("The Hearthward Road quest", chain.lines), a_phase);
+            } else {
+                R.Add("INFO", "The Hearthward Road quest", "not checked here: the spawned sites are synthetic, so the quest follows no real ownership", a_phase);
+            }
             R.AddAll(Checked("counts", OnMain([] { return Sites::TestCounts(); })), a_phase);
             R.AddAll(Checked("Customize", OnMain([a_reapply] { return Sites::TestCustomize(a_reapply); })), a_phase);
             R.AddAll(Checked("refs", OnMain([] { return Sites::TestRefs(); })), a_phase);
@@ -282,6 +288,138 @@ namespace HW::Test
             }
         }
 
+
+        struct Here
+        {
+            bool         ok{ false };
+            bool         outdoors{ false };
+            RE::NiPoint3 pos{};
+            float        heading{ 0.0f };
+            std::string  where;
+        };
+        Here PlayerHere()
+        {
+            return OnMain([] {
+                Here h;
+                auto* p = RE::PlayerCharacter::GetSingleton();
+                auto* cell = p ? p->GetParentCell() : nullptr;
+                if (!p || !cell) {
+                    return h;
+                }
+                h.ok = true;
+                h.outdoors = !cell->IsInteriorCell() && p->GetWorldspace();
+                h.pos = p->GetPosition();
+                h.heading = p->GetAngleZ();
+                h.where = std::format("{} cell {:08X}", p->GetWorldspace() ? p->GetWorldspace()->GetFormEditorID() : "interior", cell->GetFormID());
+                return h;
+            });
+        }
+        // move the player on the ground (like the dev harness): the same rotation, a spot a_dx units to the side of a_from
+        bool Teleport(const Here& a_from, float a_dx)
+        {
+            return OnMain([a_from, a_dx] {
+                auto* p = RE::PlayerCharacter::GetSingleton();
+                if (!p) {
+                    return false;
+                }
+                RE::NiPoint3 to{ a_from.pos.x + std::cos(a_from.heading) * a_dx, a_from.pos.y - std::sin(a_from.heading) * a_dx, a_from.pos.z };
+                if (std::abs(a_dx) > 1.0f) {
+                    float h = 0.0f;
+                    if (auto* tes = RE::TES::GetSingleton(); tes && tes->GetLandHeight(RE::NiPoint3{ to.x, to.y, a_from.pos.z + 1500.0f }, h) && std::abs(h - a_from.pos.z) < 1500.0f) {
+                        to.z = h + 40.0f;
+                    }
+                }
+                p->SetPosition(to, true);
+                return true;
+            });
+        }
+
+        // The temporary sites. Returns false when nothing could be spawned. Nothing here saves; the sites live in memory for this run.
+        bool SpawnSites(Results& R)
+        {
+            const auto here = PlayerHere();
+            if (!here.ok || !here.outdoors) {
+                R.Add("FAIL", "spawn test sites", "the player is not standing outdoors (" + here.where + "): a lair and a camp can only be raised outdoors", "spawn");
+                return false;
+            }
+            R.Raw(std::format("spawn: player at ({:.0f}, {:.0f}, {:.0f}) heading {:.0f} deg in {}", here.pos.x, here.pos.y, here.pos.z, here.heading * 57.29578f, here.where));
+            constexpr float kSide = 5200.0f;  // 74 m: clear of a lair's hold-off and of a camp's disk, and inside the 8000 units a site needs to rebuild
+            OnMain([] {
+                Sites::TestForceClaims(true);
+                return true;
+            });
+            bool any = false;
+            // 1. the lair with a dome, at the start spot
+            const bool lair = OnMain([] { return Lair::DebugSummon(0); });
+            if (lair) {
+                Sleep(2000);
+            }
+            const std::string lairId = OnMain([] { return std::string(Lair::StandingLair()); });
+            R.Add(lair && !lairId.empty() ? "PASS" : "FAIL", "spawn: lair", lair ? "the " + lairId + " lair is raised (dome placed)" : "Lair::Summon did not raise it (see Renzo-Hearthward.log for the reason)", "spawn");
+            any |= lair;
+            // 2. a War Camp to one side
+            Mark("HW-test-stage.txt", "spawning a War Camp");
+            Teleport(here, kSide);
+            Sleep(8000);
+            const bool war = OnMain([] { return Bundles::DebugSetUpKind(1); });
+            R.Add(war ? "PASS" : "FAIL", "spawn: War Camp", war ? "stands 74 m to the side" : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
+            any |= war;
+            // 3. the neutral camp to the other side
+            Mark("HW-test-stage.txt", "spawning the neutral camp");
+            Teleport(here, -kSide);
+            Sleep(8000);
+            const bool neutral = OnMain([] { return Bundles::DebugSetUpKind(4); });
+            R.Add(neutral ? "PASS" : "FAIL", "spawn: neutral camp", neutral ? "stands 74 m to the other side" : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
+            any |= neutral;
+            // back to the middle: every site is within the 8000 units its pieces are built at
+            Teleport(here, 0.0f);
+            Sleep(8000);
+            R.Raw("spawn: back at the start spot");
+            return any;
+        }
+
+        void DumpPair(Results& R, const std::string& a_label, const std::string& a_a, const std::string& a_b)
+        {
+            R.Add(!a_a.empty() && a_a == a_b ? "PASS" : "FAIL", a_label, a_a == a_b ? "identical before and after" : FirstDiff(a_a, a_b), "spawned");
+        }
+
+        void SpawnRun(Results& R, bool a_reapply)
+        {
+            Mark("HW-test-stage.txt", "spawning test sites");
+            R.Raw("--- temporary test sites (bAutoTestSpawnSite=1): in memory only, the run never saves ---");
+            if (OnMain([] { return Sites::TestSiteNear(); })) {
+                R.Add("INFO", "spawn test sites", "a site already stands near the player in this save, so none is spawned; the checks above ran on it", "spawn");
+                return;
+            }
+            if (!SpawnSites(R)) {
+                return;
+            }
+            R.AddAll(Checked("spawned sites", OnMain([] { return Sites::TestSpawned(); })), "spawned");
+            R.Raw("--- Customize choices, set 1 ---");
+            Mark("HW-test-stage.txt", "spawned sites: choices 1");
+            R.AddAll(Checked("choices 1", OnMain([] { return Sites::TestApplyChoices(1); })), "spawned");
+            Sleep(20000);  // the sites' own upkeep places what the choices need
+            const auto a1 = OnMain([] { return Sites::TestCustomizeDump(); });
+            RunChecks(R, "spawned, choices 1", false, false);
+            R.AddAll(Checked("dome NIF", OnMain([] { return Sites::TestDomeNif(); })), "spawned, choices 1");
+            DumpPair(R, "Customize choices unchanged by the checks (set 1)", a1, OnMain([] { return Sites::TestCustomizeDump(); }));
+
+            R.Raw("--- Customize choices, set 2 (re-apply) ---");
+            Mark("HW-test-stage.txt", "spawned sites: choices 2");
+            R.AddAll(Checked("choices 2", OnMain([] { return Sites::TestApplyChoices(2); })), "spawned");
+            Sleep(20000);
+            const auto a2 = OnMain([] { return Sites::TestCustomizeDump(); });
+            R.Add(a1 != a2 ? "PASS" : "FAIL", "choices 2 differ from choices 1", a1 != a2 ? "the second set changed the choices" : "nothing changed", "spawned");
+            RunChecks(R, "spawned, choices 2", a_reapply, false);
+            R.AddAll(Checked("dome NIF", OnMain([] { return Sites::TestDomeNif(); })), "spawned, choices 2");
+            DumpPair(R, "Customize choices unchanged by the checks and the re-apply (set 2)", a2, OnMain([] { return Sites::TestCustomizeDump(); }));
+            R.Add("INFO", "base choices (bed style, stage decor)", "not covered: a permanent base needs a rank V site and a built compound, which the test does not fabricate", "spawned");
+            OnMain([] {
+                Sites::TestForceClaims(false);
+                return true;
+            });
+        }
+
         void Finish(Results& R, bool a_quit)
         {
             const bool ok = R.fail == 0;
@@ -305,6 +443,10 @@ namespace HW::Test
         void Run()
         {
             const auto& S = Settings::Get();
+            // spawning test sites changes the live game state, so such a run must never save and always quits to the desktop
+            const bool  spawn = S.autoTestSpawnSite;
+            const bool  quit = S.autoTestQuit || spawn;
+            const bool  roundTrip = S.autoTestRoundTrip && !spawn;
             Results     R;
             R.Open();
             std::error_code ec;
@@ -312,6 +454,12 @@ namespace HW::Test
             R.Raw("Renzo-Hearthward " HW_VERSION_STRING " test mode, started " + Now());
             R.Raw(std::format("settings: save '{}', settle {} s, reapply {}, roundtrip {}, quit {}", S.autoTestSave.empty() ? "(newest)" : S.autoTestSave, S.autoTestSettleSeconds, S.autoTestReapply,
                 S.autoTestRoundTrip, S.autoTestQuit));
+            if (spawn) {
+                R.Raw(std::format("bAutoTestSpawnSite=1: quit forced on{}; this run never saves", S.autoTestRoundTrip ? ", round trip refused" : ""));
+                if (S.autoTestRoundTrip) {
+                    R.Add("INFO", "round trip", "refused together with bAutoTestSpawnSite: a save would keep the temporary sites");
+                }
+            }
             Mark("HW-test-stage.txt", "waiting for the main menu");
             if (!WaitMainMenu(600)) {
                 R.Add("FAIL", "main menu", "never appeared within 10 minutes");
@@ -322,7 +470,7 @@ namespace HW::Test
             std::string name = S.autoTestSave;
             if (!name.empty() && !fs::exists(SavesDir() / (name + ".ess"), ec)) {
                 R.Add("FAIL", "named save", std::format("'{}' is not in {}", name, SavesDir().string()));
-                Finish(R, S.autoTestQuit);
+                Finish(R, quit);
                 return;
             }
             if (name.empty()) {
@@ -334,12 +482,12 @@ namespace HW::Test
             g_postLoad = false;
             if (!IssueLoad(name) && !(name.empty() ? false : IssueLoad({}))) {
                 R.Add("FAIL", "load save", "the game's load call refused");
-                Finish(R, S.autoTestQuit);
+                Finish(R, quit);
                 return;
             }
             if (!WaitLoaded(600)) {
                 R.Add("FAIL", "load save", "the save never finished loading (10 minutes)");
-                Finish(R, S.autoTestQuit);
+                Finish(R, quit);
                 return;
             }
             R.Add("PASS", "load save", std::format("'{}' loaded through the engine's load-game call, no input sent", name));
@@ -374,7 +522,11 @@ namespace HW::Test
                 o << "save=" << id.key << "\n" << dumpA;
             }
 
-            if (S.autoTestRoundTrip) {
+            if (spawn) {
+                SpawnRun(R, S.autoTestReapply);
+            }
+
+            if (roundTrip) {
                 Mark("HW-test-stage.txt", "round trip: saving");
                 const std::string rt = "HWTest-roundtrip";
                 const auto        rtPath = SavesDir() / (rt + ".ess");
@@ -414,7 +566,7 @@ namespace HW::Test
                 fs::remove(rtPath, ec);
                 fs::remove(SavesDir() / (rt + ".skse"), ec);  // the harness's own temporary save and co-save
             }
-            Finish(R, S.autoTestQuit);
+            Finish(R, quit);
         }
     }
 

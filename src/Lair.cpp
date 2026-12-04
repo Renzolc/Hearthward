@@ -2250,6 +2250,16 @@ namespace HW::Lair
         logger::warn("GrantBlessing: no lair {}", a_lairId);
     }
 
+    bool DebugSummon(std::int32_t a_idx)
+    {
+        if (a_idx < 0 || a_idx >= static_cast<std::int32_t>(g_defs.size()) || g.active) {
+            return g.active;
+        }
+        Summon(a_idx);
+        logger::info("Test: raised lair {} -> active {}", a_idx, g.active);
+        return g.active;
+    }
+
     std::string_view StandingLair()
     {
         const auto* def = g.active ? Current() : nullptr;

@@ -463,3 +463,4 @@ TESQuest::StartsEnabled
 TESObjectREFR::GetPosition
 BGSSaveLoadManager::Save_Impl
 BGSSaveLoadManager::Load_Impl
+# 0.24.3: no new ID-resolving functions (the test sites reuse Summon, SetUp, SetPosition, TES::GetLandHeight, Get3D)
