@@ -31,6 +31,7 @@
 #include "navmesh/runtime/GenerationGameplayPause.h"
 #include "navmesh/runtime/GenerationPausePolicy.h"
 #include "navmesh/generation/MeshBuilder.h"
+#include <atomic>
 #include "navmesh/native/NativeAuthoredBasis.h"
 #include "navmesh/cuts/NativeCutAudit.h"
 #include "navmesh/cuts/NativeCutCapture.h"
@@ -115,6 +116,8 @@ std::map<RE::FormID,
     pending;
 std::optional<Capture> capture;
 std::future<BuildResult> future;
+// Hearthward 0.24.5: counters the test mode reads from any thread.
+std::atomic_uint generationsStarted{}, generationsCancelled{};
 AuthoredBasisSnapshot buildingRecordLease;
 std::shared_ptr<std::atomic_bool> cancellation;
 std::uint64_t revision{};
@@ -556,10 +559,6 @@ bool CaptureOriginals(RE::TESObjectCELL *cell) {
                          retained.cuts.ownership.end());
   cutData.insert(cutData.end(), retained.cutData.begin(),
                  retained.cutData.end());
-  // Hearthward 0.24.5: after the read-back check above (which compares raw
-  // captures), flawed authored portals become borders in the working copy, the
-  // same repair the record-side basis gets.
-  RepairAndReportPortals(*graph);
   baselineTopology[cell->GetFormID()] = std::move(graph);
   baselineCuts[cell->GetFormID()] = std::move(cuts);
   baselineCutData[cell->GetFormID()] = std::move(cutData);
@@ -1248,6 +1247,8 @@ std::map<std::uint32_t, AuthoredMesh> CopyValidatedSessionBasis() {
 void NotifyStreamingDetach() { streamingDetached.store(true); }
 void AbortGeneration(std::string_view reason) {
   const std::scoped_lock lock(runtimeMutex);
+  if (generationCommandActive || capture || future.valid())
+    ++generationsCancelled;
   if (cancellation)
     cancellation->store(true);
   ++revision; // Reject this worker result; the loaded scene and caches stay
@@ -1352,6 +1353,7 @@ void Update() {
     generationRequested.store(false);
     spdlog::info("Explicit navmesh generation: Recast");
     generationCommandActive = true;
+    ++generationsStarted;
     cacheOnlyCommand = cachedApplyRequested.exchange(false);
     if (RequiresGameplayPause(cacheOnlyCommand ? NavigationCommand::ApplyCache
                                                : NavigationCommand::Generate) &&
@@ -1553,6 +1555,7 @@ void Update() {
       pendingBatchCaches.clear();
       remainingGenerationCells.clear();
       status.stage = RuntimeStage::kIdle;
+      ++generationsCancelled;
       status.message =
           "Generation cancelled: the player left the command cell.";
       spdlog::info("{}", status.message);
@@ -1603,6 +1606,7 @@ void Update() {
     pendingBatchCaches.clear();
     remainingGenerationCells.clear();  // Hearthward 0.24.4: report the cancel
     status.stage = RuntimeStage::kIdle;
+    ++generationsCancelled;
     status.message = "Generation cancelled: the capture cell detached.";
     spdlog::info("{}", status.message);
     return;
@@ -1788,6 +1792,9 @@ void ForgetCommittedCache() {
 }
 bool GenerationPresentationActive() noexcept {
   return generationPresentation.load(std::memory_order_relaxed);
+}
+GenerationCounters GetGenerationCounters() noexcept {
+  return {generationsStarted.load(), generationsCancelled.load()};
 }
 RuntimeStatus GetStatus() {
   const std::scoped_lock lock(runtimeMutex);

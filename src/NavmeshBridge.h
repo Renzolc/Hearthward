@@ -23,6 +23,7 @@
 // path up the stairs and onto the platform. This file feeds it the lair's references and drives it
 // from the lair's lifecycle (raise, standing after a load, dismiss).
 #pragma once
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -43,8 +44,9 @@ namespace HW::Navmesh
     // 0.24.4 test mode (main thread)
     [[nodiscard]] int         TestGeneratedCount();  // requests that reached stage "generated"
     [[nodiscard]] int         TestLeaveCount();      // requests dropped because the player left mid-generation
-    [[nodiscard]] int         TestActiveLeaveCount();  // of those, cut-offs of a generation that was really running
-    [[nodiscard]] bool        TestGenerationRunning(); // the request was taken and SkyBuild is capturing or building now
+    [[nodiscard]] unsigned    TestStartedCount();      // generations SkyBuild picked up (capture started); any thread
+    [[nodiscard]] unsigned    TestCancelledCount();    // generations SkyBuild cut off (player left / abort); any thread
+    void                      TestOnNextRequest(std::function<void()> a_fn);  // runs once on the main thread right after the next request
     [[nodiscard]] std::string TestState();
     bool                      TestRegenerate();      // ask again for the standing lair's navmesh
 }

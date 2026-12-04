@@ -81,5 +81,11 @@ void ForgetCommittedCache();
 [[nodiscard]] bool CapturePendingBaseline(void *) noexcept;
 [[nodiscard]] bool RestoreCommittedNavigation(void *) noexcept;
 [[nodiscard]] RuntimeStatus GetStatus();
+// Hearthward 0.24.5: generations that were picked up (capture started) and generations cut off
+// (the player left, or an abort while one was running). Safe from any thread.
+struct GenerationCounters {
+  unsigned started{}, cancelled{};
+};
+[[nodiscard]] GenerationCounters GetGenerationCounters() noexcept;
 [[nodiscard]] bool GenerationPresentationActive() noexcept;
 } // namespace SkyBuild::Navmesh
