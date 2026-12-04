@@ -51,6 +51,7 @@ namespace HW::Lair
     // 0.21.0 permanent bases: hand the standing lair's refs to a base (the dome folds away, Lair Storage is stowed,
     // the ground edit stays) and forget them; the lair can be raised again elsewhere. False when no lair stands.
     bool DetachForBase(HW::DetachedHost& a_out);
+    void RunOnMain(std::function<void()> a_fn);  // 0.24.3: runs a_fn on the game's main thread, inside the player update (where Tick runs); not before a player exists
     bool DebugSummon(std::int32_t a_idx);  // 0.24.3 test mode: raise lair a_idx in front of the player (true if it stands)
     void GrantBlessing(std::string_view a_lairId);  // the lair's after-sleep blessing (one Hearthward sleep buff at a time)
 }

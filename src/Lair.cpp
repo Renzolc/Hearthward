@@ -2250,6 +2250,8 @@ namespace HW::Lair
         logger::warn("GrantBlessing: no lair {}", a_lairId);
     }
 
+    void RunOnMain(std::function<void()> a_fn) { QueueMain(std::move(a_fn)); }
+
     bool DebugSummon(std::int32_t a_idx)
     {
         if (a_idx < 0 || a_idx >= static_cast<std::int32_t>(g_defs.size()) || g.active) {

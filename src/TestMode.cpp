@@ -59,20 +59,29 @@ namespace HW::Test
             o << a_body << "\n";
         }
 
-        // run on the game's main thread (task queue) and wait for the result
+        // Run on the game's main thread and wait for the result. Before a save has loaded (the main menu) that is SKSE's task queue,
+        // which is fine for reading the UI. Once a player exists it is Hearthward's own queue, drained inside the player update on the
+        // real main thread: the SKSE tasks of this build ran on job threads (the 0.24.3 first run crashed in the engine's navmesh obstacle
+        // job after a lair and camps were placed from one), and placing or editing references is only safe from the main thread.
+        std::atomic<bool> g_mainQueue{ false };
         template <class F>
         auto OnMain(F&& a_fn, int a_timeoutMs = 60000) -> decltype(a_fn())
         {
             using R = decltype(a_fn());
             auto prom = std::make_shared<std::promise<R>>();
             auto fut = prom->get_future();
-            SKSE::GetTaskInterface()->AddTask([prom, fn = std::forward<F>(a_fn)]() mutable {
+            auto task = [prom, fn = std::forward<F>(a_fn)]() mutable {
                 try {
                     prom->set_value(fn());
                 } catch (...) {
                     prom->set_value(R{});
                 }
-            });
+            };
+            if (g_mainQueue.load()) {
+                Lair::RunOnMain(std::move(task));
+            } else {
+                SKSE::GetTaskInterface()->AddTask(std::move(task));
+            }
             if (fut.wait_for(std::chrono::milliseconds(a_timeoutMs)) != std::future_status::ready) {
                 return R{};
             }
@@ -602,6 +611,7 @@ namespace HW::Test
             std::scoped_lock l(g_snapLock);
             g_snap = Sites::TestChainSnapshot();
         }
+        g_mainQueue = true;  // a player exists: the player update runs, so Hearthward's main-thread queue drains
         g_postLoad = true;
     }
 }
