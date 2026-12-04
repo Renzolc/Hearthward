@@ -1,5 +1,7 @@
 # Home defense raids and alignment-matched attackers (design; not built in 0.25.0)
 
+> **0.27.0:** folded into the camp-to-base model. See `camp-to-base.md` section 5 for what changes (camps at rank III+ and bases are raided, defenses are pieces you place, children are never killable, a lost raid wrecks placed pieces and never destroys them). It is built in milestone 5. The tables below stay the data source.
+
 Builds on the 0.18.0 raid system (`RAIDS` in `esp/sites_data.py`: one themed party per site, leveled-character lists such as `LCharBanditMelee1H`, `LCharVampire`, `LCharWerewolf`; cooldown `RAID_COOLDOWN` = 5 days; reward `RAID_REWARD` = (6 points, 3 more)). Nothing here exists in the 0.25.0 DLL or plugin; this file is the data the implementation will follow. No gold anywhere: rewards are points, theme-bank kills, materials and buffs.
 
 ## When a home defense can start

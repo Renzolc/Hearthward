@@ -477,3 +477,9 @@ ID 26003 TESHavokUtilities::FindCollidableRef
 CFilter::SetCollisionLayer
 BSReadWriteLock::LockForRead
 BSReadWriteLock::UnlockForRead
+# 0.27.0: arrange mode (input sink, the crosshair target; the ray and moves reuse the 0.26.0 functions)
+BSInputDeviceManager::GetSingleton
+CrosshairPickData::GetSingleton
+TESObjectREFR::Is3DLoaded
+TESObjectREFR::GetParentCell
+TES::GetLandHeight

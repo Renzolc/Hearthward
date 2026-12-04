@@ -1,0 +1,120 @@
+# Camp to base: one camp that grows into your base (0.27.0 onward)
+
+**Decision (Dec 4 2026):** no prebuilt lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer
+Field Station, the Forgecamp, the Hollow) and no prebuilt layouts swapped in by rank. You start with a **camp** (the
+Camp Kit), and that camp **develops into a base** as you upgrade it and progress. **Every part of it is yours to
+customize**: the floor, the furniture, the crafting stations, the decor, the lights and, where it can be done safely,
+the walls and structure.
+
+This file replaces the lair parts of `lair-specialization.md` (sections 10-13) and folds in `home-defense-raids.md`
+and the open milestone B/C items of 0.26. It is built in milestones. Each one ships on its own and keeps saves safe.
+
+## 1. The model
+
+| Before (0.19-0.26) | Camp to base |
+|---|---|
+| A neutral camp is *dedicated* to a style, which swaps in that style's prebuilt camp | One camp. A style is a **piece set** you unlock and build from, so you can mix styles |
+| Four (then six) lesser powers / lair hearts raise prebuilt, domed lairs | No lairs. A school's pieces (Mara's healing font, the Resonance Stone, the Sigil Altar...) are built **at your camp** |
+| Ranks and base stages place fixed layouts (Hearth, Hall, Wings, Walls, Keep) | Ranks and stages **unlock piece categories and tiers**. You place every piece yourself |
+| Pieces stand on fixed layout spots | Every piece can be picked up, moved, turned, raised and set down (arrange mode, 0.27.0) |
+
+**Camp rank** (I-V) and then the **base stages** are the progression spine. Each step unlocks more categories, bigger
+pieces and more room:
+
+| Step | Unlocks (categories) | Room |
+|---|---|---|
+| Camp (Camp Kit) | bedroll, fire, a crafting spot (tanning rack or cooking pot), one storage piece, lights I | 10 m |
+| Camp rank I | furniture I (seating, tables), floors I (rugs, pelts, wood planks), decor I | 12 m |
+| Camp rank II | crafting stations I (workbench, grindstone, alchemy, enchanting by path), lights II, tents and lean-tos | 14 m |
+| Camp rank III | **found it as a base**: foundations (wood and stone platforms), floors II, the Hearth (a home marker); spouse and children may move in | 18 m |
+| Base: Hall | walls and roofs I (timber), doors, beds for residents, furniture II, the staff pieces | 25 m |
+| Base: Wings | walls II (stone), stairs, interior decor II, crafting stations II (forge, smelter, tanning) | 32 m |
+| Base: Walls | palisade and stone wall sections, gates, watchtowers, defense pieces (stakes, wards, braziers) | 50 m ring |
+| Base: Keep | keep tower pieces, banners, the portal stone, the throne and capstone pieces | 60 m |
+
+The gates stay as in 0.25.0: materials plus kills that fit the theme, character level, places visited and nights
+camped. **No gold anywhere** (`bGoldCosts=1` still brings gold back). `fGrindMultiplier` still scales the kills.
+
+## 2. Styles are piece sets
+
+The ten styles (Hunter, War, Night Roost, Caravan, Arcane; Restoration/Mara, Alteration, Conjuration, Dwemer,
+Destruction, Illusion) keep their **alignment**: their ledgers, points, ranks I-V, quests, companions and kill
+themes stay. What a style rank now unlocks is that style's **piece set**:
+
+- its signature piece (the 0.26.0 cross-path element) and its station (study, cure, transmute, recharge, trade);
+- its 12 upgrades as pieces (the War Chest, the Healing Font, the Smelting Crucible...), each built once at the
+  bench and then placed wherever you like;
+- its three decor pieces (0.26.0) and its variants (light and container sets, banners, rugs, dome colour).
+
+Sleeping near a style's signature piece grants that style's blessing (the 0.26.0 cross-path rule, now for every
+style). Blessings still stack (`iSleepBuffStack`). The camp's **style** is the set its most pieces come from. That
+picks raids, wanderers and the pet's look, and it can be changed just by building.
+
+The **ward dome** becomes an optional piece (rank II, any arcane style) instead of every lair's shell.
+
+## 3. Placing and arranging pieces
+
+- **Arrange mode (0.27.0, done):** look at any piece of your camp, site or base and press `G` (`iArrangeKey`). The
+  piece follows your view and sits on the floor or ground under it. `[` and `]` turn it, Page Up and Page Down raise
+  and lower it, Home and End bring it nearer or push it farther, and `G` sets it down. Backspace puts it back where
+  you picked it up. Delete returns it to its own layout spot and forgets the arrangement. Arrangements are saved per
+  spot (co-save `HWA1`) and come back after a rebuild or when the camp is pitched again elsewhere.
+  Site care > Customize shows how many pieces are arranged and can put them all back.
+- **The piece stash (milestone 2):** a built piece you have not set down yet waits in the bench's stash. The bench's
+  "Place a piece" list puts it in front of you in arrange mode. "Store" (a fourth arrange key) takes a placed piece
+  back into the stash, so nothing built is ever lost.
+- **Snap to floor:** a piece set down on the floor stays on it (it is snapped again after a rebuild). A piece raised
+  on purpose (a lantern on a shelf) keeps its height, and the 0.26.0 snap pass leaves arranged pieces alone.
+- **Limits:** pieces stay within the camp's room (the table in section 1; `fArrangeMaxMeters` for now). No piece is
+  placed in a town, on a road or inside another site.
+
+## 4. Save migration (milestone 3, co-save HWS1 v12)
+
+Nothing a player built, earned or stored is lost:
+
+| What the save has | Becomes |
+|---|---|
+| The neutral camp (any rank) | your camp, at the same rank |
+| A dedicated camp (Hunter, War, Roost, Caravan, Arcane) | your camp, with that style's pieces already built and placed where they stood |
+| Several camps | the active one becomes your camp. The others' built pieces go to the stash |
+| A standing lair | its pieces are handed to your camp like a base hand-over (they stay where they are). The dome folds away. **Lair Storage contents move to the camp's storage chest**, or to your inventory if no camp stands |
+| A lair's ledger (points, ranks, upgrades, quests, companion) | kept: the school's style keeps its rank and built upgrades as pieces (placed if they stood, else in the stash) |
+| Lair powers and lair hearts | the powers are taken away (with a message). Unused lair hearts are refunded as their materials |
+| A permanent base (any stage) | stays a base at the same stage. Its structures become placed pieces, and the residents stay |
+| Arrangements (HWA1) | kept |
+
+HWS1 v11 and older load as before, and the migration runs once at the first tick after the load (as 0.19.0's did),
+before the next save. A 0.27.0 save still loads in 0.26.x, which skips the HWA1 record (the arranged pieces keep
+the spots they were saved at).
+
+## 5. Home defense on the camp-to-base model (milestone 5)
+
+`home-defense-raids.md` stays the data source, with these changes:
+
+- **Who is raided:** a camp at rank III+ or a base that houses a spouse or a child. Attackers are matched to the
+  player's alignment (priority list unchanged: vampire -> Dawnguard, Dawnguard -> vampires, werewolf/Companions ->
+  Silver Hand, a mostly-Hunter camp -> animals, else bandits).
+- **Defenses are pieces you place:** stakes, palisade sections, wards, braziers and watchtowers each lower the chance
+  and the party size (same caps). The gate and the walls are where you put them, and the attackers path to the
+  hearth piece.
+- **Residents:** children are **never killable** (essential and ignored by attackers in every raid, test or not).
+  They run to the nearest placed bed or hiding spot inside a structure piece. The spouse takes cover with them
+  (`iSpouseRaidMode=0`) or fights (1), and can only be injured (bleedout and Recovering) unless `bSpouseCanDie=1`.
+- **Losing** wrecks 1-3 *placed pieces* (disabled until rebuilt with their materials) and loots 25% of storage. It never
+  destroys a piece, and never a child. A "lost" child is a rescue objective, never a death.
+- **Rewards (no gold):** points, theme-bank kills, material bundles, a boss trophy and the Hearth Defended buff (tiers III-V).
+- Visual checks in the test mode: raiders spawn outside the walls you placed, residents reach their hiding spots,
+  and no piece is left floating after a wreck and rebuild.
+
+## 6. Milestones
+
+| # | Version | Scope | Status |
+|---|---|---|---|
+| 1 | 0.27.0 | Arrange mode (move, turn, raise, set down, reset; saved per spot), The Hearthward Road objective spam fix, this plan | **done** |
+| 2 | 0.28.0 | The piece stash and "Place a piece" at the bench. Floors and foundations catalog (rugs, pelts, plank and stone platforms). Camp rank I-V unlocks categories (section 1) | next |
+| 3 | 0.29.0 | Prebuilt lairs and styled-camp layouts retired: lair powers and hearts off, every style a piece set (section 2), the save migration (section 4), co-save v12. The Hearthward Road rewritten for camp -> base | |
+| 4 | 0.30.0 | Base growth piece by piece: walls, roofs, doors, stairs, palisade, gates, towers and keep pieces; navmesh rebuilt after structure moves; resident beds as pieces | |
+| 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | |
+
+Every milestone: the strict 1.7.104 Address Library and format-5 versionlib checks, `tools/assetcheck.py`, ESL flag
+only, Skyrim.esm the only master, and the in-game test mode extended for what it adds.

@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "Arrange.h"
 #include "CampingXP.h"
 #include "Ground.h"
 #include "DevShots.h"
@@ -53,6 +54,7 @@ namespace
             HW::Menu::Register();  // 0.7.0: "Hearthward" section in SKSE Menu Framework
             if (g_ok) {
                 HW::CampingXP::Install();  // 0.7.2: Tentapalooza conjured shelters
+                HW::Arrange::Install();    // 0.27.0: arrange mode (input sink)
                 SKSE::AllocTrampoline(64);
                 SkyBuild::Terrain::Initialize();
                 HW::Navmesh::OnDataLoaded();  // 0.16.4

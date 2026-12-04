@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "Arrange.h"
 #include "BaseTypes.h"
 
 namespace HW::Lair
@@ -56,4 +57,5 @@ namespace HW::Lair
     bool DebugSummon(std::int32_t a_idx);  // 0.24.3 test mode: raise lair a_idx in front of the player (true if it stands)
     bool DebugDismiss();                   // 0.26.0 test mode: fold the standing lair away quietly (no re-summon wait)
     void GrantBlessing(std::string_view a_lairId);  // the lair's after-sleep blessing (one Hearthward sleep buff at a time)
+    void ForEachArrangeable(const Arrange::Visit& a_fn);  // 0.27.0 arrange mode (main thread)
 }

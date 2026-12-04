@@ -1,18 +1,21 @@
 [center][size=6][b][color=#e8c36a]Hearthward[/color][/b][/size]
-[size=4][i]Summoned lairs, camps and homes for the wandering adventurer. Raise a furnished camp anywhere in the wild, earn its ranks by what you hunt and fight, and grow it into a permanent home.[/i][/size]
-[size=2]Version 0.26.0 · by Renzo · DRAFT, not published[/size][/center]
+[size=4][i]A camp that grows into your home. Pitch it anywhere in the wild, earn its ranks by what you hunt and fight, arrange every piece where you want it, and grow it into a permanent base.[/i][/size]
+[size=2]Version 0.27.0 · by Renzo · DRAFT, not published[/size][/center]
 
 [line]
 
 Hearthward gives you camps and lairs that stand up in front of you and pack away again, leaving the ground exactly as it was. Every site has its own [b]Site Ledger[/b]: ranks I-V, 12 upgrades built at its workbench, five journal quests and a companion who stays there. One guided quest line, [b]The Hearthward Road[/b], walks you from your first camp to a walled keep. Nothing costs gold: every price is materials plus [b]kills that fit the site[/b].
 
-One SKSE plugin, one ESL-flagged plugin, an INI and the dome's own mesh and textures. No Papyrus scripts, no new hotkeys.
+One SKSE plugin, one ESL-flagged plugin, an INI and the dome's own mesh and textures. No Papyrus scripts. One hotkey ([b]G[/b], to arrange pieces; you can change it).
+
+[b]Where Hearthward is going:[/b] you start with a camp, and that camp develops into a base as you upgrade it. There are no prebuilt lairs, and every part is yours to place: the floor, the furniture, the crafting stations, the decor and the lights. 0.27.0 brings the first step, arranging every piece (below). The coming updates turn the styles into piece sets you build at your own camp, let bases grow piece by piece, and add home defense.
 
 [size=5][b][color=#e8c36a]1. Getting started: the Camp Kit and pitching camp[/color][/b][/size]
 [list=1]
 [*]Craft a [b]Camp Kit[/b] at any tanning rack and use it outdoors: your [b]neutral camp[/b] stands up with a builder workbench.
 [*]The ground under it is levelled and blended back; grass, rocks, plants and loose items inside are hidden and come back when you pack up.
 [*]Open your journal: [b]The Hearthward Road[/b] names the next step. Every refusal tells you exactly what is missing.
+[*][b]Arrange it:[/b] look at any piece of your camp and press [b]G[/b] to pick it up, move it, turn it and set it down (see [i]Arranging your camp[/i] below).
 [/list]
 
 [size=5][b][color=#e8c36a]2. Unlocking styles and their quests[/color][/b][/size]
@@ -34,6 +37,7 @@ The neutral camp's workbench lists one [i]Dedicate[/i] recipe per unlocked style
 [*][b]Warlord's Standard[/b] (War Camp, rank V): 1 Ebony Ingot, 3 Leather, 16 warriors felled.
 [/list]
 Site care > Customize sets style presets, lights, containers, banner, rug, dome colour and every built upgrade's furniture variant.
+[i]Changing soon:[/i] dedicating will give way to building. Every unlocked style becomes a set of pieces you can build and mix at your one camp.
 
 [size=5][b][color=#e8c36a]4. Stone bases and defenses[/color][/b][/size]
 A rank III site can be founded where it stands as a [b]permanent base[/b]: a palisade compound in Imperial, Nordic or Wild style that grows from the Hearth to the Hall, the Wings, the [b]Walls[/b] (level 36) and the [b]Keep[/b] (level 42). Lairs stand under a glowing dome that holds hostiles about 3 m outside and stops their projectiles.
@@ -47,6 +51,7 @@ Raise the Arcane Camp to rank III and reach a school's attunement skill, then cr
 [*][b]Elemental Forgecamp[/b] (Destruction): Destruction kills. [b]Veiled Hollow[/b] (Illusion): kills from hiding.
 [/list]
 Lairs get real navmesh built at runtime, so followers walk up the stairs to the beds and stations.
+[i]Changing soon:[/i] the prebuilt lairs are being retired. Each school's pieces (the Healing Font, the Resonance Stone, the Sigil Altar...) will be built at your own camp instead. A lair's ranks, built upgrades, quests and stored items carry over.
 
 [size=5][b][color=#e8c36a]6. House build[/color][/b][/size]
 A permanent base is built stage by stage at its builder workbench, each stage costing materials and kills of the home's theme: the [b]Hall[/b] (20 kills, level 24), the [b]Wings[/b] (30, level 30), the [b]Walls[/b] (40, level 36) and the [b]Keep[/b] (50, level 42). Home > Furnishings sets the bed style and the banners of each stage.
@@ -101,6 +106,17 @@ The ledger shows it as you go: [i]rank II: Bandits 6/15, draugr 0/5, places visi
 [size=5][b][color=#e8c36a]The building bench[/color][/b][/size]
 [b]New in 0.26.0:[/b] every site's builder workbench also builds [b]three decor pieces in its own style[/b] (rank I, II and III), each placed at a spot kept clear of everything else: votive candles and an herb planter at the Sanctuary, a Dwemer lantern and table at the Field Station, firewood and a water barrel at the War Camp, glow crystals at the Hollow, and so on. Materials only. After a site is built, pieces floating a little above the floor or ground are lowered onto it ([font=Courier New]bSnapPieces[/font]).
 
+[size=5][b][color=#e8c36a]Arranging your camp[/color][/b][/size]
+[b]New in 0.27.0:[/b] every piece of your camp, site or base can be moved. This includes furniture, beds, crafting stations, decor, lights, the board, rugs, banners and the workbench.
+[list]
+[*]Look at a piece and press [b]G[/b] to pick it up. It follows your view and sits on the floor or ground under it.
+[*][b][ ][/b] turn it, [b]Page Up / Page Down[/b] raise or lower it (a lantern on a shelf), and [b]Home / End[/b] bring it nearer or push it farther.
+[*][b]G[/b] sets it down. [b]Backspace[/b] puts it back where it was, and [b]Delete[/b] returns it to its own spot.
+[*]Your arrangement is saved. It comes back when the site is rebuilt and when you pitch the camp somewhere else.
+[*]Site care > Customize shows how many pieces you arranged and can put them all back.
+[/list]
+A base's palisade and buildings stay where they are for now; they become pieces of their own in a coming update.
+
 [size=5][b][color=#e8c36a]Requirements[/color][/b][/size]
 [list]
 [*]Skyrim Special Edition / Anniversary Edition [b]1.7.104[/b] (built and checked against the 1.7.104 Address Library only; 1.5.97, 1.6.x and VR are not supported).
@@ -113,7 +129,7 @@ The ledger shows it as you go: [i]rank II: Bandits 6/15, draugr 0/5, places visi
 [list=1]
 [*]Install with Vortex or Mod Organizer 2, or extract into Data.
 [*]Enable [font=Courier New]Renzo-Hearthward.esp[/font] (ESL-flagged, master: Skyrim.esm).
-[*][b]Updating to 0.26.0:[/b] safe mid-game. Sites, ranks, earned pets and built upgrades are kept; decor and cross-path slots start empty.
+[*][b]Updating to 0.27.0:[/b] safe mid-game. Nothing in your save changes until you move a piece.
 [/list]
 [b]Uninstalling:[/b] empty your site chests, set [font=Courier New]bPrepareUninstall=1[/font], load your save, wait a few seconds, save, then remove the mod.
 
@@ -136,6 +152,11 @@ The ledger shows it as you go: [i]rank II: Bandits 6/15, draugr 0/5, places visi
 [*][font=Courier New]bSiteDecor=1[/font] (0.26.0): the building bench's decor and cross-path elements.
 [*][font=Courier New]bSnapPieces=1[/font] (0.26.0): lower pieces that float a little after a site is built.
 [/list]
+Under [Arrange] (0.27.0):
+[list]
+[*][font=Courier New]bArrange=1[/font]: 0 turns arranging off (saved arrangements stay).
+[*][font=Courier New]iArrangeKey=34[/font] (G) and the turn, height, distance, cancel and reset keys (DirectInput scan codes).
+[/list]
 
 [size=5][b][color=#e8c36a]FAQ[/color][/b][/size]
 [list]
@@ -144,6 +165,7 @@ The ledger shows it as you go: [i]rank II: Bandits 6/15, draugr 0/5, places visi
 [*][b]How many sleep buffs can I have?[/b] Three blessings from different sites by default ([font=Courier New]iSleepBuffStack[/font]).
 [*][b]Where is the cross-path recipe?[/b] At a site's builder workbench, once the element's own style is rank III and a slot is free.
 [*][b]I want the old gold system.[/b] Set [font=Courier New]bGoldCosts=1[/font].
+[*][b]G does nothing.[/b] Look straight at a piece of your own camp or site (the crosshair shows its name), and close any menu first. A base's palisade and buildings cannot be moved yet.
 [/list]
 
 [size=5][b][color=#e8c36a]Credits[/color][/b][/size]

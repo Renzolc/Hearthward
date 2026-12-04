@@ -22,6 +22,7 @@
 // unique foes at the end of marker trails, and a companion. Rested gating: the site's ranks/rewards/upgrade
 // spells ride on the host's own sleep buff (Lair/Bundles add and remove it), so they last exactly as long.
 #include "Sites.h"
+#include "Arrange.h"
 #include "Bundles.h"
 #include "DayNight.h"
 #include "Lair.h"
@@ -1997,6 +1998,21 @@ namespace HW::Sites
                 labels.push_back(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots));
                 g_acts.push_back([a_i] { OpenTrophies(a_i); });
             }
+            if (Settings::Get().arrange) {  // 0.27.0 arrange mode: every piece can be picked up and set down elsewhere
+                Frame af;
+                if (HostFrame(d, af)) {
+                    const auto n = Arrange::CountWithin(af.center, af.radius + 700.0f);
+                    labels.push_back(n ? std::format("Arranged pieces: {} (put them all back)", n) : std::string("Arrange pieces (how to)"));
+                    g_acts.push_back([a_i, n, c = af.center, r = af.radius + 700.0f] {
+                        if (n) {
+                            Notify(std::format("{} piece(s) back on their own spots.", Arrange::ResetWithin(c, r)));
+                        } else {
+                            Notify("Look at any piece of this site and press the arrange key to pick it up. " + Arrange::HelpText());
+                        }
+                        OpenCustomize(a_i);
+                    });
+                }
+            }
             if (!FurnitureSlots(a_i).empty()) {
                 labels.push_back(std::format("Furniture ({} pieces)...", FurnitureSlots(a_i).size()));
                 g_acts.push_back([a_i] { g_furnPage = 0; OpenFurniture(a_i); });
@@ -3786,6 +3802,7 @@ namespace HW::Sites
         FolkRevert();
         ObjRevert();  // 0.25.0
         g_stack.clear();  // 0.26.0
+        ChainRevert();    // 0.27.0
         g_inst.clear();
         g_nextId = 1;
         g_unlocked = 0;
@@ -4009,4 +4026,42 @@ namespace HW::Sites
 #include "TestSpawn.inl"
 #include "TestObjectives.inl"
 #include "TestBench.inl"
+
+    // 0.27.0 arrange mode: the ledger sites' pieces (board, upgrades, decor, banner, rug, trophies, the builder
+    // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. The base's
+    // palisade and stage buildings stay where they are until bases are built piece by piece (docs/plans/camp-to-base.md).
+    void ForEachArrangeable(const Arrange::Visit& a_fn)
+    {
+        for (std::size_t i = 0; i < kN; ++i) {
+            const auto& s = g_s[i];
+            if (s.refs.empty()) {
+                continue;
+            }
+            Frame f;
+            if (!HostFrame(kSites[i], f)) {
+                continue;
+            }
+            const auto owner = Arrange::OwnerId('S', kSites[i].key);
+            for (const auto id : s.refs) {
+                if (auto* r = Ref(id); r && !r->As<RE::Actor>()) {
+                    a_fn(id, owner, f.center, f.heading);
+                }
+            }
+        }
+        for (const auto& b : g_bases) {
+            const auto owner = Arrange::OwnerId('B', std::to_string(b.inst));
+            auto       visit = [&](RE::FormID a_id) {
+                if (auto* r = Ref(a_id); r && !r->As<RE::Actor>()) {
+                    a_fn(a_id, owner, b.center, b.heading);
+                }
+            };
+            for (const auto id : b.host) {
+                visit(id);
+            }
+            for (const auto id : b.bed) {
+                visit(id);
+            }
+            visit(b.chest);
+        }
+    }
 }

@@ -1,5 +1,7 @@
 # Planned features (0.17.0 - 0.23.0)
 
+> **0.27.0: the direction changed.** There are no prebuilt lairs anymore. You start with a camp that develops into a base, and every piece of it is customizable. The plan and its milestones are in `camp-to-base.md`. The lair features below stay in the game until milestone 3 retires them, and saves are migrated then.
+
 Addendum to `site-ledgers.md`. Sixteen features on top of the Site Ledgers, built in three batches. Same rules as the
 ledgers: data-driven (`esp/sites_data.py` -> `tools/sites_gen.py` -> `src/SiteDefs.inl`), Skyrim.esm the only master
 (anything else is looked up at run time), ESL flag only, rested-only and non-stacking buffs (one spell per slot,

@@ -161,6 +161,18 @@ namespace HW
             else if (key == "bsitedecor") siteDecor = b;
             else if (key == "isleepbuffstack") sleepBuffStack = std::clamp(static_cast<int>(f), 1, 6);
             else if (key == "bsnappieces") snapPieces = b;
+            else if (key == "barrange") arrange = b;
+            else if (key == "iarrangekey") arrangeKey = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangeturnleft") arrangeTurnLeft = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangeturnright") arrangeTurnRight = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangeraise") arrangeRaise = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangelower") arrangeLower = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangenearer") arrangeNearer = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangefarther") arrangeFarther = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangecancel") arrangeCancel = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangereset") arrangeReset = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "farrangeturnstep") arrangeTurnStep = std::clamp(f, 1.0f, 90.0f);
+            else if (key == "farrangemaxmeters") arrangeMaxMeters = std::clamp(f, 5.0f, 100.0f);
             else if (key == "sresidentignore") residentIgnore = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "bautotest") autoTest = b;
@@ -311,6 +323,18 @@ namespace HW
             { "Bundles", "bSiteDecor", fb(siteDecor) },
             { "Bundles", "iSleepBuffStack", fi(sleepBuffStack) },
             { "Bundles", "bSnapPieces", fb(snapPieces) },
+            { "Arrange", "bArrange", fb(arrange) },
+            { "Arrange", "iArrangeKey", fi(arrangeKey) },
+            { "Arrange", "iArrangeTurnLeft", fi(arrangeTurnLeft) },
+            { "Arrange", "iArrangeTurnRight", fi(arrangeTurnRight) },
+            { "Arrange", "iArrangeRaise", fi(arrangeRaise) },
+            { "Arrange", "iArrangeLower", fi(arrangeLower) },
+            { "Arrange", "iArrangeNearer", fi(arrangeNearer) },
+            { "Arrange", "iArrangeFarther", fi(arrangeFarther) },
+            { "Arrange", "iArrangeCancel", fi(arrangeCancel) },
+            { "Arrange", "iArrangeReset", fi(arrangeReset) },
+            { "Arrange", "fArrangeTurnStep", ff(arrangeTurnStep) },
+            { "Arrange", "fArrangeMaxMeters", ff(arrangeMaxMeters) },
             { "Bundles", "sResidentIgnore", residentIgnore },
             { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },

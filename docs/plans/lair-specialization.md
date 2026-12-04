@@ -1,5 +1,7 @@
 # Lair and camp specialization (design proposal, not built yet)
 
+> **0.27.0:** superseded by `camp-to-base.md`. Prebuilt lairs and dedicated-camp layouts are retired in milestone 3, styles become piece sets, and bases grow piece by piece. This file still describes how 0.19.0-0.26.x work.
+
 Status: proposal for the user, 2026-12-02, revision 2. It replaces the two fixed Destruction and Illusion lairs (not
 built). Nothing here is implemented. 0.17.0 and 0.18.0 (batches 1 and 2) are built and deployed. #5 seasons and #11
 site recipes ship as 0.18.1. #6, #10, #13 and #14 are held until the user approves this design, see the end.

@@ -76,6 +76,11 @@ std::string NextStepText()
 
 std::size_t       g_chainShown{ 999 };
 clock::time_point g_chainAt{};
+// 0.27.0: the stage target already tried for the step shown. When the quest does not take the stage (it is still
+// starting, or the stage write is refused), the check below never matched and the objective was shown again every
+// 2 s ("Craft a Camp Kit" spam). A target is now set once per step; a new step (or a new load) tries again.
+std::int32_t      g_chainTried{ -1 };
+std::int32_t      g_chainTriedAt{ -1 };  // the stage the quest reported when that target was tried
 void ChainTick(RE::PlayerCharacter* a_player)
 {
     if (!a_player || !InstOn() || !Linear() || !g_instLoaded || clock::now() - g_chainAt < 2s) {
@@ -88,10 +93,15 @@ void ChainTick(RE::PlayerCharacter* a_player)
     }
     const auto k = ChainStep();
     const auto want = static_cast<std::int32_t>((k + 1) * 10);
-    if (g_chainShown == k && q->GetCurrentStageID() == want) {
-        return;
+    const auto stageNow = static_cast<std::int32_t>(q->GetCurrentStageID());
+    if (g_chainShown == k && (stageNow == want || (g_chainTried == want && g_chainTriedAt == stageNow))) {
+        return;  // done, or already tried for this step and nothing has changed since (no objective spam)
     }
-    const bool first = q->GetCurrentStageID() == 0;
+    if (g_chainShown == k && g_chainTried == want && stageNow != want) {
+        logger::info("Chain: the quest moved to stage {} on its own (wanted {}); setting the step again", stageNow, want);
+    }
+    const bool newStep = g_chainShown != k;
+    const bool first = stageNow == 0 && g_chainTried != want;
     if (first) {
         Native(q, "Quest", "Start");
     }
@@ -102,14 +112,23 @@ void ChainTick(RE::PlayerCharacter* a_player)
     Native(q, "Quest", "SetCurrentStageID", want);
     if (k < BD::kChain) {
         Native(q, "Quest", "SetObjectiveDisplayed", want, true, false);
-        if (g_chainShown != 999 || first) {
+        if (newStep && (g_chainShown != 999 || first)) {  // only when the step really changes
             Notify(std::format("The Hearthward Road: {}", BD::kChainTitle[k]));
         }
-    } else if (g_chainShown != 999) {
+    } else if (newStep && g_chainShown != 999) {
         Notify("The Hearthward Road is walked.");
     }
-    logger::info("Chain: step {} of {} ({})", k, BD::kChain, k < BD::kChain ? BD::kChainTitle[k] : "done");
+    logger::info("Chain: step {} of {} ({}), stage {} -> {}", k, BD::kChain, k < BD::kChain ? BD::kChainTitle[k] : "done", stageNow, want);
     g_chainShown = k;
+    g_chainTried = want;
+    g_chainTriedAt = stageNow;
+}
+
+void ChainRevert()
+{
+    g_chainShown = 999;
+    g_chainTried = -1;
+    g_chainTriedAt = -1;
 }
 
 bool OptionOpen(std::uint8_t a_need) { return !Linear() || a_need == 0xFF || ((g_unlocked >> a_need) & 1u); }

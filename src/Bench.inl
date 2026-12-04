@@ -342,8 +342,8 @@ std::int32_t SnapSite(std::size_t a_i, std::vector<std::string>* a_log)
     std::int32_t moved = 0;
     for (const auto id : g_s[a_i].refs) {
         auto* r = Ref(id);
-        if (!r || r->IsDisabled() || r->As<RE::Actor>() || r->GetBaseObject() && r->GetBaseObject()->Is(RE::FormType::Light)) {
-            continue;
+        if (!r || r->IsDisabled() || r->As<RE::Actor>() || r->GetBaseObject() && r->GetBaseObject()->Is(RE::FormType::Light) || Arrange::IsArranged(id)) {
+            continue;  // 0.27.0: a piece the player arranged stays where it was set down
         }
         const auto c = CheckPiece(r);
         ++g_snap.checked;

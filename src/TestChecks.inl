@@ -170,7 +170,7 @@ namespace
             }
             const auto at = SitePoint(f, p.x, p.y, p.z, p.yard);
             const auto pos = r->GetPosition();
-            if (Dist2D(pos, at) > 3.0f || pos.z > at.z + 10.0f || pos.z < at.z - (Settings::Get().snapPieces ? 50.0f : 10.0f)) {  // 0.26.0: the snap pass lowers up to 48
+            if (!Arrange::IsArranged(r->GetFormID()) && (Dist2D(pos, at) > 3.0f || pos.z > at.z + 10.0f || pos.z < at.z - (Settings::Get().snapPieces ? 50.0f : 10.0f))) {  // 0.26.0: the snap pass lowers up to 48; 0.27.0: arranged pieces stand where the player set them
                 ++posOff;
             }
             if (std::abs(r->GetScale() - p.scale) > 0.02f) {

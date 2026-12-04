@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "Arrange.h"
 #include <cstdint>
 // 0.10.0 Site Ledgers: the Hunter's Camp treatment (board, ranks, upgrades, quests, rested buffs, companion) for
 // the lairs and the other camps. Data in src/SiteDefs.inl; design in docs/plans/site-ledgers.md.
@@ -135,4 +136,6 @@ namespace HW::Sites
     std::string  HuntRankNeed(std::int32_t a_rank);                                         // what Hunter's Camp rank a_rank needs ("" if none)
     bool         HuntReq(std::int32_t a_n, std::int32_t a_gold, std::string& a_text, bool a_spend);  // a_n beasts or bow kills (or a_gold with bGoldCosts=1)
     std::int32_t HuntUpSpend(std::int32_t a_rank);                                          // kills a Hunter's Camp upgrade of that rank takes
+
+    void ForEachArrangeable(const Arrange::Visit& a_fn);  // 0.27.0 arrange mode: ledger site and base pieces (main thread)
 }

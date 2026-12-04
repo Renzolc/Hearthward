@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Bundles.h"
+#include "Arrange.h"
 #include <cstdlib>
 #include "BundleLayouts.h"
 #include "CampingXP.h"
@@ -3525,5 +3526,26 @@ namespace HW::Bundles
         }
         Notify(std::format("Your camp is now a {}. {}", kDefs[a_kind].name,
             a_kind == kHunter && !Settings::Get().bundleDropFlow ? "Use the Set up Camp power to pitch it." : "Drop its bundle to pitch it."));
+    }
+
+    // 0.27.0 arrange mode: every standing camp's placed pieces (not Campfire's interactive fire, the War Camp's display
+    // weapons or the moved-in caravan trunk, which keep their own spots)
+    void ForEachArrangeable(const Arrange::Visit& a_fn)
+    {
+        auto* fire = CampfireBase();
+        for (std::int32_t k = 0; k < kKinds; ++k) {
+            const auto& c = g_camps[k];
+            if (!c.active) {
+                continue;
+            }
+            const auto owner = Arrange::OwnerId('C', std::to_string(k));
+            for (const auto id : c.objects) {
+                auto* r = Ref(id);
+                if (!r || id == c.campfireRef || (fire && r->GetBaseObject() == fire) || (f.trunk && r->GetBaseObject() == f.trunk)) {
+                    continue;
+                }
+                a_fn(id, owner, c.center, c.heading);
+            }
+        }
     }
 }

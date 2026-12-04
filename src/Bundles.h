@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "Arrange.h"
 #include "BaseTypes.h"
 #include <cstdint>
 // 0.7.0 camp bundles: non-magic items crafted at any tanning rack. Drop one to set up its camp in front of
@@ -75,4 +76,6 @@ namespace HW::Bundles
     bool         HunterLearned();
     void         DedicateNeutral(std::int32_t a_kind);  // pack the standing neutral camp away (no Camp Kit back) and hand over a_kind's bundle
     void         PackUpNoReturn(std::int32_t a_kind);   // 0.20.0: pack a standing camp away without giving its bundle back (a lair conversion)
+
+    void ForEachArrangeable(const Arrange::Visit& a_fn);  // 0.27.0 arrange mode (main thread)
 }

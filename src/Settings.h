@@ -128,6 +128,19 @@ namespace HW
         bool  siteDecor{ true };             // bSiteDecor: decor and cross-path elements from the builder workbench
         int   sleepBuffStack{ 3 };           // iSleepBuffStack: rested blessings from different sites kept at once (1 = the old one-at-a-time, max 6)
         bool  snapPieces{ true };            // bSnapPieces: after a site is built, lower pieces that float a little above the floor or ground
+        // 0.27.0 arrange mode ([Arrange]): DirectInput scan codes
+        bool  arrange{ true };               // bArrange: pick up, move, turn and set down your camp's pieces
+        int   arrangeKey{ 0x22 };            // iArrangeKey (G): pick up the piece you look at / set it down
+        int   arrangeTurnLeft{ 0x1A };       // iArrangeTurnLeft ([)
+        int   arrangeTurnRight{ 0x1B };      // iArrangeTurnRight (])
+        int   arrangeRaise{ 0xC9 };          // iArrangeRaise (Page Up)
+        int   arrangeLower{ 0xD1 };          // iArrangeLower (Page Down)
+        int   arrangeNearer{ 0xC7 };         // iArrangeNearer (Home)
+        int   arrangeFarther{ 0xCF };        // iArrangeFarther (End)
+        int   arrangeCancel{ 0x0E };         // iArrangeCancel (Backspace): put it back where you picked it up
+        int   arrangeReset{ 0xD3 };          // iArrangeReset (Delete): back to its layout spot, forget the arrangement
+        float arrangeTurnStep{ 15.0f };      // fArrangeTurnStep: degrees per turn press
+        float arrangeMaxMeters{ 40.0f };     // fArrangeMaxMeters: how far from its site a piece may be set down
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         // 0.24.2 [Test]: the built-in test mode (src/TestMode.cpp). Off and completely inert unless bAutoTest=1.

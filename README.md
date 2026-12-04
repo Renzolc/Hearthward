@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.27.0: camp to base, milestone 1: arrange every piece.** Hearthward is moving to one camp that grows into your base, with no prebuilt lairs and every part customizable (plan and milestones: `docs/plans/camp-to-base.md`). The first step is **arrange mode**. Look at any piece of your camp, site or base (furniture, crafting stations, beds, decor, lights, boards, rugs, the builder workbench) and press `G` to pick it up. It follows your view and sits on the floor or ground under it. `[` and `]` turn it, Page Up and Page Down raise and lower it, and Home and End bring it nearer or push it farther. `G` sets it down, Backspace puts it back where it was, and Delete returns it to its own layout spot. Arrangements are saved per spot (co-save record `HWA1`; the HWS1 record stays v11) and come back after a rebuild or when the camp is pitched elsewhere. The 0.26.0 snap pass leaves arranged pieces alone. Site care > Customize counts the arranged pieces and can put them all back. Keys are set in `[Arrange]` (`bArrange=0` turns it off). Also fixed: The Hearthward Road no longer shows its objective ("Craft a Camp Kit...") again every 2 seconds when the quest does not take the stage. A base's palisade and stage buildings are not arrangeable yet (milestone 4), and the prebuilt lairs are retired with a save migration in milestone 3.
+
 **0.26.0: the building bench, cross-path elements and stacking sleep buffs.** The builder workbench at each site also builds three decor pieces per style (ranks I-III) and, once a style reaches rank III, its signature element at the other sites (2 slots); sleeping at a site with another style's element adds that style's blessing. Sleep blessings stack (`iSleepBuffStack=3`) instead of replacing each other. Floating pieces are lowered onto the floor with a Havok ray after each build (`bSnapPieces=1`). A home's spouse slot frees itself when that person is no longer your spouse; the Home board explains renaming. Co-save v11.
 
 **0.25.0: no gold anywhere.** Every gold price (147 of them: site upgrades, lair hearts, dedications, base stages, quest steps, staff, the Hunter's apprentice) now costs its materials plus kills that fit the site's theme, and ranks are gated by themed foe counts, character level (rank V at 40), places visited and nights camped. Pets are earned with kills and have roles (hunting, foraging, gifts in the storage). Progress shows on recipes, ledgers, refusals and the quest journal. `bGoldCosts=1` brings gold back; `fGrindMultiplier` scales the kills. Co-save v10; old saves keep their ranks and pets. Tables: `docs/plans/objectives-tables.md`.
@@ -182,6 +184,22 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 A standing lair costs a small Magicka upkeep while you're away.
 
 No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
+
+## Arrange mode (0.27.0)
+`Renzo-Hearthward.ini`, section `[Arrange]`. Keys are DirectInput scan codes. A key does nothing unless you look at one of Hearthward's pieces (or hold one), so `G` stays free everywhere else.
+
+| Key | Default | What it does |
+|---|---|---|
+| `bArrange` | 1 | 0 = arrange mode off (saved arrangements are still applied). |
+| `iArrangeKey` | 34 (G) | Pick up the piece you look at; press again to set it down. |
+| `iArrangeTurnLeft` / `iArrangeTurnRight` | 26 ([) / 27 (]) | Turn the held piece by `fArrangeTurnStep` (15) degrees. |
+| `iArrangeRaise` / `iArrangeLower` | 201 (Page Up) / 209 (Page Down) | Raise or lower it by 6 units. At 0 it sits on the floor or ground under it. |
+| `iArrangeNearer` / `iArrangeFarther` | 199 (Home) / 207 (End) | Bring it nearer or push it farther (60-800 units). |
+| `iArrangeCancel` | 14 (Backspace) | Put it back where you picked it up. |
+| `iArrangeReset` | 211 (Delete) | Return it to its own layout spot and forget its arrangement. |
+| `fArrangeMaxMeters` | 40 | A piece is only set down within this distance of its site's centre. |
+
+Combat, death or a save while holding puts the piece back where you picked it up. Arrangements are kept per spot (the site, the piece and its layout position), so a rebuilt site or a camp pitched elsewhere gets them back. A piece set down on the floor is snapped onto it again after a rebuild.
 
 ## Test mode
 For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (all off or inert by default):

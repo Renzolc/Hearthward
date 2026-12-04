@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Lair.h"
+#include "Arrange.h"
 #include "Sites.h"
 #include "Blessings.h"
 #include "CampingXP.h"
@@ -1696,6 +1697,7 @@ namespace HW::Lair
             CampfireUpkeep();
             Bundles::Tick();  // 0.7.0 camp bundles
             Sites::Tick();    // 0.10.0 Site Ledgers (lairs and camps; before the no-lair return)
+            Arrange::Tick(RE::PlayerCharacter::GetSingleton());  // 0.27.0 arrange mode
             if (!gp.pendingEnable.empty()) {
                 static clock::time_point lastPending{};
                 if (const auto t = clock::now(); t - lastPending >= 2s) {
@@ -1999,6 +2001,7 @@ namespace HW::Lair
             SkyBuild::Terrain::SaveAll(a_intfc);
             Bundles::Save(a_intfc);
             Sites::Save(a_intfc);  // 0.10.0 Site Ledgers
+            Arrange::Save(a_intfc);  // 0.27.0 arrange mode (HWA1)
             Unlocks::Save(a_intfc);
             Blessings::Save(a_intfc);
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
@@ -2012,7 +2015,7 @@ namespace HW::Lair
         {
             std::uint32_t type, version, length;
             while (a_intfc->GetNextRecordInfo(type, version, length)) {
-                if (Bundles::LoadRecord(a_intfc, type, version) || Sites::LoadRecord(a_intfc, type, version)) {
+                if (Bundles::LoadRecord(a_intfc, type, version) || Sites::LoadRecord(a_intfc, type, version) || Arrange::LoadRecord(a_intfc, type, version)) {
                     continue;
                 }
                 if (type == kRecordLair && (version == 1 || version == kLairVersion)) {
@@ -2158,6 +2161,7 @@ namespace HW::Lair
             Blessings::Revert();
             Bundles::Revert();
             Sites::Revert();
+            Arrange::Revert();  // 0.27.0
         }
     }
 
@@ -2443,5 +2447,23 @@ namespace HW::Lair
         s->SetSaveCallback(OnSave);
         s->SetLoadCallback(OnLoad);
         s->SetRevertCallback(OnRevert);
+    }
+
+    // 0.27.0 arrange mode: the standing lair's placed pieces (not the dome, Lair Storage or Campfire's fire)
+    void ForEachArrangeable(const Arrange::Visit& a_fn)
+    {
+        const auto* def = Current();
+        if (!def || !def->layout) {
+            return;
+        }
+        auto*      fire = CampfireBase();
+        const auto owner = Arrange::OwnerId('L', def->layout->id);
+        for (const auto id : g.objects) {
+            auto* r = Ref(id);
+            if (!r || id == g.campfireRef || id == g.domeRef || (fire && r->GetBaseObject() == fire)) {
+                continue;
+            }
+            a_fn(id, owner, g.center, g.heading);
+        }
     }
 }
