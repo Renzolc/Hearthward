@@ -19,7 +19,9 @@
 // Renzo-Hearthward - built-in test mode (see TestMode.h).
 #include "TestMode.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <chrono>
 #include <ctime>
 #include <filesystem>
@@ -31,6 +33,7 @@
 
 #include "Bundles.h"
 #include "Lair.h"
+#include "NavmeshBridge.h"
 #include "Settings.h"
 #include "Sites.h"
 
@@ -323,42 +326,89 @@ namespace HW::Test
                 return h;
             });
         }
-        // move the player on the ground (like the dev harness): the same rotation, a spot a_dx units to the side of a_from
-        bool Teleport(const Here& a_from, float a_dx)
+        // 0.24.4: the player walks instead of jumping 74 m. Each frame the player is moved a short step along the ground with the engine's
+        // own SetPosition (no input, no keypresses) at a jogging pace, so cells stream in and out the way they do on foot. The 0.24.3 runs
+        // crashed after 74 m SetPosition jumps: the engine's navmesh obstacle job read trees of a cell row that had been loaded for 8 s
+        // and was dropped again by the next jump.
+        RE::NiPoint3 Side(const Here& a_from, float a_dx)
         {
-            return OnMain([a_from, a_dx] {
-                auto* p = RE::PlayerCharacter::GetSingleton();
-                if (!p) {
+            return { a_from.pos.x + std::cos(a_from.heading) * a_dx, a_from.pos.y - std::sin(a_from.heading) * a_dx, a_from.pos.z };
+        }
+        bool WalkTo(const RE::NiPoint3& a_to, float a_speed = 320.0f)
+        {
+            const auto start = std::chrono::steady_clock::now();
+            auto       last = start;
+            for (int guard = 0; guard < 20000; ++guard) {
+                const auto now = std::chrono::steady_clock::now();
+                const float dt = std::clamp(std::chrono::duration<float>(now - last).count(), 0.016f, 0.1f);
+                last = now;
+                const float step = a_speed * dt;
+                const float left = OnMain([a_to, step] {
+                    auto* p = RE::PlayerCharacter::GetSingleton();
+                    if (!p) {
+                        return -1.0f;
+                    }
+                    const auto at = p->GetPosition();
+                    const float dx = a_to.x - at.x, dy = a_to.y - at.y;
+                    const float d = std::hypot(dx, dy);
+                    if (d < 1.0f) {
+                        return 0.0f;
+                    }
+                    const float k = std::min(1.0f, step / d);
+                    RE::NiPoint3 next{ at.x + dx * k, at.y + dy * k, at.z };
+                    float h = 0.0f;
+                    if (auto* tes = RE::TES::GetSingleton(); tes && tes->GetLandHeight(RE::NiPoint3{ next.x, next.y, at.z + 600.0f }, h) && std::abs(h - at.z) < 600.0f) {
+                        next.z = h + 5.0f;
+                    }
+                    p->SetPosition(next, true);
+                    return std::max(0.0f, d - step);
+                }, 30000);
+                if (left < 0.0f) {
+                    return false;  // no player (or the main thread did not answer)
+                }
+                if (left <= 0.5f) {
+                    return true;
+                }
+                if (now - start > std::chrono::minutes(3)) {
                     return false;
                 }
-                RE::NiPoint3 to{ a_from.pos.x + std::cos(a_from.heading) * a_dx, a_from.pos.y - std::sin(a_from.heading) * a_dx, a_from.pos.z };
-                if (std::abs(a_dx) > 1.0f) {
-                    float h = 0.0f;
-                    if (auto* tes = RE::TES::GetSingleton(); tes && tes->GetLandHeight(RE::NiPoint3{ to.x, to.y, a_from.pos.z + 1500.0f }, h) && std::abs(h - a_from.pos.z) < 1500.0f) {
-                        to.z = h + 40.0f;
-                    }
+                Sleep(16);
+            }
+            return false;
+        }
+        // Wait for the lair navmesh to reach SkyBuild's stage "generated" (Renzo-Hearthward.log: "Navmesh: stage generated") or time out.
+        bool WaitNavmeshGenerated(int a_before, int a_timeoutMs, std::string& a_state)
+        {
+            for (int t = 0; t < a_timeoutMs; t += 500) {
+                if (OnMain([] { return Navmesh::TestGeneratedCount(); }) > a_before) {
+                    a_state = OnMain([] { return Navmesh::TestState(); });
+                    return true;
                 }
-                p->SetPosition(to, true);
-                return true;
-            });
+                Sleep(500);
+            }
+            a_state = OnMain([] { return Navmesh::TestState(); });
+            return false;
         }
 
         // The temporary sites. Returns false when nothing could be spawned. Nothing here saves; the sites live in memory for this run.
-        bool SpawnSites(Results& R)
+        bool SpawnSites(Results& R, Here& a_here)
         {
             const auto here = PlayerHere();
+            a_here = here;
             if (!here.ok || !here.outdoors) {
                 R.Add("FAIL", "spawn test sites", "the player is not standing outdoors (" + here.where + "): a lair and a camp can only be raised outdoors", "spawn");
                 return false;
             }
             R.Raw(std::format("spawn: player at ({:.0f}, {:.0f}, {:.0f}) heading {:.0f} deg in {}", here.pos.x, here.pos.y, here.pos.z, here.heading * 57.29578f, here.where));
-            constexpr float kSide = 5200.0f;  // 74 m: clear of a lair's hold-off and of a camp's disk, and inside the 8000 units a site needs to rebuild
+            constexpr float kSide = 4000.0f;  // 57 m: clear of a lair's hold-off and of a camp's disk, and inside the 8000 units a site needs to rebuild
             OnMain([] {
                 Sites::TestForceClaims(true);
                 return true;
             });
             bool any = false;
             // 1. the lair with a dome, at the start spot
+            const bool navmesh = OnMain([] { return Navmesh::Enabled(); });
+            const int  gen0 = OnMain([] { return Navmesh::TestGeneratedCount(); });
             const bool lair = OnMain([] { return Lair::DebugSummon(0); });
             if (lair) {
                 Sleep(2000);
@@ -366,25 +416,134 @@ namespace HW::Test
             const std::string lairId = OnMain([] { return std::string(Lair::StandingLair()); });
             R.Add(lair && !lairId.empty() ? "PASS" : "FAIL", "spawn: lair", lair ? "the " + lairId + " lair is raised (dome placed)" : "Lair::Summon did not raise it (see Renzo-Hearthward.log for the reason)", "spawn");
             any |= lair;
-            // 2. a War Camp to one side
-            Mark("HW-test-stage.txt", "spawning a War Camp");
-            Teleport(here, kSide);
-            Sleep(8000);
+            if (lair && navmesh) {
+                Mark("HW-test-stage.txt", "waiting for the lair navmesh");
+                std::string st;
+                const bool gen = WaitNavmeshGenerated(gen0, 60000, st);
+                R.Add(gen ? "PASS" : "WARN", "lair navmesh before moving", gen ? "stage generated (" + st + ")" : "not generated within 60 s (" + st + "); moving on", "spawn");
+            } else if (lair) {
+                R.Add("INFO", "lair navmesh before moving", "bLairNavmesh is off (or SkyBuild.dll is loaded); nothing to wait for", "spawn");
+            }
+            // 2. a War Camp to one side (walked there)
+            Mark("HW-test-stage.txt", "walking to the War Camp spot");
+            const bool w1 = WalkTo(Side(here, kSide));
+            Sleep(3000);
             const bool war = OnMain([] { return Bundles::DebugSetUpKind(1); });
-            R.Add(war ? "PASS" : "FAIL", "spawn: War Camp", war ? "stands 74 m to the side" : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
+            R.Add(war ? "PASS" : "FAIL", "spawn: War Camp", war ? std::format("stands 57 m to the side (walked there{})", w1 ? "" : ", walk cut short") : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
             any |= war;
-            // 3. the neutral camp to the other side
-            Mark("HW-test-stage.txt", "spawning the neutral camp");
-            Teleport(here, -kSide);
-            Sleep(8000);
+            // 3. the neutral camp to the other side (walked back through the start spot)
+            Mark("HW-test-stage.txt", "walking to the neutral camp spot");
+            WalkTo(Side(here, 0.0f));
+            const bool w2 = WalkTo(Side(here, -kSide));
+            Sleep(3000);
             const bool neutral = OnMain([] { return Bundles::DebugSetUpKind(4); });
-            R.Add(neutral ? "PASS" : "FAIL", "spawn: neutral camp", neutral ? "stands 74 m to the other side" : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
+            R.Add(neutral ? "PASS" : "FAIL", "spawn: neutral camp", neutral ? std::format("stands 57 m to the other side (walked there{})", w2 ? "" : ", walk cut short") : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
             any |= neutral;
             // back to the middle: every site is within the 8000 units its pieces are built at
-            Teleport(here, 0.0f);
-            Sleep(8000);
-            R.Raw("spawn: back at the start spot");
+            Mark("HW-test-stage.txt", "walking back to the start spot");
+            WalkTo(Side(here, 0.0f));
+            Sleep(5000);
+            R.Raw("spawn: back at the start spot (walked)");
             return any;
+        }
+
+        // 0.24.4: the old crash path on purpose. Ask for the lair navmesh again, and the moment it is generating, run across the nearest cell
+        // border (out of the command cell). The generation must be cut off cleanly (no crash, nothing half attached), and generated again
+        // once the player walks back.
+        void LeaveMidGeneration(Results& R, const Here& a_here)
+        {
+            constexpr const char* kPh = "leave mid-generation";
+            R.Raw("--- leave mid-generation (the 0.24.3 crash path, on purpose) ---");
+            Mark("HW-test-stage.txt", "leave mid-generation");
+            if (!OnMain([] { return Navmesh::Enabled(); })) {
+                R.Add("SKIP", "leave mid-generation", "bLairNavmesh is off (or SkyBuild.dll is loaded)", kPh);
+                return;
+            }
+            struct C
+            {
+                bool         ok{ false };
+                RE::NiPoint3 c{};
+                float        r{ 0.0f };
+            };
+            const auto lc = OnMain([] {
+                C c;
+                RE::FormID ws = 0;
+                c.ok = Lair::StandingCenter(c.c, ws, c.r);
+                return c;
+            });
+            if (!lc.ok) {
+                R.Add("SKIP", "leave mid-generation", "no lair stands", kPh);
+                return;
+            }
+            // the nearest cell border to the lair centre
+            constexpr float kCell = 4096.0f;
+            const float     fx = lc.c.x - std::floor(lc.c.x / kCell) * kCell, fy = lc.c.y - std::floor(lc.c.y / kCell) * kCell;
+            struct Opt
+            {
+                float d, ux, uy;
+            };
+            const Opt opts[4] = { { fx, -1, 0 }, { kCell - fx, 1, 0 }, { fy, 0, -1 }, { kCell - fy, 0, 1 } };
+            Opt       best = opts[0];
+            for (const auto& o : opts) {
+                if (o.d < best.d) {
+                    best = o;
+                }
+            }
+            const float reach = lc.r + 1024.0f - 200.0f;  // the navmesh is only asked for while the player is this close to the lair
+            const float in = std::min(best.d - 150.0f, reach);
+            const RE::NiPoint3 S{ lc.c.x + best.ux * in, lc.c.y + best.uy * in, lc.c.z };
+            const RE::NiPoint3 E{ lc.c.x + best.ux * (best.d + 700.0f), lc.c.y + best.uy * (best.d + 700.0f), lc.c.z };
+            R.Raw(std::format("leave: lair centre ({:.0f}, {:.0f}), nearest cell border {:.0f} units away; waiting {:.0f} units from the centre, running {:.0f} units out",
+                lc.c.x, lc.c.y, best.d, in, best.d + 700.0f - in));
+            WalkTo(S);
+            Sleep(4000);
+            const int gen0 = OnMain([] { return Navmesh::TestGeneratedCount(); });
+            const int left0 = OnMain([] { return Navmesh::TestLeaveCount(); });
+            if (!OnMain([] { return Navmesh::TestRegenerate(); })) {
+                R.Add("SKIP", "leave mid-generation", "the lair navmesh could not be asked for again (" + OnMain([] { return Navmesh::TestState(); }) + ")", kPh);
+                return;
+            }
+            // wait for the bridge to request generation (after the lair's 3D checks), then run
+            std::string st;
+            bool        started = false;
+            for (int t = 0; t < 30000 && !started; t += 16) {
+                st = OnMain([] { return Navmesh::TestState(); });
+                started = st.starts_with("phase generating");
+                if (!started) {
+                    Sleep(16);
+                }
+            }
+            if (!started) {
+                R.Add("SKIP", "leave mid-generation", "generation did not start within 30 s (" + st + ")", kPh);
+                return;
+            }
+            R.Raw("leave: generation started (" + st + "); running out of the cell");
+            WalkTo(E, 1400.0f);
+            Sleep(3000);
+            const int  gen1 = OnMain([] { return Navmesh::TestGeneratedCount(); });
+            const int  left1 = OnMain([] { return Navmesh::TestLeaveCount(); });
+            const auto st1 = OnMain([] { return Navmesh::TestState(); });
+            if (left1 > left0 && gen1 == gen0) {
+                R.Add("PASS", "leave mid-generation: cut off cleanly", "the player left before the navmesh was ready; the request was dropped and waits for the player (" + st1 + ")", kPh);
+            } else if (gen1 > gen0) {
+                R.Add("INFO", "leave mid-generation: cut off cleanly", "the navmesh was generated before the player was out of the cell, so the cut-off path was not hit this time (" + st1 + ")", kPh);
+            } else {
+                R.Add("WARN", "leave mid-generation: cut off cleanly", "the bridge has not seen the player leave (" + st1 + ")", kPh);
+            }
+            Mark("HW-test-stage.txt", "leave mid-generation: away for 20 s");
+            Sleep(20000);
+            R.Add("PASS", "leave mid-generation: still running 20 s later", "no crash while away (" + OnMain([] { return Navmesh::TestState(); }) + ")", kPh);
+            Mark("HW-test-stage.txt", "leave mid-generation: walking back");
+            WalkTo(S);
+            const int genBack = OnMain([] { return Navmesh::TestGeneratedCount(); });
+            std::string st2;
+            const bool  again = genBack > gen0 || WaitNavmeshGenerated(gen0, 60000, st2);
+            if (st2.empty()) {
+                st2 = OnMain([] { return Navmesh::TestState(); });
+            }
+            R.Add(again ? "PASS" : "FAIL", "leave mid-generation: generated again after coming back", again ? "stage generated (" + st2 + ")" : "not generated within 60 s of coming back (" + st2 + ")", kPh);
+            WalkTo(Side(a_here, 0.0f));
+            Sleep(3000);
         }
 
         void DumpPair(Results& R, const std::string& a_label, const std::string& a_a, const std::string& a_b)
@@ -400,7 +559,8 @@ namespace HW::Test
                 R.Add("INFO", "spawn test sites", "a site already stands near the player in this save, so none is spawned; the checks above ran on it", "spawn");
                 return;
             }
-            if (!SpawnSites(R)) {
+            Here here;
+            if (!SpawnSites(R, here)) {
                 return;
             }
             R.AddAll(Checked("spawned sites", OnMain([] { return Sites::TestSpawned(); })), "spawned");
@@ -423,6 +583,7 @@ namespace HW::Test
             R.AddAll(Checked("dome NIF", OnMain([] { return Sites::TestDomeNif(); })), "spawned, choices 2");
             DumpPair(R, "Customize choices unchanged by the checks and the re-apply (set 2)", a2, OnMain([] { return Sites::TestCustomizeDump(); }));
             R.Add("INFO", "base choices (bed style, stage decor)", "not covered: a permanent base needs a rank V site and a built compound, which the test does not fabricate", "spawned");
+            LeaveMidGeneration(R, here);  // 0.24.4: after the main checks
             OnMain([] {
                 Sites::TestForceClaims(false);
                 return true;

@@ -23,6 +23,7 @@
 // path up the stairs and onto the platform. This file feeds it the lair's references and drives it
 // from the lair's lifecycle (raise, standing after a load, dismiss).
 #pragma once
+#include <string>
 #include <vector>
 
 namespace HW::Navmesh
@@ -39,4 +40,9 @@ namespace HW::Navmesh
     [[nodiscard]] bool LairOwned();
     [[nodiscard]] bool Enabled();
     [[nodiscard]] bool Installed();  // the lair's navmesh is published in the engine
+    // 0.24.4 test mode (main thread)
+    [[nodiscard]] int         TestGeneratedCount();  // requests that reached stage "generated"
+    [[nodiscard]] int         TestLeaveCount();      // requests dropped because the player left mid-generation
+    [[nodiscard]] std::string TestState();
+    bool                      TestRegenerate();      // ask again for the standing lair's navmesh
 }

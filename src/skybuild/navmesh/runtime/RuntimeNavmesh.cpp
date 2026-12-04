@@ -1541,11 +1541,17 @@ void Update() {
     const auto player = RE::PlayerCharacter::GetSingleton();
     const auto current = player ? player->GetParentCell() : nullptr;
     if (!current || current->GetFormID() != generationRoot) {
+      // Hearthward 0.24.4: report the cancel. GenerationMayAdvance guarantees
+      // no capture and no worker here (a worker owns copies of its input and is
+      // drained on this thread); nothing native is attached by this command.
       generationCommandActive = false;
       replacementAfterGeneration.store(false);
       pendingBatchCaches.clear();
+      remainingGenerationCells.clear();
+      status.stage = RuntimeStage::kIdle;
       status.message =
           "Generation cancelled: the player left the command cell.";
+      spdlog::info("{}", status.message);
       return;
     }
     if (!originals.contains(generationRoot)) {
@@ -1591,6 +1597,10 @@ void Update() {
     generationCommandActive = false;
     replacementAfterGeneration.store(false);
     pendingBatchCaches.clear();
+    remainingGenerationCells.clear();  // Hearthward 0.24.4: report the cancel
+    status.stage = RuntimeStage::kIdle;
+    status.message = "Generation cancelled: the capture cell detached.";
+    spdlog::info("{}", status.message);
     return;
   }
   const auto deadline =

@@ -21,6 +21,7 @@
 #include "building/BuildingManager.h"         // shim: SkyBuild's placed objects = the lair's references
 #include "navmesh/runtime/RuntimeNavmesh.h"    // SkyBuild runtime navmesh (GPL-3.0-or-later)
 #include "navmesh/runtime/GenerationGameplayPause.h"
+#include "navmesh/runtime/NativeSynchronization.h"
 #include "navmesh/native/NativeAuthoredBasis.h"
 #include "terrain/TerrainNavigation.h"
 #include <Windows.h>
@@ -76,6 +77,11 @@ namespace
     Owner        g_owner{ Owner::kNone };
     std::int32_t g_baseId{ 0 };
     RE::FormID   g_genCell{ 0 };
+    // 0.24.4: leaving mid-generation (walked off, cell change, fast travel) and the test mode's view of it
+    int  g_leaves{ 0 };          // requests dropped because the player left, since the lair last stood
+    int  g_leavesTotal{ 0 };     // ever (test mode)
+    int  g_generatedCount{ 0 };  // requests that reached SkyBuild stage "generated" (test mode)
+    bool g_genSeen{ false };     // this request already counted
 
     RE::FormID PlayerCellID()
     {
@@ -146,6 +152,7 @@ namespace
         logger::info("Navmesh: {} (attempt {}): {} lair references, centre ({:.0f},{:.0f}), radius {:.0f}", a_why, g_tries, g_objects.size(), g_centre.x, g_centre.y,
             g_radius);
         g_sawWork = false;
+        g_genSeen = false;
         SkyBuild::Navmesh::RequestGeneration();
     }
 
@@ -198,6 +205,10 @@ namespace
                     SkyBuild::Navmesh::GenerationPresentationActive()) {
                     g_sawWork = true;
                 }
+                if (!restoring && g_sawWork && !g_genSeen && st.stage == SkyBuild::Navmesh::RuntimeStage::kGenerated) {
+                    g_genSeen = true;
+                    ++g_generatedCount;
+                }
                 if (age < 1s) {
                     break;
                 }
@@ -211,7 +222,35 @@ namespace
                         logger::info("Navmesh: lair navmesh installed in the engine: {} vertices, {} triangles, {} new navmesh forms", st.vertices, st.triangles,
                             st.pendingNativeForms);
                         g_installed = true;
+                        g_leaves = 0;
                         SetPhase(Phase::kInstalled);
+                    }
+                    break;
+                }
+                // 0.24.4: the player left before the navmesh was in place (walked away, crossed into another
+                // cell, fast travel). Cancel cleanly on this (the main) thread and generate again when the player
+                // comes back. SkyBuild's capture is main-thread only, its worker owns copies of its input and is
+                // drained (its result rejected) here, and its native install runs as one paused transaction, so
+                // nothing is freed while the engine or a worker still uses it and no half-attached navmesh is left.
+                if (!restoring && !GamePaused() && (!PlayerNearLair(1024.0f) || PlayerCellID() != g_genCell)) {
+                    const bool active = st.stage == SkyBuild::Navmesh::RuntimeStage::kCapturing ||
+                                        st.stage == SkyBuild::Navmesh::RuntimeStage::kBuilding ||
+                                        SkyBuild::Navmesh::GenerationPresentationActive();
+                    if (active && SkyBuild::Navmesh::NativeSynchronization::PendingAction()) {
+                        break;  // a native step is mid-transaction: let it finish (or time out below) first
+                    }
+                    if (active) {
+                        SkyBuild::Navmesh::AbortGeneration("the player left the lair before its navmesh was ready");
+                    }
+                    ++g_leaves;
+                    ++g_leavesTotal;
+                    if (g_leaves > 6) {
+                        logger::warn("Navmesh: the player left mid-generation {} times; staying on the follower assist fallback", g_leaves);
+                        SetPhase(Phase::kIdle);
+                    } else {
+                        logger::info("Navmesh: the player left before the navmesh was ready ({}); it is generated again when the player is back",
+                            active ? "generation cancelled" : st.message);
+                        SetPhase(Phase::kWaitRaise);
                     }
                     break;
                 }
@@ -371,6 +410,7 @@ namespace HW::Navmesh
         logger::info("Navmesh: lair {} with {} references; navmesh will be generated once it has loaded", a_afterLoad ? "standing after a load" : "raised",
             g_objects.size());
         g_tries = 0;
+        g_leaves = 0;
         SetPhase(Phase::kWaitRaise);
     }
 
@@ -395,6 +435,26 @@ namespace HW::Navmesh
     }
 
     bool LairOwned() { return g_owner == Owner::kLair; }
+
+    // 0.24.4 test mode
+    int TestGeneratedCount() { return g_generatedCount; }
+    int TestLeaveCount() { return g_leavesTotal; }
+    std::string TestState()
+    {
+        const auto st = SkyBuild::Navmesh::GetStatus();
+        return std::format("phase {}, stage {}, installed {}: {}", Name(g_phase), StageName(st.stage), st.installedInEngine, st.message);
+    }
+    bool TestRegenerate()
+    {
+        if (!g_enabled || !g_initialized || g_owner != Owner::kLair || g_objects.empty()) {
+            return false;
+        }
+        logger::info("Navmesh: test mode asks for the lair navmesh again");
+        g_tries = 0;
+        g_leaves = 0;
+        SetPhase(Phase::kWaitRaise);
+        return true;
+    }
 
     void BaseNear(std::int32_t a_base, const std::vector<RE::FormID>& a_objects, const RE::NiPoint3& a_centre, float a_radius)
     {
