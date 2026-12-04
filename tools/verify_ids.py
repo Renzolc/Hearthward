@@ -123,6 +123,22 @@ import re as _re  # noqa: E402
 for _f in ('Folk.inl', 'VariantDefs.inl'):  # 0.24.1: the per-piece variant groups too
     for _m in _re.finditer(r'\{ "([^"]+)", 0x([0-9A-Fa-f]{6}) \}.*?// (\w+) \((\w{4})\)', (Path(__file__).resolve().parents[1] / 'src' / _f).read_text()):
         EXTRA.setdefault(_m.group(1), {})[int(_m.group(2), 16)] = (_m.group(4).encode(), _m.group(3))
+# 0.25.0 objectives: the races, keywords and factions the kill counting reads (src/Objectives.inl), and the test's bow and spell
+EXTRA['Skyrim.esm'].update({
+    0x01320A: (b'RACE', 'WolfRace'), 0x013201: (b'RACE', 'SkeeverRace'), 0x0C3EDF: (b'RACE', 'SkeeverWhiteRace'),
+    0x0131E7: (b'RACE', 'BearBrownRace'), 0x0131E8: (b'RACE', 'BearBlackRace'), 0x0131E9: (b'RACE', 'BearSnowRace'),
+    0x013200: (b'RACE', 'SabreCatRace'), 0x013202: (b'RACE', 'SabreCatSnowyRace'), 0x013205: (b'RACE', 'TrollRace'), 0x013206: (b'RACE', 'TrollFrostRace'),
+    0x013204: (b'RACE', 'SprigganRace'), 0x0F3903: (b'RACE', 'SprigganMatronRace'), 0x09AA44: (b'RACE', 'SprigganSwarmRace'),
+    0x0131F8: (b'RACE', 'FrostbiteSpiderRace'), 0x053477: (b'RACE', 'FrostbiteSpiderRaceLarge'), 0x04E507: (b'RACE', 'FrostbiteSpiderRaceGiant'),
+    0x000D53: (b'RACE', 'DraugrRace'), 0x0F71DC: (b'RACE', 'DraugrMagicRace'), 0x0131F9: (b'RACE', 'GiantRace'), 0x0131FF: (b'RACE', 'MammothRace'),
+    0x0131EF: (b'RACE', 'DragonPriestRace'), 0x0131F1: (b'RACE', 'DwarvenCenturionRace'),
+    0x0131F5: (b'RACE', 'AtronachFlameRace'), 0x0131F6: (b'RACE', 'AtronachFrostRace'), 0x0131F7: (b'RACE', 'AtronachStormRace'),
+    0x0131FB: (b'RACE', 'HagravenRace'), 0x0131F4: (b'RACE', 'FalmerRace'),
+    0x013794: (b'KYWD', 'ActorTypeNPC'), 0x013798: (b'KYWD', 'ActorTypeAnimal'), 0x013796: (b'KYWD', 'ActorTypeUndead'),
+    0x013797: (b'KYWD', 'ActorTypeDaedra'), 0x01397A: (b'KYWD', 'ActorTypeDwarven'), 0x035D59: (b'KYWD', 'ActorTypeDragon'),
+    0x01BCC0: (b'FACT', 'BanditFaction'), 0x027242: (b'FACT', 'VampireFaction'), 0x026724: (b'FACT', 'WarlockFaction'), 0x043599: (b'FACT', 'ForswornFaction'),
+    0x013985: (b'WEAP', 'HuntingBow'), 0x012FCD: (b'SPEL', 'Flames')})
+EXTRA.setdefault('Dawnguard.esm', {})[0x00283A] = (b'RACE', 'DLC1VampireBeastRace')
 for plug, ids in EXTRA.items():
     for i in ids:
         need.setdefault(plug, {}).setdefault(i, None)
