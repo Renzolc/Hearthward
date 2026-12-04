@@ -19,6 +19,7 @@
 
 #include "navmesh/generation/AuthoredTopology.h"
 #include <cmath>
+#include <set>
 #include <sstream>
 
 namespace SkyBuild::Navmesh {
@@ -97,6 +98,68 @@ std::size_t RepairNonReciprocalLocalEdges(AuthoredMesh &mesh) {
     }
   }
   return repaired;
+}
+std::size_t
+RepairDanglingPortalDestinations(std::map<std::uint32_t, AuthoredMesh> &meshes,
+                                 std::map<std::uint32_t, std::size_t> *report) {
+  using Face = std::pair<std::uint32_t, std::uint16_t>;
+  std::set<Face> broken;
+  std::map<std::uint32_t, std::size_t> perMesh;
+  const auto clear = [](AuthoredTriangle &triangle, unsigned edge) {
+    triangle.flags = static_cast<std::uint16_t>(triangle.flags & ~(1U << edge));
+    triangle.edges[edge] = 0xFFFF;
+  };
+  for (auto &[id, mesh] : meshes) {
+    if (mesh.triangles.size() > 65535)
+      continue;
+    for (std::size_t index = 0; index < mesh.triangles.size(); ++index) {
+      auto &triangle = mesh.triangles[index];
+      if ((triangle.flags & 8U) || (triangle.flags & 32U))
+        continue;
+      for (unsigned edge = 0; edge < 3; ++edge) {
+        if (!(triangle.flags & (1U << edge)) ||
+            triangle.edges[edge] >= mesh.portals.size())
+          continue; // not external, or the record index itself is invalid
+        const auto &portal = mesh.portals[triangle.edges[edge]];
+        if (portal.type != 0)
+          continue;
+        const auto target = meshes.find(portal.targetMesh);
+        if (target == meshes.end() ||
+            portal.targetTriangle < target->second.triangles.size())
+          continue;
+        broken.insert({id, static_cast<std::uint16_t>(index)});
+        clear(triangle, edge);
+        ++perMesh[id];
+      }
+    }
+  }
+  if (broken.empty())
+    return 0;
+  for (auto &[id, mesh] : meshes) {
+    if (mesh.triangles.size() > 65535)
+      continue;
+    for (auto &triangle : mesh.triangles) {
+      if ((triangle.flags & 8U) || (triangle.flags & 32U))
+        continue;
+      for (unsigned edge = 0; edge < 3; ++edge) {
+        if (!(triangle.flags & (1U << edge)) ||
+            triangle.edges[edge] >= mesh.portals.size())
+          continue;
+        const auto &portal = mesh.portals[triangle.edges[edge]];
+        if (portal.type == 0 &&
+            broken.contains({portal.targetMesh, portal.targetTriangle})) {
+          clear(triangle, edge);
+          ++perMesh[id];
+        }
+      }
+    }
+  }
+  std::size_t total = 0;
+  for (const auto &[id, count] : perMesh)
+    total += count;
+  if (report)
+    *report = std::move(perMesh);
+  return total;
 }
 TopologyAudit
 AuditAuthoredTopology(const std::map<std::uint32_t, AuthoredMesh> &meshes) {

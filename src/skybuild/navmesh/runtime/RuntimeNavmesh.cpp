@@ -556,6 +556,10 @@ bool CaptureOriginals(RE::TESObjectCELL *cell) {
                          retained.cuts.ownership.end());
   cutData.insert(cutData.end(), retained.cutData.begin(),
                  retained.cutData.end());
+  // Hearthward 0.24.5: after the read-back check above (which compares raw
+  // captures), flawed authored portals become borders in the working copy, the
+  // same repair the record-side basis gets.
+  RepairAndReportPortals(*graph);
   baselineTopology[cell->GetFormID()] = std::move(graph);
   baselineCuts[cell->GetFormID()] = std::move(cuts);
   baselineCutData[cell->GetFormID()] = std::move(cutData);

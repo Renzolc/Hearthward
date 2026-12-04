@@ -20,6 +20,8 @@
 #pragma once
 #include "navmesh/generation/AuthoredBasisStore.h"
 #include "navmesh/generation/AuthoredSourceCompatibility.h"
+#include <format>
+#include <mutex>
 #include <set>
 namespace SkyBuild::Navmesh {
 // Geometry source only. Native cut inputs, bindings and publication authority
@@ -34,6 +36,23 @@ struct AuthoredGenerationBasis {
   std::string error;
   bool Valid() const { return error.empty(); }
 };
+// Hearthward 0.24.5: repair flawed authored portals in a working copy and say so
+// once per navmesh.
+inline void RepairAndReportPortals(std::map<std::uint32_t, AuthoredMesh> &meshes) {
+  std::map<std::uint32_t, std::size_t> repaired;
+  if (!RepairDanglingPortalDestinations(meshes, &repaired))
+    return;
+  static std::mutex warnedMutex;
+  static std::set<std::uint32_t> warned;
+  const std::scoped_lock lock(warnedMutex);
+  for (const auto &[id, count] : repaired)
+    if (warned.insert(id).second)
+      spdlog::warn("Navmesh {:08X}: {} portal edge(s) lead to a triangle that "
+                   "does not exist in the target navmesh (flawed authored "
+                   "data); treating them as unlinked borders in the working "
+                   "copy. The game's record is not modified.",
+                   id, count);
+}
 inline AuthoredGenerationBasis PrepareAuthoredGenerationBasis(
     const std::map<std::uint32_t, std::shared_ptr<const AuthoredBasisRecord>>
         &records,
@@ -57,9 +76,16 @@ inline AuthoredGenerationBasis PrepareAuthoredGenerationBasis(
     result.provenance.emplace(id,
                               std::pair{record->plugin, record->loadSequence});
   }
+  // Hearthward 0.24.5: flawed authored portals become borders in this copy.
+  RepairAndReportPortals(result.topology);
   const auto audit = AuditAuthoredTopology(result.topology);
-  if (!audit.Valid())
-    return fail("Authored record topology: " + audit.firstError);
+  if (!audit.Valid()) {
+    std::string detail;
+    for (const auto &[reason, count] : audit.errorCounts)
+      detail += std::format("{}{} x{}", detail.empty() ? "" : ", ", reason, count);
+    return fail("Authored record topology: " + audit.firstError + " (" +
+                detail + ")");
+  }
   if (audit.overlappingTriangles)
     return fail("Authored overlap requires explicit source semantics");
   for (auto id : selected) {

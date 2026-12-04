@@ -77,6 +77,43 @@ int main()
         std::map<std::uint32_t, AuthoredMesh> one{ { m.formID, m } };
         CHECK(!AuditAuthoredTopology(one).Valid());
     }
+    {
+        // two meshes joined by one portal pair; mesh A's portal leads to a triangle that mesh B does not have
+        AuthoredMesh a = Square(), b = Square();
+        a.formID = 0xA;
+        b.formID = 0xB;
+        a.triangles[0].flags |= 1U;  // edge 0 of a.t0 is external
+        a.triangles[0].edges[0] = 0;
+        a.portals.push_back({ 0, 0xB, 9, 0 });  // B has 2 triangles: 9 does not exist
+        b.triangles[1].flags |= 2U;  // edge 1 of b.t1 is external and leads back to a.t0
+        b.triangles[1].edges[1] = 0;
+        b.portals.push_back({ 0, 0xA, 0, 0 });
+        std::map<std::uint32_t, AuthoredMesh> g{ { 0xA, a }, { 0xB, b } };
+        CHECK(!AuditAuthoredTopology(g).Valid());
+        std::map<std::uint32_t, std::size_t> rep;
+        CHECK(RepairDanglingPortalDestinations(g, &rep) == 2);  // a's edge, and b's edge back at it
+        CHECK(rep[0xA] == 1 && rep[0xB] == 1);
+        CHECK(g[0xA].triangles[0].edges[0] == 0xFFFF && !(g[0xA].triangles[0].flags & 1U));
+        CHECK(g[0xB].triangles[1].edges[1] == 0xFFFF && !(g[0xB].triangles[1].flags & 2U));
+        CHECK(AuditAuthoredTopology(g).Valid());
+        CHECK(RepairDanglingPortalDestinations(g) == 0);
+    }
+    {
+        // a good reciprocal portal pair is left alone
+        AuthoredMesh a = Square(), b = Square();
+        a.formID = 0xA;
+        b.formID = 0xB;
+        a.triangles[0].flags |= 1U;
+        a.triangles[0].edges[0] = 0;
+        a.portals.push_back({ 0, 0xB, 1, 0 });
+        b.triangles[1].flags |= 2U;
+        b.triangles[1].edges[1] = 0;
+        b.portals.push_back({ 0, 0xA, 0, 0 });
+        std::map<std::uint32_t, AuthoredMesh> g{ { 0xA, a }, { 0xB, b } };
+        const auto before = g;
+        CHECK(RepairDanglingPortalDestinations(g) == 0);
+        CHECK(g == before);
+    }
     std::printf(fails ? "FAILED: %d failure(s)\n" : "PASSED: 0 failure(s)\n", fails);
     return fails ? 1 : 0;
 }

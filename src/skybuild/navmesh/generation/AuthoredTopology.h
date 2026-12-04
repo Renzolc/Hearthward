@@ -72,6 +72,15 @@ struct TopologyAudit {
 // written. Out-of-range links and every other defect are left for the audit.
 // Returns the number of edges turned into borders.
 std::size_t RepairNonReciprocalLocalEdges(AuthoredMesh &mesh);
+// Hearthward 0.24.5: a portal edge whose destination triangle does not exist
+// in the (loaded) target mesh (0403C69F) is turned into a border edge in the
+// working copy, and so is any portal edge of the target mesh that points back at
+// it, so the repair introduces no one-sided portal. Works on the whole map;
+// nothing in the game is written. Returns the number of edges cleared.
+std::size_t
+RepairDanglingPortalDestinations(
+    std::map<std::uint32_t, AuthoredMesh> &meshes,
+    std::map<std::uint32_t, std::size_t> *report = nullptr); // edges per mesh
 // Missing target meshes are reported separately, never treated as verified.
 [[nodiscard]] TopologyAudit
 AuditAuthoredTopology(const std::map<std::uint32_t, AuthoredMesh> &meshes);
