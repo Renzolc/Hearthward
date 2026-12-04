@@ -23,6 +23,11 @@ def write_dds(path, rgba):
     mips = [rgba]
     while mips[-1].shape[0] > 1 and mips[-1].shape[1] > 1:
         m = mips[-1].astype(np.float32)
+        # 0.26.1: a [1 3 3 1]/8 binomial prefilter (wrapping, the textures tile) before every decimation, instead of a plain
+        # 2x2 box: far-away levels melt into a steady glow rather than aliasing and crawling under TAA/DLSS.
+        for ax in (0, 1):
+            if m.shape[ax] >= 4:
+                m = (np.roll(m, 1, ax) + 3 * m + 3 * np.roll(m, -1, ax) + np.roll(m, -2, ax)) / 8
         mips.append(((m[0::2, 0::2] + m[1::2, 0::2] + m[0::2, 1::2] + m[1::2, 1::2]) / 4).round().astype(np.uint8))
     flags = 0x1 | 0x2 | 0x4 | 0x1000 | 0x8 | 0x20000
     hdr = struct.pack('<4s7I44x', b'DDS ', 124, flags, h, w, w * 4, 0, len(mips))

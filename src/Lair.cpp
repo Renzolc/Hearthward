@@ -1176,7 +1176,7 @@ namespace HW::Lair
                 auto*             mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
                 const std::string name = a_geom->name.c_str();
                 FxLayer           l{ mat, mat->baseColorScale, 0.0f, 1.0f };
-                if (name == "HW_DomeShell") {
+                if (name == "HW_DomeShell" || name == "HW_DomeShellIn") {  // 0.26.1: outward and inward hex layers scroll together
                     l.scroll = 0.004f, l.flashGain = 1.0f;
                 } else if (name == "HW_DomeAurora") {
                     l.scroll = -0.012f, l.flashGain = 0.7f;

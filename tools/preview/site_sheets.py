@@ -103,7 +103,7 @@ def dome_parts():
     return _DOME
 
 
-SPEED = {'HW_DomeShell': 0.004, 'HW_DomeAurora': -0.012, 'HW_DomeRunes': 0.003, 'HW_DomeRing': -0.003}
+SPEED = {'HW_DomeShell': 0.004, 'HW_DomeShellIn': 0.004, 'HW_DomeAurora': -0.012, 'HW_DomeRunes': 0.003, 'HW_DomeRing': -0.003}
 LIGHT_RGB = {'fire': (1.0, 0.55, 0.22)}
 
 

@@ -81,7 +81,7 @@ void main(){ vec3 c = mix(vec3(0.30,0.26,0.32), vec3(0.06,0.09,0.20), clamp(q.y*
     p['mvp'].write(mvp.T.copy()); p['eye'].value = tuple(eye); p['fade'].value = fade
     ctx.enable(moderngl.BLEND); ctx.blend_func = moderngl.ONE, moderngl.ONE; ctx.depth_mask = False
     n = nif.parse(os.path.join(root, 'meshes/Renzo/Hearthward/HearthwardDome.nif'))
-    speeds = {'HW_DomeShell': (0.004, 0.0), 'HW_DomeAurora': (-0.012, 0.0), 'HW_DomeRunes': (0.003, 0.0), 'HW_DomeRing': (-0.003, 0.0)}
+    speeds = {'HW_DomeShell': (0.004, 0.0), 'HW_DomeShellIn': (0.004, 0.0), 'HW_DomeAurora': (-0.012, 0.0), 'HW_DomeRunes': (0.003, 0.0), 'HW_DomeRing': (-0.003, 0.0)}
     texcache = {}
     for i, (ty, o_, sz) in enumerate(n['blocks']):
         if ty != 'BSTriShape':
@@ -102,6 +102,7 @@ void main(){ vec3 c = mix(vec3(0.30,0.26,0.32), vec3(0.06,0.09,0.20), clamp(q.y*
         p['emis'].value = (*tint, 1); p['emult'].value = sh['emult']
         p['fall'].value = sh['falloff']; p['useFall'].value = 1 if sh['f1'] & 0x40 else 0
         sp = speeds.get(av['name'], (0, 0)); p['uvoff'].value = (sp[0] * t, sp[1] * t)
+        (ctx.disable if sh['f2'] & 0x10 else ctx.enable)(moderngl.CULL_FACE)  # single-sided layers cull back faces (CCW front, as vanilla)
         vao.render()
     img = Image.frombytes('RGBA', size, fbo.read(components=4)).transpose(Image.FLIP_TOP_BOTTOM).convert('RGB')
     ctx.release()
