@@ -4211,6 +4211,17 @@ namespace HW::Sites
             return -1;
         }
     }
+    // 0.31.2: set the camp up a few seconds before the base build check, so its anchor and the levelled ground are in
+    // place when the founding spot is checked (set up in the same call, the spot read "the land here is not loaded")
+    bool TestBaseBuildPrep()
+    {
+        Bundles::CampInfo ci;
+        if (!C2B() || Bundles::CampFrame(4, ci)) {
+            return false;
+        }
+        Bundles::DebugSetUpKind(4);
+        return true;
+    }
     std::vector<TestLine> TestBaseBuild()
     {
         std::vector<TestLine> out;

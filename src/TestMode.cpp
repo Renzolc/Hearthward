@@ -839,6 +839,9 @@ namespace HW::Test
             R.AddAll(Checked("migration after", OnMain([] { return Sites::TestMigrationAfter(); })), "migration");
             R.Raw("--- 0.30.0 bases built piece by piece ---");
             Mark("HW-test-stage.txt", "base built piece by piece");
+            if (OnMain([] { return Sites::TestBaseBuildPrep(); })) {
+                Sleep(10000);  // 0.31.2: the anchor and the levelled ground settle before the founding spot is checked
+            }
             R.AddAll(Checked("base build", OnMain([] { return Sites::TestBaseBuild(); })), "base build");
             Sleep(8000);
             R.AddAll(Checked("base build after", OnMain([] { return Sites::TestBaseBuildAfter(); })), "base build");

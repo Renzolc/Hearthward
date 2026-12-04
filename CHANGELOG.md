@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.31.2 (test mode only)
+- Test mode: the base build check sets the camp up 10 seconds before it checks the founding spot. Set up in the same call, the spot read "the land here is not loaded", so the base build and home defense checks were skipped in the first in-game run.
+
 ## 0.31.1 (fixes from the first in-game test run of 0.27-0.31)
 - **Fixed: no catalog piece or material resolved**, so nothing could be built at the bench, repair costs read "?", and the camp-to-base migration test could not find an Iron Ingot. `TESDataHandler::LookupForm<TESBoundObject>` compares the form type with `TESBoundObject::FORMTYPE` (none), so it always returned nothing; every such lookup now casts with `As<>` (`AsBound`, and the `Own<T>` helpers). This also fixes the same lookup for the Hunter's Ledger quest objects (Claw Tree, Greymantle, the White Stag and their pelts), the lair tokens and the base stations.
 - Test mode: the co-save format checks expect HWS1 v14.
