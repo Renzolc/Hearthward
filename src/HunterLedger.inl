@@ -77,7 +77,8 @@
         T* Own(RE::FormID a_local)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? dh->LookupForm<T>(a_local, kPlugin) : nullptr;
+            auto* f = dh ? dh->LookupForm(a_local, kPlugin) : nullptr;  // 0.31.1: As<> (LookupForm<T> fails for TESBoundObject)
+            return f ? f->As<T>() : nullptr;
         }
         RE::TESQuest* QuestOf(std::int32_t a_q) { return Own<RE::TESQuest>(kQuest0 + static_cast<RE::FormID>(a_q - 1)); }
         RE::Actor*    LiveActor(RE::FormID a_id)

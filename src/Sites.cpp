@@ -207,7 +207,8 @@ namespace HW::Sites
         T* Own(RE::FormID a_local)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? dh->LookupForm<T>(a_local, kPlugin) : nullptr;
+            auto* f = dh ? dh->LookupForm(a_local, kPlugin) : nullptr;  // 0.31.1: As<> (LookupForm<T> fails for TESBoundObject)
+            return f ? f->As<T>() : nullptr;
         }
         RE::TESBoundObject* Bound(const Form& a_f)
         {
@@ -4109,7 +4110,7 @@ namespace HW::Sites
         std::vector<TestLine> out;
         auto*                 player = RE::PlayerCharacter::GetSingleton();
         auto*                 dh = RE::TESDataHandler::GetSingleton();
-        auto*                 ingot = dh ? dh->LookupForm<RE::TESBoundObject>(0x05ACE4, "Skyrim.esm") : nullptr;  // Iron Ingot
+        auto*                 ingot = dh ? AsBound(dh->LookupForm(0x05ACE4, "Skyrim.esm")) : nullptr;  // Iron Ingot
         if (!player || !ingot) {
             out.push_back(Mk("FAIL", "migration setup", "no player or Iron Ingot"));
             return out;

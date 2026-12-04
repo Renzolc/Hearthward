@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.1 (fixes from the first in-game test run of 0.27-0.31)
+- **Fixed: no catalog piece or material resolved**, so nothing could be built at the bench, repair costs read "?", and the camp-to-base migration test could not find an Iron Ingot. `TESDataHandler::LookupForm<TESBoundObject>` compares the form type with `TESBoundObject::FORMTYPE` (none), so it always returned nothing; every such lookup now casts with `As<>` (`AsBound`, and the `Own<T>` helpers). This also fixes the same lookup for the Hunter's Ledger quest objects (Claw Tree, Greymantle, the White Stag and their pelts), the lair tokens and the base stations.
+- Test mode: the co-save format checks expect HWS1 v14.
+
 ## 0.31.0 (camp to base, milestone 5: home defense raids)
 - **Your home can be raided** (new section `[HomeDefense]`, camp-to-base mode only). Your camp at rank III or more, and a permanent base where your spouse or a child lives, can be raided. Every `fHomeRaidDays` (7) game days a roll of `fHomeRaidChance` (35%; +20% for a vampire or werewolf; -5% per defense, at most -25%) picks one of them. Never a home within `fHomeRaidSafeMeters` (150 m) of a city or town, never within `fHomeRaidCooldownHours` (72) of the last raid, and never during the built-in test mode (except its own raid check).
 - **A warning and a quest.** A runner warns you and the quest **Defend Your Home** (`HW_HomeDefense`) starts with a map marker on the home: *Return home and defend it* (stage 10). Get there within `fHomeRaidWarnHours` (24 game hours) and the raiders come out of the trees a few seconds later: *Drive off the raiders* and *Keep the raiders away from your hearth* (stage 20). Held: stage 100. Fought without you and held: 110. Overrun: 150 with *Repair the wrecked pieces at your workbench (G)*; repaired: 160.

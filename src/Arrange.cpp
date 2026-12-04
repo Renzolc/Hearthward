@@ -173,7 +173,7 @@ namespace HW::Arrange
                 if (have && !have->IsDeleted()) {
                     continue;
                 }
-                auto* base = dh->LookupForm<RE::TESBoundObject>(ex[k].id, Catalog::kPlugin);
+                auto* base = AsBound(dh->LookupForm(ex[k].id, Catalog::kPlugin));
                 auto  ref = base ? a_piece->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
                 if (ref) {
                     ref->SetPosition(ExtraPos(a_piece, ex[k].dz));
@@ -185,7 +185,7 @@ namespace HW::Arrange
         {
             if (IsCat(a_piece)) {
                 auto* dh = RE::TESDataHandler::GetSingleton();
-                return dh ? dh->LookupForm<RE::TESBoundObject>(Catalog::kPieces[a_piece].id, Catalog::kPlugin) : nullptr;
+                return dh ? AsBound(dh->LookupForm(Catalog::kPieces[a_piece].id, Catalog::kPlugin)) : nullptr;
             }
             return a_form ? RE::TESForm::LookupByID<RE::TESBoundObject>(a_form) : nullptr;
         }

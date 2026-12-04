@@ -1031,7 +1031,7 @@ namespace HW::Lair
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto* dh = RE::TESDataHandler::GetSingleton();
-            if (auto* tok = dh ? dh->LookupForm<RE::TESBoundObject>(kTokenBase + a_token, kPlugin) : nullptr; tok && player) {
+            if (auto* tok = dh ? AsBound(dh->LookupForm(kTokenBase + a_token, kPlugin)) : nullptr; tok && player) {
                 player->RemoveItem(tok, a_count, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);  // virtual; the count the event reported
             }
             if (!g.active || g.lair < 0) {
