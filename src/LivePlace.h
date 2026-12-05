@@ -21,6 +21,7 @@
 // tilt, grid and angle snap, wheel steps and the placement verdict. No game types, so tests/test_live_place.cpp checks
 // them on the host.
 #include "PlacementMath.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <string>
@@ -252,4 +253,116 @@ namespace LivePlace
         }
         return a;
     }
+    // ---- 0.32.1: the Fallout 4 workshop hold ----
+    // the held piece floats at a fixed distance in front of the camera, on the crosshair; a surface hit closer than that
+    // distance takes it (a wall: pulled back toward you by a_backOff so it does not sink into the wall)
+    struct HoldAt
+    {
+        float x{ 0 }, y{ 0 }, z{ 0 };
+        bool  onHit{ false };
+        bool  wall{ false };
+    };
+    inline HoldAt HoldPoint(float a_ex, float a_ey, float a_ez, float a_dx, float a_dy, float a_dz, float a_dist, bool a_hit, float a_hitT, float a_hitNz, float a_backOff)
+    {
+        HoldAt h;
+        float  t = a_dist;
+        if (a_hit && a_hitT < a_dist) {
+            h.onHit = true;
+            h.wall = a_hitNz < 0.45f;
+            t = h.wall ? std::max(0.0f, a_hitT - a_backOff) : a_hitT;
+        }
+        h.x = a_ex + a_dx * t, h.y = a_ey + a_dy * t, h.z = a_ez + a_dz * t;
+        return h;
+    }
+    // close enough to drop onto the surface under it (the bottom at most a_drop above it, or below it)
+    inline bool Drops(float a_bottomZ, float a_surfaceZ, float a_drop) { return a_bottomZ - a_surfaceZ <= a_drop; }
+    // frame-rate independent smoothing: the share of the way to go this frame (a_rate per second)
+    inline float SmoothFactor(float a_dt, float a_rate)
+    {
+        if (a_rate <= 0.0f) {
+            return 1.0f;
+        }
+        return 1.0f - std::exp(-std::max(0.0f, a_dt) * a_rate);
+    }
+    inline float WrapPi(float a_a)
+    {
+        while (a_a > kPi) {
+            a_a -= 2.0f * kPi;
+        }
+        while (a_a < -kPi) {
+            a_a += 2.0f * kPi;
+        }
+        return a_a;
+    }
+    inline float LerpAngle(float a_from, float a_to, float a_f) { return a_from + WrapPi(a_to - a_from) * a_f; }
+
+    // snapping to another piece's edge: when the two are nearly square to each other (within a_tolDeg of a multiple of
+    // 90 degrees) and a face of the held piece is within a_gap of a face of the other (overlapping it a little counts:
+    // it is pushed out), the held piece turns square and slides flush; a side edge within a_gap lines up too.
+    struct EdgeFit
+    {
+        bool  ok{ false };
+        float x{ 0 }, y{ 0 }, yaw{ 0 };
+        float shift{ 0 };
+    };
+    inline EdgeFit EdgeSnap(const Box& a_me, const Box& a_o, float a_gap, float a_tolDeg)
+    {
+        EdgeFit     r;
+        const float q = kPi / 2.0f;
+        const float d = WrapPi(a_me.yaw - a_o.yaw);
+        const float k = std::round(d / q);
+        if (std::abs(d - k * q) > a_tolDeg * kPi / 180.0f) {
+            return r;
+        }
+        Box m = a_me;
+        m.yaw = a_o.yaw + k * q;
+        float lx = 1e30f, hx = -1e30f, ly = 1e30f, hy = -1e30f;
+        for (const auto& c : Corners(m)) {
+            const auto l = PlacementMath::ToLocalFrame(a_o.yaw, c.x - a_o.x, c.y - a_o.y);
+            lx = std::min(lx, l.x), hx = std::max(hx, l.x), ly = std::min(ly, l.y), hy = std::max(hy, l.y);
+        }
+        float best = 1e30f, dx = 0.0f, dy = 0.0f;
+        const auto offer = [&](float a_dx, float a_dy) {
+            const float s = std::abs(a_dx) + std::abs(a_dy);
+            if (s < best) {
+                best = s, dx = a_dx, dy = a_dy;
+            }
+        };
+        const bool overlapY = ly < a_o.maxY - 1.0f && hy > a_o.minY + 1.0f;
+        const bool overlapX = lx < a_o.maxX - 1.0f && hx > a_o.minX + 1.0f;
+        const auto side = [&](float a_lo, float a_hi, float a_oLo, float a_oHi) {  // line a side edge up when it is close
+            if (std::abs(a_lo - a_oLo) <= a_gap) {
+                return a_oLo - a_lo;
+            }
+            if (std::abs(a_hi - a_oHi) <= a_gap) {
+                return a_oHi - a_hi;
+            }
+            return 0.0f;
+        };
+        if (overlapY) {
+            if (const float g = lx - a_o.maxX; g >= -a_gap && g <= a_gap) {
+                offer(-g, side(ly, hy, a_o.minY, a_o.maxY));
+            }
+            if (const float g = a_o.minX - hx; g >= -a_gap && g <= a_gap) {
+                offer(g, side(ly, hy, a_o.minY, a_o.maxY));
+            }
+        }
+        if (overlapX) {
+            if (const float g = ly - a_o.maxY; g >= -a_gap && g <= a_gap) {
+                offer(side(lx, hx, a_o.minX, a_o.maxX), -g);
+            }
+            if (const float g = a_o.minY - hy; g >= -a_gap && g <= a_gap) {
+                offer(side(lx, hx, a_o.minX, a_o.maxX), g);
+            }
+        }
+        if (best > 1e29f) {
+            return r;
+        }
+        const auto w = PlacementMath::ToWorldOffset(a_o.yaw, dx, dy);
+        r.ok = true;
+        r.x = a_me.x + w.x, r.y = a_me.y + w.y, r.yaw = m.yaw;
+        r.shift = best;
+        return r;
+    }
 }
+

@@ -183,6 +183,20 @@ std::vector<TestLine> TestLivePlacement(RE::FormID a_chest, RE::FormID a_bench)
             std::format("bottom {:+.1f} units from the surface, lean {:.1f}/{:.1f} deg, collision while held {} (lean signs: {})", gp.bottomGap, gp.tiltX * 57.2958f,
                 gp.tiltY * 57.2958f, gp.collision, gp.leanSigns)));
         out.push_back(Mk(!gp.collision || !st.arrangeNoCollision ? "PASS" : "FAIL", "live placement: no collision while held", std::format("collision {}", gp.collision)));
+        out.push_back(Mk(gp.drawnGap >= 0.0f && gp.drawnGap <= 2.0f ? "PASS" : "FAIL", "live placement (0.32.1): the chest's drawn 3D moves with it",
+            gp.drawnGap < 0.0f ? std::string("no 3D") : std::format("3D {:.1f} units from its position", gp.drawnGap)));
+        // looking straight ahead from 400 up, the hold distance 150: it floats in front of the eye, red (nothing to stand on)
+        const RE::NiPoint3 ahead{ std::sin(ci.heading), std::cos(ci.heading), 0.0f };
+        Arrange::TestAim(&good, &ahead);
+        Arrange::TestSetHeld(150.0f, 0.0f, 0.0f);
+        const auto fp = Arrange::TestLiveFrame();
+        const float along = (fp.pos.x - good.x) * ahead.x + (fp.pos.y - good.y) * ahead.y;
+        out.push_back(Mk(fp.fit == 1 && std::abs(along - 150.0f) < 40.0f && fp.pos.z > ci.groundZ + 250.0f ? "PASS" : "FAIL",
+            "live placement (0.32.1): held up in the air it floats on the crosshair and shows red",
+            std::format("{:.0f} units ahead, {:.0f} above the ground, {}", along, fp.pos.z - ci.groundZ, Arrange::TestFitText(fp.fit))));
+        Arrange::TestAim(&good, &down);
+        Arrange::TestSetHeld(1500.0f, 0.0f, 0.0f);
+        Arrange::TestLiveFrame();
     }
     {
         std::string why;

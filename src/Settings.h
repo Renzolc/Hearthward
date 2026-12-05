@@ -158,6 +158,15 @@ namespace HW
         float arrangeGrid{ 32.0f };          // fArrangeGrid: snap grid (units)
         float arrangeSnapAngle{ 15.0f };     // fArrangeSnapAngle: snap angle (degrees)
         bool  arrangeHint{ true };           // bArrangeHint: the controls on screen when you pick a piece up
+        // 0.32.1: the Fallout 4 workshop hold
+        float arrangeDrop{ 150.0f };         // fArrangeDrop: a floating piece drops onto the surface under it when its bottom is this close (units)
+        float arrangeSmooth{ 18.0f };        // fArrangeSmooth: how fast the piece glides to the crosshair (per second; 0 = no smoothing)
+        bool  arrangeEdgeSnap{ true };       // bArrangeEdgeSnap: slide flush and square against a nearby piece's edge
+        float arrangeEdgeGap{ 12.0f };       // fArrangeEdgeGap: how close an edge must be to snap (units)
+        float arrangeEdgeTol{ 10.0f };       // fArrangeEdgeTol: how square the two must already be (degrees)
+        int   arrangeShaderOk{ 0x073321 };   // iArrangeShaderOk: Skyrim.esm effect shader on a piece that fits (IllusionPositiveFXS, green edge glow; 0 = none)
+        int   arrangeShaderBad{ 0x0B93D8 };  // iArrangeShaderBad: Skyrim.esm effect shader on a piece that does not fit (DamageHealthFXS, red edge glow; 0 = none)
+        bool  arrangeActivatePlace{ true };  // bArrangeActivatePlace: while holding, Activate (E) sets the piece down and Tab puts it back, as in Fallout 4
         bool  legacySites{ false };          // 0.29.0 [CampToBase] bLegacySites: 1 = the old prebuilt lairs and styled camps (no camp-to-base migration)
         // 0.31.0 [HomeDefense]: raids on your camp (rank III+) and on bases where your spouse or children live (HomeRaid.inl)
         bool  homeRaids{ true };              // bHomeRaids: 0 = no home raids at all (a raid in progress scatters)

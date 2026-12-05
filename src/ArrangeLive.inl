@@ -24,6 +24,12 @@
 // fits; Backspace or Esc puts it back. The input dispatch hook sees the wheel and the mouse buttons before any other
 // mod's input sink (Hotkey Central takes the keyboard first) and keeps attack, block, zoom, activate, shout, sneak and
 // sprint from reaching the game only while a piece is held.
+//
+// 0.32.1 (Fallout 4 workshop, rebuilt from how the workshop behaves in play; no Fallout 4 code): the piece is held by
+// its middle on the crosshair at a fixed distance from the camera, glides there smoothly at any frame rate, drops onto
+// the surface under it when close, snaps flush and square to a nearby piece's edge, glows green or red (an effect
+// shader on the piece itself), and E sets it down, Tab puts it back. Its 3D and havok body now move with it every frame:
+// SetPosition alone only moved the stored position, which is why nothing moved on screen before.
 
 struct LiveState
 {
@@ -41,6 +47,13 @@ struct LiveState
     float             leanYaw{ 0 };
     PlacementMath::Local leanWant{};
     std::uint32_t     frames{ 0 };
+    // 0.32.1: the glide (where it is drawn now, where it is headed), the shader-less tint, the diagnostics
+    bool              shown{ false };
+    RE::NiPoint3      cur{}, want{};
+    float             curYaw{ 0 }, curTx{ 0 }, curTy{ 0 };
+    float             wantYaw{ 0 }, wantTx{ 0 }, wantTy{ 0 };
+    clock::time_point last{}, diagAt{};
+    bool              tinted{ false };
 };
 LiveState g_live;
 struct TiltSign
@@ -279,6 +292,31 @@ LivePlace::Fit CheckFit(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, flo
     return Judge(in);
 }
 
+// 0.32.1: the fit shows on the piece itself, as in Fallout 4: an edge glow (a vanilla Skyrim.esm effect shader, green
+// when it fits, red when it does not). Without the shaders (iArrangeShaderOk/Bad = 0, or not found) the scene graph tint
+// of 0.32.0 is used instead.
+RE::TESEffectShader* FitShader(int a_state)
+{
+    const int id = a_state == 1 ? Settings::Get().arrangeShaderOk : Settings::Get().arrangeShaderBad;
+    auto*     dh = RE::TESDataHandler::GetSingleton();
+    if (id <= 0 || !dh) {
+        return nullptr;
+    }
+    return dh->LookupForm<RE::TESEffectShader>(static_cast<RE::FormID>(id), "Skyrim.esm");
+}
+void StopShader(RE::TESObjectREFR* a_ref, RE::TESEffectShader* a_shader)
+{
+    auto* pl = RE::ProcessLists::GetSingleton();
+    if (!pl || !a_ref || !a_shader) {
+        return;
+    }
+    pl->ForEachShaderEffect([&](RE::ShaderReferenceEffect* a_e) {
+        if (a_e && a_e->effectData == a_shader && a_e->target.get().get() == a_ref) {
+            a_e->finished = true;
+        }
+        return RE::BSContainer::ForEachResult::kContinue;
+    });
+}
 void Tint(RE::TESObjectREFR* a_ref, int a_state)
 {
     if (!a_ref || g_live.tint == a_state) {
@@ -288,22 +326,47 @@ void Tint(RE::TESObjectREFR* a_ref, int a_state)
     if (!root) {
         return;
     }
+    const int was = g_live.tint;
     g_live.tint = a_state;
+    for (const int s : { 0, 1 }) {  // the other glow off
+        if (s != a_state && (was == s || was == 99)) {
+            StopShader(a_ref, FitShader(s));
+        }
+    }
+    auto* sh = a_state == 0 || a_state == 1 ? FitShader(a_state) : nullptr;
+    if (sh) {
+        a_ref->ApplyEffectShader(sh, -1.0f);
+        if (g_live.tinted) {
+            root->TintScenegraph(RE::NiColorA{ 0.0f, 0.0f, 0.0f, 0.0f });
+            g_live.tinted = false;
+        }
+        return;
+    }
     if (a_state == 1) {
         root->TintScenegraph(RE::NiColorA{ 0.15f, 0.95f, 0.25f, 0.45f });
+        g_live.tinted = true;
     } else if (a_state == 0) {
         root->TintScenegraph(RE::NiColorA{ 1.0f, 0.12f, 0.1f, 0.6f });
-    } else {
+        g_live.tinted = true;
+    } else if (g_live.tinted) {
         root->TintScenegraph(RE::NiColorA{ 0.0f, 0.0f, 0.0f, 0.0f });  // no colour, no strength: the plain piece again
+        g_live.tinted = false;
     }
 }
 
 // a piece picked up: no collision while it moves (it must not shove you, NPCs or loose items), the lean and snap state
 // reset. Every collision node of its 3D goes to the non-collidable layer; the set-down puts each back on its own layer.
+// 0.32.1: the hold distance is the camera's distance to the piece as it was picked up (Fallout 4: it stays where it was
+// on the crosshair), 120 to 450 units.
 void BeginLive(RE::TESObjectREFR* a_ref)
 {
     g_live = {};
     g_live.align = Settings::Get().arrangeAlign;
+    if (auto* pc = RE::PlayerCharacter::GetSingleton(); pc && !g_testAim) {
+        RE::NiPoint3 eye, dir;
+        ViewRay(pc, eye, dir);
+        g_held.dist = std::clamp(eye.GetDistance(a_ref->GetPosition()), 120.0f, 450.0f);
+    }
     auto* root = Settings::Get().arrangeNoCollision ? a_ref->Get3D() : nullptr;
     if (!root) {
         return;
@@ -334,10 +397,12 @@ bool CollisionOff()
     }
     return true;
 }
-// the held piece is let go (set down, put back, stored, saved): tint off, collision back
+// the held piece is let go (set down, put back, stored, saved): glow off, collision back, its havok body moved to where
+// it now stands
 void Release()
 {
-    if (auto* r = Ref(g_held.ref); r && !r->IsDisabled()) {
+    auto* r = Ref(g_held.ref);
+    if (r && !r->IsDisabled()) {
         if (g_live.tint != -1) {
             g_live.tint = 99;
             Tint(r, -1);
@@ -347,6 +412,9 @@ void Release()
         if (o) {
             o->SetCollisionLayer(l);
         }
+    }
+    if (r && !r->IsDisabled()) {
+        Sync3D(r);
     }
     g_live = {};
     g_held = {};
@@ -385,7 +453,61 @@ bool SnapFrame(RE::FormID a_ref, const RE::NiPoint3& a_at, RE::NiPoint3& a_c, fl
     return false;
 }
 
-// one frame of a held piece
+// the centre of the piece's bounds above its origin (the crosshair holds the piece by its middle, as in Fallout 4)
+float MidOffset(RE::TESObjectREFR* a_ref)
+{
+    auto* base = a_ref->GetBaseObject();
+    auto* bo = base ? base->As<RE::TESBoundObject>() : nullptr;
+    return bo ? 0.5f * static_cast<float>(bo->boundData.boundMin.z + bo->boundData.boundMax.z) * a_ref->GetScale() : 0.0f;
+}
+
+// another camp piece's edge within reach: the held piece slides flush and squares up (the closest snap wins)
+bool EdgeSnapNear(RE::TESObjectREFR* a_r, RE::NiPoint3& a_pos, float& a_yaw)
+{
+    const auto& st = Settings::Get();
+    const auto  skip = SkipOf(a_r->GetFormID());
+    const auto  me = BoxAt(a_r, a_pos, a_yaw);
+    LivePlace::EdgeFit best;
+    const auto  test = [&](RE::FormID a_id) {
+        if (std::ranges::find(skip, a_id) != skip.end()) {
+            return;
+        }
+        auto* o = Ref(a_id);
+        if (!o || o->IsDisabled() || !o->Is3DLoaded()) {
+            return;
+        }
+        const auto p = o->GetPosition();
+        if (std::hypot(p.x - a_pos.x, p.y - a_pos.y) > 500.0f) {
+            return;
+        }
+        const auto ob = BoxAt(o, p, o->GetAngle().z);
+        if (std::abs(ob.zLo - me.zLo) > 40.0f || ob.zHi - ob.zLo < 10.0f) {
+            return;  // a different level (stacked, or on a rock), or a rug
+        }
+        const auto e = LivePlace::EdgeSnap(me, ob, st.arrangeEdgeGap, st.arrangeEdgeTol);
+        if (e.ok && (!best.ok || e.shift < best.shift)) {
+            best = e;
+        }
+    };
+    for (const auto& kv : g_reg) {
+        test(kv.first);
+    }
+    for (const auto& kv : g_free) {
+        test(kv.first);
+    }
+    if (!best.ok) {
+        return false;
+    }
+    a_pos.x = best.x, a_pos.y = best.y, a_yaw = best.yaw;
+    return true;
+}
+
+// one frame of a held piece (0.32.1: Fallout 4 workshop). The piece is held by its middle on the crosshair, at the hold
+// distance from the camera; a surface the crosshair meets closer than that takes it (a wall pushes it back toward you).
+// When its bottom comes within fArrangeDrop of what is under it (land, a floor, a rock top, another piece's top) it
+// drops onto it; higher up it floats in front of you and shows red (nothing to stand on). A nearby piece's edge snaps it
+// flush and square. It glides there frame-rate independently (fArrangeSmooth per second), and the 3D and the havok body
+// are moved with it every frame (Sync3D).
 void LiveFollow(RE::PlayerCharacter* a_player)
 {
     auto* r = Ref(g_held.ref);
@@ -397,48 +519,63 @@ void LiveFollow(RE::PlayerCharacter* a_player)
     auto*       cell = r->GetParentCell() ? r->GetParentCell() : a_player->GetParentCell();
     const auto  pp = a_player->GetPosition();
     const auto  skip = SkipOf(g_held.ref);
+    const auto  now = clock::now();
+    float       dt = g_live.last == clock::time_point{} ? 0.0f : std::chrono::duration<float>(now - g_live.last).count();
+    g_live.last = now;
+    dt = std::clamp(dt, 0.0f, 0.1f);
     RE::NiPoint3 eye, dir;
     ViewRay(a_player, eye, dir);
-    RayHit     hit;
-    const bool got = CastRay(cell, eye, eye + dir * 1500.0f, skip, hit);
-    const auto aim = LivePlace::AimPoint(eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, pp.x, pp.y, g_held.dist, got, hit.t);
-    float      x = aim.x, y = aim.y;
-    float      yaw = a_player->GetAngleZ() + g_held.yawOff;
+    const float halfW = HalfWidth(r);
+    const float bo = BottomOffset(r), mid = MidOffset(r);
+    RayHit      hit;
+    const bool  got = CastRay(cell, eye, eye + dir * (g_held.dist + halfW + 60.0f), skip, hit);
+    const auto  h = LivePlace::HoldPoint(eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, g_held.dist, got, hit.t, hit.n.z, halfW);
+    float       x = h.x, y = h.y;
+    // never on top of you: at least its half width plus a step in front of the player
+    if (const float d = std::hypot(x - pp.x, y - pp.y), want = halfW + 40.0f; d < want) {
+        const float hl = std::max(1e-3f, std::hypot(dir.x, dir.y));
+        x = pp.x + dir.x / hl * want, y = pp.y + dir.y / hl * want;
+    }
+    float yaw = a_player->GetAngleZ() + g_held.yawOff;
     if (g_live.snap) {
         RE::NiPoint3 c;
-        float        h = 0.0f;
-        if (SnapFrame(g_held.ref, { x, y, pp.z }, c, h)) {
-            auto l = PlacementMath::ToLocalFrame(h, x - c.x, y - c.y);
+        float        hd = 0.0f;
+        if (SnapFrame(g_held.ref, { x, y, pp.z }, c, hd)) {
+            auto l = PlacementMath::ToLocalFrame(hd, x - c.x, y - c.y);
             l.x = LivePlace::SnapGrid(l.x, st.arrangeGrid), l.y = LivePlace::SnapGrid(l.y, st.arrangeGrid);
-            const auto w = PlacementMath::ToWorldOffset(h, l.x, l.y);
+            const auto w = PlacementMath::ToWorldOffset(hd, l.x, l.y);
             x = c.x + w.x, y = c.y + w.y;
-            yaw = h + LivePlace::SnapAngle(yaw - h, st.arrangeSnapAngle);
+            yaw = hd + LivePlace::SnapAngle(yaw - hd, st.arrangeSnapAngle);
         } else {
             x = LivePlace::SnapGrid(x, st.arrangeGrid), y = LivePlace::SnapGrid(y, st.arrangeGrid);
             yaw = LivePlace::SnapAngle(yaw, st.arrangeSnapAngle);
         }
     }
-    // the surface under the target: the crosshair's own hit when the piece goes there and it is not a wall, else a
-    // ray straight down (land, a rock top, a floor, another piece's top)
+    // where the crosshair holds it: its middle on the hold point, or (a floor or a piece's top under the crosshair)
+    // standing on that hit
+    const bool   onTop = h.onHit && !h.wall && !g_live.snap;
+    const float  holdZ = onTop ? hit.p.z + bo : h.z - mid;  // the origin's height
+    // the surface under it: a ray straight down from above the held point
     bool         surface = false;
-    float        sz = pp.z;
+    float        sz = holdZ - bo;
     RE::NiPoint3 n{ 0, 0, 1 };
-    if (aim.onHit && !g_live.snap && hit.n.z >= 0.45f) {
+    if (onTop) {
         surface = true;
         sz = hit.p.z;
         n = hit.n;
     } else {
-        const float top = std::max(aim.onHit ? hit.p.z : aim.z, pp.z) + 120.0f;
+        const float top = holdZ - bo + std::max(2.0f * (mid + bo), 40.0f);  // from the piece's own top: never a roof or a canopy above it
         RayHit      down;
-        if (CastRay(cell, { x, y, top }, { x, y, top - 1600.0f }, skip, down)) {
+        if (CastRay(cell, { x, y, top }, { x, y, top - 2400.0f }, skip, down)) {
             surface = true;
             sz = down.p.z;
             n = down.n;
         }
     }
+    const bool rests = surface && LivePlace::Drops(holdZ - bo, sz, st.arrangeDrop);
     const float slope = LivePlace::SlopeDeg(n.z);
     LivePlace::Tilt tilt;
-    const bool      leans = g_live.align && Leans(r) && g_held.raise < 1.0f && surface;
+    const bool      leans = rests && g_live.align && Leans(r) && g_held.raise < 1.0f;
     if (leans) {
         tilt = LivePlace::TiltFor(n.x, n.y, n.z, yaw, st.arrangeMaxTilt, g_tiltSign.x, g_tiltSign.y);
     }
@@ -466,20 +603,65 @@ void LiveFollow(RE::PlayerCharacter* a_player)
     g_live.leanYaw = yaw;
     g_live.leanWant = PlacementMath::ToLocalFrame(yaw, n.x, n.y);
     // a leaning piece's low edge would sink: lift it by its half width times the lean
-    const float lift = leans ? HalfWidth(r) * std::sin(std::max(std::abs(tilt.x), std::abs(tilt.y))) * 0.5f : 0.0f;
-    const RE::NiPoint3 pos{ x, y, sz + BottomOffset(r) + g_held.raise + lift };
-    r->SetPosition(pos);
-    r->SetAngle(RE::NiPoint3{ tilt.x, tilt.y, yaw });
+    const float  lift = leans ? halfW * std::sin(std::max(std::abs(tilt.x), std::abs(tilt.y))) * 0.5f : 0.0f;
+    RE::NiPoint3 want{ x, y, rests ? sz + bo + g_held.raise + lift : holdZ };
+    bool         snapped = false;
+    if (rests && st.arrangeEdgeSnap && !g_live.snap) {
+        snapped = EdgeSnapNear(r, want, yaw);
+    }
+    // glide there (a jump of more than 8 m, the first frame of a test, or fArrangeSmooth 0: at once)
+    if (!g_live.shown) {
+        g_live.cur = r->GetPosition();
+        const auto a = r->GetAngle();
+        g_live.curYaw = a.z, g_live.curTx = a.x, g_live.curTy = a.y;
+        g_live.shown = true;
+    }
+    float f = LivePlace::SmoothFactor(dt, st.arrangeSmooth);
+    if (g_testAim || g_live.cur.GetDistance(want) > 800.0f) {
+        f = 1.0f;
+    }
+    g_live.cur = g_live.cur + (want - g_live.cur) * f;
+    g_live.curYaw = LivePlace::LerpAngle(g_live.curYaw, yaw, f);
+    g_live.curTx += (tilt.x - g_live.curTx) * f;
+    g_live.curTy += (tilt.y - g_live.curTy) * f;
+    g_live.want = want, g_live.wantYaw = yaw, g_live.wantTx = tilt.x, g_live.wantTy = tilt.y;
+    r->SetPosition(g_live.cur);
+    r->SetAngle(RE::NiPoint3{ g_live.curTx, g_live.curTy, g_live.curYaw });
+    Sync3D(r);
     if (const auto fit = g_free.find(g_held.ref); fit != g_free.end()) {
         MoveExtras(fit->second, r);
     }
-    g_live.fit = CheckFit(r, pos, yaw, surface, slope, g_live.fitWhy);
+    g_live.fit = CheckFit(r, want, yaw, rests, slope, g_live.fitWhy);
     g_live.fitKnown = true;
     if (st.arrangeTint) {
         Tint(r, g_live.fit == LivePlace::Fit::kOk ? 1 : 0);
     }
-    if (++g_live.frames > 20) {  // not while it settles under the crosshair after the pick-up
+    if (++g_live.frames > 20) {  // not while it glides under the crosshair after the pick-up
         SayFit(false);
+    }
+    if (now - g_live.diagAt > 2s) {  // the reference, its drawn 3D and the target, every 2 s while held
+        g_live.diagAt = now;
+        const auto* root = r->Get3D();
+        const auto  w = root ? root->world.translate : RE::NiPoint3{};
+        logger::info("Arrange: live {:08X} at {:.0f},{:.0f},{:.0f}, 3D {}{:.0f},{:.0f},{:.0f}, target {:.0f},{:.0f},{:.0f}, hold {:.0f}, {}{}{}, {}", g_held.ref, g_live.cur.x,
+            g_live.cur.y, g_live.cur.z, root ? "" : "(none) ", w.x, w.y, w.z, want.x, want.y, want.z, g_held.dist, rests ? "resting" : "floating", onTop ? " on the crosshair's surface" : "",
+            snapped ? ", edge snapped" : "", LivePlace::FitText(g_live.fit));
+    }
+}
+
+// a set-down goes where the piece is headed, not where the glide has got to
+void LiveSettle()
+{
+    auto* r = Ref(g_held.ref);
+    if (!r || !g_live.shown) {
+        return;
+    }
+    g_live.cur = g_live.want, g_live.curYaw = g_live.wantYaw, g_live.curTx = g_live.wantTx, g_live.curTy = g_live.wantTy;
+    r->SetPosition(g_live.cur);
+    r->SetAngle(RE::NiPoint3{ g_live.curTx, g_live.curTy, g_live.curYaw });
+    Sync3D(r);
+    if (const auto fit = g_free.find(g_held.ref); fit != g_free.end()) {
+        MoveExtras(fit->second, r);
     }
 }
 
@@ -519,10 +701,11 @@ std::string LiveHelp()
         }
     };
     const bool hook = g_hookOn;
-    return std::format("{}{}: set down (green = fits). {}{}: put back. {}Shift: fine. {}{} {}: turn. {}{} {}: height. {}{} {}: distance. {}: snap. {}: lean. {}: own spot.",
-        hook ? "Click or " : "", k(st.arrangeKey), k(st.arrangeCancel), hook ? " or Esc" : "", hook ? "Wheel: turn, " : "", "", k(st.arrangeTurnLeft), k(st.arrangeTurnRight),
-        hook ? "Alt+wheel or " : "", k(st.arrangeRaise), k(st.arrangeLower), hook ? "Ctrl+wheel or " : "", k(st.arrangeNearer), k(st.arrangeFarther), k(st.arrangeSnap),
-        k(st.arrangeAlignKey), k(st.arrangeReset));
+    const bool fo4 = hook && st.arrangeActivatePlace;
+    return std::format("{}{}: set down (green glow = fits). {}{}{}: put back. {}Shift: fine. {}{} {}: turn. {}{} {}: height. {}{} {}: distance. {}: snap to grid. {}: lean. {}: own spot.",
+        hook ? (fo4 ? "Click, E or " : "Click or ") : "", k(st.arrangeKey), fo4 ? "Tab, " : "", k(st.arrangeCancel), hook ? " or Esc" : "", hook ? "Wheel: turn, " : "", "", k(st.arrangeTurnLeft),
+        k(st.arrangeTurnRight), hook ? "Alt+wheel or " : "", k(st.arrangeRaise), k(st.arrangeLower), hook ? "Ctrl+wheel or " : "", k(st.arrangeNearer), k(st.arrangeFarther),
+        k(st.arrangeSnap), k(st.arrangeAlignKey), k(st.arrangeReset));
 }
 
 // ---- the input dispatch hook ----
@@ -565,6 +748,21 @@ bool Eat(RE::InputEvent* a_e)
         }
         if (!holding) {
             return false;
+        }
+        if (Settings::Get().arrangeActivatePlace) {  // 0.32.1, Fallout 4: Activate (E) sets it down, Tab puts it back
+            auto* ue = RE::UserEvents::GetSingleton();
+            if (ue && b->QUserEvent() == ue->activate && !IsOurs(code)) {
+                if (b->IsDown()) {
+                    PushAct(Act::kConfirm);
+                }
+                return b->IsPressed();
+            }
+            if (code == 0x0F) {
+                if (b->IsDown()) {
+                    PushAct(Act::kCancel);
+                }
+                return b->IsPressed();
+            }
         }
         if (code == 0x01) {  // Esc: put it back instead of opening the menu
             if (b->IsDown()) {

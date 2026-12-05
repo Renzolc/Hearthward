@@ -205,7 +205,9 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 | `iArrangeReset` | 211 (Delete) | Return it to its own layout spot and forget its arrangement. A built piece (0.28.0) goes back into the stash. |
 | `fArrangeMaxMeters` | 40 | A piece is only set down within this distance of its site's centre. |
 
-### Live placement (0.32.0)
+### Live placement (0.32.0, Fallout 4 hold 0.32.1)
+0.32.1: the piece is held by its middle on the crosshair at a fixed distance in front of the camera and glides with your view (`fArrangeSmooth`); it drops onto the surface under it when its bottom comes within `fArrangeDrop` (150) units, and floats red higher up. Close to another piece it squares up and slides flush against its edge (`bArrangeEdgeSnap`, `fArrangeEdgeGap`, `fArrangeEdgeTol`). The green and red glow are vanilla edge-glow effect shaders on the piece (`iArrangeShaderOk`, `iArrangeShaderBad`). **E** sets it down and **Tab** puts it back, as in Fallout 4 (`bArrangeActivatePlace`). Its 3D and collision now move with it every frame (0.32.0 only moved the stored position, so nothing moved on screen).
+
 With `bArrangeLive=1` (default) a held piece works like Fallout 4's workshop: it follows the crosshair every frame and rests on the surface you look at (land, a rock top, a floor, another piece's top), at most as far from you as its distance (Ctrl+wheel, Home/End). Small props lean with the surface (`bArrangeAlignSurface`, up to `fArrangeMaxTilt` degrees, props up to `fArrangeAlignMaxSize` units); furniture, containers and stations stay upright. It glows **green** where it fits and **red** where it overlaps another piece, stands on you or an NPC, sits on ground steeper than `fArrangeMaxSlope`, is in water or is too far from its site; a message says why. **Click or G** sets it down only where it fits; **Backspace or Esc** puts it back.
 
 | Control | Default | |
@@ -215,8 +217,8 @@ With `bArrangeLive=1` (default) a held piece works like Fallout 4's workshop: it
 | Alt + wheel | | higher / lower (4 units a notch) |
 | `iArrangeSnap` | 48 (B) | snap to the site's grid (`fArrangeGrid`, 32) and angle (`fArrangeSnapAngle`, 15) on/off |
 | `iArrangeAlignKey` | 49 (N) | lean with the surface on/off |
-| Left click / `iArrangeKey` | G | set down (green only) |
-| Esc / `iArrangeCancel` | Backspace | put back |
+| Left click / E / `iArrangeKey` | G | set down (green only) |
+| Tab / Esc / `iArrangeCancel` | Backspace | put back |
 
 The wheel, the mouse buttons and Esc are read by a hook on the game's input dispatch (`bArrangeInputHook=1`), before Hotkey Central or any other mod's input sink, so nothing swallows them; while a piece is held, attack, block, zoom, activate, shout, sneak and sprint never reach the game (looking around and walking still do). Without the hook a left click still sets down (read from the mouse) and the keys work as before. The held piece has no collision while it moves (`bArrangeNoCollision`); each collision node gets its own layer back on the set-down. A piece set down leaning keeps its lean and exact height after a rebuild (co-save HWA1 v4); one set down level on the floor is snapped onto it again as before. The camp's placement and clearing passes never move a piece you arranged.
 

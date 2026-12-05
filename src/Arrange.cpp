@@ -159,6 +159,31 @@ namespace HW::Arrange
             p.z += (bo ? static_cast<float>(bo->boundData.boundMax.z) * a_piece->GetScale() : 0.0f) + a_dz;
             return p;
         }
+        // 0.32.1: TESObjectREFR::SetPosition and SetAngle only change the reference's stored position; a piece whose 3D is
+        // loaded stays where it is drawn (and where its collision is) until the cell reloads. This is why a held piece
+        // "did not move" in 0.31.x and 0.32.0. The engine's own move (Update3DPosition, warp) puts the 3D and its havok
+        // body where the reference now is; if the 3D is still elsewhere afterwards the scene graph node is moved directly.
+        std::uint32_t g_sync3DFallbacks{ 0 };
+        void Sync3D(RE::TESObjectREFR* a_ref)
+        {
+            auto* root = a_ref ? a_ref->Get3D() : nullptr;
+            if (!root) {
+                return;
+            }
+            a_ref->Update3DPosition(true);
+            const auto p = a_ref->GetPosition();
+            if (root->world.translate.GetDistance(p) > 2.0f) {
+                const auto a = a_ref->GetAngle();
+                root->local.translate = p;
+                root->local.rotate.SetEulerAnglesXYZ(-a.x, -a.y, -a.z);
+                RE::NiUpdateData ud;
+                root->Update(ud);
+                if (g_sync3DFallbacks++ < 3) {
+                    logger::warn("Arrange: {:08X}'s 3D did not follow Update3DPosition (3D {:.0f},{:.0f},{:.0f}, reference {:.0f},{:.0f},{:.0f}); moved its node directly",
+                        a_ref->GetFormID(), root->world.translate.x, root->world.translate.y, root->world.translate.z, p.x, p.y, p.z);
+                }
+            }
+        }
         void MoveExtras(const Free& a_f, RE::TESObjectREFR* a_piece)
         {
             if (!IsCat(a_f.piece)) {
@@ -168,6 +193,7 @@ namespace HW::Arrange
             for (std::size_t k = 0; k < ex.size(); ++k) {
                 if (auto* r = a_f.extras[k] ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_f.extras[k]) : nullptr) {
                     r->SetPosition(ExtraPos(a_piece, ex[k].dz));
+                    Sync3D(r);
                 }
             }
         }
@@ -357,6 +383,7 @@ namespace HW::Arrange
                 ang.y = a_o.ty;
             }
             a_ref->SetAngle(ang);
+            Sync3D(a_ref);
             if (a_o.floor) {
                 g_snapQueue.emplace_back(a_ref->GetFormID(), clock::now() + 10s);
             }
@@ -431,6 +458,7 @@ namespace HW::Arrange
                 const float floor = FloorAt(r, p.x, p.y, p.z - BottomOffset(r));
                 p.z = floor + BottomOffset(r);
                 r->SetPosition(p);
+                Sync3D(r);
                 if (const auto fit = g_free.find(a_e.first); fit != g_free.end()) {
                     MoveExtras(fit->second, r);
                 }
@@ -468,6 +496,7 @@ namespace HW::Arrange
             auto ang = r->GetAngle();
             ang.z = h + g_held.yawOff;
             r->SetAngle(ang);
+            Sync3D(r);
             if (const auto fit = g_free.find(g_held.ref); fit != g_free.end()) {
                 MoveExtras(fit->second, r);
             }
@@ -618,6 +647,7 @@ namespace HW::Arrange
                 } else {
                     r->SetPosition(g_held.fromPos);
                     r->SetAngle(g_held.fromAng);
+                    Sync3D(r);
                     MoveExtras(a_free, r);
                     Notify("Put back where it was.");
                 }
@@ -650,6 +680,7 @@ namespace HW::Arrange
             if (r && a_restore) {
                 r->SetPosition(g_held.fromPos);
                 r->SetAngle(g_held.fromAng);
+                Sync3D(r);
                 Notify("Put back where it was.");
             } else if (r && it != g_reg.end()) {
                 const auto& reg = it->second;
@@ -700,6 +731,7 @@ namespace HW::Arrange
                 auto ang = r->GetAngle();
                 ang.z = it->second.defYaw;
                 r->SetAngle(ang);
+                Sync3D(r);
                 Changed(r);
                 Notify("Back on its own spot.");
             }
@@ -786,6 +818,7 @@ namespace HW::Arrange
             auto ang = ref->GetAngle();
             ang.x = 0.0f, ang.y = 0.0f, ang.z = a_yaw;
             ref->SetAngle(ang);
+            Sync3D(ref.get());
             if (base->Is(RE::FormType::Container)) {
                 auto inv = ref->GetInventory();
                 for (auto& [obj, data] : inv) {
@@ -973,6 +1006,7 @@ namespace HW::Arrange
         {
             auto* r = Ref(g_held.ref);
             if (r && Settings::Get().arrangeLive) {
+                LiveSettle();  // 0.32.1: where it was headed, not where the glide has got to
                 const auto f = FitNow(r);
                 if (f != LivePlace::Fit::kOk) {
                     SayFit(true);
@@ -1369,6 +1403,7 @@ namespace HW::Arrange
                 auto ang = ref->GetAngle();
                 ang.z = r.defYaw;
                 ref->SetAngle(ang);
+                Sync3D(ref);
                 Changed(ref);
             }
             ++n;
@@ -1576,6 +1611,9 @@ namespace HW::Arrange
         pr.fit = static_cast<int>(g_live.fit);
         pr.why = g_live.fitWhy;
         pr.collision = !CollisionOff();
+        if (const auto* root = r->Get3D()) {
+            pr.drawnGap = root->world.translate.GetDistance(pr.pos);
+        }
         RayHit     down;
         const auto skip = SkipOf(g_held.ref);
         if (CastRay(r->GetParentCell(), { pr.pos.x, pr.pos.y, pr.pos.z + 200.0f }, { pr.pos.x, pr.pos.y, pr.pos.z - 1400.0f }, skip, down)) {

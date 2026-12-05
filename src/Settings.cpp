@@ -189,6 +189,14 @@ namespace HW
             else if (key == "farrangegrid") arrangeGrid = std::clamp(f, 0.0f, 512.0f);
             else if (key == "farrangesnapangle") arrangeSnapAngle = std::clamp(f, 0.0f, 90.0f);
             else if (key == "barrangehint") arrangeHint = b;
+            else if (key == "farrangedrop") arrangeDrop = std::clamp(f, 0.0f, 1000.0f);
+            else if (key == "farrangesmooth") arrangeSmooth = std::clamp(f, 0.0f, 100.0f);
+            else if (key == "barrangeedgesnap") arrangeEdgeSnap = b;
+            else if (key == "farrangeedgegap") arrangeEdgeGap = std::clamp(f, 0.0f, 64.0f);
+            else if (key == "farrangeedgetol") arrangeEdgeTol = std::clamp(f, 0.0f, 45.0f);
+            else if (key == "iarrangeshaderok") arrangeShaderOk = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
+            else if (key == "iarrangeshaderbad") arrangeShaderBad = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
+            else if (key == "barrangeactivateplace") arrangeActivatePlace = b;
             else if (key == "blegacysites") legacySites = b;
             else if (key == "bhomeraids") homeRaids = b;
             else if (key == "fhomeraiddays") homeRaidDays = std::clamp(f, 1.0f, 60.0f);
@@ -380,6 +388,14 @@ namespace HW
             { "Arrange", "fArrangeGrid", ff(arrangeGrid) },
             { "Arrange", "fArrangeSnapAngle", ff(arrangeSnapAngle) },
             { "Arrange", "bArrangeHint", fb(arrangeHint) },
+            { "Arrange", "fArrangeDrop", ff(arrangeDrop) },
+            { "Arrange", "fArrangeSmooth", ff(arrangeSmooth) },
+            { "Arrange", "bArrangeEdgeSnap", fb(arrangeEdgeSnap) },
+            { "Arrange", "fArrangeEdgeGap", ff(arrangeEdgeGap) },
+            { "Arrange", "fArrangeEdgeTol", ff(arrangeEdgeTol) },
+            { "Arrange", "iArrangeShaderOk", fi(arrangeShaderOk) },
+            { "Arrange", "iArrangeShaderBad", fi(arrangeShaderBad) },
+            { "Arrange", "bArrangeActivatePlace", fb(arrangeActivatePlace) },
             { "CampToBase", "bLegacySites", fb(legacySites) },
             { "HomeDefense", "bHomeRaids", fb(homeRaids) },
             { "HomeDefense", "fHomeRaidDays", ff(homeRaidDays) },

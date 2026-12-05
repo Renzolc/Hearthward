@@ -121,6 +121,7 @@ namespace HW::Arrange
         bool         collision{ true };
         bool         hook{ false };
         std::string  leanSigns;
+        float        drawnGap{ -1 };  // 0.32.1: how far its drawn 3D is from the reference's position (-1: no 3D)
     };
     void        TestAim(const RE::NiPoint3* a_eye, const RE::NiPoint3* a_dir);  // aim from a point along a direction (nullptr: the camera again)
     void        TestSetHeld(float a_dist, float a_raise, float a_yawOff);
