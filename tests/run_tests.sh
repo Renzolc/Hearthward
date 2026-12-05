@@ -3,7 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 CXX=${CXX:-$(command -v clang++ || command -v g++ || ls /usr/bin/clang++-* | head -1)}
-"$CXX" -std=c++20 -O1 -Wall -o /tmp/hw_test_clear_guard test_clear_guard.cpp
+CXXFLAGS=${HW_CXXFLAGS:-}   # e.g. -stdlib=libc++ -I<llvm>/include/c++/v1 -L<llvm>/lib/<triple> -Wl,-rpath,... when the host has no libstdc++ headers
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_clear_guard test_clear_guard.cpp
 /tmp/hw_test_clear_guard
-"$CXX" -std=c++20 -O1 -Wall -I../src/skybuild -o /tmp/hw_test_navrepair test_navmesh_repair.cpp ../src/skybuild/navmesh/generation/AuthoredTopology.cpp
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -I../src/skybuild -o /tmp/hw_test_navrepair test_navmesh_repair.cpp ../src/skybuild/navmesh/generation/AuthoredTopology.cpp
 /tmp/hw_test_navrepair
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_placement test_placement_math.cpp
+/tmp/hw_test_placement

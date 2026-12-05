@@ -22,6 +22,7 @@
 #include "BundleLayouts.h"
 #include "CampingXP.h"
 #include "ClearGuard.h"
+#include "PlacementMath.h"
 #include "Ground.h"
 #include "Lair.h"
 #include "Settings.h"
@@ -269,6 +270,11 @@ namespace HW::Bundles
         // Bundle removals we make ourselves (the pass 8 save migration): the container sink skips that many.
         std::array<std::atomic<std::int32_t>, kKinds> g_suppress{};
         bool                                          g_dropIgnored{ false };  // the last SetUp saw no dropped ref
+        // 0.31.6: kit refs already handled (set up from, refused, or swept as stale). A kit lying in the world that is not
+        // new is never taken for a drop, so a second event for one drop, or an old kit left near you, hands nothing back.
+        std::unordered_set<RE::FormID> g_handledKits;
+        bool                           g_kitSweepArmed{ false };
+        std::chrono::steady_clock::time_point g_kitSweepAt{};
         // Saves written by 0.7.0 pass 6/7 (co-save version 5, ALCH bundles) get a one-time bundle cleanup on load.
         bool g_migrateAlchBundles{ false };
 
@@ -801,6 +807,7 @@ namespace HW::Bundles
             for (const auto& p : a_ft.pts) {
                 float h = 0.0f;
                 if (tes->GetLandHeight(RE::NiPoint3{ p.x, p.y, a_nearZ + 1500.0f }, h) && std::abs(h - a_nearZ) < 250.0f) {
+                    h = Ground::SurfaceAbove(p.x, p.y, h);  // 0.31.6: a rock slab or plank the land lies under is the ground to stand on
                     a_max = std::max(a_max, h);
                     any = true;
                 }
@@ -1435,6 +1442,45 @@ namespace HW::Bundles
             }
         }
 
+        // 0.31.6: old camp kit refs lying near you (left by earlier duplicate hand-backs) are removed, not handed back
+        void CleanKits(const std::vector<RE::FormID>& a_ids, const char* a_why)
+        {
+            std::int32_t n = 0;
+            for (const auto id : a_ids) {
+                g_handledKits.insert(id);
+                if (auto* r = Ref(id); r && !r->IsDeleted() && !r->IsDisabled() && ClearGuard::IsRuntime(id)) {
+                    r->Disable();
+                    r->SetDelete(true);
+                    ++n;
+                }
+            }
+            if (n > 0) {
+                logger::info("{}: removed {} old camp kit ref(s) lying near the player", a_why, n);
+            }
+        }
+        // after a load: a kit ref lying near you while its camp stands is an old duplicate (once, a few seconds after the load)
+        void SweepStaleKits()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* pc = player ? player->GetParentCell() : nullptr;
+            if (!pc) {
+                return;
+            }
+            std::vector<RE::FormID> ids;
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                if (!g_camps[k].active || !f.bundle[k]) {
+                    continue;
+                }
+                pc->ForEachReferenceInRange(player->GetPosition(), 2500.0f, [&](RE::TESObjectREFR* a_ref) {
+                    if (a_ref && a_ref->GetBaseObject() == f.bundle[k] && ClearGuard::IsRuntime(a_ref->GetFormID()) && !a_ref->IsDisabled() && !a_ref->IsDeleted()) {
+                        ids.push_back(a_ref->GetFormID());
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+            CleanKits(ids, "Camp kits");
+        }
+
         void SetUp(std::int32_t a_kind, RE::ObjectRefHandle a_dropped)
         {
             auto&       s = Settings::Get();
@@ -1448,27 +1494,51 @@ namespace HW::Bundles
             if (g_fromPower) {
                 dropped.reset();
             }
+            std::vector<RE::FormID> staleKits;  // other kits of this kind lying near you
+            if (dropped && g_handledKits.contains(dropped->GetFormID()) && !g_fromPower && !g_resumed) {
+                logger::info("{}: dropped bundle ref {:08X} was handled already (a second event for one drop); ignored", d.id, dropped->GetFormID());
+                g_dropIgnored = true;
+                return;
+            }
             if (!dropped && !g_fromPower && !g_resumed) {
-                // No handle in the event: find the bundle that just landed near you (a run-time ref of its base).
+                // No handle in the event: find the bundle that just landed near you (a run-time ref of its base). 0.31.6: the
+                // nearest kit not handled before, close to you; any other kit ref lying around is an old one.
+                std::vector<PlacementMath::KitRef> cands;
                 if (auto* pc = player->GetParentCell(); pc && f.bundle[a_kind]) {
-                    pc->ForEachReferenceInRange(player->GetPosition(), 700.0f, [&](RE::TESObjectREFR* a_ref) {
-                        if (a_ref && a_ref->GetBaseObject() == f.bundle[a_kind] && ClearGuard::IsRuntime(a_ref->GetFormID()) && !a_ref->IsDisabled()) {
-                            dropped.reset(a_ref);
-                            return RE::BSContainer::ForEachResult::kStop;
+                    const auto here = player->GetPosition();
+                    pc->ForEachReferenceInRange(here, 700.0f, [&](RE::TESObjectREFR* a_ref) {
+                        if (a_ref && a_ref->GetBaseObject() == f.bundle[a_kind] && ClearGuard::IsRuntime(a_ref->GetFormID()) && !a_ref->IsDisabled() && !a_ref->IsDeleted()) {
+                            cands.push_back({ a_ref->GetFormID(), std::hypot(a_ref->GetPositionX() - here.x, a_ref->GetPositionY() - here.y) });
                         }
                         return RE::BSContainer::ForEachResult::kContinue;
                     });
                 }
-                logger::info("{}: dropped bundle ref {} (found near the player)", d.id, dropped ? std::format("{:08X}", dropped->GetFormID()) : "not found");
+                const int pick = PlacementMath::PickFreshKit(cands, g_handledKits);
+                for (std::size_t i = 0; i < cands.size(); ++i) {
+                    if (static_cast<int>(i) != pick) {
+                        staleKits.push_back(cands[i].id);
+                    }
+                }
+                if (pick >= 0) {
+                    dropped.reset(Ref(cands[static_cast<std::size_t>(pick)].id));
+                }
+                logger::info("{}: dropped bundle ref {} (found near the player; {} other kit ref(s) lie nearby)", d.id,
+                    dropped ? std::format("{:08X}", dropped->GetFormID()) : "not found", staleKits.size());
                 if (!dropped) {
                     // It left your pack without landing in the world (eaten as an ALCH in 0.7.0 pass 6/7, a script or
-                    // console RemoveItem, ...): not a drop. Don't set up and don't hand a bundle back - doing either
-                    // here is what duplicated bundles in pass 6/7.
-                    logger::info("{}: bundle left the pack but wasn't dropped; ignored", d.id);
+                    // console RemoveItem, ...), or this is a second event for a drop already handled, or only old kits
+                    // lie near you: not a drop. Don't set up and don't hand a bundle back - doing either here is what
+                    // duplicated bundles in pass 6/7, and again in 0.31.5 (one extra kit per repeated event).
+                    logger::info("{}: no new kit was dropped (already handled, or it left the pack without landing); ignored, nothing handed back", d.id);
                     g_dropIgnored = true;
+                    CleanKits(staleKits, d.id);
                     return;
                 }
             }
+            if (dropped) {
+                g_handledKits.insert(dropped->GetFormID());
+            }
+            CleanKits(staleKits, d.id);
             auto refuse = [&](const std::string& a_msg) {
                 if (dropped) {
                     dropped->Disable();
@@ -3329,6 +3399,12 @@ namespace HW::Bundles
             return;
         }
         DrainQueue();
+        if (g_kitSweepArmed && clock::now() >= g_kitSweepAt) {
+            if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && pl->Is3DLoaded() && pl->GetParentCell()) {
+                g_kitSweepArmed = false;
+                SweepStaleKits();
+            }
+        }
         static clock::time_point last{};
         if (const auto now = clock::now(); now - last >= 1s) {
             last = now;
@@ -3575,6 +3651,9 @@ namespace HW::Bundles
         g_q = Ledger{};
         g_skinSet.clear();
         g_migrateAlchBundles = false;
+        g_handledKits.clear();
+        g_kitSweepArmed = true;
+        g_kitSweepAt = clock::now() + 8s;
         g_travel = Travel{};
         g_options.clear();
         std::scoped_lock l(g_queueLock);
@@ -4166,8 +4245,78 @@ namespace HW::Bundles
         }
         out.push_back({ sampled == 0 ? "WARN" : sunk.empty() ? "PASS" : "FAIL", "camp props stand on the ground (bottom bound >= ground - 6)",
             sampled == 0 ? "no piece's ground was loaded" : sunk.empty() ? std::format("{} pieces, lowest clearance {:.1f} units", sampled, margin) : "under the ground: " + sunk });
+        // 0.31.6: no rock-like static still stands under the camp's disk (the ground cast sees what the physics world holds)
+        {
+            std::string rocks;
+            std::unordered_set<RE::FormID> seenRock;
+            int         rays = 0;
+            for (float dx = -d.clearRadius; dx <= d.clearRadius; dx += 90.0f) {
+                for (float dy = -d.clearRadius; dy <= d.clearRadius; dy += 90.0f) {
+                    if (std::hypot(dx, dy) > d.clearRadius) {
+                        continue;
+                    }
+                    ++rays;
+                    for (const auto& h : Ground::CastDown(RE::NiPoint3{ c.center.x + dx, c.center.y + dy, c.groundZ + 320.0f }, 640.0f, 4)) {
+                        auto* r = h.ref && seenRock.insert(h.ref).second ? Ref(h.ref) : nullptr;
+                        auto* b = r ? r->GetBaseObject() : nullptr;
+                        auto* m = b ? b->As<RE::TESModel>() : nullptr;
+                        auto* bo = b ? b->As<RE::TESBoundObject>() : nullptr;
+                        if (!r || !m || !m->GetModel() || !bo || r->IsDisabled() || !PlacementMath::IsRockLike(m->GetModel()) || PlacementMath::IsLandscapeScale(m->GetModel())) {
+                            continue;
+                        }
+                        const auto& bd = bo->boundData;
+                        const float half = 0.5f * std::max({ static_cast<float>(bd.boundMax.x - bd.boundMin.x), static_cast<float>(bd.boundMax.y - bd.boundMin.y) }) * r->GetScale();
+                        if (half <= Settings::Get().maxClearObjectUnits && !r->HasQuestObject()) {
+                            rocks += std::format("{}{:08X} ({})", rocks.empty() ? "" : ", ", h.ref, m->GetModel());
+                        }
+                    }
+                }
+            }
+            out.push_back({ rays == 0 ? "WARN" : rocks.empty() ? "PASS" : "FAIL", "no rock-like static under the camp disk (ground cast)",
+                rocks.empty() ? std::format("{} rays, nothing rock-like left standing there", rays) : "still standing: " + rocks });
+        }
         return out;
     }
+    // 0.31.6: a standing camp, a fresh kit dropped and a second event for the same drop: exactly one kit comes back; an old
+    // kit lying farther off is removed and nothing is handed back for it
+    std::vector<std::array<std::string, 3>> TestKitHandback()
+    {
+        std::vector<std::array<std::string, 3>> out;
+        auto*                                   player = RE::PlayerCharacter::GetSingleton();
+        constexpr std::int32_t                  k = kNeutral;
+        if (!player || !g_camps[k].active || !f.bundle[k] || !player->GetParentCell() || player->GetParentCell()->IsInteriorCell()) {
+            out.push_back({ "SKIP", "kit hand-back", "no neutral camp standing outdoors" });
+            return out;
+        }
+        const auto n0 = DebugCount(k);
+        auto       fresh = player->PlaceObjectAtMe(f.bundle[k], false);
+        auto       old = player->PlaceObjectAtMe(f.bundle[k], false);
+        if (!fresh || !old) {
+            out.push_back({ "FAIL", "kit hand-back", "could not place test kits" });
+            return out;
+        }
+        auto p = player->GetPosition();
+        fresh->SetPosition(RE::NiPoint3{ p.x + 80.0f, p.y, p.z + 20.0f });
+        old->SetPosition(RE::NiPoint3{ p.x - 600.0f, p.y, p.z + 20.0f });  // an old kit, farther than a drop lands
+        const auto freshId = fresh->GetFormID(), oldId = old->GetFormID();
+        g_dropIgnored = false;
+        SetUp(k, {});  // the first event: refused (the camp stands), the fresh kit goes back to the pack, the old one is removed
+        const auto n1 = DebugCount(k);
+        const bool freshGone = fresh->IsDisabled() || fresh->IsDeleted();
+        const bool oldGone = old->IsDisabled() || old->IsDeleted();
+        g_dropIgnored = false;
+        SetUp(k, {});  // the second event for the same drop: nothing fresh is left
+        const auto n2 = DebugCount(k);
+        out.push_back({ n1 == n0 + 1 && freshGone ? "PASS" : "FAIL", "a kit dropped while the camp stands comes back once",
+            std::format("kits {} -> {}, dropped ref {:08X} {}", n0, n1, freshId, freshGone ? "removed" : "STILL THERE") });
+        out.push_back({ n2 == n1 && g_dropIgnored ? "PASS" : "FAIL", "a second event for the same drop hands nothing back", std::format("kits {} -> {}, ignored {}", n1, n2, g_dropIgnored) });
+        out.push_back({ oldGone ? "PASS" : "FAIL", "an old kit ref near the player is cleaned up", std::format("{:08X} {}", oldId, oldGone ? "removed" : "STILL THERE") });
+        if (n2 > n0) {  // leave the pack as we found it
+            player->RemoveItem(f.bundle[k], n2 - n0, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        }
+        return out;
+    }
+
     void ForEachArrangeable(const Arrange::Visit& a_fn)
     {
         auto* fire = CampfireBase();

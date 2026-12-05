@@ -21,9 +21,18 @@
 #include "Bundles.h"
 #include "Lair.h"
 #include "Settings.h"
+#include "PlacementMath.h"
 #include "Sites.h"
 
 #include <numbers>
+#include <unordered_map>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <Windows.h>
 
 // 0.27.0 camp-to-base, milestone 1: arrange mode (src/Arrange.h). Pieces are found through the placing modules
 // (Bundles, Lair, Sites ForEachArrangeable) every half second; a piece seen for the first time stands at its layout
@@ -777,11 +786,95 @@ namespace HW::Arrange
             return ref.get();
         }
 
-        bool InputBlocked()
+        // 0.31.6: the menus that take the keyboard. 0.31.5 gated on UI::GameIsPaused() as well, which another mod (or
+        // SkyrimSoulsRE's changed pausing) can leave true or flip while you play; an explicit list can't be wrong that way,
+        // and the name of the menu that blocked a press goes to the log.
+        const char* BlockedBy()
         {
             auto* ui = RE::UI::GetSingleton();
-            return !ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::Console::MENU_NAME) || ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME) ||
-                   ui->IsMenuOpen(RE::MessageBoxMenu::MENU_NAME);
+            if (!ui) {
+                return "no UI";
+            }
+            static const char* const kMenus[] = { "Console", "Console Native UI Menu", "Dialogue Menu", "MessageBoxMenu", "InventoryMenu", "MagicMenu",
+                "ContainerMenu", "BarterMenu", "GiftMenu", "FavoritesMenu", "MapMenu", "Journal Menu", "TweenMenu", "Sleep/Wait Menu", "LevelUp Menu", "StatsMenu",
+                "Lockpicking Menu", "Book Menu", "Crafting Menu", "Training Menu", "RaceSex Menu", "Loading Menu", "Main Menu", "Credits Menu", "Mist Menu", "TutorialMenu" };
+            for (const auto* m : kMenus) {
+                if (ui->IsMenuOpen(m)) {
+                    return m;
+                }
+            }
+            return nullptr;
+        }
+        bool InputBlocked() { return BlockedBy() != nullptr; }
+
+        // ---- 0.31.6: the keyboard poll (a second way for a key to arrive, read straight from the keyboard) ----
+        // 0.31.5's G never reached the handler in game (no log line at all). Hotkey Central re-promotes itself to the first
+        // input sink every few seconds and can swallow keys, so the arrange keys are also read from the keyboard state
+        // itself, edge-triggered, while the game window has the focus. A press seen by both goes through once.
+        struct KeyApi
+        {
+            bool           tried{ false };
+            SHORT(WINAPI* state)(int){ nullptr };
+            UINT(WINAPI* mapKey)(UINT, UINT){ nullptr };
+            HWND(WINAPI* foreground)(){ nullptr };
+            DWORD(WINAPI* threadOf)(HWND, LPDWORD){ nullptr };
+        };
+        KeyApi g_api;
+        const KeyApi& Api()
+        {
+            if (!g_api.tried) {
+                g_api.tried = true;
+                if (HMODULE u = ::LoadLibraryA("user32.dll")) {
+                    const auto get = [&](const char* a_name) { return reinterpret_cast<void*>(::GetProcAddress(u, a_name)); };
+                    g_api.state = reinterpret_cast<decltype(g_api.state)>(get("GetAsyncKeyState"));
+                    g_api.mapKey = reinterpret_cast<decltype(g_api.mapKey)>(get("MapVirtualKeyW"));
+                    g_api.foreground = reinterpret_cast<decltype(g_api.foreground)>(get("GetForegroundWindow"));
+                    g_api.threadOf = reinterpret_cast<decltype(g_api.threadOf)>(get("GetWindowThreadProcessId"));
+                }
+                logger::info("Arrange: keyboard poll {} (GetAsyncKeyState {}, MapVirtualKey {}, focus check {})", Settings::Get().arrangeKeyPoll ? "on" : "off",
+                    g_api.state ? "ok" : "missing", g_api.mapKey ? "ok" : "missing", g_api.foreground && g_api.threadOf ? "ok" : "missing");
+            }
+            return g_api;
+        }
+        bool GameHasFocus()
+        {
+            const auto& api = Api();
+            if (!api.foreground || !api.threadOf) {
+                return true;  // cannot tell: read the keys anyway
+            }
+            const HWND w = api.foreground();
+            if (!w) {
+                return false;
+            }
+            DWORD pid = 0;
+            api.threadOf(w, &pid);
+            return pid == ::GetCurrentProcessId();
+        }
+        // a DirectInput scan code held down right now (false when the key cannot be mapped)
+        bool PolledDown(std::uint32_t a_dik)
+        {
+            const auto& api = Api();
+            if (!api.state || !api.mapKey || a_dik == 0) {
+                return false;
+            }
+            const UINT sc = PlacementMath::WindowsScanCode(a_dik);  // the extended keys (arrows, Page Up, Delete...) carry E0
+            const UINT vk = api.mapKey(sc, 3);                                      // MAPVK_VSC_TO_VK_EX
+            return vk != 0 && (api.state(static_cast<int>(vk)) & 0x8000) != 0;
+        }
+
+        std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
+        std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
+        std::unordered_map<std::uint32_t, bool>                    g_polledDown;       // main thread
+        std::unordered_map<std::uint32_t, clock::time_point>       g_pollAccepted, g_sinkAccepted;
+        std::uint32_t                                              g_pollOnlyLogs{ 0 };
+        bool                                                       g_sinkFirstLogged{ false };
+
+        bool IsOurs(std::uint32_t a_code)
+        {
+            const auto& st = Settings::Get();
+            const auto  is = [&](int a_k) { return a_k > 0 && a_code == static_cast<std::uint32_t>(a_k); };
+            return is(st.arrangeKey) || (g_holding && (is(st.arrangeTurnLeft) || is(st.arrangeTurnRight) || is(st.arrangeRaise) || is(st.arrangeLower) || is(st.arrangeNearer) ||
+                                                        is(st.arrangeFarther) || is(st.arrangeCancel) || is(st.arrangeReset)));
         }
 
         class InputSink : public RE::BSTEventSink<RE::InputEvent*>
@@ -794,7 +887,7 @@ namespace HW::Arrange
             }
             RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_ev, RE::BSTEventSource<RE::InputEvent*>*) override
             {
-                if (!a_ev || !Settings::Get().arrange || InputBlocked()) {  // typing in the console or a menu never arranges
+                if (!a_ev || !Settings::Get().arrange) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 for (auto* e = *a_ev; e; e = e->next) {
@@ -806,15 +899,13 @@ namespace HW::Arrange
                         continue;
                     }
                     const auto code = b->GetIDCode();
-                    const auto& st = Settings::Get();
-                    const bool  ours = code == static_cast<std::uint32_t>(st.arrangeKey) ||
-                                      (g_holding && (code == static_cast<std::uint32_t>(st.arrangeTurnLeft) || code == static_cast<std::uint32_t>(st.arrangeTurnRight) ||
-                                                        code == static_cast<std::uint32_t>(st.arrangeRaise) || code == static_cast<std::uint32_t>(st.arrangeLower) ||
-                                                        code == static_cast<std::uint32_t>(st.arrangeNearer) || code == static_cast<std::uint32_t>(st.arrangeFarther) ||
-                                                        code == static_cast<std::uint32_t>(st.arrangeCancel) || code == static_cast<std::uint32_t>(st.arrangeReset)));
-                    if (ours) {
+                    const auto n = ++g_sinkDowns;
+                    if (n == 1) {
+                        logger::info("Arrange: the input sink receives key events (first key {:02X})", code);
+                    }
+                    if (IsOurs(code)) {
                         std::scoped_lock l(g_keyLock);
-                        g_keys.push_back(code);
+                        g_keys.push_back(code);  // the main thread checks the menus and logs the outcome in Tick
                     }
                 }
                 return RE::BSEventNotifyControl::kContinue;
@@ -887,24 +978,81 @@ namespace HW::Arrange
         if (!a_player) {
             return;
         }
-        std::vector<std::uint32_t> keys;
+        std::vector<std::uint32_t> fromSink;
         {
             std::scoped_lock l(g_keyLock);
-            keys.swap(g_keys);
+            fromSink.swap(g_keys);
         }
-        const bool blocked = InputBlocked();
+        const char* blockedBy = BlockedBy();
+        const bool  blocked = blockedBy != nullptr;
         if (!Settings::Get().arrange) {
             if (g_holding) {
                 SetDown(true);
             }
             return;
         }
-        if (!blocked) {
-            for (const auto k : keys) {
-                HandleKey(a_player, k);
+        const auto                 now = clock::now();
+        std::vector<std::uint32_t> keys;
+        const auto                 logKey = [&](std::uint32_t a_code, const char* a_via, const char* a_what) {
+            if (g_keyLogs++ < 80) {
+                logger::info("Arrange: key {:02X} from the {}: {}", a_code, a_via, a_what);
+            }
+        };
+        for (const auto k : fromSink) {
+            g_sinkAccepted[k] = now;
+            if (const auto it = g_pollAccepted.find(k); it != g_pollAccepted.end() && now - it->second < 300ms) {
+                continue;  // the poll already sent this press
+            }
+            if (blocked) {
+                logKey(k, "input sink", std::format("ignored, {} is open", blockedBy).c_str());
+            } else {
+                logKey(k, "input sink", "accepted");
+                keys.push_back(k);
             }
         }
-        const auto now = clock::now();
+        if (Settings::Get().arrangeKeyPoll) {
+            const auto&                st = Settings::Get();
+            std::vector<std::uint32_t> watch;
+            if (st.arrangeKey > 0) {
+                watch.push_back(static_cast<std::uint32_t>(st.arrangeKey));
+            }
+            if (g_holding) {
+                for (const int k : { st.arrangeTurnLeft, st.arrangeTurnRight, st.arrangeRaise, st.arrangeLower, st.arrangeNearer, st.arrangeFarther, st.arrangeCancel, st.arrangeReset }) {
+                    if (k > 0) {
+                        watch.push_back(static_cast<std::uint32_t>(k));
+                    }
+                }
+            }
+            const bool focus = !watch.empty() && GameHasFocus();
+            for (const auto k : watch) {
+                const bool down = focus && PolledDown(k);
+                const bool edge = down && !g_polledDown[k];
+                g_polledDown[k] = down;
+                if (!edge) {
+                    continue;
+                }
+                const auto sinkSeen = g_sinkAccepted.find(k);
+                if (std::ranges::find(fromSink, k) != fromSink.end() || (sinkSeen != g_sinkAccepted.end() && now - sinkSeen->second < 300ms)) {
+                    continue;  // the sink delivered it too: once is enough
+                }
+                if (g_pollOnlyLogs++ < 6) {
+                    logger::info("Arrange: key {:02X} was pressed but never reached the input sink ({} key presses seen by it so far): another mod handles input first. Using the keyboard poll.", k,
+                        g_sinkDowns.load());
+                }
+                if (blocked) {
+                    logKey(k, "keyboard poll", std::format("ignored, {} is open", blockedBy).c_str());
+                } else {
+                    g_pollAccepted[k] = now;
+                    logKey(k, "keyboard poll", "accepted");
+                    keys.push_back(k);
+                }
+            }
+        } else {
+            g_polledDown.clear();
+        }
+        for (const auto k : keys) {
+            HandleKey(a_player, k);
+        }
         if (now >= g_scanAt) {
             g_scanAt = now + 500ms;
             Scan();
@@ -1267,6 +1415,16 @@ namespace HW::Arrange
         }
     }
     void TestLook(RE::FormID a_ref) { g_testLook = a_ref; }
+    std::string TestKeyPoll(bool& a_ok)
+    {
+        const auto& api = Api();
+        const auto  vk = api.mapKey ? api.mapKey(0x22, 3) : 0u;        // G
+        const auto  pgup = api.mapKey ? api.mapKey(0xE000u | 0x49u, 3) : 0u;  // Page Up (0xC9 - 0x80 = 0x49 with the extended prefix)
+        a_ok = api.state && api.mapKey && vk == 0x47 && PlacementMath::WindowsScanCode(0xC9) == (0xE000u | 0x49u);
+        return std::format("GetAsyncKeyState {}, MapVirtualKey G -> {:#x} (want 0x47), Page Up -> {:#x}, focus {}, sink key-downs seen {}, menu block now: {}", api.state ? "ok" : "missing", vk, pgup,
+            GameHasFocus(), g_sinkDowns.load(), BlockedBy() ? BlockedBy() : "none");
+    }
+
     bool TestRegistered(RE::FormID a_ref)
     {
         Scan();
@@ -1499,5 +1657,8 @@ namespace HW::Arrange
         g_holding = false;
         std::scoped_lock l(g_keyLock);
         g_keys.clear();
+        g_polledDown.clear();
+        g_pollAccepted.clear();
+        g_sinkAccepted.clear();
     }
 }

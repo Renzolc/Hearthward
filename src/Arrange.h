@@ -106,6 +106,7 @@ namespace HW::Arrange
     // 0.31.3 test mode: press an arrange key through the input handler (main thread; no input sent), read the held piece
     void                       TestKey(std::uint32_t a_code);
     void                       TestLook(RE::FormID a_ref);        // 0.31.5 test mode: the crosshair rests on this piece (0 = back to the real crosshair)
+    std::string                TestKeyPoll(bool& a_ok);          // 0.31.6 test mode: the keyboard poll can map and read the arrange key
     bool                       TestRegistered(RE::FormID a_ref);  // 0.31.5 test mode: the piece is one the key can pick up (after a fresh scan)
     bool                       TestHeld(RE::FormID& a_ref, float& a_yawOff, float& a_raise, float& a_dist);
 

@@ -36,6 +36,18 @@ namespace HW::Ground
     std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf, bool a_items = true,
         const std::unordered_set<RE::FormID>* a_keep = nullptr);  // 0.5.2: Hearthward's own refs, never touched
 
+    // 0.31.6: what the physics world holds under a point. A cast straight down from a_from; each hit, highest first, is the
+    // land (terrain: no ref, the cast stops there) or a placed static. Actors, run-time refs and disabled refs are skipped.
+    struct SurfaceHit
+    {
+        float      z{ 0.0f };
+        RE::FormID ref{ 0 };      // 0 for the land
+        bool       terrain{ false };
+    };
+    std::vector<SurfaceHit> CastDown(const RE::NiPoint3& a_from, float a_length, int a_maxHits);
+    // the ground to stand on at (x, y): the higher of the land height and a static's top within a_maxRise above it
+    float SurfaceAbove(float a_x, float a_y, float a_landZ, float a_maxRise = 90.0f);
+
     // Grass cull prototype. Walks the loaded cells' ExtraCellGrassData instance groups and moves every
     // grass instance inside the footprint 30000 units underground (CPU copy + GPU buffer upload).
     // Culled instances carry a marker in an unused halfword, so restore and re-apply never need to

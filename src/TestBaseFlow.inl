@@ -137,6 +137,14 @@ std::vector<TestLine> TestCampPlacement()
     for (const auto& l : Bundles::TestPlacement(4)) {
         out.push_back(Mk(l[0].c_str(), l[1], l[2]));
     }
+    for (const auto& l : Bundles::TestKitHandback()) {  // 0.31.6
+        out.push_back(Mk(l[0].c_str(), l[1], l[2]));
+    }
+    {
+        bool       ok = false;
+        const auto detail = Arrange::TestKeyPoll(ok);
+        out.push_back(Mk(ok ? "PASS" : "FAIL", "the arrange key can be read from the keyboard (poll fallback)", detail));
+    }
     const auto& st = Settings::Get();
     RE::FormID  chest = 0, bench = 0;
     for (const auto& p : pieces) {

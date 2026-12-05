@@ -190,6 +190,8 @@ A standing lair costs a small Magicka upkeep while you're away.
 No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
 
 ## Arrange mode (0.27.0)
+`bArrangeKeyPoll` (default 1, 0.31.6): also read the arrange keys from the keyboard itself, so a mod that swallows input events cannot block them.
+
 `Renzo-Hearthward.ini`, section `[Arrange]`. Keys are DirectInput scan codes. A key does nothing unless you look at one of Hearthward's pieces (or hold one), so `G` stays free everywhere else.
 
 | Key | Default | What it does |

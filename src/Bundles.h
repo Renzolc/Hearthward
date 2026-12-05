@@ -48,6 +48,7 @@ namespace HW::Bundles
     struct TestPiece { RE::FormID ref; RE::FormID base; std::string editor; bool bench; };
     std::vector<TestPiece>                 TestCampPieces(std::int32_t a_kind);
     std::vector<std::array<std::string, 3>> TestPlacement(std::int32_t a_kind);  // main thread
+    std::vector<std::array<std::string, 3>> TestKitHandback();  // 0.31.6, main thread: camp standing, kit dropped twice, old kit near
     // 0.21.0 permanent bases: hand a standing camp's refs to a base (its kit bundle comes back to you) and forget them.
     bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out, bool a_allowNeutral = false);  // 0.30.0: the neutral camp too (camp-to-base founding)
     void GrantCampBuff(std::int32_t a_kind);  // the camp's after-sleep buff (one Hearthward sleep buff at a time)

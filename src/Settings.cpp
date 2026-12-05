@@ -163,6 +163,7 @@ namespace HW
             else if (key == "isleepbuffstack") sleepBuffStack = std::clamp(static_cast<int>(f), 1, 6);
             else if (key == "bsnappieces") snapPieces = b;
             else if (key == "barrange") arrange = b;
+            else if (key == "barrangekeypoll") arrangeKeyPoll = b;
             else if (key == "iarrangekey") arrangeKey = std::clamp(static_cast<int>(f), 0, 255);
             else if (key == "iarrangeturnleft") arrangeTurnLeft = std::clamp(static_cast<int>(f), 0, 255);
             else if (key == "iarrangeturnright") arrangeTurnRight = std::clamp(static_cast<int>(f), 0, 255);
@@ -338,6 +339,7 @@ namespace HW
             { "Bundles", "iSleepBuffStack", fi(sleepBuffStack) },
             { "Bundles", "bSnapPieces", fb(snapPieces) },
             { "Arrange", "bArrange", fb(arrange) },
+            { "Arrange", "bArrangeKeyPoll", fb(arrangeKeyPoll) },
             { "Arrange", "iArrangeKey", fi(arrangeKey) },
             { "Arrange", "iArrangeTurnLeft", fi(arrangeTurnLeft) },
             { "Arrange", "iArrangeTurnRight", fi(arrangeTurnRight) },

@@ -131,6 +131,7 @@ namespace HW
         bool  snapPieces{ true };            // bSnapPieces: after a site is built, lower pieces that float a little above the floor or ground
         // 0.27.0 arrange mode ([Arrange]): DirectInput scan codes
         bool  arrange{ true };               // bArrange: pick up, move, turn and set down your camp's pieces
+        bool  arrangeKeyPoll{ true };        // 0.31.6 bArrangeKeyPoll: also read the arrange keys straight from the keyboard (another mod may swallow the input event)
         int   arrangeKey{ 0x22 };            // iArrangeKey (G): pick up the piece you look at / set it down
         int   arrangeTurnLeft{ 0x1A };       // iArrangeTurnLeft ([)
         int   arrangeTurnRight{ 0x1B };      // iArrangeTurnRight (])

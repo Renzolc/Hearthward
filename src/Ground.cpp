@@ -18,6 +18,7 @@
 
 #include "Ground.h"
 #include "ClearGuard.h"
+#include "PlacementMath.h"
 #include "Settings.h"
 
 #include <atomic>
@@ -187,22 +188,7 @@ namespace HW::Ground
     {
         // Statics worth clearing: rocks, boulders, bushes, plants, stumps, logs and small clutter. Matched on
         // the model path (Bethesda and most mods keep these under landscape\, plants\, clutter\, rocks\ ...).
-        bool ClearableModel(std::string_view a_model)
-        {
-            std::string m(a_model);
-            std::ranges::transform(m, m.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            for (const char* bad : { "architecture\\", "dungeons\\", "markers\\", "effects\\", "fxs\\", "water\\", "roads\\", "mountains\\", "cliff" }) {
-                if (m.find(bad) != std::string::npos) {
-                    return false;
-                }
-            }
-            for (const char* good : { "landscape\\", "rock", "boulder", "plants\\", "plant", "bush", "shrub", "fern", "stump", "log", "clutter\\", "trees\\", "tree", "debris", "skull", "bones" }) {
-                if (m.find(good) != std::string::npos) {
-                    return true;
-                }
-            }
-            return false;
-        }
+        bool ClearableModel(std::string_view a_model) { return PlacementMath::IsRockLike(a_model); }
 
         bool HasScripts(RE::TESObjectREFR* a_ref)
         {
@@ -295,6 +281,63 @@ namespace HW::Ground
         return out;
     }
 
+    // ---- 0.31.6: what is actually under a point, asked of the physics world ----
+    // The camp stood on a rock slab 0.31.5 never cleared and placed its pieces by the land mesh alone, which lies under
+    // the slab. These casts see what the player sees: statics, rocks, planks, as well as land.
+    std::vector<SurfaceHit> CastDown(const RE::NiPoint3& a_from, float a_length, int a_maxHits)
+    {
+        std::vector<SurfaceHit> out;
+        auto*                   tes = RE::TES::GetSingleton();
+        auto*                   player = RE::PlayerCharacter::GetSingleton();
+        auto*                   cell = tes ? tes->GetCell(a_from) : nullptr;
+        if (!cell && player) {
+            cell = player->GetParentCell();
+        }
+        auto* world = cell ? cell->GetbhkWorld() : nullptr;
+        if (!world) {
+            return out;
+        }
+        const float  sc = RE::bhkWorld::GetWorldScale();
+        const float  endZ = a_from.z - a_length;
+        RE::NiPoint3 from = a_from;
+        for (int tries = 0; tries < a_maxHits + 6 && static_cast<int>(out.size()) < a_maxHits && from.z > endZ + 1.0f; ++tries) {
+            RE::bhkPickData pick;
+            pick.rayInput.from = RE::hkVector4(from.x * sc, from.y * sc, from.z * sc, 0.0f);
+            pick.rayInput.to = RE::hkVector4(from.x * sc, from.y * sc, endZ * sc, 0.0f);
+            pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
+            {
+                RE::BSReadLockGuard lock(world->worldLock);
+                world->PickObject(pick);
+            }
+            if (!pick.rayOutput.HasHit()) {
+                break;
+            }
+            const float z = from.z - (from.z - endZ) * pick.rayOutput.hitFraction;
+            auto*       hitRef = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
+            if (!hitRef) {  // no reference: the land (or water-free terrain): nothing below it matters
+                out.push_back({ z, 0, true });
+                break;
+            }
+            // actors, run-time refs (the camp's own pieces and the player's drops) and disabled refs are not the ground
+            if (!hitRef->As<RE::Actor>() && !ClearGuard::IsRuntime(hitRef->GetFormID()) && !hitRef->IsDisabled() && !hitRef->IsDeleted()) {
+                out.push_back({ z, hitRef->GetFormID(), false });
+            }
+            from.z = z - 1.0f;
+        }
+        return out;
+    }
+
+    float SurfaceAbove(float a_x, float a_y, float a_landZ, float a_maxRise)
+    {
+        float best = a_landZ;
+        for (const auto& h : CastDown(RE::NiPoint3{ a_x, a_y, a_landZ + a_maxRise }, a_maxRise + 300.0f, 3)) {
+            if (!h.terrain && h.z > best && h.z <= a_landZ + a_maxRise + 0.5f) {
+                best = h.z;
+            }
+        }
+        return best;
+    }
+
     std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf, bool a_items,
         const std::unordered_set<RE::FormID>* a_keep)
     {
@@ -304,7 +347,7 @@ namespace HW::Ground
         auto*       player = RE::PlayerCharacter::GetSingleton();
         auto*       playerBase = player ? player->GetActorBase() : nullptr;
         auto*       playerFaction = RE::TESForm::LookupByID<RE::TESFaction>(0x000DB1);
-        std::size_t skipped = 0, huge = 0, logged = 0;
+        std::size_t skipped = 0, huge = 0, logged = 0, noted = 0, fromRays = 0;
         const auto  skip = [&](RE::TESObjectREFR* a_ref, RE::TESBoundObject* a_base, const char* a_why) {
             ++skipped;
             if (logged++ < 40) {
@@ -313,116 +356,182 @@ namespace HW::Ground
                     model ? model->GetModel() : a_base->GetName(), a_why);
             }
         };
-        for (auto* cell : cells) {
-            cell->ForEachReference([&](RE::TESObjectREFR* ref) {
-                // 0.6.0: the hard rule - nothing the lair placed (run-time refs, the owned set) is ever a candidate.
-                if (!ref || ref->IsDisabled() || ref->IsDeleted() || ref == player || !ClearGuard::MayClear(ref->GetFormID(), a_keep)) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // run-time refs: the player's drops, Hearthward's pieces
+        // 0.31.6: every large piece that passes within reach of the lair and is left alone says why (capped), so a rock
+        // that stays standing is explained in the log. Small clutter and far refs stay quiet.
+        const auto note = [&](RE::TESObjectREFR* a_ref, RE::TESBoundObject* a_base, float a_dist, const char* a_why) {
+            if (noted++ < 120) {
+                auto* model = a_base->As<RE::TESModel>();
+                logger::info("Clear: considered {:08X} {} base {:08X} ({}) {:.0f} units from the centre: not cleared, {}", a_ref->GetFormID(), RE::FormTypeToString(a_base->GetFormType()),
+                    a_base->GetFormID(), model && model->GetModel() ? model->GetModel() : a_base->GetName(), a_dist, a_why);
+            }
+        };
+        std::unordered_set<std::uint64_t> seen;  // (ref, pass): the ray pass may judge a ref the cell walk skipped
+        // a_ray: the physics world put this ref under the lair (a rock slab to stand on): only rock-like models by path, and
+        // the footprint test is not needed (the ray already proved the ref is under the disk)
+        const auto consider = [&](RE::TESObjectREFR* ref, bool a_ray) {
+            if (!ref || ref == player || !seen.insert((static_cast<std::uint64_t>(ref->GetFormID()) << 1) | (a_ray ? 1u : 0u)).second) {
+                return;
+            }
+            // 0.6.0: the hard rule - nothing the lair placed (run-time refs, the owned set) is ever a candidate.
+            if (!ClearGuard::MayClear(ref->GetFormID(), a_keep)) {
+                return;  // run-time refs: the player's drops, Hearthward's pieces
+            }
+            auto* base = ref->GetBaseObject();
+            auto* bound = base ? base->As<RE::TESBoundObject>() : nullptr;
+            if (!bound) {
+                return;
+            }
+            const auto type = base->GetFormType();
+            using FT = RE::FormType;
+            // Bounds in the ref's own frame (yaw only; tilted pieces get the full extent vertically).
+            const auto&  bd = bound->boundData;
+            const float  sc = ref->GetScale();
+            const float  minX = bd.boundMin.x * sc, maxX = bd.boundMax.x * sc, minY = bd.boundMin.y * sc, maxY = bd.boundMax.y * sc;
+            const float  minZ = bd.boundMin.z * sc, maxZ = bd.boundMax.z * sc;
+            const auto   p = ref->GetPosition();
+            const auto   a = ref->GetAngle();
+            const float  half = 0.5f * std::max({ maxX - minX, maxY - minY, maxZ - minZ });
+            const float  reach = std::max({ std::abs(minX), std::abs(maxX), std::abs(minY), std::abs(maxY), std::abs(minZ), std::abs(maxZ) });
+            const float  dist = std::hypot(p.x - a_center.x, p.y - a_center.y);
+            const bool   scenery = type == FT::Static || type == FT::MovableStatic || type == FT::Tree || type == FT::Flora || type == FT::Furniture || type == FT::Activator;
+            const bool   loud = scenery && half >= 100.0f && dist <= a_radius + reach + 700.0f;  // worth a log line when it stays
+            if (ref->IsDisabled() || ref->IsDeleted()) {
+                if (loud) {
+                    note(ref, bound, dist, "it is disabled");
                 }
-                auto* base = ref->GetBaseObject();
-                auto* bound = base ? base->As<RE::TESBoundObject>() : nullptr;
-                if (!bound) {
-                    return RE::BSContainer::ForEachResult::kContinue;
+                return;
+            }
+            // 0.5.2: loose world items too (books, notes, misc clutter, ingredients, potions, gear...).
+            const bool item = type == FT::Misc || type == FT::Book || type == FT::Ingredient || type == FT::AlchemyItem || type == FT::Weapon ||
+                              type == FT::Armor || type == FT::Ammo || type == FT::Scroll || type == FT::SoulGem || type == FT::Note ||
+                              type == FT::Light;
+            if (item && (!a_items || (type == FT::Light && !static_cast<RE::TESObjectLIGH*>(base)->CanBeCarried()))) {
+                return;  // fixed light sources stay
+            }
+            const bool visual = type == FT::Static || type == FT::MovableStatic || type == FT::Tree || type == FT::Flora;
+            if (!item && !visual && type != FT::Furniture && type != FT::Activator) {
+                return;  // actors, doors, containers, keys, markers...
+            }
+            if (!a_ray) {
+                if (dist > a_radius + reach + 1.0f) {
+                    return;
                 }
-                const auto type = base->GetFormType();
-                using FT = RE::FormType;
-                // 0.5.2: loose world items too (books, notes, misc clutter, ingredients, potions, gear...).
-                const bool item = type == FT::Misc || type == FT::Book || type == FT::Ingredient || type == FT::AlchemyItem || type == FT::Weapon ||
-                                  type == FT::Armor || type == FT::Ammo || type == FT::Scroll || type == FT::SoulGem || type == FT::Note ||
-                                  type == FT::Light;
-                if (item && (!a_items || (type == FT::Light && !static_cast<RE::TESObjectLIGH*>(base)->CanBeCarried()))) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // fixed light sources stay
-                }
-                const bool visual = type == FT::Static || type == FT::MovableStatic || type == FT::Tree || type == FT::Flora;
-                if (!item && !visual && type != FT::Furniture && type != FT::Activator) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // actors, doors, containers, keys, markers...
-                }
-                // Bounds in the ref's own frame (yaw only; tilted pieces get the full extent vertically).
-                const auto&  bd = bound->boundData;
-                const float  sc = ref->GetScale();
-                const float  minX = bd.boundMin.x * sc, maxX = bd.boundMax.x * sc, minY = bd.boundMin.y * sc, maxY = bd.boundMax.y * sc;
-                const float  minZ = bd.boundMin.z * sc, maxZ = bd.boundMax.z * sc;
-                const auto   p = ref->GetPosition();
-                const auto   a = ref->GetAngle();
-                const float  half = 0.5f * std::max({ maxX - minX, maxY - minY, maxZ - minZ });
-                const float  reach = std::max({ std::abs(minX), std::abs(maxX), std::abs(minY), std::abs(maxY), std::abs(minZ), std::abs(maxZ) });
-                if (std::hypot(p.x - a_center.x, p.y - a_center.y) > a_radius + reach + 1.0f) {
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                const float c = std::cos(-a.z), s = std::sin(-a.z);
-                const float dx = a_center.x - p.x, dy = a_center.y - p.y;
-                const float lx = dx * c - dy * s, ly = dx * s + dy * c;  // lair centre in the ref's frame
-                const float qx = std::clamp(lx, minX, maxX) - lx, qy = std::clamp(ly, minY, maxY) - ly;
                 const bool  tilted = std::abs(a.x) > 0.2f || std::abs(a.y) > 0.2f;
                 const float slack = tilted ? 0.3f * reach : 0.0f;
-                if (qx * qx + qy * qy > (a_radius + slack) * (a_radius + slack)) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // its footprint misses the lair
+                if (!PlacementMath::FootprintTouchesDisk(p.x, p.y, a.z, minX, maxX, minY, maxY, a_center.x, a_center.y, a_radius, slack)) {
+                    if (loud) {
+                        note(ref, bound, dist, "its footprint misses the lair disk");
+                    }
+                    return;
                 }
                 const float zLo = tilted ? p.z - reach : p.z + minZ, zHi = tilted ? p.z + reach : p.z + maxZ;
                 if (zHi < a_zLow || zLo > a_zHigh) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // far below or above
+                    if (loud) {
+                        note(ref, bound, dist, std::format("outside the height range ({:.0f}..{:.0f} against {:.0f}..{:.0f})", zLo, zHi, a_zLow, a_zHigh).c_str());
+                    }
+                    return;  // far below or above
                 }
-                auto*       model = base->As<RE::TESModel>();
-                std::string m = model && model->GetModel() ? model->GetModel() : "";
-                std::ranges::transform(m, m.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-                // 0.5.2: markers (XMarker, COC heading, current markers...) and FX are never touched. 0.5.1 matched only
-                // "markers\\" and disabled marker_current01.nif and markercocheading.nif.
-                if (m.find("marker") != std::string::npos || m.find("water\\") != std::string::npos || m.find("effects\\") != std::string::npos ||
-                    m.find("fxs\\") != std::string::npos || (m.empty() && !item)) {
-                    return RE::BSContainer::ForEachResult::kContinue;
+            }
+            auto*       model = base->As<RE::TESModel>();
+            std::string m = model && model->GetModel() ? model->GetModel() : "";
+            std::ranges::transform(m, m.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            // 0.5.2: markers (XMarker, COC heading, current markers...) and FX are never touched. 0.5.1 matched only
+            // "markers\\" and disabled marker_current01.nif and markercocheading.nif.
+            if (PlacementMath::IsMarkerOrFx(m) || (m.empty() && !item)) {
+                if (loud) {
+                    note(ref, bound, dist, "a marker, water or effect model");
                 }
-                // 0.5.2: only true landscape-scale pieces are protected, by model path (cliffs, mountains, roads, glaciers,
-                // rock walls). Trees and anything log/trunk/stump-like is cleared at any size (a fallen trunk across the
-                // dome is several hundred units long). Size alone protects only other statics bigger than a_maxHalf.
-                bool landscape = false;
-                for (const char* k : { "mountains\\", "cliff", "roads\\", "road", "glacier", "icewall", "rockwall", "mountain", "canyon", "riverbed", "waterfall" }) {
-                    landscape = landscape || m.find(k) != std::string::npos;
+                return;
+            }
+            // 0.5.2: only true landscape-scale pieces are protected, by model path (cliffs, mountains, roads, glaciers,
+            // rock walls). Trees and anything log/trunk/stump-like is cleared at any size (a fallen trunk across the
+            // dome is several hundred units long). Size alone protects only other statics bigger than a_maxHalf.
+            const bool landscape = PlacementMath::IsLandscapeScale(m);
+            bool       woody = type == FT::Tree;
+            for (const char* k : { "log", "trunk", "stump", "fallen", "tree", "branch", "driftwood", "root" }) {
+                woody = woody || m.find(k) != std::string::npos;
+            }
+            if (landscape || (half > a_maxHalf && !woody && !item)) {
+                ++huge;
+                skip(ref, bound, "landscape-sized (cliff, mountain, road)");
+                return;
+            }
+            if (a_ray && (!visual || !ClearableModel(m))) {  // the ray pass takes rock-like scenery only; buildings and dungeon pieces stay
+                if (loud) {
+                    note(ref, bound, dist, "under the lair but not a rock-like model");
                 }
-                bool woody = type == FT::Tree;
-                for (const char* k : { "log", "trunk", "stump", "fallen", "tree", "branch", "driftwood", "root" }) {
-                    woody = woody || m.find(k) != std::string::npos;
-                }
-                if (landscape || (half > a_maxHalf && !woody && !item)) {
-                    ++huge;
-                    skip(ref, bound, "landscape-sized (cliff, mountain, road)");
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                // 0.5.2: "persistent" alone no longer protects scenery or loose items. Landscape and tree mods flag
-                // ordinary trees, logs and stumps persistent (0.5.1 left TreePineForestCutLog01 and pine_cut_stump01
-                // standing for that). Quest items and alias refs are still protected, and persistent furniture and
-                // activators still are (AI and quests use them).
-                if (const auto* file = ref->GetFile(0); file && file->GetFilename() == "Renzo-Hearthward.esp") {
-                    return RE::BSContainer::ForEachResult::kContinue;  // our own records (Lair Storage)
-                }
-                if (ref->HasQuestObject() || ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) {
-                    skip(ref, bound, "quest");
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                if (ref->IsPersistent() && (type == FT::Furniture || type == FT::Activator)) {
-                    skip(ref, bound, "persistent furniture/activator");
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent) || ref->extraList.HasType(RE::ExtraDataType::kEnableStateChildren)) {
-                    skip(ref, bound, "enable parent/child of other refs");
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                if (ref->extraList.HasType(RE::ExtraDataType::kPrimitive)) {
-                    return RE::BSContainer::ForEachResult::kContinue;  // trigger volumes
-                }
-                if (auto* owner = ref->GetOwner(); owner && (owner == playerBase || owner == playerFaction)) {
-                    skip(ref, bound, "the player's own");
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                if ((type == FT::Furniture || type == FT::Activator) && HasScripts(ref)) {
-                    skip(ref, bound, "scripted furniture/activator");
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                out.push_back(ref->GetFormID());
-                if (Settings::Get().verboseLog || out.size() <= 40) {
-                    logger::info("Clear: {:08X} {} ({}) intersects the lair", ref->GetFormID(), RE::FormTypeToString(type), m.empty() ? base->GetName() : m);
-                }
+                return;
+            }
+            // 0.5.2: "persistent" alone no longer protects scenery or loose items. Landscape and tree mods flag
+            // ordinary trees, logs and stumps persistent (0.5.1 left TreePineForestCutLog01 and pine_cut_stump01
+            // standing for that). Quest items and alias refs are still protected, and persistent furniture and
+            // activators still are (AI and quests use them).
+            if (const auto* file = ref->GetFile(0); file && file->GetFilename() == "Renzo-Hearthward.esp") {
+                return;  // our own records (Lair Storage)
+            }
+            if (ref->HasQuestObject() || ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) {
+                skip(ref, bound, "quest");
+                return;
+            }
+            if (ref->IsPersistent() && (type == FT::Furniture || type == FT::Activator)) {
+                skip(ref, bound, "persistent furniture/activator");
+                return;
+            }
+            if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent) || ref->extraList.HasType(RE::ExtraDataType::kEnableStateChildren)) {
+                skip(ref, bound, "enable parent/child of other refs");
+                return;
+            }
+            if (ref->extraList.HasType(RE::ExtraDataType::kPrimitive)) {
+                return;  // trigger volumes
+            }
+            if (auto* owner = ref->GetOwner(); owner && (owner == playerBase || owner == playerFaction)) {
+                skip(ref, bound, "the player's own");
+                return;
+            }
+            if ((type == FT::Furniture || type == FT::Activator || a_ray) && HasScripts(ref)) {
+                skip(ref, bound, "scripted furniture/activator/rock");
+                return;
+            }
+            if (std::ranges::find(out, ref->GetFormID()) != out.end()) {
+                return;  // the cell walk already took it
+            }
+            out.push_back(ref->GetFormID());
+            if (a_ray) {
+                ++fromRays;
+            }
+            if (Settings::Get().verboseLog || out.size() <= 40) {
+                logger::info("Clear: {:08X} {} base {:08X} ({}) {} the lair{}", ref->GetFormID(), RE::FormTypeToString(type), base->GetFormID(), m.empty() ? base->GetName() : m,
+                    a_ray ? "stands under" : "intersects", a_ray ? " (found by the ground cast)" : "");
+            }
+        };
+        for (auto* cell : cells) {
+            cell->ForEachReference([&](RE::TESObjectREFR* ref) {
+                consider(ref, false);
                 return RE::BSContainer::ForEachResult::kContinue;
             });
+        }
+        // 0.31.6 engine-truth pass: whatever the physics world holds under the disk, found by rays, by model path and bounds
+        // and not by base FormID (a seasonal or object-swap mod changes the base under the ref). 0.31.5's walk of the cells
+        // left the rock slab under the camp standing without a word.
+        {
+            const float startZ = std::min(a_zHigh, a_center.z + 320.0f);
+            const float endZ = std::max(a_zLow, a_center.z - 320.0f);
+            const float step = 80.0f;
+            int         rays = 0;
+            for (float dx = -a_radius; dx <= a_radius && rays < 900; dx += step) {
+                for (float dy = -a_radius; dy <= a_radius && rays < 900; dy += step) {
+                    if (std::hypot(dx, dy) > a_radius) {
+                        continue;
+                    }
+                    ++rays;
+                    for (const auto& h : CastDown(RE::NiPoint3{ a_center.x + dx, a_center.y + dy, startZ }, startZ - endZ, 4)) {
+                        if (h.ref) {
+                            consider(RE::TESForm::LookupByID<RE::TESObjectREFR>(h.ref), true);
+                        }
+                    }
+                }
+            }
+            logger::info("Clear: ground cast over the disk: {} rays, {} more refs found", rays, fromRays);
         }
         std::ranges::sort(out);
         out.erase(std::unique(out.begin(), out.end()), out.end());
@@ -431,8 +540,8 @@ namespace HW::Ground
                 ConsoleOnRef(ref, "disable");
             }
         }
-        logger::info("Clear: disabled {} refs intersecting the lair (radius {:.0f}, z {:.0f}..{:.0f}) in {} cells; left {} alone ({} landscape-sized)", out.size(),
-            a_radius, a_zLow, a_zHigh, cells.size(), skipped, huge);
+        logger::info("Clear: disabled {} refs intersecting the lair (radius {:.0f}, z {:.0f}..{:.0f}) in {} cells; left {} alone ({} landscape-sized); {} large refs explained above", out.size(),
+            a_radius, a_zLow, a_zHigh, cells.size(), skipped, huge, noted);
         return out;
     }
 
