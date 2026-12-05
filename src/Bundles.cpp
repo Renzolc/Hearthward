@@ -150,6 +150,8 @@ namespace HW::Bundles
             RE::FormID                                      campfireRef{ 0 };
             bool                                            ageOut{ false };
             std::unordered_map<RE::FormID, RE::NiAVObject*> locked;
+            std::int32_t                                    tidyPass{ 0 };  // 0.31.5: clean placement passes done (ground re-check, duplicates, overlaps)
+            clock::time_point                               tidyAt{};
         };
         std::array<Camp, kKinds> g_camps{};
 
@@ -643,6 +645,7 @@ namespace HW::Bundles
             return true;
         }
 
+        RE::FormID PieceRef(std::int32_t a_kind, RE::FormID a_base);
         RE::FormID PlacePiece(std::int32_t a_kind, std::uint32_t a_index, bool& a_resolved)
         {
             auto&       c = g_camps[a_kind];
@@ -690,6 +693,12 @@ namespace HW::Bundles
                 logger::info("Caravan: trunk moved in at ({:.0f},{:.0f},{:.0f})", pos.x, pos.y, pos.z);
                 return trunk->GetFormID();
             }
+            if (a_kind == kNeutral) {  // 0.31.5: exactly one of each piece, however often this runs
+                if (const auto have = PieceRef(a_kind, base->GetFormID())) {
+                    logger::info("Placement: {} {:08X} already stands; not placed again", it.editorID ? it.editorID : "piece", have);
+                    return have;
+                }
+            }
             auto ref = player->PlaceObjectAtMe(base, false);
             if (!ref) {
                 return 0;
@@ -735,6 +744,312 @@ namespace HW::Bundles
                 }
             }
             return 0;
+        }
+
+
+        // ---- 0.31.5 clean placement ----
+        // A camp used to place every piece at one flat height (the median of a probe grid) and rely on the queued terrain
+        // levelling to make the ground match. Where the levelling had not happened (yet), the chest and the workbench
+        // stood inside the ground. Now each piece's footprint is sampled (corners, edge middles, centre), the piece is
+        // raised until its bottom clears the highest sample, and the check repeats after the cells and the levelling
+        // have settled and again after every load. The neutral camp also never keeps two pieces on the same spot.
+        struct Foot
+        {
+            std::array<RE::NiPoint3, 9> pts{};  // corners, edge middles, centre (world x, y)
+            float                       minZ{ 0.0f };  // bottom of the bound relative to the origin (scaled)
+            float                       x0{ 0 }, y0{ 0 }, x1{ 0 }, y1{ 0 };
+            bool                        ok{ false };
+        };
+        Foot FootOf(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, float a_yaw)
+        {
+            Foot  ft;
+            auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
+            auto* bo = base ? base->As<RE::TESBoundObject>() : nullptr;
+            if (!bo) {
+                return ft;
+            }
+            const float s = a_ref->GetScale();
+            const float ax = static_cast<float>(bo->boundData.boundMin.x) * s, bx = static_cast<float>(bo->boundData.boundMax.x) * s;
+            const float ay = static_cast<float>(bo->boundData.boundMin.y) * s, by = static_cast<float>(bo->boundData.boundMax.y) * s;
+            ft.minZ = static_cast<float>(bo->boundData.boundMin.z) * s;
+            const float mx = 0.5f * (ax + bx), my = 0.5f * (ay + by);
+            const float lx[9] = { ax, bx, ax, bx, mx, mx, ax, bx, mx };
+            const float ly[9] = { ay, ay, by, by, ay, by, my, my, my };
+            ft.x0 = ft.y0 = 1e9f;
+            ft.x1 = ft.y1 = -1e9f;
+            for (int i = 0; i < 9; ++i) {
+                ft.pts[static_cast<std::size_t>(i)] = Local(a_pos, a_yaw, lx[i], ly[i]);
+                if (i < 4) {
+                    ft.x0 = std::min(ft.x0, ft.pts[static_cast<std::size_t>(i)].x);
+                    ft.x1 = std::max(ft.x1, ft.pts[static_cast<std::size_t>(i)].x);
+                    ft.y0 = std::min(ft.y0, ft.pts[static_cast<std::size_t>(i)].y);
+                    ft.y1 = std::max(ft.y1, ft.pts[static_cast<std::size_t>(i)].y);
+                }
+            }
+            ft.ok = true;
+            return ft;
+        }
+        // the highest land under the footprint (false while the land is not loaded)
+        bool GroundUnder(const Foot& a_ft, float a_nearZ, float& a_max)
+        {
+            auto* tes = RE::TES::GetSingleton();
+            bool  any = false;
+            a_max = -1e9f;
+            if (!tes || !a_ft.ok) {
+                return false;
+            }
+            for (const auto& p : a_ft.pts) {
+                float h = 0.0f;
+                if (tes->GetLandHeight(RE::NiPoint3{ p.x, p.y, a_nearZ + 1500.0f }, h) && std::abs(h - a_nearZ) < 250.0f) {
+                    a_max = std::max(a_max, h);
+                    any = true;
+                }
+            }
+            return any;
+        }
+        bool IsCampfirePlugin(const Layouts::Item& a_it) { return a_it.plugin && std::string_view(a_it.plugin) == "Campfire.esm"; }
+        bool IsTentLike(const Layouts::Item& a_it)
+        {
+            const std::string_view e = a_it.editorID ? a_it.editorID : "";
+            return IsCampfirePlugin(a_it) || e.find("Tent") != std::string_view::npos || e.find("LeanTo") != std::string_view::npos;
+        }
+        bool IsFxLike(const Layouts::Item& a_it)
+        {
+            const std::string_view e = a_it.editorID ? a_it.editorID : "";
+            return e.starts_with("FX") || IsHearth(a_it);
+        }
+
+        // Raise (or, on the neutral camp, lower) each piece until its bottom meets the highest ground under its footprint.
+        // Returns how many pieces had their ground sampled (0: nothing loaded yet) and sets a_fixed to how many moved.
+        std::int32_t SnapCamp(std::int32_t a_kind, int& a_fixed)
+        {
+            auto&        c = g_camps[a_kind];
+            const auto&  d = kDefs[a_kind];
+            std::int32_t seen = 0;
+            a_fixed = 0;
+            for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
+                const auto id = c.objects[k];
+                auto*      r = Ref(id);
+                if (!r || r->IsDeleted() || r->IsDisabled() || !r->GetParentCell() || id == c.campfireRef || (f.trunk && r->GetBaseObject() == f.trunk) || Arrange::IsArranged(id)) {
+                    continue;
+                }
+                const auto& it = d.pieces[c.items[k]].it;
+                if (IsCampfirePlugin(it)) {
+                    continue;  // Campfire's own tents and fires place themselves
+                }
+                auto        pos = r->GetPosition();
+                const auto  ft = FootOf(r, pos, r->GetAngle().z);
+                float       gmax = 0.0f;
+                if (!GroundUnder(ft, c.groundZ, gmax)) {
+                    continue;
+                }
+                ++seen;
+                const float bottom = pos.z + ft.minZ;
+                float       want = pos.z;
+                if (bottom < gmax - 1.5f) {
+                    want = pos.z + (gmax + 1.0f - bottom);  // under the ground: up
+                } else if (a_kind == kNeutral && it.z <= 20.0f && bottom > gmax + it.z + 12.0f && bottom < gmax + it.z + 150.0f) {
+                    want = pos.z - (bottom - gmax - it.z - 1.0f);  // floating over a dip: down
+                }
+                if (std::abs(want - pos.z) < 0.5f || std::abs(want - pos.z) > 200.0f) {
+                    continue;
+                }
+                logger::info("Placement: {} {:08X} {:.0f} units {} (bottom {:.0f}, highest ground under it {:.0f})", it.editorID ? it.editorID : "piece", id, std::abs(want - pos.z),
+                    want > pos.z ? "up out of the ground" : "down onto the ground", bottom, gmax);
+                pos.z = want;
+                r->SetPosition(pos);
+                ++a_fixed;
+            }
+            return seen;
+        }
+
+        struct Prop
+        {
+            std::size_t        k{ 0 };
+            RE::TESObjectREFR* r{ nullptr };
+            int                prio{ 1 };
+            bool               tent{ false };
+            Foot               ft;
+        };
+        // a footprint box shrunk a little, so pieces that merely touch don't count
+        bool BoxHit(const Foot& a, const Foot& b, float a_dx = 0.0f, float a_dy = 0.0f)
+        {
+            const auto sh = [](float lo, float hi) { return 0.08f * (hi - lo); };
+            const float ax0 = a.x0 + a_dx + sh(a.x0, a.x1), ax1 = a.x1 + a_dx - sh(a.x0, a.x1), ay0 = a.y0 + a_dy + sh(a.y0, a.y1), ay1 = a.y1 + a_dy - sh(a.y0, a.y1);
+            const float bx0 = b.x0 + sh(b.x0, b.x1), bx1 = b.x1 - sh(b.x0, b.x1), by0 = b.y0 + sh(b.y0, b.y1), by1 = b.y1 - sh(b.y0, b.y1);
+            return ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
+        }
+        std::vector<Prop> CampProps(std::int32_t a_kind)
+        {
+            std::vector<Prop> out;
+            auto&             c = g_camps[a_kind];
+            const auto&       d = kDefs[a_kind];
+            for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
+                auto* r = Ref(c.objects[k]);
+                if (!r || r->IsDeleted() || r->IsDisabled() || c.objects[k] == c.campfireRef || (f.trunk && r->GetBaseObject() == f.trunk)) {
+                    continue;
+                }
+                const auto& it = d.pieces[c.items[k]].it;
+                if (IsFxLike(it)) {
+                    continue;
+                }
+                Prop p;
+                p.k = k;
+                p.r = r;
+                p.tent = IsTentLike(it);
+                p.prio = (it.role == Layouts::Role::kBed || it.role == Layouts::Role::kChest || it.role == Layouts::Role::kStation || it.role == Layouts::Role::kBuilder) ? 3 : 1;
+                p.ft = FootOf(r, r->GetPosition(), r->GetAngle().z);
+                if (p.ft.ok) {
+                    out.push_back(p);
+                }
+            }
+            return out;
+        }
+        // Two props of the camp never share a footprint: the lower-priority one (a rug under the bedroll, ...) moves to the
+        // nearest free spot inside the levelled disk, outside the tent. Returns how many moved.
+        int SeparateProps(std::int32_t a_kind)
+        {
+            auto&       c = g_camps[a_kind];
+            const auto& d = kDefs[a_kind];
+            auto        props = CampProps(a_kind);
+            int         moved = 0;
+            for (std::size_t i = 0; i < props.size(); ++i) {
+                for (std::size_t j = i + 1; j < props.size(); ++j) {
+                    auto &a = props[i], &b = props[j];
+                    if (a.tent || b.tent || !BoxHit(a.ft, b.ft) || Arrange::IsArranged(a.r->GetFormID()) || Arrange::IsArranged(b.r->GetFormID())) {
+                        continue;
+                    }
+                    auto& mv = (a.prio < b.prio) ? a : b;  // the lower priority moves; the later one on a tie
+                    const auto old = mv.r->GetPosition();
+                    bool       done = false;
+                    for (float ring = 70.0f; ring <= 320.0f && !done; ring += 35.0f) {
+                        for (int deg = 0; deg < 360 && !done; deg += 20) {
+                            const float dx = ring * std::cos(static_cast<float>(deg) * 0.0174533f), dy = ring * std::sin(static_cast<float>(deg) * 0.0174533f);
+                            const RE::NiPoint3 np{ old.x + dx, old.y + dy, old.z };
+                            if (Dist2D(np, c.center) > d.flatRadius - 60.0f) {
+                                continue;
+                            }
+                            bool free = true;
+                            for (const auto& o : props) {
+                                if (o.k != mv.k && BoxHit(mv.ft, o.ft, dx, dy)) {
+                                    free = false;
+                                    break;
+                                }
+                            }
+                            if (!free) {
+                                continue;
+                            }
+                            mv.r->SetPosition(np);
+                            mv.ft = FootOf(mv.r, np, mv.r->GetAngle().z);
+                            logger::info("Placement: {} {:08X} shared its spot with {:08X}; moved {:.0f} units to its own spot", d.pieces[c.items[mv.k]].it.editorID, mv.r->GetFormID(),
+                                (&mv == &a ? b : a).r->GetFormID(), ring);
+                            ++moved;
+                            done = true;
+                        }
+                    }
+                }
+            }
+            return moved;
+        }
+        // The neutral camp holds exactly one of each piece: a second ref of the same base is deleted, and so is a stray
+        // run-time copy of a layout prop left within the disk (by an older set-up that was run twice).
+        int DedupeCamp(std::int32_t a_kind)
+        {
+            auto&       c = g_camps[a_kind];
+            const auto& d = kDefs[a_kind];
+            int         removed = 0;
+            std::unordered_set<RE::FormID> seenBase;
+            for (std::size_t k = 0; k < c.objects.size() && k < c.items.size();) {
+                auto* r = Ref(c.objects[k]);
+                auto* b = r ? r->GetBaseObject() : nullptr;
+                if (r && b && c.objects[k] != c.campfireRef && !seenBase.insert(b->GetFormID()).second) {
+                    logger::info("Placement: a second {} {:08X} in the camp; removed", d.pieces[c.items[k]].it.editorID, c.objects[k]);
+                    r->Disable();
+                    r->SetDelete(true);
+                    c.objects.erase(c.objects.begin() + static_cast<std::ptrdiff_t>(k));
+                    c.items.erase(c.items.begin() + static_cast<std::ptrdiff_t>(k));
+                    ++removed;
+                    continue;
+                }
+                ++k;
+            }
+            RE::TESObjectREFR* anchor = nullptr;
+            for (const auto id : c.objects) {
+                if (auto* r = Ref(id); r && r->GetParentCell()) {
+                    anchor = r;
+                    break;
+                }
+            }
+            auto* tes = RE::TES::GetSingleton();
+            if (!anchor || !tes) {
+                return removed;
+            }
+            std::unordered_set<RE::FormID> bases, tracked;
+            for (std::size_t i = 0; i < d.count; ++i) {
+                const auto& it = d.pieces[i].it;
+                if (it.role == Layouts::Role::kDecor || it.role == Layouts::Role::kBed) {
+                    if (auto* bb = Bound(it.id, it.plugin); bb && !IsFxLike(it)) {
+                        bases.insert(bb->GetFormID());
+                    }
+                }
+            }
+            for (const auto& cc : g_camps) {
+                tracked.insert(cc.objects.begin(), cc.objects.end());
+            }
+            std::vector<RE::FormID> strays;
+            tes->ForEachReferenceInRange(anchor, d.flatRadius + 120.0f, [&](RE::TESObjectREFR* a_ref) {
+                auto* b = a_ref ? a_ref->GetBaseObject() : nullptr;
+                if (b && bases.contains(b->GetFormID()) && ClearGuard::IsRuntime(a_ref->GetFormID()) && !tracked.contains(a_ref->GetFormID()) && !a_ref->IsDisabled() &&
+                    !a_ref->IsDeleted() && !Arrange::IsFree(a_ref->GetFormID())) {
+                    strays.push_back(a_ref->GetFormID());
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+            for (const auto id : strays) {
+                if (auto* r = Ref(id)) {
+                    logger::info("Placement: stray {:08X} ({}) inside the camp but not part of it; removed", id, r->GetBaseObject() ? r->GetBaseObject()->GetName() : "?");
+                    r->Disable();
+                    r->SetDelete(true);
+                    ++removed;
+                }
+            }
+            return removed;
+        }
+        // the passes after a set-up or a load: wait for the cells and the levelling, then snap, dedupe, separate, snap again
+        void TidyCamp(std::int32_t a_kind)
+        {
+            auto&      c = g_camps[a_kind];
+            const auto now = clock::now();
+            if (c.tidyPass >= 4) {
+                return;
+            }
+            if (c.tidyAt == clock::time_point{}) {
+                c.tidyAt = now + 3s;
+                return;
+            }
+            if (now < c.tidyAt) {
+                return;
+            }
+            int        fixed = 0;
+            const auto seen = SnapCamp(a_kind, fixed);
+            if (seen == 0) {
+                c.tidyAt = now + 5s;  // nothing loaded yet: try again without using up a pass
+                return;
+            }
+            if (a_kind == kNeutral && c.tidyPass == 0) {
+                const auto n = DedupeCamp(a_kind) + SeparateProps(a_kind);
+                if (n > 0) {
+                    int again = 0;
+                    SnapCamp(a_kind, again);
+                    fixed += again;
+                }
+            }
+            static constexpr std::chrono::seconds kGap[] = { 7s, 15s, 35s, 60s };
+            c.tidyAt = now + kGap[std::min(c.tidyPass, 3)];
+            ++c.tidyPass;
+            if (fixed > 0) {
+                logger::info("Placement: {} pass {}: {} piece(s) re-seated on the ground", kDefs[a_kind].id, c.tidyPass, fixed);
+            }
         }
 
         // ---- drying rack ----
@@ -1215,6 +1530,47 @@ namespace HW::Bundles
                     }
                 }
             }
+            // 0.31.5: the slope rule (12 degrees): flatter ground a little way off, or no camp
+            if (s.campMaxSlopeDeg > 0.0f && !s.autoTest) {
+                auto* stes = RE::TES::GetSingleton();
+                auto  slopeAt = [&](const RE::NiPoint3& a_c) {  // steepest tilt (degrees) across the levelled disk; -1 when the land is not loaded
+                    float worst = 0.0f;
+                    int   known = 0;
+                    for (const float r : { d.flatRadius * 0.5f, d.flatRadius }) {
+                        for (int i = 0; i < 6; ++i) {
+                            const float a = static_cast<float>(i) * std::numbers::pi_v<float> / 6.0f;
+                            float       h1 = 0.0f, h2 = 0.0f;
+                            const bool  o1 = stes && stes->GetLandHeight(RE::NiPoint3{ a_c.x + r * std::cos(a), a_c.y + r * std::sin(a), ppos.z + 1500.0f }, h1);
+                            const bool  o2 = stes && stes->GetLandHeight(RE::NiPoint3{ a_c.x - r * std::cos(a), a_c.y - r * std::sin(a), ppos.z + 1500.0f }, h2);
+                            if (o1 && o2 && std::abs(h1 - ppos.z) < 1500.0f && std::abs(h2 - ppos.z) < 1500.0f) {
+                                ++known;
+                                worst = std::max(worst, std::atan2(std::abs(h1 - h2), 2.0f * r) * 57.29578f);
+                            }
+                        }
+                    }
+                    return known ? worst : -1.0f;
+                };
+                const float here = slopeAt(center);
+                if (here > s.campMaxSlopeDeg) {
+                    bool found = false;
+                    for (float ring = 150.0f; ring <= 750.0f && !found; ring += 150.0f) {
+                        for (int i = 0; i < 12 && !found; ++i) {
+                            const float a = static_cast<float>(i) * std::numbers::pi_v<float> / 6.0f;
+                            const RE::NiPoint3 cand{ center.x + ring * std::cos(a), center.y + ring * std::sin(a), center.z };
+                            const float        sl = slopeAt(cand);
+                            if (sl >= 0.0f && sl <= s.campMaxSlopeDeg) {
+                                logger::info("{}: the ground at the front is {:.0f} degrees; moved {:.0f} units to ground at {:.0f} degrees", d.id, here, ring, sl);
+                                center = cand;
+                                found = true;
+                            }
+                        }
+                    }
+                    if (!found) {
+                        return refuse(std::format("The ground here is too steep for the {} ({:.0f} degrees; {:.0f} at most). Find flatter ground.", d.name, here, s.campMaxSlopeDeg));
+                    }
+                    Notify(std::format("The ground here was steep ({:.0f} degrees); the {} is set up on flatter ground a few steps away.", here, d.name));
+                }
+            }
             // Ground: the median of a probe grid over the levelled disk (cut and fill balance).
             auto*              tes = RE::TES::GetSingleton();
             std::vector<float> ground;
@@ -1329,6 +1685,11 @@ namespace HW::Bundles
                     ++missing;
                 }
                 prevResolved = resolved;
+            }
+            if (a_kind == kNeutral) {  // 0.31.5: no two pieces on one spot (a rug under the bedroll read as a second bedroll)
+                if (const auto n = SeparateProps(a_kind); n > 0) {
+                    logger::info("{}: {} piece(s) moved to their own spot", d.id, n);
+                }
             }
             SetGlob(a_kind, 1.0f);
             if (a_kind == kHunter && g_hunter.wolfRef && !g_hunter.wolfFollow) {
@@ -2365,6 +2726,7 @@ namespace HW::Bundles
                 }
                 LockPieces(c);
                 FireUpkeep(k);
+                TidyCamp(k);  // 0.31.5
             }
             const auto at = CampAt(player);
             const bool hunterBuffOn = gp.buffSpell != 0 && HoursNow() < gp.buffExpires &&
@@ -3700,6 +4062,112 @@ namespace HW::Bundles
 
     // 0.27.0 arrange mode: every standing camp's placed pieces (not Campfire's interactive fire, the War Camp's display
     // weapons or the moved-in caravan trunk, which keep their own spots)
+    std::vector<TestPiece> TestCampPieces(std::int32_t a_kind)
+    {
+        std::vector<TestPiece> out;
+        if (a_kind < 0 || a_kind >= kKinds || !g_camps[a_kind].active) {
+            return out;
+        }
+        const auto& c = g_camps[a_kind];
+        for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
+            auto* r = Ref(c.objects[k]);
+            if (!r || !r->GetBaseObject()) {
+                continue;
+            }
+            const auto& it = kDefs[a_kind].pieces[c.items[k]].it;
+            out.push_back(TestPiece{ c.objects[k], r->GetBaseObject()->GetFormID(), it.editorID ? it.editorID : "", it.role == Layouts::Role::kStation && it.id == BundleLayouts::kBuilderCamp });
+        }
+        return out;
+    }
+    std::vector<std::array<std::string, 3>> TestPlacement(std::int32_t a_kind)
+    {
+        std::vector<std::array<std::string, 3>> out;
+        if (a_kind < 0 || a_kind >= kKinds || !g_camps[a_kind].active) {
+            out.push_back({ "SKIP", "camp placement", "no camp standing" });
+            return out;
+        }
+        auto&       c = g_camps[a_kind];
+        const auto& d = kDefs[a_kind];
+        // one of each piece
+        std::unordered_map<RE::FormID, int> n;
+        std::string                         dup;
+        for (const auto id : c.objects) {
+            if (auto* r = Ref(id); r && r->GetBaseObject() && !r->IsDisabled() && !r->IsDeleted()) {
+                if (++n[r->GetBaseObject()->GetFormID()] == 2) {
+                    dup += std::format("{}{}", dup.empty() ? "" : ", ", r->GetBaseObject()->GetName());
+                }
+            }
+        }
+        // strays: run-time copies of a layout prop inside the disk that the camp does not track (read-only count)
+        int strays = 0;
+        {
+            RE::TESObjectREFR* anchor = nullptr;
+            for (const auto id : c.objects) {
+                if (auto* r = Ref(id); r && r->GetParentCell()) {
+                    anchor = r;
+                    break;
+                }
+            }
+            std::unordered_set<RE::FormID> bases, tracked;
+            for (std::size_t i = 0; i < d.count; ++i) {
+                const auto& it = d.pieces[i].it;
+                if ((it.role == Layouts::Role::kDecor || it.role == Layouts::Role::kBed) && !IsFxLike(it)) {
+                    if (auto* bb = Bound(it.id, it.plugin)) {
+                        bases.insert(bb->GetFormID());
+                    }
+                }
+            }
+            for (const auto& cc : g_camps) {
+                tracked.insert(cc.objects.begin(), cc.objects.end());
+            }
+            if (auto* tes = RE::TES::GetSingleton(); tes && anchor) {
+                tes->ForEachReferenceInRange(anchor, d.flatRadius + 120.0f, [&](RE::TESObjectREFR* a_ref) {
+                    auto* b = a_ref ? a_ref->GetBaseObject() : nullptr;
+                    if (b && bases.contains(b->GetFormID()) && ClearGuard::IsRuntime(a_ref->GetFormID()) && !tracked.contains(a_ref->GetFormID()) && !a_ref->IsDisabled() &&
+                        !a_ref->IsDeleted() && !Arrange::IsFree(a_ref->GetFormID())) {
+                        ++strays;
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+        }
+        out.push_back({ dup.empty() && strays == 0 ? "PASS" : "FAIL", "no duplicate camp props", dup.empty() && strays == 0 ? std::format("{} pieces, one of each, no strays", c.objects.size()) : std::format("twice: {}; strays {}", dup, strays) });
+        // no two footprints on one spot
+        const auto  props = CampProps(a_kind);
+        std::string clash;
+        for (std::size_t i = 0; i < props.size(); ++i) {
+            for (std::size_t j = i + 1; j < props.size(); ++j) {
+                if (!props[i].tent && !props[j].tent && BoxHit(props[i].ft, props[j].ft)) {
+                    clash += std::format("{}{} / {}", clash.empty() ? "" : "; ", d.pieces[c.items[props[i].k]].it.editorID, d.pieces[c.items[props[j].k]].it.editorID);
+                }
+            }
+        }
+        out.push_back({ clash.empty() ? "PASS" : "FAIL", "no overlapping camp props", clash.empty() ? std::format("{} props, every footprint its own", props.size()) : clash });
+        // every prop's bottom clears the ground under it
+        std::string sunk;
+        int         sampled = 0;
+        float       margin = 1e9f;
+        for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
+            auto* r = Ref(c.objects[k]);
+            if (!r || r->IsDisabled() || r->IsDeleted() || !r->GetParentCell() || IsCampfirePlugin(d.pieces[c.items[k]].it) || c.objects[k] == c.campfireRef) {
+                continue;
+            }
+            const auto ft = FootOf(r, r->GetPosition(), r->GetAngle().z);
+            float      gmax = 0.0f;
+            if (!GroundUnder(ft, c.groundZ, gmax)) {
+                continue;
+            }
+            ++sampled;
+            const float m = r->GetPosition().z + ft.minZ - gmax;
+            margin = std::min(margin, m);
+            if (m < -6.0f) {
+                sunk += std::format("{}{} ({:.0f} below)", sunk.empty() ? "" : ", ", d.pieces[c.items[k]].it.editorID, -m);
+            }
+        }
+        out.push_back({ sampled == 0 ? "WARN" : sunk.empty() ? "PASS" : "FAIL", "camp props stand on the ground (bottom bound >= ground - 6)",
+            sampled == 0 ? "no piece's ground was loaded" : sunk.empty() ? std::format("{} pieces, lowest clearance {:.1f} units", sampled, margin) : "under the ground: " + sunk });
+        return out;
+    }
     void ForEachArrangeable(const Arrange::Visit& a_fn)
     {
         auto* fire = CampfireBase();

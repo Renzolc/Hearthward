@@ -862,6 +862,7 @@ namespace HW::Test
             R.AddAll(Checked("arrange flow", OnMain([] { return Sites::TestArrangeFlow(); })), "arrange");  // 0.31.3
             Sleep(2000);  // the held camp piece follows its new offsets for a while
             R.AddAll(Checked("arrange finish", OnMain([] { return Sites::TestArrangeFinish(); })), "arrange");
+            R.AddAll(Checked("camp placement", OnMain([] { return Sites::TestCampPlacement(); })), "arrange");  // 0.31.5
             Sleep(3000);
             R.AddAll(Checked("base build", OnMain([] { return Sites::TestBaseBuild(); })), "base build");
             Sleep(8000);

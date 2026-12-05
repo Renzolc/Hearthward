@@ -98,6 +98,7 @@ namespace HW
             else if (key == "bclearlooseitems") clearLooseItems = b;
             else if (key == "bdomeblocksweather") domeBlocksWeather = b;
             else if (key == "bgateshrinesbyblessing") gateShrinesByBlessing = b;
+            else if (key == "fcampmaxslopedegrees") campMaxSlopeDeg = std::clamp(f, 0.0f, 45.0f);
             else if (key == "fobjectclearmarginunits") objectClearMarginUnits = std::clamp(f, 0.0f, 512.0f);
             else if (key == "fmaxclearobjectunits") maxClearObjectUnits = std::clamp(f, 256.0f, 8192.0f);
             else if (key == "bprepareuninstall") prepareUninstall = b;

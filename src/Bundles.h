@@ -44,6 +44,10 @@ namespace HW::Bundles
         RE::TESObjectREFR* anchor{ nullptr };  // a loaded camp piece (null while the camp's cell is not loaded)
     };
     bool CampFrame(std::int32_t a_kind, CampInfo& a_out);  // main thread; false unless that camp is standing
+    // 0.31.5 test mode: the standing camp's refs by base/editor ID, and the placement checks (status, name, detail)
+    struct TestPiece { RE::FormID ref; RE::FormID base; std::string editor; bool bench; };
+    std::vector<TestPiece>                 TestCampPieces(std::int32_t a_kind);
+    std::vector<std::array<std::string, 3>> TestPlacement(std::int32_t a_kind);  // main thread
     // 0.21.0 permanent bases: hand a standing camp's refs to a base (its kit bundle comes back to you) and forget them.
     bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out, bool a_allowNeutral = false);  // 0.30.0: the neutral camp too (camp-to-base founding)
     void GrantCampBuff(std::int32_t a_kind);  // the camp's after-sleep buff (one Hearthward sleep buff at a time)

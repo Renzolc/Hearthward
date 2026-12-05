@@ -64,7 +64,8 @@ namespace HW
         bool  domeBlocksWeather{ true };        // 0.6.0: hide rain and snow while the player is inside a standing dome (visual only)
         bool  gateShrinesByBlessing{ true };    // 0.6.0: a deity's shrine recipe shows only once its blessing has been received
         bool  clearLooseItems{ true };          // 0.5.2: also hide pre-placed loose world items (books, misc, ingredients...) inside the dome              // 0.5.1: disable every placed object that would intersect the lair (restored on pack-up)
-        float objectClearMarginUnits{ 64.0f };   // 0.5.1: extra radius beyond the footprint + margin for that
+        float campMaxSlopeDeg{ 12.0f };          // 0.31.5: fCampMaxSlopeDegrees: a camp is nudged to flatter ground nearby, or refused, above this slope (0 = off)
+    float objectClearMarginUnits{ 64.0f };   // 0.5.1: extra radius beyond the footprint + margin for that
         float maxClearObjectUnits{ 2048.0f };    // 0.5.1: leave objects larger than this (half-size) alone: cliffs, mountains, roads
         bool  prepareUninstall{ false };         // 0.5.1: pack up a standing lair on load and refuse new ones (then save and uninstall)
         bool  clearGrass{ true };

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.5
+- **G at your camp** no longer does nothing without saying why. If the crosshair names nothing, G now picks the camp piece you are aiming at within 5.5 m (a chest or workbench sunk into the ground has no prompt, so the crosshair never found it); if there is still nothing, a message says to look straight at a piece. Every G press is logged. (Wayfarer's companion key and RideAlong's hotkey are also G by default; rebind one of them or `iArrangeKey` if they fight.)
+- **Clean placement.** Camp pieces used to stand at one flat height and rely on the queued terrain levelling; wherever it had not happened the chest and workbench sat inside the ground. Each piece's footprint (corners, edge middles, centre) is now sampled and the piece is raised until its bottom clears the highest ground under it, re-checked 3, 10, 25 and 60 seconds after the set-up and again after every load. Pieces you arranged yourself are left alone. A camp is set up on flatter ground a few steps away when the ground in front is steeper than `fCampMaxSlopeDegrees` (12), and refused if there is none.
+- **One of each, each on its own spot.** The neutral camp never places a piece twice, moves a piece that shares a footprint with another (the white fur rug under the bedroll read as a second bedroll) to the nearest free spot outside the tent, and on the next load removes a second ref of the same piece and stray run-time copies inside the camp.
+- Test mode: no duplicate camp props, no overlapping footprints, every prop's bottom bound is on or above the ground, the arrange key finds the chest and workbench, and G picks up the chest.
+
 ## 0.31.4 (test mode only)
 - `bAutoTestFlatSite`: when no spot near the camp passes the founding check (a mountain save), the test moves you to the Whiterun, then Morthal, then Dawnstar carriage stop and searches there. You stand behind the spot so the camp is set up centred on it.
 - Arrange check: the arranged camp piece is set down after it has followed its new offsets for two seconds (it was set down in the same frame, so nothing had moved).

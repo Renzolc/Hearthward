@@ -125,6 +125,44 @@ std::vector<TestLine> TestArrangeFinish()
     return out;
 }
 
+// 0.31.5: the camp's props stand once each, each on its own spot, on the ground; and the arrange key finds them
+std::vector<TestLine> TestCampPlacement()
+{
+    std::vector<TestLine> out;
+    const auto            pieces = Bundles::TestCampPieces(4);
+    if (pieces.empty()) {
+        out.push_back(Mk("SKIP", "camp placement", "no camp standing"));
+        return out;
+    }
+    for (const auto& l : Bundles::TestPlacement(4)) {
+        out.push_back(Mk(l[0].c_str(), l[1], l[2]));
+    }
+    const auto& st = Settings::Get();
+    RE::FormID  chest = 0, bench = 0;
+    for (const auto& p : pieces) {
+        if (p.editor == "HW_NeutralChest") {
+            chest = p.ref;
+        }
+        if (p.bench) {
+            bench = p.ref;
+        }
+    }
+    const bool reg = chest && bench && Arrange::TestRegistered(chest) && Arrange::TestRegistered(bench);
+    out.push_back(Mk(reg ? "PASS" : "FAIL", "the arrange key finds the camp's chest and workbench", std::format("chest {:08X}, workbench {:08X}", chest, bench)));
+    if (chest) {  // G on the chest right after the set-down picks it up; Backspace puts it back
+        Arrange::TestLook(chest);
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeKey));
+        RE::FormID h = 0;
+        float      a = 0, b = 0, c = 0;
+        const bool held = Arrange::TestHeld(h, a, b, c);
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeCancel));
+        const bool after = Arrange::TestHeld(h, a, b, c);
+        Arrange::TestLook(0);
+        out.push_back(Mk(held && !after ? "PASS" : "FAIL", "G after the set-down picks up the chest", std::format("holding after G {}, after Backspace {}", held, after)));
+    }
+    return out;
+}
+
 std::vector<TestLine> TestArrangeFlow()
 {
     std::vector<TestLine> out;

@@ -417,8 +417,12 @@ namespace HW::Arrange
         }
 
         // ---- holding ----
+        RE::FormID g_testLook{ 0 };  // 0.31.5 test mode only: the piece the crosshair "rests on"
         RE::TESObjectREFR* LookedAt()
         {
+            if (g_testLook) {
+                return Ref(g_testLook);
+            }
             auto* pick = RE::CrosshairPickData::GetSingleton();
             if (!pick) {
                 return nullptr;
@@ -454,14 +458,72 @@ namespace HW::Arrange
             return base && std::ranges::find(g_benches, base->GetFormID()) != g_benches.end();
         }
         void Hold(RE::PlayerCharacter* a_player, RE::TESObjectREFR* r);
+        // 0.31.5: the piece you are aiming at when the crosshair names nothing (a chest or workbench that sank into the ground
+        // has no activation prompt, so the crosshair never finds it): the registered piece nearest along your line of sight
+        // within 5.5 m whose bound the line passes through.
+        std::uint32_t NearestOwner(const RE::NiPoint3& a_pos, float a_max);
+        RE::TESObjectREFR* AimedAt(RE::PlayerCharacter* a_player)
+        {
+            const float az = a_player->GetAngleZ(), ax = a_player->GetAngleX();
+            const RE::NiPoint3 dir{ std::sin(az) * std::cos(ax), std::cos(az) * std::cos(ax), -std::sin(ax) };
+            auto               eye = a_player->GetPosition();
+            eye.z += 120.0f;
+            RE::TESObjectREFR* best = nullptr;
+            float              bestT = 1e9f;
+            const auto         test = [&](RE::FormID a_id) {
+                auto* r = Ref(a_id);
+                auto* base = r ? r->GetBaseObject() : nullptr;
+                auto* bo = base ? base->As<RE::TESBoundObject>() : nullptr;
+                if (!r || !bo || r->IsDisabled() || r->IsDeleted() || !r->GetParentCell()) {
+                    return;
+                }
+                const float s = r->GetScale();
+                const auto  p = r->GetPosition();
+                const float cz = p.z + 0.5f * static_cast<float>(bo->boundData.boundMin.z + bo->boundData.boundMax.z) * s;
+                const float hx = 0.5f * static_cast<float>(bo->boundData.boundMax.x - bo->boundData.boundMin.x) * s, hy = 0.5f * static_cast<float>(bo->boundData.boundMax.y - bo->boundData.boundMin.y) * s,
+                            hz = 0.5f * static_cast<float>(bo->boundData.boundMax.z - bo->boundData.boundMin.z) * s;
+                const float radius = std::max(45.0f, std::sqrt(hx * hx + hy * hy + hz * hz) * 0.8f);
+                const RE::NiPoint3 v{ p.x - eye.x, p.y - eye.y, cz - eye.z };
+                const float t = v.x * dir.x + v.y * dir.y + v.z * dir.z;
+                if (t < 20.0f || t > 550.0f) {
+                    return;
+                }
+                const RE::NiPoint3 q{ v.x - dir.x * t, v.y - dir.y * t, v.z - dir.z * t };
+                if (std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z) <= radius && t < bestT) {
+                    bestT = t;
+                    best = r;
+                }
+            };
+            for (const auto& kv : g_reg) {
+                test(kv.first);
+            }
+            for (const auto& kv : g_free) {
+                test(kv.first);
+            }
+            return best;
+        }
         void PickUp(RE::PlayerCharacter* a_player)
         {
-            auto* r = LookedAt();
-            if (!r) {
-                return;  // the key is free for anything else when you look at nothing
-            }
             Scan();
+            auto*      r = LookedAt();
+            const bool crosshair = r != nullptr;
+            if (!r) {
+                r = AimedAt(a_player);
+            }
+            if (!r) {
+                // the key stays free for other mods away from your camp; at your camp, say why nothing happens
+                static clock::time_point told{};
+                const auto               pp = a_player->GetPosition();
+                if (NearestOwner(pp, 900.0f) && clock::now() - told > 3s) {
+                    told = clock::now();
+                    Notify(std::format("{}: look straight at one of your camp's pieces (the workbench opens the building menu).", Settings::Get().arrangeKey == 0x22 ? "G" : "The arrange key"));
+                }
+                logger::info("Arrange: key pressed, nothing under the crosshair and no piece in your line of sight");
+                return;
+            }
             const bool ours = g_reg.contains(r->GetFormID()) || g_free.contains(r->GetFormID());
+            logger::info("Arrange: key pressed on {:08X} ({}): ours {}, via {}", r->GetFormID(), r->GetBaseObject() ? r->GetBaseObject()->GetName() : "?", ours,
+                crosshair ? "the crosshair" : "your line of sight");
             if (!ours || r->IsDisabled()) {
                 return;  // not one of Hearthward's pieces: leave the key alone
             }
@@ -1203,6 +1265,12 @@ namespace HW::Arrange
         if (auto* player = RE::PlayerCharacter::GetSingleton()) {
             HandleKey(player, a_code);
         }
+    }
+    void TestLook(RE::FormID a_ref) { g_testLook = a_ref; }
+    bool TestRegistered(RE::FormID a_ref)
+    {
+        Scan();
+        return g_reg.contains(a_ref) || g_free.contains(a_ref);
     }
     bool TestHeld(RE::FormID& a_ref, float& a_yawOff, float& a_raise, float& a_dist)
     {

@@ -295,6 +295,7 @@ For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (
 | `bAutoTestRoundTrip` | 0 | 1 = save `HWTest-roundtrip`, load it back and compare every Customize choice, then run the checks again. The temporary save is deleted afterwards. |
 | `bAutoTestSpawnSite` | 0 | 1 = if no site stands near the player after the load, build temporary ones (the Restoration lair with its dome, a War Camp, the neutral camp), apply two sets of Customize choices and run the checks on them. In memory only: the run never saves, forces `bAutoTestQuit` and ignores `bAutoTestRoundTrip`. |
 | `bAutoTestQuit` | 0 | 1 = quit the game cleanly to the desktop when the checks are done. |
+| `fCampMaxSlopeDegrees` ([Ground]) | 12 | 0.31.5: the steepest ground a camp is set up on (it is moved to flatter ground nearby, or refused); 0 = off. |
 | `bAutoTestFlatSite` | 0 | 0.31.3: 1 = before the base build check, move the test camp and you to a spot where a base may be founded (the normal founding check; nothing is loosened). Only with `bAutoTest=1`. |
 | `fAutoTestFlatX`, `fAutoTestFlatY` | 0 | That spot in world units (your worldspace); both 0 = search the loaded land up to 7200 units around the camp, then (0.31.4) up to three carriage stops on open land (Whiterun, Morthal, Dawnstar). |
 
