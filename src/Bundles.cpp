@@ -2095,10 +2095,12 @@ namespace HW::Bundles
                 return;
             }
             if (a_button == 0) {
-                QueueMain([] { Sites::OpenBuilding(0); });  // 0.32.2: camp crafting
+                QueueMain([] { Arrange::OpenCampCrafting(); });  // 0.33.0: the building menu (the game's crafting menu at a workbench)
             } else if (a_button == 1) {
+                QueueMain([] { Sites::OpenBuilding(0); });  // the stash, put back, styles, founding a base
+            } else if (a_button == 2) {
                 QueueMain([kind] { PackUp(kind); });
-            } else if (a_button == 2 && kind == kHunter) {
+            } else if (a_button == 3 && kind == kHunter) {
                 QueueMain([] { OpenUpgradeMenu(); });
             }
         }
@@ -2107,8 +2109,8 @@ namespace HW::Bundles
             if (Settings::Get().arrangeWorkbenchMenu) {  // 0.32.2: the Camp Kit opens camp crafting too
                 g_kitKind = a_kind;
                 const auto title = std::format("{} Kit", kDefs[a_kind].name);
-                const bool ok = a_kind == kHunter ? RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Pack Up", "Upgrade Camp", "Cancel")
-                                                  : RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Pack Up", "Cancel");
+                const bool ok = a_kind == kHunter ? RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Upgrade Camp", "Cancel")
+                                                  : RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Cancel");
                 if (ok) {
                     return;
                 }
@@ -2116,7 +2118,7 @@ namespace HW::Bundles
             }
             if (a_kind == kHunter) {
                 g_kitKind = a_kind;
-                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Camp crafting", "Pack Up", "Upgrade Camp", "Cancel")) {
+                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Upgrade Camp", "Cancel")) {
                     AskPackUp(a_kind);
                 }
                 return;

@@ -1,0 +1,132 @@
+"""0.33.0 the building menu (Hearth Craft style): the Builder Workbench's own crafting menu lists every camp catalog
+piece (src/CatalogDefs.inl) as a recipe. Each recipe (COBJ, under HW_LairBuilderKeyword) creates a kit token (MISC with
+the piece's model, so the menu shows the piece on the bench); the DLL takes the token back at once and puts the piece
+in your hands (src/BuildKits.inl). Folders come from Crafting Categories (Exit-9B) keywords:
+SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json (assets/). Without that mod the recipes are all under MISC.
+
+Records (ids from the free pool, kept stable in esp/build_ids.json):
+  KYWD HW_BuildKit (section) and HW_BuildCat_<Folder>; GLOB HW_BuildRank (camp rank, kept by the DLL; categories above
+  it are hidden), GLOB HW_BuildFree (1 = debug free crafting: the free twin of each recipe shows instead);
+  MISC HW_Kit_<n>; COBJ HW_Build_<n> (materials, HW_BuildFree == 0) and HW_BuildFree_<n> (no materials, == 1).
+Called by esp/build_esp.py with B = the build_esp module; also writes src/BuildKitDefs.inl and the JSON."""
+import json
+import re
+import struct
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0xCF0, 0xCFF), (0xD29, 0xD3F), (0xEE0, 0xEFF),
+             (0xF6B, 0xF7F), (0xFB3, 0xFFF)]
+FOLDERS = ['Structures', 'Furniture', 'Storage', 'Lighting', 'Crafting', 'Decor', 'Trophies', 'Other']
+# material: (value, weight) of one, for the kit's VAL and WGT columns
+MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (10, 2.0), 0x0800E4: (3, 0.1), 0x034CD6: (1, 0.5),
+        0x03AD74: (15, 2.0)}
+FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Other', 'Builder workbench': 'Crafting',
+             'Trophy board': 'Trophies', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
+             "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
+             'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures'}
+CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
+              'Floors I': 'Decor', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
+              'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
+              'Halls': 'Structures', 'Walls and gates': 'Structures', 'Towers': 'Structures', 'Keep': 'Structures',
+              'Camp basics': 'Other'}
+
+# the two Renzo-Hearthward.esp pieces: their model and bounds as build_esp.py writes them
+OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-72, -10, -34, 81, 75, 64]),
+              'HW_TrophyBoard': ('Clutter\\Common\\CommonCounterHanger01.nif', [-40, -16, 0, 40, 16, 80])}
+PIECE_RE = re.compile(r'Piece\{ (0x[0-9A-Fa-f]+), "((?:[^"\\]|\\.)*)", (\d+), \{([^}]*(?:\}[^}]*)*?)\}, \{[^}]*(?:\}[^}]*)*?\}, \d+ \},\s*// (\S+) \((\w+)[^)]*\)\s*(.*)$')
+COST_RE = re.compile(r'Cost\{ (0x[0-9A-Fa-f]+), (\d+) \}')
+CAT_RE = re.compile(r'Cat\{ "([^"]+)", (\d+) \}')
+
+
+def catalog():
+    cats, pieces = [], []
+    for line in (ROOT / 'src' / 'CatalogDefs.inl').read_text().splitlines():
+        m = CAT_RE.search(line)
+        if m and 'Piece{' not in line:
+            cats.append((m.group(1), int(m.group(2))))
+            continue
+        if 'Piece{' not in line:
+            continue
+        pid = int(re.search(r'Piece\{ (0x[0-9A-Fa-f]+)', line).group(1), 16)
+        label = re.search(r'Piece\{ 0x[0-9A-Fa-f]+, "([^"]+)"', line).group(1)
+        cat = int(re.search(r'Piece\{ 0x[0-9A-Fa-f]+, "[^"]+", (\d+),', line).group(1))
+        cost = [(int(a, 16), int(b)) for a, b in COST_RE.findall(line.split('Extra{')[0])]
+        tail = line.split('//', 1)[1].strip()
+        edid, ftype = re.match(r'(\S+) \((\w+)', tail).groups()
+        mm = re.search(r'([A-Za-z0-9_ \\]+\.(?:nif|NIF))', tail)
+        pieces.append(dict(id=pid, label=label, cat=cat, cost=cost, edid=edid, type=ftype, model=mm.group(1).strip() if mm else ''))
+    return cats, pieces
+
+
+def alloc(ids, key, pool_iter, used):
+    if key in ids:
+        return ids[key]
+    for a, b in FREE_POOL:
+        for f in range(a, b + 1):
+            if f not in used:
+                used.add(f)
+                ids[key] = f
+                return f
+    raise SystemExit('build_menu_records: the free id pool is used up')
+
+
+def records(B):
+    cats, pieces = catalog()
+    idf = HERE / 'build_ids.json'
+    ids = json.loads(idf.read_text()) if idf.exists() else {}
+    used = set(ids.values())
+    get = lambda k: alloc(ids, k, None, used)
+    kw_kit = get('KYWD:HW_BuildKit')
+    kw_folder = {f: get(f'KYWD:HW_BuildCat_{f}') for f in FOLDERS}
+    g_rank = get('GLOB:HW_BuildRank')
+    g_free = get('GLOB:HW_BuildFree')
+    out = {'KYWD': [B.kywd(kw_kit, 'HW_BuildKit')] + [B.kywd(kw_folder[f], f'HW_BuildCat_{f}') for f in FOLDERS],
+           'GLOB': [B.glob(g_rank, 'HW_BuildRank'), B.glob(g_free, 'HW_BuildFree')], 'MISC': [], 'COBJ': []}
+    catalog_ids = json.loads((HERE / 'catalog_ids.json').read_text())
+    bounds_by_edid = {k: v.get('b') for k, v in catalog_ids.items()}
+    defs = []
+    for i, p in enumerate(pieces):
+        key = f"{p['edid']}"
+        tok = get(f'MISC:{key}')
+        rec = get(f'COBJ:{key}')
+        frec = get(f'COBJ:free:{key}')
+        catname, rank = cats[p['cat']]
+        folder = 'Storage' if p['type'] == 'CONT' else FOLDER_OF.get(p['label'], CAT_FOLDER.get(catname, 'Other'))
+        value = sum(MATS.get(m, (5, 1.0))[0] * n for m, n in p['cost'])
+        weight = round(sum(MATS.get(m, (5, 1.0))[1] * n for m, n in p['cost']), 1)
+        b = bounds_by_edid.get(p['edid']) or [-24, -24, 0, 24, 24, 48]
+        model = p['model']
+        model, b = OWN_MODELS.get(p['edid'], (model, b))
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder[folder]]
+        name = p['label'][0].upper() + p['label'][1:]
+        subs = [B.sub('EDID', B.z(f'HW_Kit_{key}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(name)),
+                B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
+                B.sub('DATA', struct.pack('<If', value, weight))]
+        out['MISC'].append(B.record('MISC', B.OWN | tok, subs))
+        conds_rank = [B.ctda(B.OWN | g_rank, 3, rank)] if rank > 0 else []
+        comps = [(m, n) for m, n in p['cost']]
+        r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
+        r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
+        r += [B.ctda(B.OWN | g_free, 0, 0)] + conds_rank
+        r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+        f = [B.sub('EDID', B.z(f'HW_BuildFree_{key}'))] + [B.ctda(B.OWN | g_free, 0, 1)] + conds_rank
+        f += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | frec, f))
+        defs.append((tok, i, name, folder, rank, value, weight))
+    idf.write_text(json.dumps(ids, indent=1, sort_keys=True) + '\n')
+    lines = ['// Generated by esp/build_menu_records.py (0.33.0): the building menu\'s kit tokens (Renzo-Hearthward.esp MISC), by catalog piece.',
+             '// Do not edit; change src/CatalogDefs.inl and rebuild the esp.', '#pragma once',
+             f'constexpr std::uint32_t kKitRankGlob = 0x{g_rank:03X}, kKitFreeGlob = 0x{g_free:03X}, kKitKeyword = 0x{kw_kit:03X};',
+             f'constexpr std::array<std::uint32_t, {len(defs)}> kKitTokens{{ {{']
+    lines += [f'    0x{tok:03X},  // {i}: {name} ({folder}, rank {rank}, value {value}, weight {weight})' for tok, i, name, folder, rank, value, weight in defs]
+    lines += ['} };', '']
+    gpl = ''.join((ROOT / 'src' / 'Building.inl').read_text().splitlines(keepends=True)[:18]) + '\n'
+    (ROOT / 'src' / 'BuildKitDefs.inl').write_text(gpl + '\n'.join(lines))
+    js = {'$schema': 'https://raw.githubusercontent.com/Exit-9B/CraftingCategories/main/docs/CraftingCategories.schema.json',
+          'sections': {'HEARTHWARD': {'priority': 5, 'keywords': ['HW_BuildKit'], 'icon': {'source': 'skyui/icons_item_psychosteve.swf', 'label': 'default_misc'}}},
+          'categories': {f: {'section': 'HEARTHWARD', 'keywords': [f'HW_BuildCat_{f}']} for f in FOLDERS}}
+    (ROOT / 'assets' / 'SKSE' / 'Plugins' / 'CraftingCategories' / 'Renzo-Hearthward.json').write_text(json.dumps(js, indent=2) + '\n')
+    return out

@@ -664,13 +664,17 @@ bool OnFloorNow() { return std::abs(g_held.raise) < 1.0f && (!Settings::Get().ar
 // own recipes) instead of the game's crafting menu, whose list holds only the bench's style dedications, base upgrades
 // and lair upgrades and is empty at a plain camp. NPCs using the bench and the menu's "Workbench recipes" pass through.
 RE::FormID g_benchPass{ 0 };
+void       SyncKitGlobals();       // BuildKits.inl (0.33.0)
+bool       OpenCampCraftingNow();  // BuildKits.inl
 RE::FormID g_fireAsk{ 0 };
 void       OnFireChoice(std::uint8_t a_button)
 {
     const auto id = std::exchange(g_fireAsk, 0);
     if (a_button == 0) {
+        SKSE::GetTaskInterface()->AddTask([] { OpenCampCraftingNow(); });
+    } else if (a_button == 1) {
         SKSE::GetTaskInterface()->AddTask([] { Sites::OpenBuilding(0); });
-    } else if (a_button == 1 && id) {
+    } else if (a_button == 2 && id) {
         OpenBenchRecipes(id);  // the fire's own activation (Campfire: light it, add fuel, cook)
     }
 }
@@ -681,10 +685,10 @@ struct BenchActivate
         const auto& st = Settings::Get();
         if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.arrangeWorkbenchMenu && a_target->GetFormID() != g_benchPass &&
             std::ranges::find(g_benches, a_this->GetFormID()) != g_benches.end()) {
-            const auto id = a_target->GetFormID();
-            logger::info("Arrange: workbench {:08X} activated: the building menu", id);
-            SKSE::GetTaskInterface()->AddTask([id] { Sites::OpenBuilding(id); });
-            return true;
+            // 0.33.0: the game's crafting menu with every camp piece (BuildKits.inl); the recipe GLOBs first
+            logger::info("Arrange: workbench {:08X} activated: the building menu", a_target->GetFormID());
+            SyncKitGlobals();
+            return func(a_this, a_target, a_activator, a_arg3, a_obj, a_count);
         }
         // 0.32.2: the camp's fire (Campfire mod) is the camp's workshop too, as in Fallout 4
         if (a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.campFireMenu && a_target->GetFormID() != g_benchPass &&
@@ -692,9 +696,9 @@ struct BenchActivate
             const auto id = a_target->GetFormID();
             SKSE::GetTaskInterface()->AddTask([id] {
                 g_fireAsk = id;
-                if (!RE::MessageBoxMenu::Create("The camp fire", OnFireChoice, 0, 4, 10, "Camp crafting", "Tend the fire", "Cancel")) {
+                if (!RE::MessageBoxMenu::Create("The camp fire", OnFireChoice, 0, 4, 10, "Camp crafting", "Building options", "Tend the fire", "Cancel")) {
                     g_fireAsk = 0;
-                    Sites::OpenBuilding(0);
+                    OpenCampCraftingNow();
                 }
             });
             return true;

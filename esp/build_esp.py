@@ -31,6 +31,8 @@ File-local IDs (index 01 = this plugin):
                     tokens 0xC1A-0xC1E and COBJ 0xC1F-0xC23 (Hall, Wings, double/child/follower bed). 0xC24-0xC3F free.
   0xC40-0xC4F       0.18.0 planned features (esp/sites_data.PF_BLOCK): 0xC40 SPEL HW_TrophyWall (+ MGEF 0xC41; one shared
                     rested spell, the DLL sets its magnitude), 0xC42-0xC48 QUST HW_<Site>Q6_*: the follow-up ledger entries
+  (0.33.0) the building menu's keywords, GLOBs, kit MISCs and recipes take ids from the free pool: esp/build_menu_records.py,
+              allocation kept in esp/build_ids.json.
   0x874       FURN  HW_BuilderCamp (0.19.0): the camp builder workbench (the neutral camp and the ledger camps)
   0xA40-0xAA3 MISC  0.19.0 builder tokens: site upgrades (ENABLED index * 12 + bit) and the four dedications (0xAA0-)
   0xB40-0xBA3 COBJ  0.19.0 builder recipes for those tokens (materials; HW_BenchSite/Rank/Built conditions; 0.25.0: no gold, + HW_ObjUp<b>)
@@ -788,6 +790,9 @@ def main(out):
     br = base_records.records(sys.modules[__name__])
     globs += br['GLOB']; toks += br['MISC']; cobjs += br['COBJ']; h_qust += br['QUST']; b_acti += br['ACTI']
     mgefs += br['MGEF']; spels += br['SPEL']  # 0.23.0 Horse's Rest
+    import build_menu_records  # 0.33.0 the building menu: a kit recipe per catalog piece at the Builder Workbench
+    bm = build_menu_records.records(sys.modules[__name__])
+    kws += bm['KYWD']; globs += bm['GLOB']; toks += bm['MISC']; cobjs += bm['COBJ']
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)

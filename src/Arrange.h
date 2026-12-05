@@ -88,6 +88,7 @@ namespace HW::Arrange
     void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner = 0);
     std::int32_t           BenchRecipesReady();                      // 0.32.2: the builder workbench's own recipes you can make now
     void                   OpenBenchRecipes(RE::FormID a_bench);     // 0.32.2: the game's crafting menu at this workbench
+    bool                   OpenCampCrafting();  // 0.33.0: the building menu at the nearest workbench, or a temporary one (main thread)
     bool                   HoldRef(RE::FormID a_ref);                                // pick up this piece (the bench's "Move this workbench")
 
     // ---- 0.30.0 milestone 4: bases built piece by piece ----

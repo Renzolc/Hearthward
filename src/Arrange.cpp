@@ -115,6 +115,7 @@ namespace HW::Arrange
         std::unordered_map<RE::FormID, Free>      g_free;
         std::unordered_map<std::uint32_t, Frame>  g_frames;  // owners seen by the scan (not saved)
         std::array<RE::FormID, 7>                 g_benches{};
+        std::vector<std::uint16_t>                g_kitPending;  // 0.33.0: built at the workbench, held one after another (in the stash meanwhile)
         DebugCamp                                 g_debug;  // 0.32.2: debug menu, per save (HWD1)  // Renzo-Hearthward.esp bench bases (0x870-0x876)
         std::unordered_map<std::uint32_t, float>  g_reach;    // 0.30.0: owners whose pieces may stand farther out (not saved)
         Change                                    g_change;   // 0.30.0
@@ -649,6 +650,11 @@ namespace HW::Arrange
                 if (!a_free.placed) {  // a fresh piece never set down: back into the stash
                     ToStash(g_held.ref, nullptr, true);
                     Notify(std::format("The {} goes back into the stash.", label));
+                    if (!g_kitPending.empty()) {  // 0.33.0: and the rest built with it stay there
+                        Notify(std::format("{} more built piece{} wait in the stash (Camp Kit > Building options > Place a piece).", g_kitPending.size(),
+                            g_kitPending.size() == 1 ? "" : "s"));
+                        g_kitPending.clear();
+                    }
                 } else {
                     r->SetPosition(g_held.fromPos);
                     r->SetAngle(g_held.fromAng);
@@ -917,6 +923,7 @@ namespace HW::Arrange
         }
 
 #include "ArrangeLive.inl"
+#include "BuildKits.inl"
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
@@ -1110,6 +1117,7 @@ namespace HW::Arrange
         Api();  // map the keyboard functions here, on the main thread, before the poll thread uses them
         InstallDispatchHook();  // 0.32.0: the wheel, the mouse buttons and Esc while holding
         InstallBenchHook();     // 0.32.2: activating a builder workbench opens the building menu
+        InstallKits();          // 0.33.0: the building menu's kit recipes
         std::thread(PollThread).detach();
     }
 
@@ -1118,6 +1126,7 @@ namespace HW::Arrange
         if (!a_player) {
             return;
         }
+        KitTick(a_player);  // 0.33.0
         std::vector<std::uint32_t> fromSink;
         {
             std::scoped_lock l(g_keyLock);
@@ -1405,6 +1414,10 @@ namespace HW::Arrange
             r->ActivateRef(player, 0, nullptr, 1, false);
             g_benchPass = 0;
         });
+    }
+    bool OpenCampCrafting()
+    {
+        return OpenCampCraftingNow();
     }
     bool HoldRef(RE::FormID a_ref)
     {
