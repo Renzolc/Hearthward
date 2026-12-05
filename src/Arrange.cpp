@@ -1257,6 +1257,18 @@ namespace HW::Arrange
             return st.hasSpot && it != g_frames.end() && now - it->second.seen < 5s;
         }));
     }
+    bool TakeFromStash(std::uint16_t a_piece)
+    {
+        auto it = std::ranges::find_if(g_stash, [&](const Stashed& st) { return st.piece == a_piece && !st.hasSpot; });
+        if (it == g_stash.end()) {
+            it = std::ranges::find_if(g_stash, [&](const Stashed& st) { return st.piece == a_piece; });
+        }
+        if (it == g_stash.end() || !IsCat(a_piece)) {
+            return false;
+        }
+        g_stash.erase(it);
+        return true;
+    }
     void AddToStash(std::uint16_t a_piece)
     {
         if (a_piece < Catalog::kPieces.size() && g_stash.size() < kMaxStash) {

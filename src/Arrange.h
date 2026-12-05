@@ -76,6 +76,7 @@ namespace HW::Arrange
     std::size_t            FreeCount();
     std::size_t            RememberedReady();  // stash entries whose camp, site or base stands near you now
     void                   AddToStash(std::uint16_t a_piece);
+    bool                   TakeFromStash(std::uint16_t a_piece);  // 0.33.0 scrap: one catalog piece out of the stash (no spot kept first)
     bool                   PlaceFromStash(std::uint16_t a_piece, RE::FormID a_form = 0);  // spawn one in front of you, held
     // 0.29.0 camp-to-base migration: a retired site's piece into the stash, by base form; a_owner != 0 remembers its
     // spot (local x/y/z and turn in a_owner's frame) for "Put back the pieces as they were"

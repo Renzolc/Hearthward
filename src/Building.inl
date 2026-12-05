@@ -179,6 +179,45 @@ void OpenPlace()
     ShowPaged("Place a piece: it is held in front of you. G sets it down, Delete puts it back into the stash.", labels, acts, g_placePage, [] { OpenPlace(); },
         [] { OpenBuilding2(); });
 }
+// 0.33.0 scrap (Hearth Craft's breakdown recipes): a stashed catalog piece back into its materials. A placed piece is
+// stored first: pick it up (G) and press Delete, and it goes into the stash.
+std::size_t g_scrapPage{ 0 };
+void OpenScrap()
+{
+    std::vector<std::string>           labels;
+    std::vector<std::function<void()>> acts;
+    for (const auto& l : Arrange::StashSummary()) {
+        if (l.piece >= Arrange::Catalog::kPieces.size()) {
+            continue;
+        }
+        const auto& p = Arrange::Catalog::kPieces[l.piece];
+        labels.push_back(std::format("{}{}: {}", l.label, l.count > 1 ? std::format(" (x{})", l.count) : std::string(), CostText(p)));
+        acts.push_back([piece = l.piece] {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !Arrange::TakeFromStash(piece)) {
+                return;
+            }
+            const auto& p = Arrange::Catalog::kPieces[piece];
+            for (const auto& c : p.cost) {
+                if (c.n) {
+                    if (auto* f = CatForm(c.id)) {
+                        player->AddObjectToContainer(f, nullptr, c.n, nullptr);
+                    }
+                }
+            }
+            logger::info("Building: {} scrapped from the stash ({})", p.label, CostText(p));
+            Notify(std::format("The {} is taken apart: {}.", p.label, CostText(p)));
+            OpenScrap();
+        });
+    }
+    if (labels.empty()) {
+        g_acts.assign(1, [] { OpenBuilding2(); });
+        ShowButtons("Nothing to scrap: the stash holds no built pieces. To scrap a placed piece, pick it up (G) and press Delete to store it first.", { "Back" });
+        return;
+    }
+    ShowPaged("Scrap a stored piece: its materials come back to you. (A placed piece: pick it up with G, press Delete to store it.)", labels, acts, g_scrapPage,
+        [] { OpenScrap(); }, [] { OpenBuilding2(); });
+}
 void OpenBuilding2()
 {
     if (Arrange::Holding()) {
@@ -202,6 +241,12 @@ void OpenBuilding2()
         g_placePage = 0;
         OpenPlace();
     });
+    if (stash > 0) {
+        add("Scrap a stored piece (materials back)", [] {
+            g_scrapPage = 0;
+            OpenScrap();
+        });
+    }
     if (ready > 0) {
         add(std::format("Put back {} piece{} as they were", ready, ready == 1 ? "" : "s"), [] {
             const auto n = Arrange::PutBackRemembered();
