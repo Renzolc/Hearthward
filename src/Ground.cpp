@@ -213,16 +213,27 @@ namespace HW::Ground
             return out;
         }
 
+        // 0.31.6: a real script is one that is not the engine's bare "ObjectReference" type. The VM keeps an ObjectReference entry for
+        // any ref that some script has looked at or registered on (0.31.6c read that as "scripted" and left RockShelf01 standing).
         bool HasScripts(RE::TESObjectREFR* a_ref)
         {
-            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
-            auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
-            if (!policy) {
+            std::string names = ScriptNames(a_ref);
+            if (names.empty()) {
                 return false;
             }
-            const auto           handle = policy->GetHandleForObject(a_ref->GetFormType(), a_ref);
-            RE::BSSpinLockGuard  lock(vm->attachedScriptsLock);
-            return vm->attachedScripts.find(handle) != vm->attachedScripts.end();
+            std::size_t pos = 0;
+            while (pos <= names.size()) {
+                auto end = names.find(", ", pos);
+                if (end == std::string::npos) {
+                    end = names.size();
+                }
+                const auto one = std::string_view(names).substr(pos, end - pos);
+                if (one != "ObjectReference") {
+                    return true;
+                }
+                pos = end + 2;
+            }
+            return false;
         }
 
         float HalfExtent(RE::TESObjectREFR* a_ref, RE::TESBoundObject* a_base)
