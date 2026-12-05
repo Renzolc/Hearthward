@@ -22,8 +22,10 @@
 #include "Lair.h"
 #include "Settings.h"
 #include "PlacementMath.h"
+#include "LivePlace.h"
 #include "Sites.h"
 
+#include <cstring>
 #include <numbers>
 #include <thread>
 #include <unordered_map>
@@ -61,6 +63,8 @@ namespace HW::Arrange
         struct Ovr  // the player's arrangement of one spot, in the site's frame
         {
             float        dx{ 0.0f }, dy{ 0.0f }, dz{ 0.0f }, dyaw{ 0.0f };
+            float        tx{ 0.0f }, ty{ 0.0f };  // 0.32.0: its lean (co-save v4)
+            std::uint8_t tilted{ 0 };
             std::uint8_t floor{ 1 };  // set down on what is under it (snapped again after a rebuild)
             std::uint32_t owner{ 0 };
         };
@@ -227,6 +231,10 @@ namespace HW::Arrange
 
         Held              g_held;
         std::atomic<bool> g_holding{ false };
+        void              BeginLive(RE::TESObjectREFR* a_ref);  // 0.32.0 (ArrangeLive.inl)
+        void              Release();
+        std::string       LiveHelp();
+        std::size_t       LiveCollisionNodes();
         std::mutex        g_keyLock;
         std::vector<std::uint32_t> g_keys;  // key-down codes from the input sink, read on the main thread
 
@@ -344,6 +352,10 @@ namespace HW::Arrange
             a_ref->SetPosition(pos);
             auto ang = a_ref->GetAngle();
             ang.z = a_r.defYaw + a_o.dyaw;
+            if (a_o.tilted) {  // 0.32.0: set down leaning with the surface
+                ang.x = a_o.tx;
+                ang.y = a_o.ty;
+            }
             a_ref->SetAngle(ang);
             if (a_o.floor) {
                 g_snapQueue.emplace_back(a_ref->GetFormID(), clock::now() + 10s);
@@ -444,8 +456,7 @@ namespace HW::Arrange
         {
             auto* r = Ref(g_held.ref);
             if (!r) {
-                g_held = {};
-                g_holding = false;
+                Release();
                 return;
             }
             const float h = a_player->GetAngleZ();
@@ -560,9 +571,14 @@ namespace HW::Arrange
             if (r->Get3D()) {
                 r->SetMotionType(RE::hkpMotion::MotionType::kKeyframed, true);  // it must not fall or tumble while it follows you (bLockObjects keyframes pieces too)
             }
+            BeginLive(r);
             g_holding = true;
             auto* base = r->GetBaseObject();
-            Notify(std::format("Arranging the {}. {}", base && *base->GetName() ? base->GetName() : "piece", HelpText()));
+            if (Settings::Get().arrangeHint || !Settings::Get().arrangeLive) {
+                Notify(std::format("Arranging the {}. {}", base && *base->GetName() ? base->GetName() : "piece", HelpText()));
+            }
+            logger::info("Arrange: holding {:08X} ({}), live {}, {} collision node(s) off while held", r->GetFormID(), base ? base->GetName() : "?", Settings::Get().arrangeLive,
+                LiveCollisionNodes());
         }
         void ToStash(RE::FormID a_ref, const Spot* a_spot, bool a_quiet);
         // the standing camp, site or base nearest to a point (seen by the scan in the last few seconds)
@@ -605,8 +621,7 @@ namespace HW::Arrange
                     MoveExtras(a_free, r);
                     Notify("Put back where it was.");
                 }
-                g_held = {};
-                g_holding = false;
+                Release();
                 return;
             }
             const float maxDist = Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter;
@@ -622,8 +637,7 @@ namespace HW::Arrange
             logger::info("Arrange: built {} {:08X} set down {:.0f},{:.0f},{:.0f} (owner {:08X}, local {:.0f},{:.0f})", label, g_held.ref, pos.x, pos.y, pos.z, owner,
                 a_free.spot.x, a_free.spot.y);
             Notify(std::format("{} set down.", label));
-            g_held = {};
-            g_holding = false;
+            Release();
         }
         void SetDown(bool a_restore)
         {
@@ -650,7 +664,11 @@ namespace HW::Arrange
                 ToLocal(reg.heading, pos.x - reg.defPos.x, pos.y - reg.defPos.y, o.dx, o.dy);
                 o.dz = pos.z - reg.defPos.z;
                 o.dyaw = r->GetAngle().z - reg.defYaw;
-                o.floor = g_held.raise < 1.0f ? 1 : 0;
+                const auto a3 = r->GetAngle();
+                o.tilted = std::abs(a3.x) > 0.005f || std::abs(a3.y) > 0.005f ? 1 : 0;
+                o.tx = o.tilted ? a3.x : 0.0f;
+                o.ty = o.tilted ? a3.y : 0.0f;
+                o.floor = g_held.raise < 1.0f && !o.tilted ? 1 : 0;  // a leaning piece keeps its exact height (the snap pass would stand it on its low edge)
                 if (std::abs(o.dx) < 2.0f && std::abs(o.dy) < 2.0f && std::abs(o.dz) < 2.0f && std::abs(std::remainder(o.dyaw, 2.0f * kPi)) < 0.01f) {
                     g_ovr.erase(reg.key);  // set down on its own spot: no arrangement
                 } else if (g_ovr.size() < kMaxOverrides || g_ovr.contains(reg.key)) {
@@ -663,8 +681,7 @@ namespace HW::Arrange
                 Changed(r, &g_held.fromPos);
                 Notify("Set down.");
             }
-            g_held = {};
-            g_holding = false;
+            Release();
         }
         void ResetHeld()
         {
@@ -673,8 +690,7 @@ namespace HW::Arrange
                 const auto label = LabelOf(fit->second.piece, fit->second.form);
                 ToStash(g_held.ref, nullptr, false);
                 Notify(std::format("The {} is stored in the stash.", label));
-                g_held = {};
-                g_holding = false;
+                Release();
                 return;
             }
             const auto it = g_reg.find(g_held.ref);
@@ -687,8 +703,7 @@ namespace HW::Arrange
                 Changed(r);
                 Notify("Back on its own spot.");
             }
-            g_held = {};
-            g_holding = false;
+            Release();
         }
         std::int32_t EmptyInto(RE::TESObjectREFR* a_from, RE::TESObjectREFR* a_to)  // a built storage piece's contents go to you
         {
@@ -863,6 +878,8 @@ namespace HW::Arrange
             return vk != 0 && (api.state(static_cast<int>(vk)) & 0x8000) != 0;
         }
 
+#include "ArrangeLive.inl"
+
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
         std::mutex                                                 g_pollLock;
@@ -883,8 +900,16 @@ namespace HW::Arrange
                     down.clear();
                     continue;
                 }
+                if (g_holding && !g_hookOn) {  // 0.32.0: without the dispatch hook a left click still sets the piece down
+                    static bool lmb = false;
+                    const bool  d = Down(0x01);
+                    if (d && !lmb && GameHasFocus()) {
+                        PushAct(Act::kConfirm);
+                    }
+                    lmb = d;
+                }
                 for (const int k : { st.arrangeKey, st.arrangeTurnLeft, st.arrangeTurnRight, st.arrangeRaise, st.arrangeLower, st.arrangeNearer, st.arrangeFarther, st.arrangeCancel,
-                         st.arrangeReset }) {
+                         st.arrangeReset, st.arrangeSnap, st.arrangeAlignKey }) {
                     if (k <= 0) {
                         continue;
                     }
@@ -905,7 +930,7 @@ namespace HW::Arrange
             const auto& st = Settings::Get();
             const auto  is = [&](int a_k) { return a_k > 0 && a_code == static_cast<std::uint32_t>(a_k); };
             return is(st.arrangeKey) || (g_holding && (is(st.arrangeTurnLeft) || is(st.arrangeTurnRight) || is(st.arrangeRaise) || is(st.arrangeLower) || is(st.arrangeNearer) ||
-                                                        is(st.arrangeFarther) || is(st.arrangeCancel) || is(st.arrangeReset)));
+                                                        is(st.arrangeFarther) || is(st.arrangeCancel) || is(st.arrangeReset) || is(st.arrangeSnap) || is(st.arrangeAlignKey)));
         }
 
         class InputSink : public RE::BSTEventSink<RE::InputEvent*>
@@ -934,7 +959,7 @@ namespace HW::Arrange
                     if (n == 1) {
                         logger::info("Arrange: the input sink receives key events (first key {:02X})", code);
                     }
-                    if (IsOurs(code)) {
+                    if (IsOurs(code) && !g_hookOn) {  // 0.32.0: with the dispatch hook the key was taken before any sink
                         std::scoped_lock l(g_keyLock);
                         g_keys.push_back(code);  // the main thread checks the menus and logs the outcome in Tick
                     }
@@ -943,6 +968,41 @@ namespace HW::Arrange
             }
         };
 
+        // 0.32.0: set down only where it fits (live placement); the old follow mode sets down anywhere as before
+        void Confirm()
+        {
+            auto* r = Ref(g_held.ref);
+            if (r && Settings::Get().arrangeLive) {
+                const auto f = FitNow(r);
+                if (f != LivePlace::Fit::kOk) {
+                    SayFit(true);
+                    logger::info("Arrange: set-down refused: {}{}", LivePlace::FitText(f), g_live.fitWhy.empty() ? "" : " (" + g_live.fitWhy + ")");
+                    return;
+                }
+            }
+            SetDown(false);
+        }
+        void HandleAct(RE::PlayerCharacter* a_player, Act a_a)
+        {
+            (void)a_player;
+            if (!g_holding) {
+                return;
+            }
+            const auto& st = Settings::Get();
+            switch (a_a) {
+            case Act::kConfirm: Confirm(); break;
+            case Act::kCancel: SetDown(true); break;
+            case Act::kWheelUp:
+            case Act::kWheelDown:
+                {
+                    LivePlace::HeldState hs{ g_held.yawOff, g_held.dist, g_held.raise };
+                    const auto           mode = LivePlace::WheelMode(Down(0x10), Down(0x11), Down(0x12));
+                    LivePlace::ApplyWheel(hs, mode, a_a == Act::kWheelUp ? 1 : -1, st.arrangeTurnStep, st.arrangeFineStep);
+                    g_held.yawOff = hs.yawOff, g_held.dist = hs.dist, g_held.raise = hs.raise;
+                    break;
+                }
+            }
+        }
         void HandleKey(RE::PlayerCharacter* a_player, std::uint32_t a_code)
         {
             const auto& st = Settings::Get();
@@ -953,9 +1013,15 @@ namespace HW::Arrange
                 }
                 return;
             }
-            const float step = st.arrangeTurnStep * kPi / 180.0f;
+            const float step = (Down(0x10) ? st.arrangeFineStep : st.arrangeTurnStep) * kPi / 180.0f;  // Shift: fine
             if (is(st.arrangeKey)) {
-                SetDown(false);
+                Confirm();
+            } else if (is(st.arrangeSnap)) {
+                g_live.snap = !g_live.snap;
+                Notify(g_live.snap ? std::format("Snap on ({:.0f} units, {:.0f} degrees).", st.arrangeGrid, st.arrangeSnapAngle) : std::string("Snap off."));
+            } else if (is(st.arrangeAlignKey)) {
+                g_live.align = !g_live.align;
+                Notify(g_live.align ? "Small props lean with the ground." : "Upright.");
             } else if (is(st.arrangeCancel)) {
                 SetDown(true);
             } else if (is(st.arrangeReset)) {
@@ -1003,6 +1069,7 @@ namespace HW::Arrange
             logger::info("Arrange: input sink installed (key {:02X})", Settings::Get().arrangeKey);
         }
         Api();  // map the keyboard functions here, on the main thread, before the poll thread uses them
+        InstallDispatchHook();  // 0.32.0: the wheel, the mouse buttons and Esc while holding
         std::thread(PollThread).detach();
     }
 
@@ -1074,6 +1141,16 @@ namespace HW::Arrange
         for (const auto k : keys) {
             HandleKey(a_player, k);
         }
+        std::vector<Act> acts;
+        {
+            std::scoped_lock l(g_actLock);
+            acts.swap(g_acts);
+        }
+        if (!blocked) {  // a click or wheel notch that opened a menu does nothing here
+            for (const auto a : acts) {
+                HandleAct(a_player, a);
+            }
+        }
         if (now >= g_scanAt) {
             g_scanAt = now + 500ms;
             Scan();
@@ -1086,7 +1163,11 @@ namespace HW::Arrange
                 SetDown(true);
                 return;
             }
-            Follow(a_player, false);
+            if (Settings::Get().arrangeLive) {
+                LiveFollow(a_player);  // 0.32.0: Fallout 4 style
+            } else {
+                Follow(a_player, false);
+            }
         }
     }
 
@@ -1460,8 +1541,73 @@ namespace HW::Arrange
         return g_holding;
     }
 
+    void TestAim(const RE::NiPoint3* a_eye, const RE::NiPoint3* a_dir)
+    {
+        g_testAim = a_eye && a_dir;
+        if (g_testAim) {
+            g_testEye = *a_eye;
+            g_testDir = *a_dir;
+        }
+    }
+    void TestSetHeld(float a_dist, float a_raise, float a_yawOff)
+    {
+        g_held.dist = a_dist;
+        g_held.raise = a_raise;
+        g_held.yawOff = a_yawOff;
+    }
+    LiveProbe TestLiveFrame()
+    {
+        LiveProbe pr;
+        pr.hook = g_hookOn;
+        pr.leanSigns = std::format("forward {}{}, side {}{}", g_tiltSign.x, g_tiltSign.xKnown ? " (seen in game)" : "", g_tiltSign.y, g_tiltSign.yKnown ? " (seen in game)" : "");
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!g_holding || !player) {
+            return pr;
+        }
+        LiveFollow(player);
+        auto* r = Ref(g_held.ref);
+        pr.holding = g_holding;
+        if (!r) {
+            return pr;
+        }
+        pr.pos = r->GetPosition();
+        const auto a = r->GetAngle();
+        pr.yaw = a.z, pr.tiltX = a.x, pr.tiltY = a.y;
+        pr.fit = static_cast<int>(g_live.fit);
+        pr.why = g_live.fitWhy;
+        pr.collision = !CollisionOff();
+        RayHit     down;
+        const auto skip = SkipOf(g_held.ref);
+        if (CastRay(r->GetParentCell(), { pr.pos.x, pr.pos.y, pr.pos.z + 200.0f }, { pr.pos.x, pr.pos.y, pr.pos.z - 1400.0f }, skip, down)) {
+            pr.bottomGap = pr.pos.z - BottomOffset(r) - down.p.z;
+        } else {
+            pr.bottomGap = 9999.0f;
+        }
+        return pr;
+    }
+    int TestFitAt(const RE::NiPoint3& a_pos, float a_yaw, std::string& a_why)
+    {
+        auto* r = g_holding ? Ref(g_held.ref) : nullptr;
+        if (!r) {
+            a_why = "nothing held";
+            return -1;
+        }
+        return static_cast<int>(CheckFit(r, a_pos, a_yaw, true, 0.0f, a_why));
+    }
+    void TestAct(int a_act)
+    {
+        if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+            HandleAct(player, static_cast<Act>(std::clamp(a_act, 0, 3)));
+        }
+    }
+    void        TestToggleSnap() { g_live.snap = !g_live.snap; }
+    const char* TestFitText(int a_fit) { return a_fit < 0 ? "-" : LivePlace::FitText(static_cast<LivePlace::Fit>(a_fit)); }
+
     std::string HelpText()
     {
+        if (Settings::Get().arrangeLive) {
+            return LiveHelp();
+        }
         const auto& st = Settings::Get();
         auto        k = [](int a_code) -> std::string {
             switch (a_code) {
@@ -1488,9 +1634,11 @@ namespace HW::Arrange
             if (auto* r = Ref(g_held.ref)) {
                 r->SetPosition(g_held.fromPos);
                 r->SetAngle(g_held.fromAng);
+                if (const auto fit = g_free.find(g_held.ref); fit != g_free.end()) {
+                    MoveExtras(fit->second, r);
+                }
             }
-            g_held = {};
-            g_holding = false;
+            Release();
         }
         if (!a_intfc->OpenRecord(kRecord, kVersion)) {
             return;
@@ -1547,7 +1695,19 @@ namespace HW::Arrange
             a_intfc->WriteRecordData(f.form);  // v3
             a_intfc->WriteRecordData(f.extras[0]), a_intfc->WriteRecordData(f.extras[1]);
         }
-        logger::info("Co-save: HWA1 v{}: {} arranged spot(s), {} known piece(s), {} in the stash, {} built piece(s) placed", kVersion, n, live.size(), g_stash.size(),
+        // v4 (0.32.0): the lean of arranged spots set down leaning with the surface
+        std::uint32_t nt = 0;
+        for (const auto& kv : g_ovr) {
+            nt += kv.second.tilted ? 1 : 0;
+        }
+        a_intfc->WriteRecordData(nt);
+        for (const auto& [key, o] : g_ovr) {
+            if (o.tilted) {
+                a_intfc->WriteRecordData(key);
+                a_intfc->WriteRecordData(o.tx), a_intfc->WriteRecordData(o.ty);
+            }
+        }
+        logger::info("Co-save: HWA1 v{}: {} arranged spot(s) ({} leaning), {} known piece(s), {} in the stash, {} built piece(s) placed", kVersion, n, nt, live.size(), g_stash.size(),
             freeLive.size());
     }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -1663,6 +1823,21 @@ namespace HW::Arrange
             }
         }
         logger::info("Co-save: HWA1 v{}: {} in the stash, {} of {} built piece(s) standing", a_version, g_stash.size(), keptF, nf);
+        if (a_version >= 4) {
+            std::uint32_t nt = 0, keptT = 0;
+            a_intfc->ReadRecordData(nt);
+            for (std::uint32_t i = 0; i < nt && i < kMaxOverrides * 2; ++i) {
+                std::uint64_t key = 0;
+                float         tx = 0.0f, ty = 0.0f;
+                a_intfc->ReadRecordData(key);
+                a_intfc->ReadRecordData(tx), a_intfc->ReadRecordData(ty);
+                if (const auto it = g_ovr.find(key); it != g_ovr.end() && std::isfinite(tx) && std::isfinite(ty)) {
+                    it->second.tilted = 1, it->second.tx = tx, it->second.ty = ty;
+                    ++keptT;
+                }
+            }
+            logger::info("Co-save: HWA1 v{}: {} of {} arranged spot(s) leaning", a_version, keptT, nt);
+        }
         return true;
     }
     void Revert()
@@ -1676,6 +1851,11 @@ namespace HW::Arrange
         g_reach.clear();
         g_held = {};
         g_holding = false;
+        g_live = {};
+        {
+            std::scoped_lock la(g_actLock);
+            g_acts.clear();
+        }
         std::scoped_lock l(g_keyLock);
         g_keys.clear();
         g_pollAccepted.clear();

@@ -158,6 +158,17 @@ namespace HW::Menu
             Check("Wanderers", s.siteWanderers, "0.23.0: themed wanderers (pilgrims, scholars, traders and more) stop by your rank II+ sites with a small trade and a rumor.");
             SliderF("Days between wanderers", s.wandererDays, 1.0f, 14.0f, "%.0f", "0.23.0: game days between wanderers at the same site.");
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
+            ImGui::SeparatorText("Arranging pieces (0.32.0)");
+            Check("Live placement", s.arrangeLive, "The held piece follows your crosshair onto what you look at, green where it fits, red where it doesn't (Fallout 4 style). Off: the 0.31 behaviour.");
+            Check("Lean with the ground", s.arrangeAlign, "Small props lean with the surface under them; furniture and stations stay upright.");
+            SliderF("Most lean (degrees)", s.arrangeMaxTilt, 0.0f, 45.0f, "%.0f", "How far a prop may lean.");
+            Check("Green/red tint", s.arrangeTint, "The held piece glows green where it fits and red where it doesn't.");
+            SliderF("Steepest ground (degrees)", s.arrangeMaxSlope, 5.0f, 90.0f, "%.0f", "Steeper ground is refused (a raised piece ignores it).");
+            SliderF("Fine turn (degrees)", s.arrangeFineStep, 0.1f, 15.0f, "%.1f", "Per wheel notch or Z/X press with Shift held.");
+            SliderF("Snap grid (units)", s.arrangeGrid, 0.0f, 256.0f, "%.0f", "B toggles snapping to the site's grid (0 = angle only).");
+            SliderF("Snap angle (degrees)", s.arrangeSnapAngle, 0.0f, 90.0f, "%.0f", "B toggles snapping the turn to this step.");
+            Check("No collision while held", s.arrangeNoCollision, "The held piece can't shove you, NPCs or loose items; it gets its collision back when set down.");
+            Check("Show the controls", s.arrangeHint, "A message with the controls when you pick a piece up.");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");

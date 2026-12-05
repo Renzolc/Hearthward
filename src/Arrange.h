@@ -31,7 +31,7 @@
 namespace HW::Arrange
 {
     constexpr std::uint32_t kRecord = 'HWA1';
-    constexpr std::uint32_t kVersion = 3;  // 0.28.0 v2: the stash and built pieces; 0.29.0 v3: style pieces (any form) and lights. v1-v2 load
+    constexpr std::uint32_t kVersion = 4;  // 0.28.0 v2: the stash and built pieces; 0.29.0 v3: style pieces (any form) and lights; 0.32.0 v4: leaning spots. v1-v3 load
 
     // An owner is a placing site: OwnerId('C', "4") a Bundles camp kind, ('S', key) a ledger site, ('L', id) a lair,
     // ('B', instance) a permanent base. Pieces of different owners never share an arrangement.
@@ -109,6 +109,26 @@ namespace HW::Arrange
     std::string                TestKeyPoll(bool& a_ok);          // 0.31.6 test mode: the keyboard poll can map and read the arrange key
     bool                       TestRegistered(RE::FormID a_ref);  // 0.31.5 test mode: the piece is one the key can pick up (after a fresh scan)
     bool                       TestHeld(RE::FormID& a_ref, float& a_yawOff, float& a_raise, float& a_dist);
+    // 0.32.0 live placement, test mode (main thread, no input sent)
+    struct LiveProbe
+    {
+        bool         holding{ false };
+        RE::NiPoint3 pos{};
+        float        yaw{ 0 }, tiltX{ 0 }, tiltY{ 0 };
+        float        bottomGap{ 0 };  // the piece's bottom minus the surface straight under it
+        int          fit{ 0 };        // LivePlace::Fit
+        std::string  why;
+        bool         collision{ true };
+        bool         hook{ false };
+        std::string  leanSigns;
+    };
+    void        TestAim(const RE::NiPoint3* a_eye, const RE::NiPoint3* a_dir);  // aim from a point along a direction (nullptr: the camera again)
+    void        TestSetHeld(float a_dist, float a_raise, float a_yawOff);
+    LiveProbe   TestLiveFrame();                                                // one frame of the held piece, then where it went and its verdict
+    int         TestFitAt(const RE::NiPoint3& a_pos, float a_yaw, std::string& a_why);  // the held piece's verdict at a spot (it is not moved)
+    void        TestAct(int a_act);                                             // 0 click, 1 Esc, 2 wheel up, 3 wheel down
+    void        TestToggleSnap();
+    const char* TestFitText(int a_fit);
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);

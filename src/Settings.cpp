@@ -175,6 +175,20 @@ namespace HW
             else if (key == "iarrangereset") arrangeReset = std::clamp(static_cast<int>(f), 0, 255);
             else if (key == "farrangeturnstep") arrangeTurnStep = std::clamp(f, 1.0f, 90.0f);
             else if (key == "farrangemaxmeters") arrangeMaxMeters = std::clamp(f, 5.0f, 100.0f);
+            else if (key == "barrangelive") arrangeLive = b;
+            else if (key == "barrangeinputhook") arrangeInputHook = b;
+            else if (key == "barrangealignsurface") arrangeAlign = b;
+            else if (key == "farrangemaxtilt") arrangeMaxTilt = std::clamp(f, 0.0f, 45.0f);
+            else if (key == "farrangealignmaxsize") arrangeAlignSize = std::clamp(f, 0.0f, 400.0f);
+            else if (key == "barrangetint") arrangeTint = b;
+            else if (key == "farrangemaxslope") arrangeMaxSlope = std::clamp(f, 5.0f, 90.0f);
+            else if (key == "farrangefinestep") arrangeFineStep = std::clamp(f, 0.1f, 15.0f);
+            else if (key == "barrangenocollision") arrangeNoCollision = b;
+            else if (key == "iarrangesnap") arrangeSnap = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "iarrangealignkey") arrangeAlignKey = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "farrangegrid") arrangeGrid = std::clamp(f, 0.0f, 512.0f);
+            else if (key == "farrangesnapangle") arrangeSnapAngle = std::clamp(f, 0.0f, 90.0f);
+            else if (key == "barrangehint") arrangeHint = b;
             else if (key == "blegacysites") legacySites = b;
             else if (key == "bhomeraids") homeRaids = b;
             else if (key == "fhomeraiddays") homeRaidDays = std::clamp(f, 1.0f, 60.0f);
@@ -352,6 +366,20 @@ namespace HW
             { "Arrange", "iArrangeReset", fi(arrangeReset) },
             { "Arrange", "fArrangeTurnStep", ff(arrangeTurnStep) },
             { "Arrange", "fArrangeMaxMeters", ff(arrangeMaxMeters) },
+            { "Arrange", "bArrangeLive", fb(arrangeLive) },
+            { "Arrange", "bArrangeInputHook", fb(arrangeInputHook) },
+            { "Arrange", "bArrangeAlignSurface", fb(arrangeAlign) },
+            { "Arrange", "fArrangeMaxTilt", ff(arrangeMaxTilt) },
+            { "Arrange", "fArrangeAlignMaxSize", ff(arrangeAlignSize) },
+            { "Arrange", "bArrangeTint", fb(arrangeTint) },
+            { "Arrange", "fArrangeMaxSlope", ff(arrangeMaxSlope) },
+            { "Arrange", "fArrangeFineStep", ff(arrangeFineStep) },
+            { "Arrange", "bArrangeNoCollision", fb(arrangeNoCollision) },
+            { "Arrange", "iArrangeSnap", fi(arrangeSnap) },
+            { "Arrange", "iArrangeAlignKey", fi(arrangeAlignKey) },
+            { "Arrange", "fArrangeGrid", ff(arrangeGrid) },
+            { "Arrange", "fArrangeSnapAngle", ff(arrangeSnapAngle) },
+            { "Arrange", "bArrangeHint", fb(arrangeHint) },
             { "CampToBase", "bLegacySites", fb(legacySites) },
             { "HomeDefense", "bHomeRaids", fb(homeRaids) },
             { "HomeDefense", "fHomeRaidDays", ff(homeRaidDays) },

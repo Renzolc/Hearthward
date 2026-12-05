@@ -135,6 +135,111 @@ std::vector<TestLine> TestCampReplace()
     return out;
 }
 
+// 0.32.0: live placement on the real camp. The chest is held and aimed (from above, straight down) at spots around the
+// camp; it must rest on the surface there, fit somewhere, be refused on top of the workbench's spot and on the player,
+// turn with the wheel, snap to the camp's grid, set down only where it fits, and go back with Esc and Delete.
+std::vector<TestLine> TestLivePlacement(RE::FormID a_chest, RE::FormID a_bench)
+{
+    std::vector<TestLine> out;
+    const auto&           st = Settings::Get();
+    auto*                 player = RE::PlayerCharacter::GetSingleton();
+    auto*                 chest = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_chest);
+    auto*                 bench = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_bench);
+    Bundles::CampInfo     ci;
+    if (!player || !chest || !bench || !Bundles::CampFrame(4, ci)) {
+        out.push_back(Mk("SKIP", "live placement", "no camp, chest or workbench"));
+        return out;
+    }
+    const auto from = chest->GetPosition();
+    if (!Arrange::HoldRef(a_chest)) {
+        out.push_back(Mk("FAIL", "live placement: the chest can be held", ""));
+        return out;
+    }
+    const auto pp = player->GetPosition();
+    const RE::NiPoint3 down{ 0.0f, 0.0f, -1.0f };
+    // a spot around the camp where it fits: 8 directions at 1.1x the camp's radius
+    RE::NiPoint3          good{};
+    Arrange::LiveProbe    gp;
+    std::string           tried;
+    bool                  found = false;
+    for (int k = 0; k < 8 && !found; ++k) {
+        const float a = ci.heading + k * 0.785398f;
+        const float r = std::max(ci.radius * 1.1f, 260.0f);
+        const RE::NiPoint3 spot{ ci.center.x + std::sin(a) * r, ci.center.y + std::cos(a) * r, ci.groundZ + 400.0f };
+        Arrange::TestAim(&spot, &down);
+        Arrange::TestSetHeld(1500.0f, 0.0f, 0.0f);
+        const auto p = Arrange::TestLiveFrame();
+        tried += std::format("{}{}: {}", tried.empty() ? "" : "; ", k, Arrange::TestFitText(p.fit));
+        if (p.holding && p.fit == 0) {
+            found = true;
+            good = spot;
+            gp = p;
+        }
+    }
+    out.push_back(Mk(gp.hook ? "PASS" : "WARN", "live placement: the input dispatch hook is in (wheel, clicks, Esc)", gp.hook ? "installed" : "not installed: keys and G only"));
+    out.push_back(Mk(found ? "PASS" : "FAIL", "live placement: the chest fits on a free spot around the camp", found ? tried : "no spot fits: " + tried));
+    if (found) {
+        out.push_back(Mk(std::abs(gp.bottomGap) <= 6.0f ? "PASS" : "FAIL", "live placement: the held chest rests on the surface under the crosshair",
+            std::format("bottom {:+.1f} units from the surface, lean {:.1f}/{:.1f} deg, collision while held {} (lean signs: {})", gp.bottomGap, gp.tiltX * 57.2958f,
+                gp.tiltY * 57.2958f, gp.collision, gp.leanSigns)));
+        out.push_back(Mk(!gp.collision || !st.arrangeNoCollision ? "PASS" : "FAIL", "live placement: no collision while held", std::format("collision {}", gp.collision)));
+    }
+    {
+        std::string why;
+        const auto  bp = bench->GetPosition();
+        const int   f = Arrange::TestFitAt({ bp.x, bp.y, bp.z }, bench->GetAngle().z, why);
+        out.push_back(Mk(f == 6 ? "PASS" : "FAIL", "live placement: red on the workbench's spot (overlap)", std::format("{} ({})", Arrange::TestFitText(f), why)));
+        why.clear();
+        const int fp = Arrange::TestFitAt({ pp.x, pp.y, pp.z + 2.0f }, 0.0f, why);
+        out.push_back(Mk(fp == 5 ? "PASS" : "FAIL", "live placement: red where the player stands", std::format("{} ({})", Arrange::TestFitText(fp), why)));
+    }
+    if (found) {
+        // the wheel turns it by the step
+        RE::FormID h = 0;
+        float      y0 = 0, r0 = 0, d0 = 0, y1 = 0, r1 = 0, d1 = 0;
+        Arrange::TestAim(&good, &down);
+        Arrange::TestHeld(h, y0, r0, d0);
+        Arrange::TestAct(2);
+        Arrange::TestHeld(h, y1, r1, d1);
+        const float turned = (y1 - y0) * 57.2958f;
+        out.push_back(Mk(std::abs(turned - st.arrangeTurnStep) < 0.1f ? "PASS" : "FAIL", "live placement: a wheel notch turns it", std::format("{:.1f} degrees", turned)));
+        // snap: the camp's grid
+        Arrange::TestToggleSnap();
+        const auto  sp = Arrange::TestLiveFrame();
+        Arrange::TestToggleSnap();
+        auto        l = PlacementMath::ToLocalFrame(ci.heading, sp.pos.x - ci.center.x, sp.pos.y - ci.center.y);
+        const float g = std::max(1.0f, st.arrangeGrid);
+        const float ex = std::abs(l.x - std::round(l.x / g) * g), ey = std::abs(l.y - std::round(l.y / g) * g);
+        out.push_back(Mk(ex < 0.5f && ey < 0.5f ? "PASS" : "FAIL", "live placement: snap puts it on the camp's grid", std::format("local {:.1f},{:.1f} (grid {:.0f})", l.x, l.y, g)));
+        // set down with a click where it fits
+        Arrange::TestLiveFrame();
+        Arrange::TestAct(0);
+        float      a = 0, b = 0, c = 0;
+        const bool still = Arrange::TestHeld(h, a, b, c);
+        const auto at = chest->GetPosition();
+        out.push_back(Mk(!still && Arrange::IsArranged(a_chest) && Dist2D(at, from) > 50.0f ? "PASS" : "FAIL", "live placement: a click sets it down where it fits",
+            std::format("holding {}, arranged {}, moved {:.0f} units", still, Arrange::IsArranged(a_chest), Dist2D(at, from))));
+        // picked up again, aimed onto the workbench's spot at floor level is refused; Esc puts it back
+        Arrange::HoldRef(a_chest);
+        Arrange::TestAct(1);
+        const bool still2 = Arrange::TestHeld(h, a, b, c);
+        out.push_back(Mk(!still2 && Dist2D(chest->GetPosition(), at) < 2.0f ? "PASS" : "FAIL", "live placement: Esc puts it back where it was picked up",
+            std::format("holding {}, moved {:.1f}", still2, Dist2D(chest->GetPosition(), at))));
+        // Delete: back on its own layout spot
+        Arrange::HoldRef(a_chest);
+        Arrange::TestKey(static_cast<std::uint32_t>(st.arrangeReset));
+        out.push_back(Mk(!Arrange::IsArranged(a_chest) && Dist2D(chest->GetPosition(), from) < 2.0f ? "PASS" : "FAIL", "live placement: Delete puts it back on its own spot",
+            std::format("arranged {}, {:.1f} from its spot", Arrange::IsArranged(a_chest), Dist2D(chest->GetPosition(), from))));
+        auto* root = chest->Get3D();
+        const auto layer = root ? static_cast<int>(root->GetCollisionLayer()) : -1;
+        out.push_back(Mk(layer != static_cast<int>(RE::COL_LAYER::kNonCollidable) ? "PASS" : "FAIL", "live placement: collision is back after the set-down", std::format("root layer {}", layer)));
+    } else {
+        Arrange::TestAct(1);
+    }
+    Arrange::TestAim(nullptr, nullptr);
+    return out;
+}
+
 // 0.31.5: the camp's props stand once each, each on its own spot, on the ground; and the arrange key finds them
 std::vector<TestLine> TestCampPlacement()
 {
@@ -177,6 +282,11 @@ std::vector<TestLine> TestCampPlacement()
         const bool after = Arrange::TestHeld(h, a, b, c);
         Arrange::TestLook(0);
         out.push_back(Mk(held && !after ? "PASS" : "FAIL", "G after the set-down picks up the chest", std::format("holding after G {}, after Backspace {}", held, after)));
+    }
+    if (chest && bench && Settings::Get().arrangeLive) {
+        for (const auto& l : TestLivePlacement(chest, bench)) {
+            out.push_back(l);
+        }
     }
     return out;
 }

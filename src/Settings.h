@@ -133,8 +133,8 @@ namespace HW
         bool  arrange{ true };               // bArrange: pick up, move, turn and set down your camp's pieces
         bool  arrangeKeyPoll{ true };        // 0.31.6 bArrangeKeyPoll: also read the arrange keys straight from the keyboard (another mod may swallow the input event)
         int   arrangeKey{ 0x22 };            // iArrangeKey (G): pick up the piece you look at / set it down
-        int   arrangeTurnLeft{ 0x1A };       // iArrangeTurnLeft ([)
-        int   arrangeTurnRight{ 0x1B };      // iArrangeTurnRight (])
+        int   arrangeTurnLeft{ 0x2C };       // iArrangeTurnLeft (Z; 0.32.0, was [ which Relationships now uses)
+        int   arrangeTurnRight{ 0x2D };      // iArrangeTurnRight (X; 0.32.0, was ])
         int   arrangeRaise{ 0xC9 };          // iArrangeRaise (Page Up)
         int   arrangeLower{ 0xD1 };          // iArrangeLower (Page Down)
         int   arrangeNearer{ 0xC7 };         // iArrangeNearer (Home)
@@ -143,6 +143,21 @@ namespace HW
         int   arrangeReset{ 0xD3 };          // iArrangeReset (Delete): back to its layout spot, forget the arrangement
         float arrangeTurnStep{ 15.0f };      // fArrangeTurnStep: degrees per turn press
         float arrangeMaxMeters{ 40.0f };     // fArrangeMaxMeters: how far from its site a piece may be set down
+        // 0.32.0 live placement (Fallout 4 workshop style)
+        bool  arrangeLive{ true };           // bArrangeLive: the held piece follows the crosshair onto the surface you look at (0 = 0.31 follow in front of you)
+        bool  arrangeInputHook{ true };      // bArrangeInputHook: read the wheel and mouse buttons and block attack/zoom while holding (input dispatch hook)
+        bool  arrangeAlign{ true };          // bArrangeAlignSurface: small props lean with the surface under them (furniture stays upright)
+        float arrangeMaxTilt{ 20.0f };       // fArrangeMaxTilt: degrees a prop may lean
+        float arrangeAlignSize{ 60.0f };     // fArrangeAlignMaxSize: props up to this half width (units) lean with the surface
+        bool  arrangeTint{ true };           // bArrangeTint: green when it fits, red when it does not
+        float arrangeMaxSlope{ 35.0f };      // fArrangeMaxSlope: steeper ground is refused (degrees)
+        float arrangeFineStep{ 1.0f };       // fArrangeFineStep: degrees per notch with Shift held
+        bool  arrangeNoCollision{ true };    // bArrangeNoCollision: the held piece has no collision until set down
+        int   arrangeSnap{ 0x30 };           // iArrangeSnap (B): grid and angle snap on/off
+        int   arrangeAlignKey{ 0x31 };       // iArrangeAlignKey (N): lean with the surface on/off
+        float arrangeGrid{ 32.0f };          // fArrangeGrid: snap grid (units)
+        float arrangeSnapAngle{ 15.0f };     // fArrangeSnapAngle: snap angle (degrees)
+        bool  arrangeHint{ true };           // bArrangeHint: the controls on screen when you pick a piece up
         bool  legacySites{ false };          // 0.29.0 [CampToBase] bLegacySites: 1 = the old prebuilt lairs and styled camps (no camp-to-base migration)
         // 0.31.0 [HomeDefense]: raids on your camp (rank III+) and on bases where your spouse or children live (HomeRaid.inl)
         bool  homeRaids{ true };              // bHomeRaids: 0 = no home raids at all (a raid in progress scatters)

@@ -22,6 +22,7 @@
 // unique foes at the end of marker trails, and a companion. Rested gating: the site's ranks/rewards/upgrade
 // spells ride on the host's own sleep buff (Lair/Bundles add and remove it), so they last exactly as long.
 #include "Sites.h"
+#include "PlacementMath.h"
 #include "Arrange.h"
 #include "Catalog.h"
 #include "Bundles.h"

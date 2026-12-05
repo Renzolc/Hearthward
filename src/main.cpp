@@ -50,6 +50,7 @@ namespace
     {
         switch (a_msg->type) {
         case SKSE::MessagingInterface::kDataLoaded:
+            SKSE::AllocTrampoline(256);  // 0.32.0: the first call sets the size (grass hook, terrain hook, input dispatch hook)
             g_ok = HW::Lair::Install();
             HW::Menu::Register();  // 0.7.0: "Hearthward" section in SKSE Menu Framework
             if (g_ok) {

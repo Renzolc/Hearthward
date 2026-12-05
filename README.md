@@ -198,12 +198,27 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 |---|---|---|
 | `bArrange` | 1 | 0 = arrange mode off (saved arrangements are still applied). |
 | `iArrangeKey` | 34 (G) | Pick up the piece you look at; press again to set it down. On a builder workbench it opens the building menu (0.28.0). |
-| `iArrangeTurnLeft` / `iArrangeTurnRight` | 26 ([) / 27 (]) | Turn the held piece by `fArrangeTurnStep` (15) degrees. |
+| `iArrangeTurnLeft` / `iArrangeTurnRight` | 44 (Z) / 45 (X) | Turn the held piece by `fArrangeTurnStep` (15) degrees, `fArrangeFineStep` (1) with Shift (0.32.0: were [ and ], which SkyrimNet Relationships uses). |
 | `iArrangeRaise` / `iArrangeLower` | 201 (Page Up) / 209 (Page Down) | Raise or lower it by 6 units. At 0 it sits on the floor or ground under it. |
 | `iArrangeNearer` / `iArrangeFarther` | 199 (Home) / 207 (End) | Bring it nearer or push it farther (60-800 units). |
 | `iArrangeCancel` | 14 (Backspace) | Put it back where you picked it up. |
 | `iArrangeReset` | 211 (Delete) | Return it to its own layout spot and forget its arrangement. A built piece (0.28.0) goes back into the stash. |
 | `fArrangeMaxMeters` | 40 | A piece is only set down within this distance of its site's centre. |
+
+### Live placement (0.32.0)
+With `bArrangeLive=1` (default) a held piece works like Fallout 4's workshop: it follows the crosshair every frame and rests on the surface you look at (land, a rock top, a floor, another piece's top), at most as far from you as its distance (Ctrl+wheel, Home/End). Small props lean with the surface (`bArrangeAlignSurface`, up to `fArrangeMaxTilt` degrees, props up to `fArrangeAlignMaxSize` units); furniture, containers and stations stay upright. It glows **green** where it fits and **red** where it overlaps another piece, stands on you or an NPC, sits on ground steeper than `fArrangeMaxSlope`, is in water or is too far from its site; a message says why. **Click or G** sets it down only where it fits; **Backspace or Esc** puts it back.
+
+| Control | Default | |
+|---|---|---|
+| Wheel | | turn by `fArrangeTurnStep`; Shift: `fArrangeFineStep` |
+| Ctrl + wheel | | nearer / farther |
+| Alt + wheel | | higher / lower (4 units a notch) |
+| `iArrangeSnap` | 48 (B) | snap to the site's grid (`fArrangeGrid`, 32) and angle (`fArrangeSnapAngle`, 15) on/off |
+| `iArrangeAlignKey` | 49 (N) | lean with the surface on/off |
+| Left click / `iArrangeKey` | G | set down (green only) |
+| Esc / `iArrangeCancel` | Backspace | put back |
+
+The wheel, the mouse buttons and Esc are read by a hook on the game's input dispatch (`bArrangeInputHook=1`), before Hotkey Central or any other mod's input sink, so nothing swallows them; while a piece is held, attack, block, zoom, activate, shout, sneak and sprint never reach the game (looking around and walking still do). Without the hook a left click still sets down (read from the mouse) and the keys work as before. The held piece has no collision while it moves (`bArrangeNoCollision`); each collision node gets its own layer back on the set-down. A piece set down leaning keeps its lean and exact height after a rebuild (co-save HWA1 v4); one set down level on the floor is snapped onto it again as before. The camp's placement and clearing passes never move a piece you arranged.
 
 Combat, death or a save while holding puts the piece back where you picked it up. Arrangements are kept per spot (the site, the piece and its layout position), so a rebuilt site or a camp pitched elsewhere gets them back. A piece set down on the floor is snapped onto it again after a rebuild.
 
