@@ -1,0 +1,249 @@
+// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Copyright (C) 2026 Renzo
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// 0.33.1: short Skyrim-style descriptions for every catalog piece (the building menu and the crafting-menu card).
+// Numbers below are only those the code actually applies. MISC kit tokens have no working DESC; the DLL shows this text.
+
+    inline constexpr std::string_view DescOf(std::string_view a_label)
+    {
+        using namespace std::string_view_literals;
+        // camp basics and early furniture
+        if (a_label == "Bedroll"sv) {
+            return "A traveller's roll. Sleep here at your camp to rest, and to take a blessing if an add-on that grants one stands nearby."sv;
+        }
+        if (a_label == "Cooking pot"sv) {
+            return "A hanging pot over the fire, for cooking food at camp."sv;
+        }
+        if (a_label == "Storage chest"sv) {
+            return "A chest that stays with your camp. What you store here is there when you return."sv;
+        }
+        if (a_label == "Firewood pile"sv) {
+            return "A stack of firewood, set down to keep the camp looking lived-in."sv;
+        }
+        if (a_label == "Lantern"sv) {
+            return "A hanging lantern to light a corner of your camp after dark."sv;
+        }
+        if (a_label == "Candle stand"sv) {
+            return "A standing candle, a small light for a table or bedside."sv;
+        }
+        if (a_label == "Chair"sv) {
+            return "A simple chair you can sit on at camp."sv;
+        }
+        if (a_label == "Bench"sv) {
+            return "A wooden bench, enough for two to sit."sv;
+        }
+        if (a_label == "Square table"sv) {
+            return "A square wooden table for meals or work."sv;
+        }
+        if (a_label == "Round table"sv) {
+            return "A round wooden table for meals or work."sv;
+        }
+        if (a_label == "Small rug"sv) {
+            return "A small rug to soften the ground underfoot."sv;
+        }
+        if (a_label == "Rug"sv) {
+            return "A woven rug for the floor of your camp or hall."sv;
+        }
+        if (a_label == "Long runner"sv) {
+            return "A long runner, for a path or the length of a hall."sv;
+        }
+        if (a_label == "Round rug"sv) {
+            return "A round rug to mark a sitting place around the fire."sv;
+        }
+        if (a_label == "Fur rug"sv) {
+            return "A hide laid on the ground, warm underfoot."sv;
+        }
+        if (a_label == "Fur rug, dark"sv) {
+            return "A dark hide laid on the ground, warm underfoot."sv;
+        }
+        if (a_label == "Fur rug, large"sv) {
+            return "A large hide, enough to cover a sleeping place."sv;
+        }
+        if (a_label == "Plank floor"sv) {
+            return "A floor of wooden planks you can set down as a platform or a room's floor."sv;
+        }
+        if (a_label == "Crate"sv) {
+            return "A wooden crate, for clutter and stores at camp."sv;
+        }
+        if (a_label == "Planter"sv) {
+            return "A planter box, to green a corner of camp or hall."sv;
+        }
+        if (a_label == "Tanning rack"sv) {
+            return "A frame for tanning hides. Use it as you would any tanning rack."sv;
+        }
+        if (a_label == "Grindstone"sv) {
+            return "A grindstone for sharpening weapons at camp."sv;
+        }
+        if (a_label == "Workbench"sv) {
+            return "A carpenter's workbench, for improving arms and armour."sv;
+        }
+        if (a_label == "Alchemy lab"sv) {
+            return "An alchemy table, for brewing potions at camp."sv;
+        }
+        if (a_label == "Arcane enchanter"sv) {
+            return "An enchanting table. Standing at camp, it also serves as an arcane add-on: sleep nearby for the arcane rest blessing."sv;
+        }
+        if (a_label == "Brazier"sv) {
+            return "A brazier, a warm light for the yard or hall."sv;
+        }
+        if (a_label == "Standing brazier"sv) {
+            return "A tall brazier to light a path or a gate."sv;
+        }
+        if (a_label == "Nordic tent"sv) {
+            return "A small Nordic tent. Stand inside it at camp and it keeps the cold out (if camp warmth is enabled)."sv;
+        }
+        if (a_label == "Imperial tent"sv) {
+            return "A small Imperial tent. Stand inside it at camp and it keeps the cold out (if camp warmth is enabled)."sv;
+        }
+        if (a_label == "Wooden platform"sv) {
+            return "A wooden platform, a foundation to build upon."sv;
+        }
+        if (a_label == "Wooden platform, open"sv) {
+            return "An open wooden platform, a foundation to build upon."sv;
+        }
+        if (a_label == "Stone platform"sv) {
+            return "A stone platform, a lasting foundation for a hall or yard."sv;
+        }
+        if (a_label == "Plank floor, worn"sv) {
+            return "Worn wooden planks, a second floor or a weathered path."sv;
+        }
+        if (a_label == "Bed"sv) {
+            return "A proper bed. A double bed is needed before a spouse will live here; children's beds for the children."sv;
+        }
+        if (a_label == "Tall shelf"sv) {
+            return "A tall shelf for books, pots and clutter."sv;
+        }
+        if (a_label == "Fine table"sv) {
+            return "A finer table, fit for a hall."sv;
+        }
+        if (a_label == "Chest of drawers"sv) {
+            return "A chest of drawers, household storage for a finished house."sv;
+        }
+        if (a_label == "Anvil"sv) {
+            return "A blacksmith's anvil, for forging at your camp or home."sv;
+        }
+        if (a_label == "Smelter"sv) {
+            return "A smelter, for melting ore at your camp or home."sv;
+        }
+        if (a_label == "Jarl's chair"sv) {
+            return "A high-backed chair, a seat of honour for the hall."sv;
+        }
+        if (a_label == "Plank fence"sv) {
+            return "A section of plank fence, to mark a yard or line a path."sv;
+        }
+        if (a_label == "Plank fence gate"sv) {
+            return "A gate in a plank fence. A gate or door is required, with walls and a hall, before family will live here."sv;
+        }
+        if (a_label == "Woven fence"sv) {
+            return "A section of woven fence, to mark a yard."sv;
+        }
+        if (a_label == "Stake fence"sv) {
+            return "A row of stakes, a rough palisade section."sv;
+        }
+        if (a_label == "Stake"sv) {
+            return "A single defensive stake."sv;
+        }
+        if (a_label == "Large Imperial tent (hall)"sv) {
+            return "A large Imperial tent. Used as a hall: it counts as the roofed shell of a house, and it keeps the cold out if you stand inside."sv;
+        }
+        if (a_label == "Large Nordic tent (hall)"sv) {
+            return "A large Nordic tent. Used as a hall: it counts as the roofed shell of a house, and it keeps the cold out if you stand inside."sv;
+        }
+        if (a_label == "Long hall table"sv) {
+            return "A long table for a hall, enough for a household to eat together."sv;
+        }
+        if (a_label == "Imperial wall"sv) {
+            return "A section of Imperial wall. Four walls, a door, a hall and beds make a house your family will live in."sv;
+        }
+        if (a_label == "Imperial wall gate"sv) {
+            return "A gate in an Imperial wall. This is the door of your house until a dedicated door piece exists."sv;
+        }
+        if (a_label == "Stockade wall"sv) {
+            return "A section of stockade wall, to enclose your home."sv;
+        }
+        if (a_label == "Stockade corner"sv) {
+            return "A corner of stockade wall, to turn an enclosure."sv;
+        }
+        if (a_label == "Timber wall"sv) {
+            return "A section of timber wall, to enclose your home."sv;
+        }
+        if (a_label == "Stockade tower"sv) {
+            return "A stockade tower, for a watch over the walls."sv;
+        }
+        if (a_label == "Imperial gate tower"sv) {
+            return "An Imperial gate tower, for a watch over the entrance."sv;
+        }
+        if (a_label == "Imperial keep tower"sv) {
+            return "A keep tower, the capstone of a fully raised home."sv;
+        }
+        if (a_label == "Imperial banner"sv) {
+            return "An Imperial banner, to hang from a hall, wall or keep."sv;
+        }
+        if (a_label == "Stormcloak banner"sv) {
+            return "A Stormcloak banner, to hang from a hall, wall or keep."sv;
+        }
+        if (a_label == "Banner post"sv) {
+            return "A post to hang a banner from."sv;
+        }
+        if (a_label == "Builder workbench"sv) {
+            return "The Builder Workbench. Craft every camp and home piece here, and found a lasting base once your standing is sure."sv;
+        }
+        if (a_label == "Trophy board"sv) {
+            return "A board for offerings from the hunt. Offer pelts here for Hunt Points and standing. While it stands at your camp, you skin faster, and sleep nearby grants Hunter's Rest for 24 hours."sv;
+        }
+        if (a_label == "Hide lean-to"sv) {
+            return "A hide lean-to. A little shelter; stand under it at camp and it helps keep the cold out (if camp warmth is enabled)."sv;
+        }
+        // 0.33.1 style add-ons
+        if (a_label == "Drying rack"sv) {
+            return "A rack for hanging meat. Use it at camp to dry raw meat into jerky; you are told when a batch is done."sv;
+        }
+        if (a_label == "Fletching bench"sv) {
+            return "A work table for arrows. Use it at camp to fletch, as at the old hunter's station."sv;
+        }
+        if (a_label == "Weapon rack"sv) {
+            return "A rack that holds arms you set on it. Gear stored here is kept with the camp."sv;
+        }
+        if (a_label == "Training dummy"sv) {
+            return "A practice dummy. Hits with a weapon teach a little One-Handed, Two-Handed or Archery, up to the dummy's skill cap, while it stands at your camp."sv;
+        }
+        if (a_label == "Blood chalice"sv) {
+            return "A filled chalice. Drink from it at camp; while it stands, a tent at camp can keep the sun off a vampire, and sleep nearby grants the night's rest blessing."sv;
+        }
+        if (a_label == "Hitching post"sv) {
+            return "A post to hitch a pack horse. Use it at camp to travel with your caravan; sleep nearby grants the road's rest blessing."sv;
+        }
+        if (a_label == "Cat's Eye charm"sv) {
+            return "A sabre-cat trophy charm. While it stands at your camp it grants the Predator Vision lesser power (if that mod is loaded; otherwise Night Eye while you are rested). Earning it once keeps the power."sv;
+        }
+        if (a_label == "Hunter's chest"sv) {
+            return "A hunter's chest that stays with your camp, for pelts, arrows and tools."sv;
+        }
+        if (a_label == "Bow rack"sv) {
+            return "A rack for bows. What you store here is returned when you pack up or is kept with the camp."sv;
+        }
+        if (a_label == "Caravan trunk"sv) {
+            return "A travel trunk for the road. Stores goods with your camp, as the old caravan chest did."sv;
+        }
+        if (a_label == "Arcane altar"sv) {
+            return "A stone altar for study. While it stands at your camp, sleep nearby grants the arcane rest blessing."sv;
+        }
+        return "A piece you can craft and set down at your camp or home."sv;
+    }
+
+    inline std::string_view DescOf(const Piece& a_p) { return DescOf(a_p.label); }

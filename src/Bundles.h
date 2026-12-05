@@ -62,6 +62,7 @@ namespace HW::Bundles
 
     // 0.7.2 debug menu (main thread). a_kind: 0 Hunter, 1 War, 2 Roost, 3 Caravan.
     void         DebugGive(std::int32_t a_kind);   // one bundle into the pack (none if you already carry one)
+    void         DebugGiveCampKit();               // 0.33.1: the starter Camp Kit, and Set up Camp
     void         DebugTake(std::int32_t a_kind);   // take every bundle of that kind out of the pack without setting a camp up
     std::int32_t DebugCount(std::int32_t a_kind);  // bundles of that kind in the pack
 
@@ -109,6 +110,8 @@ namespace HW::Bundles
     bool                    BuildHunterUpgrade(std::int32_t a_bit, std::string& a_msg);  // takes materials and kills; true when built now
     std::vector<RE::FormID> HunterUpgradeForms(std::int32_t a_bit);                      // base forms of its layout pieces
     void                    GrantHunterRest();  // the Hunter's rested buff (slept at your camp with Hunter pieces placed)
+    bool                    AtYourCamp(RE::PlayerCharacter* a_player);  // 0.33.1: standing camp or a founded base
+    bool                    AddonStanding(RE::TESBoundObject* a_base);  // a built add-on of this form stands at a camp or base
     std::int32_t       RefundRecipe(RE::TESBoundObject* a_item, std::int32_t a_count, std::string& a_what);
     std::int32_t       RetireBundles(std::string& a_log, bool a_giveKit);
 }

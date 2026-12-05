@@ -70,6 +70,9 @@ std::size_t  CatIdx(std::string_view a_name)
 }
 bool RoadStepDone(std::size_t a_k)
 {
+    if (Arrange::Debug().road > static_cast<std::int32_t>(a_k)) {  // 0.33.1 debug: forced done
+        return true;
+    }
     const auto placed = [](std::string_view a_cat) { return Arrange::PlacedInCat(CatIdx(a_cat)) > 0; };
     switch (a_k) {
     case 0:
@@ -175,6 +178,7 @@ void ChainTick(RE::PlayerCharacter* a_player)
     if (k < road) {
         Native(q, "Quest", "SetObjectiveDisplayed", want, true, false);
         if (newStep && (g_chainShown != 999 || first)) {  // only when the step really changes
+            Sounds::Play(Sounds::Cue::Ledger);
             Notify(std::format("The Hearthward Road: {}", RoadTitle(k)));
         }
     } else if (newStep && g_chainShown != 999) {

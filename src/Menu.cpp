@@ -24,6 +24,8 @@
 #include "Settings.h"
 #include "Sites.h"
 #include "Unlocks.h"
+#include "RE/C/CraftingMenu.h"
+#include "RE/C/ConstructibleObjectMenu.h"
 #include "SKSEMenuFramework.h"  // SKSE Menu Framework 3 API header (LGPL-2.1; third_party/skse-menu-framework)
 
 namespace HW::Menu
@@ -180,6 +182,8 @@ namespace HW::Menu
             Check("Crafted pieces go into your hands", s.arrangeBuildPlace, "0.32.2: a crafted piece is held at once to be placed (off: it goes to the stash).");
             Check("Basic camp (fire and kit only)", s.campBasicOnly, "0.32.2: a new camp is only the fire and the Camp Kit; craft the rest.");
             Check("Camp fire opens camp crafting", s.campFireMenu, "0.32.2: E on the camp's fire (Campfire mod) asks: camp crafting or tend the fire.");
+            Check("Camp sounds", s.campSounds, "0.33.1: a short vanilla (or Campfire, if installed) sound for pitching, packing, placing, storing, scrapping, crafting, menus and ranks.");
+            SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "0.33.1: overall volume of those cues (0 = silent, 1 = each cue's full level).");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");
@@ -486,83 +490,23 @@ namespace HW::Menu
 
         void __stdcall RenderDebug()
         {
-            ImGui::TextWrapped("Testing tools: add or remove Hearthward's powers, camp bundles, items and buffs on the player. Off by default and never saved.");
+            ImGui::TextWrapped("DEBUG tools for the current camp-to-base progression. Off by default. The camp rank, free-crafting and road-step overrides are kept with this save only (co-save HWD1).");
             ImGui::Checkbox("Enable debug tools", &Dbg::g_enabled);
             if (!Dbg::g_enabled) {
                 return;
             }
-            Dbg::RequestRefresh();
             {
                 std::scoped_lock l(Dbg::g_lock);
                 if (!Dbg::g_last.empty()) {
                     ImGui::TextDisabled("Last: %s", Dbg::g_last.c_str());
                 }
             }
-            if (ImGui::Button("Add everything")) {
-                Dbg::Run([] {
-                    int n = 0;
-                    for (const auto& e : Dbg::kPowers) n += Dbg::Add(e) ? 1 : 0;
-                    for (const auto& e : Dbg::kBundleItems) n += Dbg::Add(e) ? 1 : 0;
-                    for (const auto& e : Dbg::kItems) n += Dbg::Add(e) ? 1 : 0;
-                    Dbg::SetLast(std::format("added {} (powers, bundles and items; buffs are separate)", n));
-                });
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Remove everything")) {
-                Dbg::Run([] {
-                    int n = 0;
-                    for (const auto& e : Dbg::kPowers) n += Dbg::Remove(e) ? 1 : 0;
-                    for (const auto& e : Dbg::kBundleItems) n += Dbg::Remove(e) ? 1 : 0;
-                    for (const auto& e : Dbg::kItems) n += Dbg::Remove(e) ? 1 : 0;
-                    for (const auto& e : Dbg::kBuffs) n += Dbg::Remove(e) ? 1 : 0;
-                    Dbg::SetLast(std::format("removed {} (powers, bundles, items and buffs)", n));
-                });
-            }
-            Help("Add everything: every power, camp bundle and item below. Remove everything also takes off the buffs.");
-            Dbg::Group("pw", "Powers and spells", Dbg::kPowers,
-                "Powers given here stay on this save (the once-per-save relock of unearned powers is skipped). A power you have already earned comes back on its own after Remove.");
-            Dbg::Group("bd", "Camp bundles", Dbg::kBundleItems, "One of each at most. Remove takes it out of your pack without setting the camp up. A standing camp is not packed up.");
-            Dbg::Group("it", "Items", Dbg::kItems, "Tomes and food.");
-            Dbg::Group("bf", "Buffs", Dbg::kBuffs, "Added here they don't time out; use Remove. Sleeping in a shelter still swaps the buff as usual.");
-            ImGui::SeparatorText("Hunter's Camp upgrades (0.8.0)");
-            ImGui::TextDisabled("Rank %d, mask %08X. Jumping a tier sets Hunt Points, builds every upgrade of that tier, rebuilds a standing camp, and applies the 24-hour rested buff. Cast Set up Camp (or craft the Field Manual) to place the camp first.",
-                Bundles::DebugHunterRank(), Bundles::DebugHunterMask());
-            if (ImGui::Button("Learn Set up Camp")) {
-                Dbg::Run([] {
-                    Bundles::DebugLearnCamp();
-                    Dbg::SetLast("learned Set up Camp");
-                });
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Spawn wolf companion")) {
-                Dbg::Run([] {
-                    Bundles::DebugSpawnWolf();
-                    Dbg::SetLast("spawn wolf");
-                });
-            }
-            Help("Learn Set up Camp adds the lesser power without crafting the Field Manual. The wolf needs a standing Hunter's Camp (the den is added if missing). Activate the wolf to toggle follow/stay.");
-            for (int t = 0; t <= 5; ++t) {
-                ImGui::PushID(2000 + t);
-                const char* lab[] = { "Tier 0 Bare", "Tier I Tracker", "Tier II Skinner", "Tier III Lodge", "Tier IV Master", "Tier V Great Hunt" };
-                if (ImGui::Button(lab[t])) {
-                    Dbg::Run([t] {
-                        Bundles::DebugSetHunterTier(t);
-                        Dbg::SetLast(std::format("Hunter tier {} (rank {}, mask {:08X})", t, Bundles::DebugHunterRank(), Bundles::DebugHunterMask()));
-                    });
-                }
-                if (t < 5) {
-                    ImGui::SameLine();
-                }
-                ImGui::PopID();
-            }
-            Help("Use these to take in-game screenshots of each compact layout without the console or key injection. Sleep is skipped: the buff is applied immediately for 24 game hours.");
-            // ---- 0.32.2: camp testing. Everything here is off by default and kept with this save only (co-save HWD1). ----
-            ImGui::SeparatorText("DEBUG: camp testing (0.32.2, this save only)");
+            auto& s = Settings::Get();
+            ImGui::SeparatorText("Camp testing (this save only)");
             {
                 const auto dbg = Arrange::Debug();
-                ImGui::TextDisabled("Camp rank %d%s. Hunt Points %d, Hunter rank %d. Free crafting: cost %s, rank gates %s.", Sites::CampRankNow(),
-                    dbg.rank >= 0 ? " (DEBUG override)" : "", Bundles::DebugHuntPoints(), Bundles::DebugHunterRank(), dbg.freeCost ? "OFF (free)" : "on",
-                    dbg.freeRank ? "OFF (all open)" : "on");
+                ImGui::TextDisabled("Camp rank %d%s. Free crafting: cost %s, rank gates %s.", Sites::CampRankNow(),
+                    dbg.rank >= 0 ? " (DEBUG override)" : "", dbg.freeCost ? "OFF (free)" : "on", dbg.freeRank ? "OFF (all open)" : "on");
                 ImGui::TextUnformatted("Set camp rank:");
                 for (int r = 0; r <= 5; ++r) {
                     ImGui::SameLine();
@@ -596,26 +540,70 @@ namespace HW::Menu
                         Dbg::SetLast(std::format("camp rank override cleared: rank {}", Sites::CampRankNow()));
                     });
                 }
-                Help("The camp rank the building menu, its categories and the road steps use. The override is kept with this save until cleared; the ledger's own rank is not changed.");
+                Help("The camp rank the building menu and The Hearthward Road use. The override is kept with this save until cleared.");
                 bool fc = dbg.freeCost, fr = dbg.freeRank;
-                if (ImGui::Checkbox("DEBUG: free crafting (pieces cost nothing)", &fc)) {
+                if (ImGui::Checkbox("Free crafting (pieces cost nothing)", &fc)) {
                     Dbg::Run([fc] {
                         Arrange::Debug().freeCost = fc;
                         Dbg::SetLast(std::format("DEBUG free crafting {}", fc ? "on" : "off"));
                     });
                 }
-                if (ImGui::Checkbox("DEBUG: ignore rank gates (every category open)", &fr)) {
+                if (ImGui::Checkbox("Ignore rank gates (every category open)", &fr)) {
                     Dbg::Run([fr] {
                         Arrange::Debug().freeRank = fr;
                         Dbg::SetLast(std::format("DEBUG rank gates {}", fr ? "ignored" : "back on"));
                     });
                 }
+                ImGui::Checkbox("Test mode (no camp cooldown)", &s.testMode);
+                Help("Skips the wait after packing up before Set up Camp will pitch the camp again. Same as the setting on the Lairs page.");
+                if (ImGui::Button("Give Camp Kit")) {
+                    Dbg::Run([] {
+                        Bundles::DebugGiveCampKit();
+                        Dbg::SetLast("Camp Kit in the pack; Set up Camp granted");
+                    });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Grant Set up Camp")) {
+                    Dbg::Run([] {
+                        Bundles::DebugLearnCamp();
+                        Dbg::SetLast("learned Set up Camp");
+                    });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Reset camp to basic")) {
+                    Dbg::Run([] {
+                        const bool ok = Bundles::DebugResetBasicCamp();
+                        Dbg::SetLast(ok ? "camp packed up and set up again here: the fire and the Camp Kit (built pieces went to the stash)" : "camp reset failed (see the log)");
+                    });
+                }
+                Help("Give Camp Kit puts the starter kit in your pack and grants the Set up Camp lesser power. Reset camp to basic packs up and pitches the fire and the Camp Kit where you stand.");
+                if (ImGui::Button("Unlock everything")) {
+                    Dbg::Run([] {
+                        Arrange::Debug().rank = 5;
+                        Arrange::Debug().freeRank = true;
+                        Arrange::Debug().freeCost = true;
+                        Arrange::Debug().road = 20;
+                        Dbg::SetLast("DEBUG: camp rank V, every category open, free crafting, Hearthward Road walked");
+                    });
+                }
+            }
+            ImGui::SeparatorText("The Hearthward Road");
+            {
+                ImGui::TextWrapped("%s", Sites::RoadNow().c_str());
+                if (ImGui::Button("Complete current road step")) {
+                    Dbg::Run([] { Dbg::SetLast(Sites::DebugAdvanceRoad()); });
+                }
+                Help("Marks the current step of The Hearthward Road done, this save only. It does not place pieces or found a base; it only advances the road tracker.");
+            }
+            ImGui::SeparatorText("Trophy board (Hunt Points)");
+            {
+                ImGui::TextDisabled("Hunt Points %d.", Bundles::DebugHuntPoints());
                 for (const int add : { 10, 50, 200 }) {
                     ImGui::PushID(3100 + add);
                     if (ImGui::Button(std::format("+{} Hunt Points", add).c_str())) {
                         Dbg::Run([add] {
                             Bundles::DebugSetHuntPoints(Bundles::DebugHuntPoints() + add);
-                            Dbg::SetLast(std::format("Hunt Points {} (Hunter rank {})", Bundles::DebugHuntPoints(), Bundles::DebugHunterRank()));
+                            Dbg::SetLast(std::format("Hunt Points {}", Bundles::DebugHuntPoints()));
                         });
                     }
                     ImGui::SameLine();
@@ -627,60 +615,14 @@ namespace HW::Menu
                         Dbg::SetLast("Hunt Points 0");
                     });
                 }
-                Help("Hunt Points are the Hunter's Ledger points (offering pelts at a trophy board gives them; rank I at 10). The Hunter rank can still be held back by the objective tier gates; the camp rank override is not.");
+                ImGui::SameLine();
                 if (ImGui::Button("Spawn test pelts (3 of each)")) {
                     Dbg::Run([] {
                         Bundles::DebugGivePelts(3);
                         Dbg::SetLast("3 of each pelt added");
                     });
                 }
-                ImGui::SameLine();
-                if (ImGui::Button("Unlock everything")) {
-                    Dbg::Run([] {
-                        Arrange::Debug().rank = 5;
-                        Arrange::Debug().freeRank = true;
-                        Bundles::DebugSetHunterTier(5);
-                        Dbg::SetLast("DEBUG: camp rank V, every category open, every Hunter upgrade");
-                    });
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Reset camp to basic")) {
-                    Dbg::Run([] {
-                        const bool ok = Bundles::DebugResetBasicCamp();
-                        Dbg::SetLast(ok ? "camp packed up and set up again here: the fire and the Camp Kit (built pieces went to the stash)" : "camp reset failed (see the log)");
-                    });
-                }
-                Help("Unlock everything: camp rank V override, rank gates off, Hunter tier V with every upgrade. Reset camp to basic packs your camp up and sets it up again where you stand with only the fire and the Camp Kit.");
-            }
-            ImGui::SeparatorText("Centre shrines");
-            auto& s = Settings::Get();
-            bool all = !s.gateShrinesByBlessing;
-            if (ImGui::Checkbox("Every shrine recipe at the lair builder", &all)) {
-                s.gateShrinesByBlessing = !all;
-            }
-            Help("Same as unticking 'Shrines need the blessing first' on the Lairs page (Save to INI keeps it).");
-            if (ImGui::TreeNode("Place a centre shrine in the standing lair")) {
-                ImGui::TextDisabled("Uses the lair builder's own shrine choice; needs a standing lair.");
-                for (std::size_t i = 0; i < std::size(Layouts::kDeities); ++i) {
-                    ImGui::PushID(static_cast<int>(1000 + i));
-                    if (ImGui::SmallButton(Layouts::kDeities[i].name)) {
-                        Dbg::Run([i] {
-                            auto* player = RE::PlayerCharacter::GetSingleton();
-                            auto* dh = RE::TESDataHandler::GetSingleton();
-                            auto* tok = dh ? dh->LookupForm<RE::TESObjectMISC>(static_cast<RE::FormID>(Dbg::kShrineToken + i), Dbg::kHW) : nullptr;
-                            if (Lair::StandingLair().empty()) {
-                                Dbg::SetLast("no standing lair: raise one first");
-                                return;
-                            }
-                            if (player && tok) {
-                                player->AddObjectToContainer(tok, nullptr, 1, nullptr);  // the builder sink takes the token and swaps the shrine
-                                Dbg::SetLast(std::format("centre shrine: {}", Layouts::kDeities[i].name));
-                            }
-                        });
-                    }
-                    ImGui::PopID();
-                }
-                ImGui::TreePop();
+                Help("Offering pelts at a crafted trophy board gives Hunt Points. This is an add-on, not a separate camp type.");
             }
         }
 
@@ -765,6 +707,43 @@ namespace HW::Menu
         }
     }
 
+        void RenderCraftDesc()
+        {
+            auto* ui = RE::UI::GetSingleton();
+            if (!ui || !ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) {
+                return;
+            }
+            auto menu = ui->GetMenu<RE::CraftingMenu>();
+            if (!menu) {
+                return;
+            }
+            auto* sub = menu->GetCraftingSubMenu();
+            auto* list = sub ? skyrim_cast<RE::CraftingSubMenus::ConstructibleObjectMenu*>(sub) : nullptr;
+            if (!list || list->currentIndex >= list->recipes.size()) {
+                return;
+            }
+            auto* rec = list->recipes[list->currentIndex].constructibleObject;
+            auto* created = rec ? rec->createdItem : nullptr;
+            if (!created) {
+                return;
+            }
+            const auto desc = Arrange::KitDescription(created->GetFormID());
+            if (desc.empty()) {
+                return;
+            }
+            ImGui::SetNextWindowBgAlpha(0.72f);
+            if (ImGui::Begin("Hearthward piece", nullptr,
+                    ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoInputs | ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_NoSavedSettings)) {
+                ImGui::TextUnformatted(created->GetName());
+                ImGui::Separator();
+                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+                ImGui::TextUnformatted(desc.data());
+                ImGui::PopTextWrapPos();
+            }
+            ImGui::End();
+        }
+
+
     void Register()
     {
         if (!SKSEMenuFramework::IsInstalled()) {
@@ -777,6 +756,8 @@ namespace HW::Menu
         SKSEMenuFramework::AddSectionItem("Site Ledgers", RenderLedgers);  // 0.17.0
         SKSEMenuFramework::AddSectionItem("Status", RenderStatus);
         SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);  // 0.7.2
+        static auto* s_craftDesc = SKSEMenuFramework::AddHudElement(&RenderCraftDesc);
+        (void)s_craftDesc;
         logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Site Ledgers, Status, Debug)");
     }
 }

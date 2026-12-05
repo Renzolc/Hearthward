@@ -37,6 +37,7 @@ namespace HW::Arrange
         bool         freeCost{ false };  // pieces cost nothing
         bool         freeRank{ false };  // every category open, whatever the camp rank
         std::int32_t rank{ -1 };         // camp rank override 0-5 (-1: the real one)
+        std::int32_t road{ 0 };          // 0.33.1: Hearthward Road steps forced done (0 = none)
     };
     DebugCamp& Debug();
     constexpr std::uint32_t kVersion = 4;  // 0.28.0 v2: the stash and built pieces; 0.29.0 v3: style pieces (any form) and lights; 0.32.0 v4: leaning spots. v1-v3 load
@@ -115,6 +116,7 @@ namespace HW::Arrange
     bool                       MoveFreeTo(RE::FormID a_ref, const RE::NiPoint3& a_pos);  // test mode: as if moved and set down there
     // 0.31.0 home defense: what a built piece is (false if it is not one); disabled ones too (a raid's wrecked pieces)
     bool                       FreeInfo(RE::FormID a_ref, std::uint16_t& a_piece, RE::FormID& a_form, bool& a_extras);
+    std::string_view           KitDescription(RE::FormID a_kit);  // 0.33.1: catalog text for a building-menu kit token
     // 0.31.3 test mode: press an arrange key through the input handler (main thread; no input sent), read the held piece
     void                       TestKey(std::uint32_t a_code);
     void                       TestLook(RE::FormID a_ref);        // 0.31.5 test mode: the crosshair rests on this piece (0 = back to the real crosshair)

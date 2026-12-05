@@ -488,3 +488,12 @@ TES::GetLandHeight
 # 0.28.0: no new ID-resolving functions (the piece catalog, stash and building menu reuse PlaceObjectAtMe, SetPosition, SetAngle, GetInventory, RemoveItem, Disable, SetDelete, LookupForm, LookupFormID, MessageBoxMenu::Create)
 # 0.29.0: no new ID-resolving functions (the migration and style pieces reuse AddSpell, RemoveSpell, HasSpell, AddObjectToContainer, GetInventory, LookupFormID, PlaceObjectAtMe and the Quest.Stop native)
 # 0.30.0: no new ID-resolving functions (bases built piece by piece, the navmesh refresh and style effects reuse MoveTo, SetPosition, PlaceObjectAtMe, GetInventoryCounts, HasSpell and the SkyBuild navmesh calls)
+# 0.33.1 camp sounds
+BSAudioManager::GetSingleton
+BSAudioManager::GetSoundHandle
+BSAudioManager::Play
+BSSoundHandle::SetVolume
+BSSoundHandle::SetPosition
+BSSoundHandle::Play
+TESForm::LookupByEditorID
+TESDataHandler::LookupLoadedModByName

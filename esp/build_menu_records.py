@@ -34,7 +34,18 @@ CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'F
 
 # the two Renzo-Hearthward.esp pieces: their model and bounds as build_esp.py writes them
 OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-72, -10, -34, 81, 75, 64]),
-              'HW_TrophyBoard': ('Clutter\\Common\\CommonCounterHanger01.nif', [-40, -16, 0, 40, 16, 80])}
+              'HW_TrophyBoard': ('Clutter\\Common\\CommonCounterHanger01.nif', [-40, -16, 0, 40, 16, 80]),
+              'HW_DryingRack': ('Clutter\\DeadAnimals\\FishRack01.nif', [-87, -144, 16, 87, 144, 194]),
+              'HW_FletchingBench': ('Clutter\\Common\\CommonTableSquare01.nif', [-42, -42, 0, 42, 42, 44]),
+              'HW_WarRack': ('Clutter\\WeaponRack\\WRSingle01.nif', [-16, 0, 1, 15, 9, 127]),
+              'HW_BloodChalice': ('DLC01\\Clutter\\DLC01ChaliceBlood.nif', [-13, -13, 0, 13, 21, 22]),
+              'HW_HitchPost': ('Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', [-18, -16, -16, 16, 16, 98]),
+              'HW_HunterChest': ('Clutter\\Containers\\Chest01\\Chest01.nif', [-34, -22, 0, 34, 22, 36]),
+              'HW_HunterBowRack': ('Clutter\\WeaponRack\\WRSingle01.nif', [-16, 0, 1, 15, 9, 127]),
+              'HW_CaravanTrunk': ('Furniture\\Noble\\NobleChest01.nif', [-68, -24, 0, 68, 24, 32]),
+              'CombatDummy01': ('Clutter\\PracticeDummy\\PracticeDummy01.nif', [-37, -23, -32, 34, 5, 130]),
+              'WallMountedSabreCat01': ('Clutter\\DeadAnimals\\WallMountedSabreCat01.nif', [-28, -54, -37, 28, 0, 37]),
+              'RuinsAltar': ('Clutter\\Ruins\\Ruins_Altar01.nif', [-141, -97, -50, 141, 97, 41])}
 PIECE_RE = re.compile(r'Piece\{ (0x[0-9A-Fa-f]+), "((?:[^"\\]|\\.)*)", (\d+), \{([^}]*(?:\}[^}]*)*?)\}, \{[^}]*(?:\}[^}]*)*?\}, \d+ \},\s*// (\S+) \((\w+)[^)]*\)\s*(.*)$')
 COST_RE = re.compile(r'Cost\{ (0x[0-9A-Fa-f]+), (\d+) \}')
 CAT_RE = re.compile(r'Cat\{ "([^"]+)", (\d+) \}')

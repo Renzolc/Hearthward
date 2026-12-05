@@ -271,6 +271,7 @@ namespace HW::Test
                 R.Add("INFO", "The Hearthward Road quest", "not checked here: the spawned sites are synthetic, so the quest follows no real ownership", a_phase);
             }
             R.AddAll(Checked("counts", OnMain([] { return Sites::TestCounts(); })), a_phase);
+            R.AddAll(Checked("add-ons", OnMain([] { return Sites::TestAddons(); })), a_phase);
             R.AddAll(Checked("Customize", OnMain([a_reapply] { return Sites::TestCustomize(a_reapply); })), a_phase);
             R.AddAll(Checked("refs", OnMain([] { return Sites::TestRefs(); })), a_phase);
             R.AddAll(Checked("dome", OnMain([] { return Sites::TestDome(); })), a_phase);

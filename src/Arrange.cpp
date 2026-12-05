@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Arrange.h"
+#include "Sounds.h"
 #include "Catalog.h"
 #include "Bundles.h"
 #include "Lair.h"
@@ -608,6 +609,7 @@ namespace HW::Arrange
             }
             BeginLive(r);
             g_holding = true;
+            Sounds::Play(Sounds::Cue::Move);
             auto* base = r->GetBaseObject();
             if (Settings::Get().arrangeHint || !Settings::Get().arrangeLive) {
                 Notify(std::format("Arranging the {}. {}", base && *base->GetName() ? base->GetName() : "piece", HelpText()));
@@ -649,6 +651,7 @@ namespace HW::Arrange
             if (a_restore) {
                 if (!a_free.placed) {  // a fresh piece never set down: back into the stash
                     ToStash(g_held.ref, nullptr, true);
+                    Sounds::Play(Sounds::Cue::Store);
                     Notify(std::format("The {} goes back into the stash.", label));
                     if (!g_kitPending.empty()) {  // 0.33.0: and the rest built with it stay there
                         Notify(std::format("{} more built piece{} wait in the stash (Camp Kit > Building options > Place a piece).", g_kitPending.size(),
@@ -721,6 +724,7 @@ namespace HW::Arrange
                 logger::info("Arrange: {:08X} set down {:.0f},{:.0f},{:.0f} (layout +{:.0f},{:.0f},{:.0f}, turn {:.0f} deg){}", g_held.ref, pos.x, pos.y, pos.z, o.dx,
                     o.dy, o.dz, o.dyaw * 180.0f / kPi, o.floor ? " on the floor" : "");
                 Changed(r, &g_held.fromPos);
+                Sounds::Play(Sounds::Cue::Place);
                 Notify("Set down.");
             }
             Release();
@@ -731,6 +735,7 @@ namespace HW::Arrange
             if (const auto fit = g_free.find(g_held.ref); r && fit != g_free.end()) {  // 0.28.0: a built piece goes into the stash
                 const auto label = LabelOf(fit->second.piece, fit->second.form);
                 ToStash(g_held.ref, nullptr, false);
+                Sounds::Play(Sounds::Cue::Store);
                 Notify(std::format("The {} is stored in the stash.", label));
                 Release();
                 return;
@@ -1536,6 +1541,14 @@ namespace HW::Arrange
         }
         return n;
     }
+    std::string_view KitDescription(RE::FormID a_kit)
+    {
+        const auto it = g_kitOf.find(a_kit);
+        if (it == g_kitOf.end() || it->second >= Catalog::kPieces.size()) {
+            return {};
+        }
+        return Catalog::DescOf(Catalog::kPieces[it->second]);
+    }
     void RenameOwner(std::uint32_t a_from, std::uint32_t a_to)
     {
         std::size_t n = 0;
@@ -1810,10 +1823,10 @@ namespace HW::Arrange
         logger::info("Co-save: HWA1 v{}: {} arranged spot(s) ({} leaning), {} known piece(s), {} in the stash, {} built piece(s) placed", kVersion, n, nt, live.size(), g_stash.size(),
             freeLive.size());
         // 0.32.2: the debug menu's camp options, this save only (written only when one is on)
-        if ((g_debug.freeCost || g_debug.freeRank || g_debug.rank >= 0) && a_intfc->OpenRecord(kDebugRecord, 1)) {
+        if ((g_debug.freeCost || g_debug.freeRank || g_debug.rank >= 0 || g_debug.road > 0) && a_intfc->OpenRecord(kDebugRecord, 2)) {
             const std::uint8_t fc = g_debug.freeCost ? 1 : 0, fr = g_debug.freeRank ? 1 : 0;
-            a_intfc->WriteRecordData(fc), a_intfc->WriteRecordData(fr), a_intfc->WriteRecordData(g_debug.rank);
-            logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank);
+            a_intfc->WriteRecordData(fc), a_intfc->WriteRecordData(fr), a_intfc->WriteRecordData(g_debug.rank), a_intfc->WriteRecordData(g_debug.road);
+            logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}, road steps forced {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank, g_debug.road);
         }
     }
     DebugCamp& Debug() { return g_debug; }
@@ -1821,10 +1834,14 @@ namespace HW::Arrange
     {
         if (a_type == kDebugRecord) {
             std::uint8_t fc = 0, fr = 0;
-            std::int32_t rk = -1;
-            if (a_version == 1 && a_intfc->ReadRecordData(fc) && a_intfc->ReadRecordData(fr) && a_intfc->ReadRecordData(rk)) {
+            std::int32_t rk = -1, rd = 0;
+            if (a_version >= 1 && a_version <= 2 && a_intfc->ReadRecordData(fc) && a_intfc->ReadRecordData(fr) && a_intfc->ReadRecordData(rk)) {
                 g_debug.freeCost = fc != 0, g_debug.freeRank = fr != 0, g_debug.rank = std::clamp(rk, -1, 5);
-                logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank);
+                if (a_version >= 2) {
+                    a_intfc->ReadRecordData(rd);
+                    g_debug.road = std::max(0, rd);
+                }
+                logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}, road steps forced {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank, g_debug.road);
             }
             return true;
         }

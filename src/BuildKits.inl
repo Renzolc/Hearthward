@@ -90,6 +90,14 @@ void InstallKits()
     logger::info("Building menu: {} of {} kit recipes found in Renzo-Hearthward.esp{}", g_kitOf.size(), kKitTokens.size(),
         g_kitOf.empty() ? " (the esp is older than the DLL: the workbench shows no camp pieces)" : "");
 }
+std::string_view KitDescription(RE::FormID a_kit)
+{
+    const auto it = g_kitOf.find(a_kit);
+    if (it == g_kitOf.end() || it->second >= Catalog::kPieces.size()) {
+        return {};
+    }
+    return Catalog::DescOf(Catalog::kPieces[it->second]);
+}
 bool Seated(RE::PlayerCharacter* a_p) { return a_p->AsActorState()->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal; }
 // kit tokens you carry become stashed pieces waiting to be held
 void TakeKits(RE::PlayerCharacter* a_p)
@@ -101,6 +109,7 @@ void TakeKits(RE::PlayerCharacter* a_p)
             continue;
         }
         a_p->RemoveItem(f, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        Sounds::Play(Sounds::Cue::Craft);
         for (std::int32_t i = 0; i < n; ++i) {
             AddToStash(piece);
             g_kitPending.push_back(piece);

@@ -142,6 +142,18 @@ EXTRA_PIECES = [
     (0x000874, 'Renzo-Hearthward.esp', 'HW_BuilderCamp', 'Builder workbench', 'Camp basics', [(FW, 4), (IR, 1)], 'FURN', 'the camp builder workbench'),
     (0x000E64, 'Renzo-Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 2)], 'ACTI', 'offer pelts here: Hunt Points and camp rank'),
     (0x054623, 'Skyrim.esm', 'StockadeLeanTo01', 'Hide lean-to', 'Camp basics', [(FW, 3), (LE, 2)], 'STAT', 'Architecture\\Stockade\\StockadeLeanTo01.nif'),
+    # 0.33.1: old camp-style stations as add-on pieces at the one camp (effects apply where they stand)
+    (0x000E14, 'Renzo-Hearthward.esp', 'HW_DryingRack', 'Drying rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'ACTI', 'Clutter\\DeadAnimals\\FishRack01.nif'),
+    (0x000E67, 'Renzo-Hearthward.esp', 'HW_FletchingBench', 'Fletching bench', 'Crafting stations I', [(FW, 4), (LE, 2)], 'ACTI', 'Clutter\\Common\\CommonTableSquare01.nif'),
+    (0x000E1B, 'Renzo-Hearthward.esp', 'HW_WarRack', 'Weapon rack', 'Crafting stations I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
+    (0x0DB894, 'Skyrim.esm', 'CombatDummy01', 'Training dummy', 'Crafting stations I', [(FW, 6), (LE, 2)], 'ACTI', 'Clutter\\PracticeDummy\\PracticeDummy01.nif'),
+    (0x000E15, 'Renzo-Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif'),
+    (0x000E1C, 'Renzo-Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Furniture I', [(FW, 3), (IR, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
+    (0x0D928D, 'Skyrim.esm', "WallMountedSabreCat01", "Cat's Eye charm", 'Decor I', [(LE, 2), (WP, 1)], 'STAT', 'Clutter\\DeadAnimals\\WallMountedSabreCat01.nif'),
+    (0x000E66, 'Renzo-Hearthward.esp', 'HW_HunterChest', "Hunter's chest", 'Furniture I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\Containers\\Chest01\\Chest01.nif'),
+    (0x000E69, 'Renzo-Hearthward.esp', 'HW_HunterBowRack', 'Bow rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
+    (0x000E18, 'Renzo-Hearthward.esp', 'HW_CaravanTrunk', 'Caravan trunk', 'Furniture I', [(FW, 4), (LE, 2)], 'CONT', 'Furniture\\Noble\\NobleChest01.nif'),
+    (0x0289DA, 'Skyrim.esm', 'RuinsAltar', 'Arcane altar', 'Crafting stations I', [(ST, 4)], 'STAT', 'Clutter\\Ruins\\Ruins_Altar01.nif'),
 ]
 
 

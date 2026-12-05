@@ -18,6 +18,7 @@
 
 #include "Bundles.h"
 #include "Arrange.h"
+#include "Sounds.h"
 #include <cstdlib>
 #include "BundleLayouts.h"
 #include "CampingXP.h"
@@ -1325,19 +1326,33 @@ namespace HW::Bundles
         }
 
         // The tent keeps the cold out like a lair's shelter (same warmth backend and top-up rules).
+        bool NearPlacedTent(RE::PlayerCharacter* a_player);
+        bool AtHome(RE::PlayerCharacter* a_player);
+        bool AddonStandingOf(RE::TESBoundObject* a_base);
+        bool HunterAddonOn();
+        bool WarAddonOn();
+        bool RoostAddonOn();
+        bool CaravanAddonOn();
+        bool ArcaneAddonOn();
+        RE::SpellItem* SleepAddonSpell(const char*& a_name, float& a_hours);
         void TentShelter(RE::PlayerCharacter* a_player, bool a_inCamp)
         {
             auto&       s = Settings::Get();
             const auto& c = g_camps[kWar];
             bool        inside = false;
-            if (a_inCamp && c.active && s.instantWarmth) {
-                inside = InTent(kWar, a_player->GetPosition(), 0.0f) && Dist2D(a_player->GetPosition(), Local(c.center, c.heading, 0.0f, kDefs[kWar].tentY)) < kTentShelter + 100.0f;
+            if (a_inCamp && s.instantWarmth) {
+                if (c.active) {
+                    inside = InTent(kWar, a_player->GetPosition(), 0.0f) && Dist2D(a_player->GetPosition(), Local(c.center, c.heading, 0.0f, kDefs[kWar].tentY)) < kTentShelter + 100.0f;
+                }
+                if (!inside) {
+                    inside = NearPlacedTent(a_player);
+                }
             }
             const auto now = clock::now();
             if (inside && !gp.inTent) {
                 Warmth::Restore(true);
                 gp.lastTentWarm = now;
-                Notify("War Camp: the tent keeps the cold out.");
+                Notify("The tent keeps the cold out.");
             } else if (inside && now - gp.lastTentWarm >= std::chrono::milliseconds(static_cast<std::int64_t>(s.warmthTopUpSeconds * 1000.0f))) {
                 Warmth::Restore(false);
                 gp.lastTentWarm = now;
@@ -1373,7 +1388,7 @@ namespace HW::Bundles
                     }
                     logger::info("Night Roost: sun shelter on (eclipse global {} -> 1)", gp.eclipseOrig);
                     if (IsVampire(player)) {
-                        Notify("Night Roost: the shelter keeps the sun off you.");
+                        Notify("The shelter keeps the sun off you.");
                     }
                 }
                 for (auto* sp : f.bvBurn) {  // every second: Better Vampires may add a burn ability back
@@ -1554,6 +1569,7 @@ namespace HW::Bundles
                 if (!g_fromPower && (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned)) {
                     GiveBundle(a_kind);
                 }
+                Sounds::Play(Sounds::Cue::Fail);
                 Notify(a_msg);
             };
             auto* cell = player->GetParentCell();
@@ -1784,6 +1800,7 @@ namespace HW::Bundles
             Sites::OnHostUp(TypeOfKind(a_kind));
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
                 d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
+            Sounds::Play(Sounds::Cue::Setup);
             Notify(std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
         }
 
@@ -1818,6 +1835,9 @@ namespace HW::Bundles
             if (a_kind == kCaravan) {
                 StowTrunk(Settings::Get().prepareUninstall);
             }
+            if (a_kind == kNeutral) {  // 0.33.1: the Set up Camp power uses the same cooldown as packing up
+                g_hunter.packedAt = HoursNow();
+            }
             if (a_kind == kNeutral) {  // 0.19.0: the camp chest empties into your pack
                 if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.neutralChest) {
                     if (auto* ref = Ref(PieceRef(kNeutral, f.neutralChest->GetFormID()))) {
@@ -1845,6 +1865,9 @@ namespace HW::Bundles
                 GiveBundle(a_kind);
             }
             if (!a_quiet) {
+                if (!a_quiet) {
+                    Sounds::Play(Sounds::Cue::Pack);
+                }
                 Notify(std::format("You pack up the {}.", d.name));
             }
         }
@@ -1979,7 +2002,8 @@ namespace HW::Bundles
             }
             PublishHunter();
             if (!had) {
-                Notify("You've learned how to Set up Camp.");
+                Sounds::Play(Sounds::Cue::Unlock);
+                Notify("You've learned how to Set up Camp. Cast it from the Magic menu (Powers) to pitch your camp.");
                 logger::info("Set up Camp learned ({})", a_why);
             }
         }
@@ -1996,6 +2020,7 @@ namespace HW::Bundles
             player->AddSpell(spell);
             gp.buffSpell = spell->GetFormID();
             gp.buffExpires = HoursNow() + 24.0f;
+            Sounds::Play(Sounds::Cue::Buff);
             Notify(std::format("{}: 24 game hours.", spell->GetName()));
         }
 
@@ -2025,6 +2050,7 @@ namespace HW::Bundles
                     if (g_camps[kHunter].active) {
                         RebuildHunter();
                     }
+                    Sounds::Play(Sounds::Cue::Unlock);
                     Notify(std::format("You build the {}.", u.name));
                     LedgerCheck();
                     logger::info("Hunter upgrade {}: mask {:08X}", u.name, g_hunter.mask);
@@ -2109,6 +2135,7 @@ namespace HW::Bundles
             if (Settings::Get().arrangeWorkbenchMenu) {  // 0.32.2: the Camp Kit opens camp crafting too
                 g_kitKind = a_kind;
                 const auto title = std::format("{} Kit", kDefs[a_kind].name);
+                Sounds::Play(Sounds::Cue::MenuOpen);
                 const bool ok = a_kind == kHunter ? RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Upgrade Camp", "Cancel")
                                                   : RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Cancel");
                 if (ok) {
@@ -2128,7 +2155,7 @@ namespace HW::Bundles
         void OnSetupCastChoice(std::uint8_t a_button)
         {
             if (a_button == 0) {
-                QueueMain([] { PackUp(kHunter); });
+                QueueMain([] { PackUp(kNeutral); });  // 0.33.1: the power packs the basic camp
             }
         }
         void HandleSetUpCamp()
@@ -2142,23 +2169,23 @@ namespace HW::Bundles
                 return;
             }
             if (!g_hunter.learned) {
-                Notify("You haven't learned how to Set up Camp yet. Craft the Hunter's Camp Field Manual at a tanning rack.");
+                Notify("You haven't learned how to Set up Camp yet. Craft a Camp Kit at a tanning rack.");
                 return;
             }
-            auto& c = g_camps[kHunter];
+            auto& c = g_camps[kNeutral];
             if (c.active) {
                 auto* ws = player->GetWorldspace();
-                const bool here = ws && c.worldspace == ws->GetFormID() && Dist2D(player->GetPosition(), c.center) < kDefs[kHunter].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
+                const bool here = ws && c.worldspace == ws->GetFormID() && Dist2D(player->GetPosition(), c.center) < kDefs[kNeutral].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
                 if (here) {
-                    if (!RE::MessageBoxMenu::Create("Your Hunter's Camp is standing here. Pack it up?", OnSetupCastChoice, 0, 4, 10, "Pack Up", "Cancel")) {
-                        PackUp(kHunter);
+                    if (!RE::MessageBoxMenu::Create("Your camp is standing here. Pack it up?", OnSetupCastChoice, 0, 4, 10, "Pack Up", "Cancel")) {
+                        PackUp(kNeutral);
                     }
                     return;
                 }
-                Notify("Your Hunter's Camp stands elsewhere. Pack it up in person.");
+                Notify("Your camp stands elsewhere. Pack it up in person.");
                 return;
             }
-            SetUpFromPower(kHunter);
+            SetUpFromPower(kNeutral);  // 0.33.1: the basic camp (fire and Camp Kit)
         }
         void OfferPelts()
         {
@@ -2202,6 +2229,7 @@ namespace HW::Bundles
             }
             const auto after = HunterRank();
             if (after > before) {
+                Sounds::Play(Sounds::Cue::RankUp);
                 Notify(std::format("You offer {} pelt{} (+{}). Rank {} — {}.", count, count == 1 ? "" : "s", added, after, after == 1 ? "Tracker" : after == 2 ? "Hunter" : after == 3 ? "Stalker" : after == 4 ? "Warden of the Wild" : "Master of the Hunt"));
             } else {
                 Notify(std::format("You offer {} pelt{} (+{} Hunt Points). Total {}, rank {}.", count, count == 1 ? "" : "s", added, g_hunter.points, after));
@@ -2782,6 +2810,121 @@ namespace HW::Bundles
             return -1;
         }
 
+        // 0.33.1: style features come from placed add-on pieces at the one camp or a founded base, not from a camp identity.
+        bool AtHome(RE::PlayerCharacter* a_player)
+        {
+            if (!a_player) {
+                return false;
+            }
+            if (CampAt(a_player) >= 0) {
+                return true;
+            }
+            auto* ws = a_player->GetWorldspace();
+            return ws && Sites::BaseWithin(ws->GetFormID(), a_player->GetPosition(), 0.0f);
+        }
+        bool AddonNear(const RE::NiPoint3& a_c, float a_r, RE::TESBoundObject* a_base)
+        {
+            if (!a_base) {
+                return false;
+            }
+            for (const auto id : Arrange::FreeRefsWithin(a_c, a_r)) {
+                auto* ref = Ref(id);
+                if (ref && !ref->IsDisabled() && !ref->IsDeleted() && ref->GetBaseObject() == a_base) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        bool AddonStandingOf(RE::TESBoundObject* a_base)
+        {
+            if (!a_base) {
+                return false;
+            }
+            const float r = Settings::Units(Settings::Get().campRadiusMeters);
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                const auto& c = g_camps[k];
+                if (!c.active) {
+                    continue;
+                }
+                if (AddonNear(c.center, r, a_base)) {
+                    return true;
+                }
+                for (const auto id : c.objects) {
+                    auto* ref = Ref(id);
+                    if (ref && !ref->IsDisabled() && !ref->IsDeleted() && ref->GetBaseObject() == a_base) {
+                        return true;
+                    }
+                }
+            }
+            return Sites::AddonStandingInBases(a_base->GetFormID());
+        }
+        RE::TESBoundObject* SkyrimBound(RE::FormID a_id)
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? dh->LookupForm<RE::TESBoundObject>(a_id, "Skyrim.esm"sv) : nullptr;
+        }
+        bool HunterAddonOn()
+        {
+            return AddonStandingOf(f.trophyBoard) || AddonStandingOf(f.hunterChest) || AddonStandingOf(f.fletch) || AddonStandingOf(f.rack) ||
+                   AddonStandingOf(SkyrimBound(0x0D928D));  // Cat's Eye charm
+        }
+        bool WarAddonOn() { return AddonStandingOf(f.dummy) || AddonStandingOf(f.warRack) || g_camps[kWar].active; }
+        bool RoostAddonOn() { return AddonStandingOf(f.chalice) || g_camps[kRoost].active; }
+        bool CaravanAddonOn() { return AddonStandingOf(f.hitch) || AddonStandingOf(f.trunk) || g_camps[kCaravan].active; }
+        bool ArcaneAddonOn()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* altar = dh ? dh->LookupForm<RE::TESBoundObject>(0x0289DA, "Skyrim.esm"sv) : nullptr;
+            auto* ench = dh ? dh->LookupForm<RE::TESBoundObject>(0x0BAD0D, "Skyrim.esm"sv) : nullptr;
+            return AddonStandingOf(altar) || AddonStandingOf(ench);
+        }
+        bool NearPlacedTent(RE::PlayerCharacter* a_player)
+        {
+            if (!a_player) {
+                return false;
+            }
+            static constexpr RE::FormID kTents[] = { 0x0800E2, 0x0800DC, 0x0800D9, 0x0800DE, 0x054623 };  // nordic, imperial, large, lean-to
+            for (const auto id : Arrange::FreeRefsWithin(a_player->GetPosition(), 220.0f)) {
+                auto* ref = Ref(id);
+                auto* base = ref && !ref->IsDisabled() ? ref->GetBaseObject() : nullptr;
+                if (!base) {
+                    continue;
+                }
+                const auto fid = base->GetFormID() & 0x00FFFFFFu;
+                if (std::ranges::find(kTents, fid) != std::end(kTents)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        RE::SpellItem* SleepAddonSpell(const char*& a_name, float& a_hours)
+        {
+            a_hours = Settings::Get().bundleCampBuffHours;
+            if (HunterAddonOn()) {
+                a_name = "Hunter's Rest";
+                a_hours = 24.0f;
+                return HunterBuffSpell();
+            }
+            if (WarAddonOn() && f.buff[kWar]) {
+                a_name = kDefs[kWar].buffName;
+                return f.buff[kWar];
+            }
+            if (RoostAddonOn() && f.buff[kRoost]) {
+                a_name = kDefs[kRoost].buffName;
+                return f.buff[kRoost];
+            }
+            if (CaravanAddonOn() && f.buff[kCaravan]) {
+                a_name = kDefs[kCaravan].buffName;
+                return f.buff[kCaravan];
+            }
+            if (ArcaneAddonOn() && f.buff[kArcane]) {
+                a_name = kDefs[kArcane].buffName;
+                return f.buff[kArcane];
+            }
+            a_name = "";
+            return nullptr;
+        }
+
         void Slow()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -2820,21 +2963,22 @@ namespace HW::Bundles
                 TidyCamp(k);  // 0.31.5
             }
             const auto at = CampAt(player);
+            const bool home = AtHome(player);
             const bool hunterBuffOn = gp.buffSpell != 0 && HoursNow() < gp.buffExpires &&
                 std::ranges::any_of(f.hunterBuff, [&](RE::SpellItem* sp) { return sp && sp->GetFormID() == gp.buffSpell; });
-            SkinSpeed(hunterBuffOn);
+            SkinSpeed(hunterBuffOn || (home && HunterAddonOn()) || at == kHunter);
             LedgerTick(player);
-            if (g_camps[kWar].active) {
-                if (at == kWar) {
-                    RefreshDisplay();
-                }
-                TentShelter(player, at == kWar);
+            if (g_camps[kWar].active && at == kWar) {
+                RefreshDisplay();
             }
-            const bool shelter = Settings::Get().roostSunShelter && at == kRoost && InTent(kRoost, player->GetPosition(), 15.0f);
+            TentShelter(player, (at == kWar) || (home && (WarAddonOn() || NearPlacedTent(player))));
+            const bool shelter = Settings::Get().roostSunShelter && (
+                (at == kRoost && InTent(kRoost, player->GetPosition(), 15.0f)) ||
+                (home && RoostAddonOn() && NearPlacedTent(player)));
             SunShelter(shelter);
             if (DryingDone() && !gp.dryingAnnounced) {
                 gp.dryingAnnounced = true;
-                if (at == kHunter) {
+                if (at == kHunter || (home && AddonStandingOf(f.rack))) {
                     Notify("The meat on the drying rack has turned to jerky.");
                 }
             }
@@ -2904,7 +3048,11 @@ namespace HW::Bundles
                 if (!a_event) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
-                // 0.8.0: the Field Manual entering the pack teaches Set up Camp and is consumed.
+                // 0.33.1: the first Camp Kit entering the pack teaches Set up Camp (the kit is kept).
+                if (a_event->newContainer == 0x14 && KindOfBundle(a_event->baseObj) == kNeutral && a_event->itemCount > 0) {
+                    QueueMain([] { TeachSetUpCamp("Camp Kit"); });
+                }
+                // 0.8.0: the Field Manual entering the pack still teaches Set up Camp and is consumed (legacy).
                 if (a_event->newContainer == 0x14 && KindOfBundle(a_event->baseObj) == kHunter && a_event->itemCount > 0) {
                     QueueMain([] {
                         auto* player = RE::PlayerCharacter::GetSingleton();
@@ -2993,15 +3141,15 @@ namespace HW::Bundles
                 } else if (base && f.trophyBoard && base == f.trophyBoard &&
                            (std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end() || Arrange::IsFree(id))) {  // 0.32.2: a crafted board too
                     QueueMain([] { OpenBoardMenu(); });  // 0.9.0: Offer pelts / Hunter's Ledger / quest actions
-                } else if (base && f.fletch && base == f.fletch && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
+                } else if (base && f.fletch && base == f.fletch && (Arrange::IsFree(id) || std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end())) {
                     QueueMain([] { UseFletching(); });
                 } else if (g_hunter.wolfRef && id == g_hunter.wolfRef) {
                     QueueMain([] { UseWolf(); });
-                } else if (base && base == f.rack && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
+                } else if (base && base == f.rack && (Arrange::IsFree(id) || std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end())) {
                     QueueMain([] { UseRack(); });
-                } else if (base && base == f.chalice && std::ranges::find(g_camps[kRoost].objects, id) != g_camps[kRoost].objects.end()) {
+                } else if (base && base == f.chalice && (Arrange::IsFree(id) || std::ranges::find(g_camps[kRoost].objects, id) != g_camps[kRoost].objects.end())) {
                     QueueMain([] { UseChalice(); });
-                } else if (base && base == f.hitch && std::ranges::find(g_camps[kCaravan].objects, id) != g_camps[kCaravan].objects.end()) {
+                } else if (base && base == f.hitch && (Arrange::IsFree(id) || std::ranges::find(g_camps[kCaravan].objects, id) != g_camps[kCaravan].objects.end())) {
                     QueueMain([] { UsePost(); });
                 }
                 return RE::BSEventNotifyControl::kContinue;
@@ -3030,14 +3178,14 @@ namespace HW::Bundles
                         LedgerOnRangeHit();
                     });
                 }
-                if (!f.dummy || !g_camps[kWar].active) {
+                if (!f.dummy) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 if (a_event->cause.get() != RE::PlayerCharacter::GetSingleton() || a_event->target->GetBaseObject() != f.dummy) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 const auto id = a_event->target->GetFormID();
-                if (std::ranges::find(g_camps[kWar].objects, id) == g_camps[kWar].objects.end()) {
+                if (!Arrange::IsFree(id) && std::ranges::find(g_camps[kWar].objects, id) == g_camps[kWar].objects.end()) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 const auto src = a_event->source;
@@ -3049,9 +3197,12 @@ namespace HW::Bundles
             {
                 auto* player = RE::PlayerCharacter::GetSingleton();
                 gp.sleepKind = player ? CampAt(player) : -1;
+                if (gp.sleepKind < 0 && player && AtHome(player)) {
+                    gp.sleepKind = kNeutral;  // 0.33.1: sleeping at the one camp or a base still counts
+                }
                 g_sleepXpCamp = gp.sleepKind;  // 0.7.1: every camp counts for Campfire Camping XP, the caravan too
                 CampingXP::OnSleepStart();
-                if (gp.sleepKind >= 0 && !f.buff[gp.sleepKind]) {
+                if (gp.sleepKind >= 0 && gp.sleepKind != kNeutral && !f.buff[gp.sleepKind]) {
                     gp.sleepKind = -1;  // a kind whose after-sleep buff record is missing
                 }
                 gp.sleepStart = HoursNow();
@@ -3072,13 +3223,23 @@ namespace HW::Bundles
                 logger::info("Sleep in the {}: {:.2f} h (need {:.1f})", kDefs[kind].id, slept, need);
                 QueueMain([kind, slept, need] {
                     auto* player = RE::PlayerCharacter::GetSingleton();
-                    auto* spell = (kind == kHunter) ? HunterBuffSpell() : f.buff[kind];
-                    const char* bname = (kind == kHunter && spell) ? spell->GetName() : kDefs[kind].buffName;
+                    const char* bname = "";
+                    float hours = Settings::Get().bundleCampBuffHours;
+                    auto* spell = (kind == kHunter) ? HunterBuffSpell() : ((kind >= 0 && kind < kKinds) ? f.buff[kind] : nullptr);
+                    if (kind == kHunter && spell) {
+                        bname = spell->GetName();
+                        hours = 24.0f;
+                    } else if (kind >= 0 && kind < kKinds && kind != kNeutral) {
+                        bname = kDefs[kind].buffName;
+                    }
+                    if (kind == kNeutral || !spell) {
+                        spell = SleepAddonSpell(bname, hours);
+                    }
                     if (!player || !spell) {
                         return;
                     }
                     if (slept + 0.05f < need) {
-                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} in the {} for {}.", slept, need, kDefs[kind].name, bname));
+                        Notify(std::format("You slept {:.1f} hours. Sleep at least {:.0f} at camp for {}.", slept, need, bname && *bname ? bname : "a blessing"));
                         return;
                     }
                     Sites::CarrySleepBuffs(spell->GetFormID());  // 0.26.0
@@ -3086,10 +3247,9 @@ namespace HW::Bundles
                     Lair::ClearSleepBuff();
                     player->AddSpell(spell);
                     gp.buffSpell = spell->GetFormID();
-                    const float hours = (kind == kHunter) ? 24.0f : Settings::Get().bundleCampBuffHours;
                     gp.buffExpires = HoursNow() + hours;
-                    Notify(std::format("{}: you wake rested in the {} ({} hours).", bname, kDefs[kind].name, static_cast<int>(hours)));
-                    if (kind == kHunter) {
+                    Notify(std::format("{}: you wake rested at camp ({} hours).", bname && *bname ? bname : spell->GetName(), static_cast<int>(hours)));
+                    if (kind == kHunter || HunterAddonOn()) {
                         LedgerOnSleep(slept);
                     }
                 });
@@ -3386,10 +3546,19 @@ namespace HW::Bundles
                     Notify(std::format("Hearthward: your {} was packed up; the bundle is back in your pack.", kDefs[k].name));
                 }
             }
-            // 0.8.0: a standing Hunter's Camp or a leftover bundle grants Set up Camp and consumes leftover manuals.
-            if (g_camps[kHunter].active || DebugCount(kHunter) > 0 || (f.setupPower && RE::PlayerCharacter::GetSingleton() && RE::PlayerCharacter::GetSingleton()->HasSpell(f.setupPower))) {
-                TeachSetUpCamp("save migration");
-                if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.bundle[kHunter]) {
+            // 0.33.1: a Camp Kit in the pack, a standing camp, or the power already on the player grants Set up Camp.
+            // Leftover Field Manuals are still consumed (the 0.8.0 Hunter path).
+            {
+                bool stood = false;
+                for (std::int32_t k = 0; k < kKinds; ++k) {
+                    stood = stood || g_camps[k].active;
+                }
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                if (stood || DebugCount(kNeutral) > 0 || DebugCount(kHunter) > 0 ||
+                    (f.setupPower && player && player->HasSpell(f.setupPower))) {
+                    TeachSetUpCamp("save migration");
+                }
+                if (player && f.bundle[kHunter]) {
                     if (const auto n = DebugCount(kHunter); n > 0) {
                         g_suppress[kHunter] += n;
                         player->RemoveItem(f.bundle[kHunter], n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
@@ -3840,7 +4009,19 @@ namespace HW::Bundles
             return;
         }
         GiveBundle(a_kind);
+        if (a_kind == kNeutral) {
+            TeachSetUpCamp("debug menu");
+        }
         logger::info("Debug menu: gave a {} bundle{}", kDefs[a_kind].id, g_camps[a_kind].active ? " (its camp is standing: pack it up before dropping this one)" : "");
+    }
+
+    void DebugGiveCampKit()
+    {
+        if (DebugCount(kNeutral) <= 0) {
+            GiveBundle(kNeutral);
+        }
+        TeachSetUpCamp("debug menu");
+        logger::info("Debug menu: Camp Kit in the pack, Set up Camp granted");
     }
 
     void DebugTake(std::int32_t a_kind)
@@ -3996,6 +4177,8 @@ namespace HW::Bundles
     std::uint32_t DebugHunterMask() { return g_hunter.mask; }
 
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
+    bool AtYourCamp(RE::PlayerCharacter* a_player) { return AtHome(a_player); }
+    bool AddonStanding(RE::TESBoundObject* a_base) { return AddonStandingOf(a_base); }
     void PackUpNoReturn(std::int32_t a_kind)
     {
         if (a_kind < 0 || a_kind >= kKinds || !g_camps[a_kind].active) {

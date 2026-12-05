@@ -473,7 +473,7 @@ def bundle_records():
                                               sub('DATA', mgef_data(flags_cast, 1, -1, 1, 0)),
                                               sub('DNAM', z('Set up your camp in front of you, or pack it up if it is standing nearby.'))]))
     spels.append(power(0xE60, 'HW_Power_SetUpCamp', 'Set up Camp',
-                       'Set up a camp you have learned in front of you, or pack up a camp standing nearby. Lesser power.', 0xE61))
+                       'Set up your camp in front of you (a fire and your Camp Kit), or pack up a camp standing nearby. Lesser power.', 0xE61))
     mgefs.append(buff_mgef(0xE76, 'HW_CampBuffHunter_Draw', "Hunter's Rest: Quick Hands", 78, 'Bows draw faster.'))  # BowSpeedBonus
     flags_mark = 0x2 | 0x200 | 0x800
     mgefs.append(record('MGEF', OWN | 0xE77, [sub('EDID', z('HW_SkinnersRest_Mark')), sub('FULL', z("Skinner's Rest")),

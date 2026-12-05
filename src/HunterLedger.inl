@@ -882,10 +882,17 @@
         }
         bool CatsEyeOn()
         {
-            if (auto* g = Own<RE::TESGlobal>(kRewardCatsEye); g && g->value >= 1.0f) {
-                return Rested() && !Settings::Get().prepareUninstall;
+            if (Settings::Get().prepareUninstall) {
+                return false;
             }
-            return false;
+            // Earned from the old hunter's ledger: the power is kept (nothing earned is lost).
+            if (auto* g = Own<RE::TESGlobal>(kRewardCatsEye); g && g->value >= 1.0f) {
+                return true;
+            }
+            // 0.33.1: placing the Cat's Eye charm at your camp grants Predator Vision while it stands.
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* charm = dh ? dh->LookupForm<RE::TESBoundObject>(0x0D928D, "Skyrim.esm"sv) : nullptr;
+            return AddonStandingOf(charm);
         }
         void SyncCatsEyePower(RE::PlayerCharacter* a_player)
         {
@@ -920,7 +927,7 @@
             }
             BeastUpkeep(a_player);
             StagUpkeep(a_player);
-            if (g_q.stage[5] == 20 && g_camps[kHunter].active) {
+            if (g_q.stage[5] == 20 && (g_camps[kHunter].active || HunterAddonOn())) {
                 Shadow(true);
             }
             LoreUpkeep(a_player);

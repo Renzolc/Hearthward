@@ -125,6 +125,7 @@ namespace HW::Sites
 
     // 0.21.0 permanent bases: a base's palisade (plus a_extra) covers this point
     bool        BaseWithin(RE::FormID a_worldspace, const RE::NiPoint3& a_pos, float a_extra);
+    bool        AddonStandingInBases(RE::FormID a_base);  // 0.33.1: a built add-on piece stands at a founded base
     // 0.26.0 the sleep-buff stack: rested blessings from different sites kept at once ([Bundles] iSleepBuffStack)
     void        CarrySleepBuffs(RE::FormID a_new);  // main thread, before a camp or lair grants a_new: its current blessings join the stack
     bool        SleepStackHolds(RE::FormID a_spell);  // a carried blessing (the camp/lair clear-outs leave it on)
@@ -140,7 +141,10 @@ namespace HW::Sites
     void ForEachArrangeable(const Arrange::Visit& a_fn);
     void OpenBuilding(RE::FormID a_bench);
     std::int32_t CampRankNow();  // 0.32.2: the camp rank the building menu uses (the debug override included)
-    std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range  // 0.28.0: the building menu (build, place, put back; a_bench 0: opened from Site care)  // 0.27.0 arrange mode: ledger site and base pieces (main thread)
+    std::string  RoadNow();           // 0.33.1: the current Hearthward Road step (debug menu)
+    std::string  DebugAdvanceRoad();  // 0.33.1: mark the current road step done (this save only)
+    std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range
+    std::vector<TestLine> TestAddons();   // 0.33.1: style ranks migrate into camp rank; placed add-on helpers
     std::vector<TestLine> TestMigration();       // 0.29.0: seed the spawned sites' storage, run the camp-to-base migration on them, check nothing was lost
     std::vector<TestLine> TestMigrationAfter();  // 0.29.0: a few seconds later: the hosts are gone, the road switched, ledger and stash kept
     std::string           TestFlatSite(int a_hop);  // 0.31.3: bAutoTestFlatSite: "STATUS|detail" (empty when off; HOP = moved, call again)

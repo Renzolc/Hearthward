@@ -129,6 +129,7 @@ void BuildPiece(std::size_t a_piece)
         return;
     }
     Arrange::AddToStash(static_cast<std::uint16_t>(a_piece));
+    Sounds::Play(Sounds::Cue::Craft);
     logger::info("Building: {} built into the stash ({})", p.label, CostText(p));
     if (Settings::Get().arrangeBuildPlace) {  // 0.32.2: straight into your hands, Fallout 4 style
         const auto piece = static_cast<std::uint16_t>(a_piece);
@@ -156,7 +157,7 @@ void OpenBuildPieces(std::size_t a_cat)
         }
         std::string missing;
         const bool  can = PayPiece(p, false, missing);
-        labels.push_back(std::format("{}{}: {}", can ? "" : "(short) ", p.label, CostText(p)));
+        labels.push_back(std::format("{}{}: {} — {}", can ? "" : "(short) ", p.label, CostText(p), Arrange::Catalog::DescOf(p)));
         acts.push_back([i] { BuildPiece(i); });
     }
     ShowPaged(std::format("{}: what to build?", Arrange::Catalog::kCats[a_cat].name), labels, acts, g_buildPiecePage, [a_cat] { OpenBuildPieces(a_cat); },
@@ -206,6 +207,7 @@ void OpenScrap()
                 }
             }
             logger::info("Building: {} scrapped from the stash ({})", p.label, CostText(p));
+            Sounds::Play(Sounds::Cue::Scrap);
             Notify(std::format("The {} is taken apart: {}.", p.label, CostText(p)));
             OpenScrap();
         });
@@ -224,6 +226,7 @@ void OpenBuilding2()
         Notify("Set down the piece you are holding first.");
         return;
     }
+    Sounds::Play(Sounds::Cue::MenuOpen);
     const auto  rank = CampRank();
     const auto  stash = Arrange::StashCount();
     const auto  ready = Arrange::RememberedReady();
@@ -273,7 +276,7 @@ void OpenBuilding2()
         Arrange::FreeCount() == 1 ? "" : "s", BaseLine(RE::PlayerCharacter::GetSingleton()));
     if (labels.size() >= 6) {  // 0.31.0: a message box has six buttons at most
         auto acts = std::move(g_acts);
-        ShowPaged(title, labels, acts, g_buildMenuPage, [] { OpenBuilding2(); }, [] {});
+        ShowPaged(title, labels, acts, g_buildMenuPage, [] { OpenBuilding2(); }, [] { Sounds::Play(Sounds::Cue::MenuClose); });
         return;
     }
     add("Close", [] {});

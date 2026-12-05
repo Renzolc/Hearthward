@@ -203,6 +203,8 @@ namespace HW
             else if (key == "barrangebuildplace") arrangeBuildPlace = b;
             else if (key == "bcampbasiconly") campBasicOnly = b;
             else if (key == "bcampfiremenu") campFireMenu = b;
+            else if (key == "bcampsounds") campSounds = b;
+            else if (key == "fcampsoundvolume") campSoundVolume = std::clamp(f, 0.0f, 1.0f);
             else if (key == "blegacysites") legacySites = b;
             else if (key == "bhomeraids") homeRaids = b;
             else if (key == "fhomeraiddays") homeRaidDays = std::clamp(f, 1.0f, 60.0f);
@@ -408,6 +410,8 @@ namespace HW
             { "Arrange", "bArrangeBuildPlace", fb(arrangeBuildPlace) },
             { "Arrange", "bCampBasicOnly", fb(campBasicOnly) },
             { "Arrange", "bCampFireMenu", fb(campFireMenu) },
+            { "Arrange", "bCampSounds", fb(campSounds) },
+            { "Arrange", "fCampSoundVolume", ff(campSoundVolume) },
             { "CampToBase", "bLegacySites", fb(legacySites) },
             { "HomeDefense", "bHomeRaids", fb(homeRaids) },
             { "HomeDefense", "fHomeRaidDays", ff(homeRaidDays) },

@@ -24,6 +24,7 @@
 #include "Sites.h"
 #include "PlacementMath.h"
 #include "Arrange.h"
+#include "Sounds.h"
 #include "Catalog.h"
 #include "Bundles.h"
 #include "DayNight.h"
@@ -3979,6 +3980,22 @@ namespace HW::Sites
     {
         return std::ranges::any_of(g_bases, [&](const Base& b) { return b.ws == a_worldspace && Dist2D(b.center, a_pos) < RingOf(b) + a_extra; });
     }
+    bool AddonStandingInBases(RE::FormID a_base)
+    {
+        if (!a_base) {
+            return false;
+        }
+        for (const auto& b : g_bases) {
+            const float r = (b.pieceMode ? BD::kRingR[kLastStage] : RingOf(b)) + 300.0f;
+            for (const auto id : Arrange::FreeRefsWithin(b.center, r)) {
+                auto* ref = Ref(id);
+                if (ref && !ref->IsDisabled() && !ref->IsDeleted() && ref->GetBaseObject() && ref->GetBaseObject()->GetFormID() == a_base) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
     std::string BasesText() { return BasesTextImpl() + "\n" + PortalsText() + "\n" + FolkText() + "\n" + SleepStackText(); }
 
     // ---- 0.26.0 the sleep-buff stack ----
@@ -4070,6 +4087,17 @@ namespace HW::Sites
     // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. Since 0.30.0 the
     // base's palisade and stage buildings move too (see ForEachArrangeable below and BaseBuild.inl).
     std::int32_t CampRankNow() { return CampRank(); }
+    std::string  RoadNow() { return NextStepText(); }
+    std::string  DebugAdvanceRoad()
+    {
+        const auto k = ChainStep();
+        if (k >= RoadLen()) {
+            return "The Hearthward Road is already walked.";
+        }
+        Arrange::Debug().road = std::max(Arrange::Debug().road, static_cast<std::int32_t>(k) + 1);
+        logger::info("DEBUG: Hearthward Road step {} ({}) marked done", k, RoadTitle(k));
+        return std::format("DEBUG: marked \"{}\" done. {}", RoadTitle(k), NextStepText());
+    }
     void OpenBuilding(RE::FormID a_bench)
     {
         g_buildBench = a_bench;
@@ -4105,6 +4133,56 @@ namespace HW::Sites
         const auto r = CampRank();
         out.push_back(Mk(ranks && r >= 0 && r <= 5 ? "PASS" : "FAIL", "camp rank gates", std::format("camp rank {}, {} categories", r, Arrange::Catalog::kCats.size())));
         out.push_back(Mk("INFO", "stash", std::format("{} in the stash, {} built pieces placed", Arrange::StashCount(), Arrange::FreeCount())));
+        return out;
+    }
+    std::vector<TestLine> TestAddons()
+    {
+        std::vector<TestLine> out;
+        const auto camp = CampRank();
+        const auto hunt = Bundles::DebugHunterRank();
+        out.push_back(Mk(camp >= hunt ? "PASS" : "FAIL", "hunter rank folds into camp standing",
+            std::format("camp rank {}, Hunter rank {}, camp ledger points {}", camp, hunt, /*g_camp?*/ 0)));
+        // earned style ranks are merged in CampLedgerTick: camp rank is already the best of every ledger and the Hunter's
+        out.back().detail = std::format("camp rank {}, Hunter rank {} (earned style ranks become camp standing and unlock add-on recipes)", camp, hunt);
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        const bool home = Bundles::AtYourCamp(player);
+        out.push_back(Mk("INFO", "at your camp or base", home ? "yes" : "not standing in a camp or founded base"));
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        const char* kPlugin = "Renzo-Hearthward.esp";
+        struct Probe { RE::FormID id; const char* plug; const char* name; };
+        const Probe probes[] = {
+            { 0xE64, kPlugin, "trophy board" },
+            { 0xE14, kPlugin, "drying rack" },
+            { 0xE67, kPlugin, "fletching bench" },
+            { 0xE1B, kPlugin, "weapon rack" },
+            { 0x0DB894, "Skyrim.esm", "training dummy" },
+            { 0xE15, kPlugin, "blood chalice" },
+            { 0xE1C, kPlugin, "hitching post" },
+            { 0x0D928D, "Skyrim.esm", "Cat's Eye charm" },
+            { 0x0289DA, "Skyrim.esm", "arcane altar" },
+        };
+        std::int32_t standing = 0, resolved = 0;
+        std::string which;
+        for (const auto& p : probes) {
+            auto* b = dh ? dh->LookupForm<RE::TESBoundObject>(p.id, p.plug) : nullptr;
+            if (!b) {
+                continue;
+            }
+            ++resolved;
+            if (Bundles::AddonStanding(b)) {
+                ++standing;
+                which += std::string(which.empty() ? "" : ", ") + p.name;
+            }
+        }
+        out.push_back(Mk(resolved == static_cast<std::int32_t>(std::size(probes)) ? "PASS" : "FAIL", "add-on forms resolve",
+            std::format("{}/{} add-on bases found", resolved, std::size(probes))));
+        out.push_back(Mk("INFO", "placed add-ons at camp or base", standing ? which : "none standing in this save"));
+        if (auto* g = dh ? dh->LookupForm<RE::TESGlobal>(0xF33, kPlugin) : nullptr) {  // HW reward Cat's Eye
+            out.push_back(Mk("INFO", "Cat's Eye already earned", g->value >= 1.0f ? "yes (power is kept)" : "not yet"));
+        }
+        // catalog grew by the new add-on pieces
+        out.push_back(Mk(Arrange::Catalog::kPieces.size() >= 70 ? "PASS" : "FAIL", "catalog includes style add-ons",
+            std::format("{} pieces (62 catalog + extras)", Arrange::Catalog::kPieces.size())));
         return out;
     }
     std::vector<TestLine> TestMigration()

@@ -21,7 +21,7 @@
 // Do not edit; change src/CatalogDefs.inl and rebuild the esp.
 #pragma once
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
-constexpr std::array<std::uint32_t, 62> kKitTokens{ {
+constexpr std::array<std::uint32_t, 73> kKitTokens{ {
     0x910,  // 0: Bedroll (Furniture, rank 0, value 11, weight 2.5)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 14, weight 2.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 27, weight 21.0)
@@ -84,4 +84,15 @@ constexpr std::array<std::uint32_t, 62> kKitTokens{ {
     0xBDB,  // 59: Builder workbench (Crafting, rank 0, value 27, weight 21.0)
     0xBDE,  // 60: Trophy board (Trophies, rank 0, value 16, weight 10.2)
     0xBE1,  // 61: Hide lean-to (Structures, rank 0, value 35, weight 19.0)
+    0xBE4,  // 62: Drying rack (Crafting, rank 2, value 27, weight 21.0)
+    0xBE7,  // 63: Fletching bench (Crafting, rank 2, value 40, weight 24.0)
+    0xBEA,  // 64: Weapon rack (Storage, rank 2, value 34, weight 22.0)
+    0xBED,  // 65: Training dummy (Crafting, rank 2, value 50, weight 34.0)
+    0xBF0,  // 66: Blood chalice (Crafting, rank 2, value 17, weight 11.0)
+    0xBF3,  // 67: Hitching post (Furniture, rank 1, value 22, weight 16.0)
+    0xBF6,  // 68: Cat's Eye charm (Decor, rank 1, value 35, weight 6.0)
+    0xBF9,  // 69: Hunter's chest (Storage, rank 1, value 34, weight 22.0)
+    0xBFC,  // 70: Bow rack (Storage, rank 2, value 27, weight 21.0)
+    0xBFF,  // 71: Caravan trunk (Storage, rank 1, value 40, weight 24.0)
+    0xCF2,  // 72: Arcane altar (Crafting, rank 2, value 80, weight 4.0)
 } };

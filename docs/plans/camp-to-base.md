@@ -26,7 +26,7 @@ pieces and more room:
 | Camp (Camp Kit) | bedroll, fire, a crafting spot (tanning rack or cooking pot), one storage piece, lights I | 10 m |
 | Camp rank I | furniture I (seating, tables), floors I (rugs, pelts, wood planks), decor I | 12 m |
 | Camp rank II | crafting stations I (workbench, grindstone, alchemy, enchanting by path), lights II, tents and lean-tos | 14 m |
-| Camp rank III | **found it as a base**: foundations (wood and stone platforms), floors II, the Hearth (a home marker); spouse and children may move in | 18 m |
+| Camp rank III | **found it as a base**: foundations (wood and stone platforms), floors II, the Hearth (a home marker). Spouse and children may move in only after a proper house stands (a hall, walls on every side, a door, and a bed for each; 0.33.1) | 18 m |
 | Camp rank IV (0.28.0, until the base stages take over in M4) | furniture II (beds, tall shelves, fine tables, chests of drawers) | 18 m |
 | Camp rank V (0.28.0, until M4) | crafting stations II (anvil, smelter), the Jarl's chair | 18 m |
 | Base: Hall | walls and roofs I (timber), doors, beds for residents, furniture II, the staff pieces | 25 m |
@@ -42,6 +42,9 @@ camped. **No gold anywhere** (`bGoldCosts=1` still brings gold back). `fGrindMul
 The ten styles (Hunter, War, Night Roost, Caravan, Arcane; Restoration/Mara, Alteration, Conjuration, Dwemer,
 Destruction, Illusion) keep their **alignment**: their ledgers, points, ranks I-V, quests, companions and kill
 themes stay. What a style rank now unlocks is that style's **piece set**:
+
+
+As of 0.33.1 the old camp identities are **add-on pieces** at the one camp or base (trophy board, drying rack, Cat's Eye charm, training dummy, blood chalice, hitching post, arcane altar, and the rest). Their perks, stations and sleep blessings apply where those pieces stand. Separate per-style ledgers still feed **camp standing** (the best rank is kept, nothing earned is lost) and The Hearthward Road is the one progression line.
 
 - its signature piece (the 0.26.0 cross-path element) and its station (study, cure, transmute, recharge, trade);
 - its 12 upgrades as pieces (the War Chest, the Healing Font, the Smelting Crucible...), each built once at the

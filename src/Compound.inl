@@ -1176,8 +1176,8 @@ void OpenHome(std::size_t a_i)
         const auto why = player ? FoundBlock(a_i, player) : std::string("?");
         add("Found a permanent base here", [a_i] { Found(a_i); });
         add("Back", [a_i] { OpenCare(a_i); });
-        ShowButtons(std::format("Found {} as a permanent base? It stays standing where it is, grows a palisade, tents, a Hall, Wings, Walls and a Keep, and can house "
-                                "your spouse, children and followers. {}",
+        ShowButtons(std::format("Found {} as a permanent base? It stays standing where it is, and a hall, walls and a keep may follow. Your family may take up "
+                                "residence only when a proper house stands: a hall, walls on every side, a door, and a bed for each who would live there. {}",
                         kSites[a_i].title, why.empty() ? "It can be founded here." : why),
             labels);
         return;
@@ -1219,6 +1219,46 @@ void OpenHome(std::size_t a_i)
                     BedStage(*b) + 1, next),
         labels);
 }
+// 0.33.1: a proper house — hall (stage or a placed hall piece, the roofed shell until roofs exist),
+// walls on every side (four wall-role pieces in the ring), a door (one gate-role piece), plus the existing
+// bed checks at move-in. Does not evict anyone already living here.
+bool HouseComplete(const Base& b)
+{
+    const float r = (b.pieceMode ? BD::kRingR[kLastStage] : RingOf(b)) + 300.0f;
+    const auto  roles = Arrange::RolesWithin(b.center, r);
+    const bool  hall = b.stage >= 1 || roles[Arrange::Catalog::kRoleHall] >= 1;
+    return hall && roles[Arrange::Catalog::kRoleWall] >= 4 && roles[Arrange::Catalog::kRoleGate] >= 1;
+}
+std::string HouseNeed(const Base& b)
+{
+    const float r = (b.pieceMode ? BD::kRingR[kLastStage] : RingOf(b)) + 300.0f;
+    const auto  roles = Arrange::RolesWithin(b.center, r);
+    const bool  hall = b.stage >= 1 || roles[Arrange::Catalog::kRoleHall] >= 1;
+    std::vector<const char*> miss;
+    if (!hall) {
+        miss.push_back("a hall");
+    }
+    if (roles[Arrange::Catalog::kRoleWall] < 4) {
+        miss.push_back("walls on every side");
+    }
+    if (roles[Arrange::Catalog::kRoleGate] < 1) {
+        miss.push_back("a door");
+    }
+    if (miss.empty()) {
+        return {};
+    }
+    std::string out = "A proper house needs ";
+    for (std::size_t i = 0; i < miss.size(); ++i) {
+        if (i && i + 1 == miss.size()) {
+            out += " and ";
+        } else if (i) {
+            out += ", ";
+        }
+        out += miss[i];
+    }
+    out += " — then a bed for each who would live here.";
+    return out;
+}
 void OpenResidents(std::uint32_t a_inst)
 {
     auto* b = BaseOfInst(a_inst);
@@ -1248,6 +1288,10 @@ void OpenResidents(std::uint32_t a_inst)
             if (!bb || !s) {
                 return;
             }
+            if (!HouseComplete(*bb)) {
+                Message(HouseNeed(*bb).c_str());
+                return;
+            }
             if (!bb->bedWanted[0]) {
                 Message("Your spouse needs a double bed here first (craft one at the workbench).");
                 return;
@@ -1275,6 +1319,10 @@ void OpenResidents(std::uint32_t a_inst)
         add(std::format("Bring the children here ({} child bed{})", BedsOf(*b, 1, 7), BedsOf(*b, 1, 7) == 1 ? "" : "s"), [a_inst] {
             auto* bb = BaseOfInst(a_inst);
             if (!bb) {
+                return;
+            }
+            if (!HouseComplete(*bb)) {
+                Message(HouseNeed(*bb).c_str());
                 return;
             }
             std::int32_t moved = 0, waiting = 0;

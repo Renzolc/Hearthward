@@ -18,6 +18,7 @@
 
 #pragma once
 #include <array>
+#include <string_view>
 #include <cstdint>
 
 // 0.28.0 camp-to-base, milestone 2: the piece catalog (docs/plans/camp-to-base.md section 1). Each piece is a vanilla
@@ -57,4 +58,5 @@ namespace HW::Arrange::Catalog
         std::int32_t rank{ 0 };  // camp rank that unlocks it (0: the camp itself)
     };
 #include "CatalogDefs.inl"
+#include "CatalogDesc.inl"
 }

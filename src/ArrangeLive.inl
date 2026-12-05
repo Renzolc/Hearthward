@@ -696,6 +696,7 @@ struct BenchActivate
             const auto id = a_target->GetFormID();
             SKSE::GetTaskInterface()->AddTask([id] {
                 g_fireAsk = id;
+                Sounds::Play(Sounds::Cue::MenuOpen);
                 if (!RE::MessageBoxMenu::Create("The camp fire", OnFireChoice, 0, 4, 10, "Camp crafting", "Building options", "Tend the fire", "Cancel")) {
                     g_fireAsk = 0;
                     OpenCampCraftingNow();
