@@ -194,6 +194,7 @@ namespace HW
             else if (key == "bautotestroundtrip") autoTestRoundTrip = b;
             else if (key == "bautotestspawnsite") autoTestSpawnSite = b;
             else if (key == "bautotestquit") autoTestQuit = b;
+            else if (key == "bautotestcamp") autoTestCamp = b;  // 0.31.6
             else if (key == "bautotestflatsite") autoTestFlatSite = b;  // 0.31.3
             else if (key == "fautotestflatx") autoTestFlatX = f;
             else if (key == "fautotestflaty") autoTestFlatY = f;

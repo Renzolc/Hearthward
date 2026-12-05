@@ -164,6 +164,7 @@ namespace HW
         bool        autoTestRoundTrip{ false };    // bAutoTestRoundTrip: save "HWTest-roundtrip", load it back and compare every Customize choice
         bool        autoTestSpawnSite{ false };    // bAutoTestSpawnSite: when no site stands near the player, spawn temporary ones (in memory; the run NEVER saves, quits at the end)
         bool        autoTestQuit{ false };         // bAutoTestQuit: quit the game cleanly to the desktop when the checks are done
+        bool        autoTestCamp{ false };         // 0.31.6 bAutoTestCamp: pack the standing camp and pitch it again where you stand, check clearing, ground placement and kits; never saves, quits at the end
         bool        autoTestFlatSite{ false };     // 0.31.3 bAutoTestFlatSite: before the base build check, move the test camp to a spot where a base may be founded
         float       autoTestFlatX{ 0.0f };         // fAutoTestFlatX/Y: that spot (world units, the player's worldspace); 0,0 = search around the camp
         float       autoTestFlatY{ 0.0f };

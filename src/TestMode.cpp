@@ -909,8 +909,9 @@ namespace HW::Test
             const auto& S = Settings::Get();
             // spawning test sites changes the live game state, so such a run must never save and always quits to the desktop
             const bool  spawn = S.autoTestSpawnSite;
-            const bool  quit = S.autoTestQuit || spawn;
-            const bool  roundTrip = S.autoTestRoundTrip && !spawn;
+            const bool  campRun = S.autoTestCamp && !spawn;  // 0.31.6
+            const bool  quit = S.autoTestQuit || spawn || campRun;
+            const bool  roundTrip = S.autoTestRoundTrip && !spawn && !campRun;
             Results     R;
             R.Open();
             std::error_code ec;
@@ -988,6 +989,18 @@ namespace HW::Test
 
             if (spawn) {
                 SpawnRun(R, S.autoTestReapply);
+            }
+            if (campRun) {  // 0.31.6: the camp standing in the save, packed up and pitched again where the player stands; never saves
+                R.Raw("bAutoTestCamp=1: quit forced on; this run never saves");
+                Mark("HW-test-stage.txt", "camp on the spot");
+                R.Raw("--- 0.31.6 camp pitched again on the spot ---");
+                R.AddAll(Checked("camp placement (as loaded)", OnMain([] { return Sites::TestCampPlacement(); })), "camp spot");
+                Sleep(2000);
+                R.AddAll(Checked("camp replace", OnMain([] { return Sites::TestCampReplace(); })), "camp spot");
+                Sleep(9000);
+                R.AddAll(Checked("camp placement (9 s after)", OnMain([] { return Sites::TestCampPlacement(); })), "camp spot");
+                Sleep(40000);  // the 3, 10, 25 and 60 s re-seat passes
+                R.AddAll(Checked("camp placement (50 s after)", OnMain([] { return Sites::TestCampPlacement(); })), "camp spot");
             }
 
             if (roundTrip) {
