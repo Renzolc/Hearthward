@@ -56,6 +56,9 @@ clock::time_point g_migReady{};  // not before a few seconds after the load (the
 
 std::int32_t CampRank()
 {
+    if (const auto o = Arrange::Debug().rank; o >= 0) {  // 0.32.2 debug menu: this save's camp rank override
+        return std::min(o, 5);
+    }
     std::int32_t r = std::clamp(g_camp.rank, 0, 5);
     for (const auto& b : g_bases) {
         if (b.pieceMode) {

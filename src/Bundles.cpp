@@ -26,6 +26,7 @@
 #include "Ground.h"
 #include "Lair.h"
 #include "Settings.h"
+#include "Sites.h"
 #include "SleepEvent.h"
 #include "Sites.h"
 #include "Warmth.h"
@@ -632,6 +633,12 @@ namespace HW::Bundles
             }
             if (a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap" && CampfireBase()) {
                 return false;  // Campfire's fire makes its own flames once lit
+            }
+            // 0.32.2: the basic camp is the fire and the Camp Kit; everything else is crafted at the fire or the kit
+            // and placed by hand. The layout keeps its entries (saved camps index them).
+            if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && a_it.role != Layouts::Role::kBuilder &&
+                !(a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap")) {
+                return false;
             }
             const int beds = Settings::Get().followerBedrolls;
             if (a_it.opt == O::kBed1) {
@@ -2088,16 +2095,28 @@ namespace HW::Bundles
                 return;
             }
             if (a_button == 0) {
+                QueueMain([] { Sites::OpenBuilding(0); });  // 0.32.2: camp crafting
+            } else if (a_button == 1) {
                 QueueMain([kind] { PackUp(kind); });
-            } else if (a_button == 1 && kind == kHunter) {
+            } else if (a_button == 2 && kind == kHunter) {
                 QueueMain([] { OpenUpgradeMenu(); });
             }
         }
         void UseKit(std::int32_t a_kind)
         {
+            if (Settings::Get().arrangeWorkbenchMenu) {  // 0.32.2: the Camp Kit opens camp crafting too
+                g_kitKind = a_kind;
+                const auto title = std::format("{} Kit", kDefs[a_kind].name);
+                const bool ok = a_kind == kHunter ? RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Pack Up", "Upgrade Camp", "Cancel")
+                                                  : RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Pack Up", "Cancel");
+                if (ok) {
+                    return;
+                }
+                g_kitKind = -1;
+            }
             if (a_kind == kHunter) {
                 g_kitKind = a_kind;
-                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Pack Up", "Upgrade Camp", "Cancel")) {
+                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Camp crafting", "Pack Up", "Upgrade Camp", "Cancel")) {
                     AskPackUp(a_kind);
                 }
                 return;
@@ -2969,7 +2988,8 @@ namespace HW::Bundles
                     if (std::ranges::find(g_camps[kind].objects, id) != g_camps[kind].objects.end()) {
                         QueueMain([kind] { UseKit(kind); });
                     }
-                } else if (base && f.trophyBoard && base == f.trophyBoard && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
+                } else if (base && f.trophyBoard && base == f.trophyBoard &&
+                           (std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end() || Arrange::IsFree(id))) {  // 0.32.2: a crafted board too
                     QueueMain([] { OpenBoardMenu(); });  // 0.9.0: Offer pelts / Hunter's Ledger / quest actions
                 } else if (base && f.fletch && base == f.fletch && std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end()) {
                     QueueMain([] { UseFletching(); });
@@ -3937,6 +3957,40 @@ namespace HW::Bundles
     }
 
     std::int32_t  DebugHunterRank() { return HunterRank(); }
+    // 0.32.2 debug menu
+    std::int32_t DebugHuntPoints() { return g_hunter.points; }
+    void         DebugSetHuntPoints(std::int32_t a_points)
+    {
+        g_hunter.points = std::max(0, a_points);
+        g_hunter.learned = true;
+        PublishHunter();
+        logger::info("Debug: Hunt Points set to {} (rank {})", g_hunter.points, HunterRank());
+    }
+    void DebugGivePelts(std::int32_t a_each)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player) {
+            return;
+        }
+        for (const auto& p : kPelts) {
+            if (auto* obj = BoundID(p.id)) {
+                player->AddObjectToContainer(obj, nullptr, a_each, nullptr);
+            }
+        }
+        logger::info("Debug: {} of each pelt added", a_each);
+    }
+    bool IsCampFire(RE::FormID a_ref)
+    {
+        return a_ref && std::ranges::any_of(g_camps, [a_ref](const auto& c) { return c.active && c.campfireRef == a_ref; });
+    }
+    // pack the neutral camp up and set it up again where you stand: the fire and the Camp Kit (built pieces go to the stash)
+    bool DebugResetBasicCamp()
+    {
+        if (g_camps[kNeutral].active) {
+            PackUpNoReturn(kNeutral);
+        }
+        return DebugSetUpKind(kNeutral);
+    }
     std::uint32_t DebugHunterMask() { return g_hunter.mask; }
 
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }

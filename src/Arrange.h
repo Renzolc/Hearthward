@@ -31,6 +31,14 @@
 namespace HW::Arrange
 {
     constexpr std::uint32_t kRecord = 'HWA1';
+    constexpr std::uint32_t kDebugRecord = 'HWD1';  // 0.32.2: the debug menu's camp options, per save
+    struct DebugCamp
+    {
+        bool         freeCost{ false };  // pieces cost nothing
+        bool         freeRank{ false };  // every category open, whatever the camp rank
+        std::int32_t rank{ -1 };         // camp rank override 0-5 (-1: the real one)
+    };
+    DebugCamp& Debug();
     constexpr std::uint32_t kVersion = 4;  // 0.28.0 v2: the stash and built pieces; 0.29.0 v3: style pieces (any form) and lights; 0.32.0 v4: leaning spots. v1-v3 load
 
     // An owner is a placing site: OwnerId('C', "4") a Bundles camp kind, ('S', key) a ledger site, ('L', id) a lair,
@@ -78,6 +86,8 @@ namespace HW::Arrange
     // a camp packed up / a lair dismissed there; a_newOwner != 0 (0.29.0 migration): the remembered spots move to that
     // owner's frame (same local spot), so they come back at your camp
     void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner = 0);
+    std::int32_t           BenchRecipesReady();                      // 0.32.2: the builder workbench's own recipes you can make now
+    void                   OpenBenchRecipes(RE::FormID a_bench);     // 0.32.2: the game's crafting menu at this workbench
     bool                   HoldRef(RE::FormID a_ref);                                // pick up this piece (the bench's "Move this workbench")
 
     // ---- 0.30.0 milestone 4: bases built piece by piece ----

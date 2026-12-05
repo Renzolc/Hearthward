@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Menu.h"
+#include "Arrange.h"
 #include "Bundles.h"
 #include "Lair.h"
 #include "Layouts.h"
@@ -173,6 +174,12 @@ namespace HW::Menu
             SliderF("Glide speed", s.arrangeSmooth, 0.0f, 60.0f, "%.0f", "0.32.1: how fast the piece follows the crosshair (per second; 0 = at once).");
             Check("Snap to edges", s.arrangeEdgeSnap, "0.32.1: square up and slide flush against a nearby piece's edge.");
             Check("E sets down, Tab puts back", s.arrangeActivatePlace, "0.32.1: Fallout 4 keys while holding a piece.");
+            Check("Place anywhere", s.arrangeFreePlace, "0.32.2: overlapping, inside the ground or a rock, floating and in water are all fine; only too far from the site is refused.");
+            SliderF("Sink limit (units)", s.arrangeMaxSink, 0.0f, 1000.0f, "%.0f", "0.32.2: how far Alt+wheel / Page Down may lower a piece into the surface.");
+            Check("Workbench opens camp crafting", s.arrangeWorkbenchMenu, "0.32.2: E on a Hearthward workbench opens the camp crafting list.");
+            Check("Crafted pieces go into your hands", s.arrangeBuildPlace, "0.32.2: a crafted piece is held at once to be placed (off: it goes to the stash).");
+            Check("Basic camp (fire and kit only)", s.campBasicOnly, "0.32.2: a new camp is only the fire and the Camp Kit; craft the rest.");
+            Check("Camp fire opens camp crafting", s.campFireMenu, "0.32.2: E on the camp's fire (Campfire mod) asks: camp crafting or tend the fire.");
             ImGui::SeparatorText("Hunter's Camp");
             SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
             SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");
@@ -549,6 +556,102 @@ namespace HW::Menu
                 ImGui::PopID();
             }
             Help("Use these to take in-game screenshots of each compact layout without the console or key injection. Sleep is skipped: the buff is applied immediately for 24 game hours.");
+            // ---- 0.32.2: camp testing. Everything here is off by default and kept with this save only (co-save HWD1). ----
+            ImGui::SeparatorText("DEBUG: camp testing (0.32.2, this save only)");
+            {
+                const auto dbg = Arrange::Debug();
+                ImGui::TextDisabled("Camp rank %d%s. Hunt Points %d, Hunter rank %d. Free crafting: cost %s, rank gates %s.", Sites::CampRankNow(),
+                    dbg.rank >= 0 ? " (DEBUG override)" : "", Bundles::DebugHuntPoints(), Bundles::DebugHunterRank(), dbg.freeCost ? "OFF (free)" : "on",
+                    dbg.freeRank ? "OFF (all open)" : "on");
+                ImGui::TextUnformatted("Set camp rank:");
+                for (int r = 0; r <= 5; ++r) {
+                    ImGui::SameLine();
+                    ImGui::PushID(3000 + r);
+                    const char* rl[] = { "0", "I", "II", "III", "IV", "V" };
+                    if (ImGui::SmallButton(rl[r])) {
+                        Dbg::Run([r] {
+                            Arrange::Debug().rank = r;
+                            Dbg::SetLast(std::format("DEBUG camp rank override {}", r));
+                        });
+                    }
+                    ImGui::PopID();
+                }
+                if (ImGui::Button("Rank -1")) {
+                    Dbg::Run([] {
+                        Arrange::Debug().rank = std::max(0, Sites::CampRankNow() - 1);
+                        Dbg::SetLast(std::format("DEBUG camp rank override {}", Arrange::Debug().rank));
+                    });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Rank +1")) {
+                    Dbg::Run([] {
+                        Arrange::Debug().rank = std::min(5, Sites::CampRankNow() + 1);
+                        Dbg::SetLast(std::format("DEBUG camp rank override {}", Arrange::Debug().rank));
+                    });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Real rank (clear override)")) {
+                    Dbg::Run([] {
+                        Arrange::Debug().rank = -1;
+                        Dbg::SetLast(std::format("camp rank override cleared: rank {}", Sites::CampRankNow()));
+                    });
+                }
+                Help("The camp rank the building menu, its categories and the road steps use. The override is kept with this save until cleared; the ledger's own rank is not changed.");
+                bool fc = dbg.freeCost, fr = dbg.freeRank;
+                if (ImGui::Checkbox("DEBUG: free crafting (pieces cost nothing)", &fc)) {
+                    Dbg::Run([fc] {
+                        Arrange::Debug().freeCost = fc;
+                        Dbg::SetLast(std::format("DEBUG free crafting {}", fc ? "on" : "off"));
+                    });
+                }
+                if (ImGui::Checkbox("DEBUG: ignore rank gates (every category open)", &fr)) {
+                    Dbg::Run([fr] {
+                        Arrange::Debug().freeRank = fr;
+                        Dbg::SetLast(std::format("DEBUG rank gates {}", fr ? "ignored" : "back on"));
+                    });
+                }
+                for (const int add : { 10, 50, 200 }) {
+                    ImGui::PushID(3100 + add);
+                    if (ImGui::Button(std::format("+{} Hunt Points", add).c_str())) {
+                        Dbg::Run([add] {
+                            Bundles::DebugSetHuntPoints(Bundles::DebugHuntPoints() + add);
+                            Dbg::SetLast(std::format("Hunt Points {} (Hunter rank {})", Bundles::DebugHuntPoints(), Bundles::DebugHunterRank()));
+                        });
+                    }
+                    ImGui::SameLine();
+                    ImGui::PopID();
+                }
+                if (ImGui::Button("Hunt Points to 0")) {
+                    Dbg::Run([] {
+                        Bundles::DebugSetHuntPoints(0);
+                        Dbg::SetLast("Hunt Points 0");
+                    });
+                }
+                Help("Hunt Points are the Hunter's Ledger points (offering pelts at a trophy board gives them; rank I at 10). The Hunter rank can still be held back by the objective tier gates; the camp rank override is not.");
+                if (ImGui::Button("Spawn test pelts (3 of each)")) {
+                    Dbg::Run([] {
+                        Bundles::DebugGivePelts(3);
+                        Dbg::SetLast("3 of each pelt added");
+                    });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Unlock everything")) {
+                    Dbg::Run([] {
+                        Arrange::Debug().rank = 5;
+                        Arrange::Debug().freeRank = true;
+                        Bundles::DebugSetHunterTier(5);
+                        Dbg::SetLast("DEBUG: camp rank V, every category open, every Hunter upgrade");
+                    });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Reset camp to basic")) {
+                    Dbg::Run([] {
+                        const bool ok = Bundles::DebugResetBasicCamp();
+                        Dbg::SetLast(ok ? "camp packed up and set up again here: the fire and the Camp Kit (built pieces went to the stash)" : "camp reset failed (see the log)");
+                    });
+                }
+                Help("Unlock everything: camp rank V override, rank gates off, Hunter tier V with every upgrade. Reset camp to basic packs your camp up and sets it up again where you stand with only the fire and the Camp Kit.");
+            }
             ImGui::SeparatorText("Centre shrines");
             auto& s = Settings::Get();
             bool all = !s.gateShrinesByBlessing;

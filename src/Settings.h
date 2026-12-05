@@ -166,7 +166,14 @@ namespace HW
         float arrangeEdgeTol{ 10.0f };       // fArrangeEdgeTol: how square the two must already be (degrees)
         int   arrangeShaderOk{ 0x073321 };   // iArrangeShaderOk: Skyrim.esm effect shader on a piece that fits (IllusionPositiveFXS, green edge glow; 0 = none)
         int   arrangeShaderBad{ 0x0B93D8 };  // iArrangeShaderBad: Skyrim.esm effect shader on a piece that does not fit (DamageHealthFXS, red edge glow; 0 = none)
+        // 0.32.2
+        bool  arrangeFreePlace{ true };      // bArrangeFreePlace: place anywhere (Fallout 4 place-anywhere): overlapping pieces, inside the ground or a rock, in the air, in water, on steep ground and through people are all fine; only too far from the site is refused. 0 = the 0.32.0 checks
+        float arrangeMaxSink{ 300.0f };      // fArrangeMaxSink: how far Alt+wheel / Page Down may lower a piece into the surface with free placement (units)
+        bool  arrangeWorkbenchMenu{ true };  // bArrangeWorkbenchMenu: activating (E) a Hearthward builder workbench opens the building menu (build, place, the bench's own recipes); G only picks pieces up
+        bool  arrangeBuildPlace{ true };     // bArrangeBuildPlace: a piece built at the workbench goes straight into your hands to be placed
         bool  arrangeActivatePlace{ true };  // bArrangeActivatePlace: while holding, Activate (E) sets the piece down and Tab puts it back, as in Fallout 4
+        bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire and the Camp Kit; everything else is crafted (0 = the full layout as before 0.32.2)
+        bool  campFireMenu{ true };          // bCampFireMenu: activating the camp's fire (Campfire mod) asks: camp crafting or tend the fire
         bool  legacySites{ false };          // 0.29.0 [CampToBase] bLegacySites: 1 = the old prebuilt lairs and styled camps (no camp-to-base migration)
         // 0.31.0 [HomeDefense]: raids on your camp (rank III+) and on bases where your spouse or children live (HomeRaid.inl)
         bool  homeRaids{ true };              // bHomeRaids: 0 = no home raids at all (a raid in progress scatters)

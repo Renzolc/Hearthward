@@ -74,6 +74,11 @@ namespace HW::Bundles
     bool          DebugCampLocal(float a_lx, float a_ly, RE::NiPoint3& a_world, float& a_heading);  // camp-local (units) -> world; z = camp ground
     std::string   DebugBuffReport();
     std::int32_t  DebugHunterRank();
+    std::int32_t  DebugHuntPoints();                     // 0.32.2 debug menu
+    void          DebugSetHuntPoints(std::int32_t a_points);
+    void          DebugGivePelts(std::int32_t a_each);
+    bool          DebugResetBasicCamp();                 // pack up the neutral camp and set it up again at the player (fire and kit)
+    bool          IsCampFire(RE::FormID a_ref);          // a standing camp's (Campfire mod) fire
     std::uint32_t DebugHunterMask();
 
     // 0.19.0 site instances (main thread). Kinds 0 Hunter, 1 War, 2 Roost, 3 Caravan, 4 the neutral camp, 5 Arcane (0.20.0).

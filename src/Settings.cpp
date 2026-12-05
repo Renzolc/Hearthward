@@ -197,6 +197,12 @@ namespace HW
             else if (key == "iarrangeshaderok") arrangeShaderOk = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
             else if (key == "iarrangeshaderbad") arrangeShaderBad = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
             else if (key == "barrangeactivateplace") arrangeActivatePlace = b;
+            else if (key == "barrangefreeplace") arrangeFreePlace = b;
+            else if (key == "farrangemaxsink") arrangeMaxSink = std::clamp(f, 0.0f, 1000.0f);
+            else if (key == "barrangeworkbenchmenu") arrangeWorkbenchMenu = b;
+            else if (key == "barrangebuildplace") arrangeBuildPlace = b;
+            else if (key == "bcampbasiconly") campBasicOnly = b;
+            else if (key == "bcampfiremenu") campFireMenu = b;
             else if (key == "blegacysites") legacySites = b;
             else if (key == "bhomeraids") homeRaids = b;
             else if (key == "fhomeraiddays") homeRaidDays = std::clamp(f, 1.0f, 60.0f);
@@ -396,6 +402,12 @@ namespace HW
             { "Arrange", "iArrangeShaderOk", fi(arrangeShaderOk) },
             { "Arrange", "iArrangeShaderBad", fi(arrangeShaderBad) },
             { "Arrange", "bArrangeActivatePlace", fb(arrangeActivatePlace) },
+            { "Arrange", "bArrangeFreePlace", fb(arrangeFreePlace) },
+            { "Arrange", "fArrangeMaxSink", ff(arrangeMaxSink) },
+            { "Arrange", "bArrangeWorkbenchMenu", fb(arrangeWorkbenchMenu) },
+            { "Arrange", "bArrangeBuildPlace", fb(arrangeBuildPlace) },
+            { "Arrange", "bCampBasicOnly", fb(campBasicOnly) },
+            { "Arrange", "bCampFireMenu", fb(campFireMenu) },
             { "CampToBase", "bLegacySites", fb(legacySites) },
             { "HomeDefense", "bHomeRaids", fb(homeRaids) },
             { "HomeDefense", "fHomeRaidDays", ff(homeRaidDays) },

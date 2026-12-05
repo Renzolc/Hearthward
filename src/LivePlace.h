@@ -145,13 +145,13 @@ namespace LivePlace
         float yawOff{ 0 }, dist{ 180 }, raise{ 0 };
     };
     // one notch (a_dir +1 up, -1 down); turn steps in degrees, distance 60..800, height 0..400
-    inline void ApplyWheel(HeldState& a_s, Wheel a_mode, int a_dir, float a_turnDeg, float a_fineDeg, float a_distStep = 20.0f, float a_heightStep = 4.0f)
+    inline void ApplyWheel(HeldState& a_s, Wheel a_mode, int a_dir, float a_turnDeg, float a_fineDeg, float a_distStep = 20.0f, float a_heightStep = 4.0f, float a_minRaise = 0.0f)
     {
         switch (a_mode) {
         case Wheel::kTurn: a_s.yawOff += a_dir * a_turnDeg * kPi / 180.0f; break;
         case Wheel::kTurnFine: a_s.yawOff += a_dir * a_fineDeg * kPi / 180.0f; break;
         case Wheel::kDistance: a_s.dist = std::clamp(a_s.dist + a_dir * a_distStep, 60.0f, 800.0f); break;
-        case Wheel::kHeight: a_s.raise = std::clamp(a_s.raise + a_dir * a_heightStep, 0.0f, 400.0f); break;
+        case Wheel::kHeight: a_s.raise = std::clamp(a_s.raise + a_dir * a_heightStep, std::min(0.0f, a_minRaise), 400.0f); break;
         }
     }
 
@@ -191,9 +191,13 @@ namespace LivePlace
         bool  raised{ false };  // lifted off the surface: the slope under it does not matter
         bool  actor{ false };
         bool  overlap{ false };
+        bool  free{ false };  // 0.32.2 place anywhere: only too far from the site is refused
     };
     inline Fit Judge(const FitInput& a_in)
     {
+        if (a_in.free) {
+            return a_in.inReach ? Fit::kOk : Fit::kTooFar;
+        }
         if (!a_in.surface) {
             return Fit::kNoSurface;
         }

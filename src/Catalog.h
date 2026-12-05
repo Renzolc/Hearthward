@@ -26,6 +26,10 @@
 namespace HW::Arrange::Catalog
 {
     constexpr const char* kPlugin = "Skyrim.esm";
+    // 0.32.2: a piece id with kHW is a Renzo-Hearthward.esp form (the builder workbench, the trophy board)
+    constexpr std::uint32_t kHW = 0x80000000u;
+    constexpr const char*   PluginOf(std::uint32_t a_id) { return (a_id & kHW) ? "Renzo-Hearthward.esp" : kPlugin; }
+    constexpr std::uint32_t LocalOf(std::uint32_t a_id) { return a_id & 0x00FFFFFFu; }
     struct Cost
     {
         std::uint32_t id{ 0 };  // Skyrim.esm local id of the material

@@ -114,7 +114,8 @@ namespace HW::Arrange
         std::vector<Stashed>                      g_stash;
         std::unordered_map<RE::FormID, Free>      g_free;
         std::unordered_map<std::uint32_t, Frame>  g_frames;  // owners seen by the scan (not saved)
-        std::array<RE::FormID, 7>                 g_benches{};  // Renzo-Hearthward.esp bench bases (0x870-0x876)
+        std::array<RE::FormID, 7>                 g_benches{};
+        DebugCamp                                 g_debug;  // 0.32.2: debug menu, per save (HWD1)  // Renzo-Hearthward.esp bench bases (0x870-0x876)
         std::unordered_map<std::uint32_t, float>  g_reach;    // 0.30.0: owners whose pieces may stand farther out (not saved)
         Change                                    g_change;   // 0.30.0
         float ReachOf(std::uint32_t a_owner, float a_default)
@@ -225,7 +226,7 @@ namespace HW::Arrange
         {
             if (IsCat(a_piece)) {
                 auto* dh = RE::TESDataHandler::GetSingleton();
-                return dh ? AsBound(dh->LookupForm(Catalog::kPieces[a_piece].id, Catalog::kPlugin)) : nullptr;
+                return dh ? AsBound(dh->LookupForm(Catalog::LocalOf(Catalog::kPieces[a_piece].id), Catalog::PluginOf(Catalog::kPieces[a_piece].id))) : nullptr;
             }
             return a_form ? RE::TESForm::LookupByID<RE::TESBoundObject>(a_form) : nullptr;
         }
@@ -258,6 +259,9 @@ namespace HW::Arrange
         Held              g_held;
         std::atomic<bool> g_holding{ false };
         void              BeginLive(RE::TESObjectREFR* a_ref);  // 0.32.0 (ArrangeLive.inl)
+        float             MinRaise();                           // 0.32.2 (ArrangeLive.inl)
+        bool              OnFloorNow();
+        void              InstallBenchHook();
         void              Release();
         std::string       LiveHelp();
         std::size_t       LiveCollisionNodes();
@@ -577,10 +581,11 @@ namespace HW::Arrange
             if (!ours || r->IsDisabled()) {
                 return;  // not one of Hearthward's pieces: leave the key alone
             }
-            if (IsBench(r)) {  // 0.28.0: the bench opens its building menu (build, place, put back, move the bench)
+            if (IsBench(r) && !Settings::Get().arrangeWorkbenchMenu) {  // 0.28.0: the bench opened its building menu on G
                 Sites::OpenBuilding(r->GetFormID());
                 return;
             }
+            // 0.32.2: G only picks pieces up, the workbench too; activating the workbench (E) opens its building menu
             Hold(a_player, r);
         }
         void Hold(RE::PlayerCharacter* a_player, RE::TESObjectREFR* r)
@@ -593,8 +598,8 @@ namespace HW::Arrange
             g_held.dist = std::clamp(std::hypot(pp.x - g_held.fromPos.x, pp.y - g_held.fromPos.y), 90.0f, 600.0f);
             g_held.yawOff = g_held.fromAng.z - a_player->GetAngleZ();
             const float floor = FloorAt(r, g_held.fromPos.x, g_held.fromPos.y, g_held.fromPos.z - BottomOffset(r));
-            g_held.raise = std::max(0.0f, g_held.fromPos.z - (floor + BottomOffset(r)));
-            if (g_held.raise < 6.0f) {
+            g_held.raise = std::max(MinRaise(), g_held.fromPos.z - (floor + BottomOffset(r)));
+            if (std::abs(g_held.raise) < 6.0f) {
                 g_held.raise = 0.0f;
             }
             if (r->Get3D()) {
@@ -660,7 +665,7 @@ namespace HW::Arrange
                 Notify(std::format("Set it down at your camp, site or base (within {:.0f} m of it).", Settings::Get().arrangeMaxMeters));
                 return;  // keep holding
             }
-            a_free.spot = SpotOf(r, owner, g_held.raise < 1.0f);
+            a_free.spot = SpotOf(r, owner, OnFloorNow());
             a_free.placed = 1;
             Changed(r, &g_held.fromPos);  // where it stood before counts too (the navmesh there opens up)
             const auto pos = r->GetPosition();
@@ -699,7 +704,7 @@ namespace HW::Arrange
                 o.tilted = std::abs(a3.x) > 0.005f || std::abs(a3.y) > 0.005f ? 1 : 0;
                 o.tx = o.tilted ? a3.x : 0.0f;
                 o.ty = o.tilted ? a3.y : 0.0f;
-                o.floor = g_held.raise < 1.0f && !o.tilted ? 1 : 0;  // a leaning piece keeps its exact height (the snap pass would stand it on its low edge)
+                o.floor = OnFloorNow() && !o.tilted ? 1 : 0;  // a leaning piece keeps its exact height (the snap pass would stand it on its low edge)
                 if (std::abs(o.dx) < 2.0f && std::abs(o.dy) < 2.0f && std::abs(o.dz) < 2.0f && std::abs(std::remainder(o.dyaw, 2.0f * kPi)) < 0.01f) {
                     g_ovr.erase(reg.key);  // set down on its own spot: no arrangement
                 } else if (g_ovr.size() < kMaxOverrides || g_ovr.contains(reg.key)) {
@@ -1031,7 +1036,7 @@ namespace HW::Arrange
                 {
                     LivePlace::HeldState hs{ g_held.yawOff, g_held.dist, g_held.raise };
                     const auto           mode = LivePlace::WheelMode(Down(0x10), Down(0x11), Down(0x12));
-                    LivePlace::ApplyWheel(hs, mode, a_a == Act::kWheelUp ? 1 : -1, st.arrangeTurnStep, st.arrangeFineStep);
+                    LivePlace::ApplyWheel(hs, mode, a_a == Act::kWheelUp ? 1 : -1, st.arrangeTurnStep, st.arrangeFineStep, 20.0f, 4.0f, MinRaise());
                     g_held.yawOff = hs.yawOff, g_held.dist = hs.dist, g_held.raise = hs.raise;
                     break;
                 }
@@ -1067,7 +1072,7 @@ namespace HW::Arrange
             } else if (is(st.arrangeRaise)) {
                 g_held.raise = std::min(g_held.raise + 6.0f, 400.0f);
             } else if (is(st.arrangeLower)) {
-                g_held.raise = std::max(g_held.raise - 6.0f, 0.0f);
+                g_held.raise = std::max(g_held.raise - 6.0f, MinRaise());
             } else if (is(st.arrangeNearer)) {
                 g_held.dist = std::max(g_held.dist - 20.0f, 60.0f);
             } else if (is(st.arrangeFarther)) {
@@ -1104,6 +1109,7 @@ namespace HW::Arrange
         }
         Api();  // map the keyboard functions here, on the main thread, before the poll thread uses them
         InstallDispatchHook();  // 0.32.0: the wheel, the mouse buttons and Esc while holding
+        InstallBenchHook();     // 0.32.2: activating a builder workbench opens the building menu
         std::thread(PollThread).detach();
     }
 
@@ -1259,7 +1265,7 @@ namespace HW::Arrange
         // a catalog form becomes that catalog piece (a migrated lantern gets its light)
         if (auto* dh = RE::TESDataHandler::GetSingleton()) {
             for (std::size_t i = 0; i < Catalog::kPieces.size(); ++i) {
-                if (dh->LookupFormID(Catalog::kPieces[i].id, Catalog::kPlugin) == a_base) {
+                if (dh->LookupFormID(Catalog::LocalOf(Catalog::kPieces[i].id), Catalog::PluginOf(Catalog::kPieces[i].id)) == a_base) {
                     st.piece = static_cast<std::uint16_t>(i);
                     st.form = 0;
                     break;
@@ -1368,6 +1374,37 @@ namespace HW::Arrange
             Notify(std::format("{} built piece{} packed into the stash; the bench can put them back as they were.", go.size(), go.size() == 1 ? "" : "s"));
             logger::info("Arrange: {} built piece(s) stashed with their spots (site packed up)", go.size());
         }
+    }
+    // 0.32.2: the workbench's own recipes (style dedications, base upgrades, a lair's upgrades): how many you can make now,
+    // and the game's crafting menu for them (the activation passes through the hook once)
+    std::int32_t BenchRecipesReady()
+    {
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* kw = dh ? dh->LookupForm<RE::BGSKeyword>(0x880, "Renzo-Hearthward.esp") : nullptr;
+        if (!kw || !player) {
+            return 0;
+        }
+        std::int32_t n = 0;
+        for (auto* co : dh->GetFormArray<RE::BGSConstructibleObject>()) {
+            if (co && co->benchKeyword == kw && co->createdItem && co->conditions.IsTrue(player, player)) {
+                ++n;
+            }
+        }
+        return n;
+    }
+    void OpenBenchRecipes(RE::FormID a_bench)
+    {
+        SKSE::GetTaskInterface()->AddTask([a_bench] {
+            auto* r = Ref(a_bench);
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!r || !player) {
+                return;
+            }
+            g_benchPass = a_bench;
+            r->ActivateRef(player, 0, nullptr, 1, false);
+            g_benchPass = 0;
+        });
     }
     bool HoldRef(RE::FormID a_ref)
     {
@@ -1747,9 +1784,25 @@ namespace HW::Arrange
         }
         logger::info("Co-save: HWA1 v{}: {} arranged spot(s) ({} leaning), {} known piece(s), {} in the stash, {} built piece(s) placed", kVersion, n, nt, live.size(), g_stash.size(),
             freeLive.size());
+        // 0.32.2: the debug menu's camp options, this save only (written only when one is on)
+        if ((g_debug.freeCost || g_debug.freeRank || g_debug.rank >= 0) && a_intfc->OpenRecord(kDebugRecord, 1)) {
+            const std::uint8_t fc = g_debug.freeCost ? 1 : 0, fr = g_debug.freeRank ? 1 : 0;
+            a_intfc->WriteRecordData(fc), a_intfc->WriteRecordData(fr), a_intfc->WriteRecordData(g_debug.rank);
+            logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank);
+        }
     }
+    DebugCamp& Debug() { return g_debug; }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == kDebugRecord) {
+            std::uint8_t fc = 0, fr = 0;
+            std::int32_t rk = -1;
+            if (a_version == 1 && a_intfc->ReadRecordData(fc) && a_intfc->ReadRecordData(fr) && a_intfc->ReadRecordData(rk)) {
+                g_debug.freeCost = fc != 0, g_debug.freeRank = fr != 0, g_debug.rank = std::clamp(rk, -1, 5);
+                logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank);
+            }
+            return true;
+        }
         if (a_type != kRecord) {
             return false;
         }
@@ -1880,6 +1933,7 @@ namespace HW::Arrange
     }
     void Revert()
     {
+        g_debug = {};
         g_ovr.clear();
         g_reg.clear();
         g_snapQueue.clear();

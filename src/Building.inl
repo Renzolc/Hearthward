@@ -40,7 +40,7 @@ std::string RankWord(std::int32_t a_r) { return a_r <= 0 ? std::string("the camp
 RE::TESBoundObject* CatForm(std::uint32_t a_id)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? AsBound(dh->LookupForm(a_id, Arrange::Catalog::kPlugin)) : nullptr;
+    return dh ? AsBound(dh->LookupForm(Arrange::Catalog::LocalOf(a_id), Arrange::Catalog::PluginOf(a_id))) : nullptr;
 }
 std::string CostText(const Arrange::Catalog::Piece& a_p)
 {
@@ -61,6 +61,9 @@ bool PayPiece(const Arrange::Catalog::Piece& a_p, bool a_spend, std::string& a_m
     auto* player = RE::PlayerCharacter::GetSingleton();
     if (!player) {
         return false;
+    }
+    if (Arrange::Debug().freeCost) {  // 0.32.2 debug: free crafting
+        return true;
     }
     bool ok = true;
     for (const auto& c : a_p.cost) {
@@ -94,7 +97,7 @@ void OpenBuildCats()
     std::vector<std::function<void()>> acts;
     for (std::size_t c = 0; c < Arrange::Catalog::kCats.size(); ++c) {
         const auto& cat = Arrange::Catalog::kCats[c];
-        if (cat.rank <= rank) {
+        if (cat.rank <= rank || Arrange::Debug().freeRank) {
             labels.emplace_back(cat.name);
             acts.push_back([c] {
                 g_buildPiecePage = 0;
@@ -116,7 +119,7 @@ void OpenBuildCats()
 void BuildPiece(std::size_t a_piece)
 {
     const auto& p = Arrange::Catalog::kPieces[a_piece];
-    if (Arrange::Catalog::kCats[p.cat].rank > CampRank()) {
+    if (Arrange::Catalog::kCats[p.cat].rank > CampRank() && !Arrange::Debug().freeRank) {
         return;
     }
     std::string missing;
@@ -127,6 +130,15 @@ void BuildPiece(std::size_t a_piece)
     }
     Arrange::AddToStash(static_cast<std::uint16_t>(a_piece));
     logger::info("Building: {} built into the stash ({})", p.label, CostText(p));
+    if (Settings::Get().arrangeBuildPlace) {  // 0.32.2: straight into your hands, Fallout 4 style
+        const auto piece = static_cast<std::uint16_t>(a_piece);
+        SKSE::GetTaskInterface()->AddTask([piece] {
+            if (!Arrange::PlaceFromStash(piece)) {
+                Notify("Built; it waits in the stash (Place a piece at the workbench).");
+            }
+        });
+        return;
+    }
     g_acts.clear();
     g_acts.push_back([a_piece] { Arrange::PlaceFromStash(static_cast<std::uint16_t>(a_piece)); });
     g_acts.push_back([c = p.cat] { OpenBuildPieces(c); });
@@ -207,6 +219,9 @@ void OpenBuilding2()
         add(HomeDefenseLabel(), [] { OpenHomeDefense(); });  // 0.31.0
     }
     if (g_buildBench) {
+        if (const auto n = Arrange::BenchRecipesReady(); n > 0) {  // 0.32.2: the bench's own recipes (dedications, base and lair upgrades)
+            add(std::format("Workbench recipes ({} you can make)", n), [] { Arrange::OpenBenchRecipes(g_buildBench); });
+        }
         add("Move this workbench", [] { Arrange::HoldRef(g_buildBench); });
     }
     const auto title = std::format("Building ({}). {} piece{} in the stash, {} built piece{} placed.{}", RankWord(rank), stash, stash == 1 ? "" : "s", Arrange::FreeCount(),

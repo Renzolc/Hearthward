@@ -4069,6 +4069,7 @@ namespace HW::Sites
     // 0.27.0 arrange mode: the ledger sites' pieces (board, upgrades, decor, banner, rug, trophies, the builder
     // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. Since 0.30.0 the
     // base's palisade and stage buildings move too (see ForEachArrangeable below and BaseBuild.inl).
+    std::int32_t CampRankNow() { return CampRank(); }
     void OpenBuilding(RE::FormID a_bench)
     {
         g_buildBench = a_bench;

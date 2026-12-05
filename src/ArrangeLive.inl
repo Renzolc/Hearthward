@@ -54,6 +54,7 @@ struct LiveState
     float             wantYaw{ 0 }, wantTx{ 0 }, wantTy{ 0 };
     clock::time_point last{}, diagAt{};
     bool              tinted{ false };
+    bool              rests{ true };  // 0.32.2: standing on the surface under it this frame (not floating)
 };
 LiveState g_live;
 struct TiltSign
@@ -226,6 +227,7 @@ LivePlace::Fit CheckFit(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, flo
     in.slopeDeg = a_slopeDeg;
     in.maxSlopeDeg = st.arrangeMaxSlope;
     in.raised = g_held.raise >= 1.0f;
+    in.free = st.arrangeFreePlace;  // 0.32.2: place anywhere, only reach counts
     const float maxDist = st.arrangeMaxMeters * Settings::kUnitsPerMeter;
     if (const auto it = g_reg.find(a_ref->GetFormID()); it != g_reg.end()) {
         in.inReach = std::hypot(a_pos.x - it->second.center.x, a_pos.y - it->second.center.y) <= ReachOf(it->second.owner, maxDist);
@@ -241,8 +243,11 @@ LivePlace::Fit CheckFit(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, flo
             in.waterZ = wh;
         }
     }
-    // people: the player and every actor loaded near it
     a_why.clear();
+    if (in.free) {
+        return Judge(in);
+    }
+    // people: the player and every actor loaded near it
     const auto person = [&](RE::Actor* a_actor) {
         if (!a_actor || a_actor->IsDisabled() || in.actor) {
             return;
@@ -573,6 +578,7 @@ void LiveFollow(RE::PlayerCharacter* a_player)
         }
     }
     const bool rests = surface && LivePlace::Drops(holdZ - bo, sz, st.arrangeDrop);
+    g_live.rests = rests;
     const float slope = LivePlace::SlopeDeg(n.z);
     LivePlace::Tilt tilt;
     const bool      leans = rests && g_live.align && Leans(r) && g_held.raise < 1.0f;
@@ -647,6 +653,62 @@ void LiveFollow(RE::PlayerCharacter* a_player)
             g_live.cur.y, g_live.cur.z, root ? "" : "(none) ", w.x, w.y, w.z, want.x, want.y, want.z, g_held.dist, rests ? "resting" : "floating", onTop ? " on the crosshair's surface" : "",
             snapped ? ", edge snapped" : "", LivePlace::FitText(g_live.fit));
     }
+}
+
+// 0.32.2: free placement lowers a piece into the surface (Alt+wheel, Page Down) down to fArrangeMaxSink
+float MinRaise() { return Settings::Get().arrangeFreePlace ? -Settings::Get().arrangeMaxSink : 0.0f; }
+// set down standing on the floor (a rebuild snaps it onto the floor again): not raised, not sunk, not floating
+bool OnFloorNow() { return std::abs(g_held.raise) < 1.0f && (!Settings::Get().arrangeLive || !g_live.fitKnown || g_live.rests); }
+
+// 0.32.2: activating a Hearthward builder workbench (E) opens the building menu (build a piece, place one, the bench's
+// own recipes) instead of the game's crafting menu, whose list holds only the bench's style dedications, base upgrades
+// and lair upgrades and is empty at a plain camp. NPCs using the bench and the menu's "Workbench recipes" pass through.
+RE::FormID g_benchPass{ 0 };
+RE::FormID g_fireAsk{ 0 };
+void       OnFireChoice(std::uint8_t a_button)
+{
+    const auto id = std::exchange(g_fireAsk, 0);
+    if (a_button == 0) {
+        SKSE::GetTaskInterface()->AddTask([] { Sites::OpenBuilding(0); });
+    } else if (a_button == 1 && id) {
+        OpenBenchRecipes(id);  // the fire's own activation (Campfire: light it, add fuel, cook)
+    }
+}
+struct BenchActivate
+{
+    static bool Thunk(RE::TESFurniture* a_this, RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_activator, std::uint8_t a_arg3, RE::TESBoundObject* a_obj, std::int32_t a_count)
+    {
+        const auto& st = Settings::Get();
+        if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.arrangeWorkbenchMenu && a_target->GetFormID() != g_benchPass &&
+            std::ranges::find(g_benches, a_this->GetFormID()) != g_benches.end()) {
+            const auto id = a_target->GetFormID();
+            logger::info("Arrange: workbench {:08X} activated: the building menu", id);
+            SKSE::GetTaskInterface()->AddTask([id] { Sites::OpenBuilding(id); });
+            return true;
+        }
+        // 0.32.2: the camp's fire (Campfire mod) is the camp's workshop too, as in Fallout 4
+        if (a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.campFireMenu && a_target->GetFormID() != g_benchPass &&
+            Bundles::IsCampFire(a_target->GetFormID()) && !g_holding) {
+            const auto id = a_target->GetFormID();
+            SKSE::GetTaskInterface()->AddTask([id] {
+                g_fireAsk = id;
+                if (!RE::MessageBoxMenu::Create("The camp fire", OnFireChoice, 0, 4, 10, "Camp crafting", "Tend the fire", "Cancel")) {
+                    g_fireAsk = 0;
+                    Sites::OpenBuilding(0);
+                }
+            });
+            return true;
+        }
+        return func(a_this, a_target, a_activator, a_arg3, a_obj, a_count);
+    }
+    static inline REL::Relocation<decltype(Thunk)> func;
+};
+void InstallBenchHook()
+{
+    REL::Relocation<std::uintptr_t> vt{ RE::VTABLE_TESFurniture[0] };
+    BenchActivate::func = vt.write_vfunc(0x37, BenchActivate::Thunk);
+    logger::info("Arrange: workbench activation hook installed (TESFurniture::Activate); E on a builder workbench opens the building menu ({})",
+        Settings::Get().arrangeWorkbenchMenu ? "on" : "off: bArrangeWorkbenchMenu=0");
 }
 
 // a set-down goes where the piece is headed, not where the glide has got to

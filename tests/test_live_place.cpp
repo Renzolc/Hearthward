@@ -152,6 +152,23 @@ int main()
         const auto t = EdgeSnap(crate, chestB, 12, 10);
         CHECK(t.ok && Near(t.y, 65.0f, 0.01f) && Near(t.yaw, kPi / 2, 1e-4f));
     }
+    // 0.32.2 free placement: overlap, people, slope, water, floating are all fine; only reach is refused
+    {
+        FitInput in;
+        in.free = true;
+        in.overlap = true, in.actor = true, in.surface = false, in.slopeDeg = 80, in.hasWater = true, in.waterZ = 100, in.bottomZ = 0;
+        CHECK(Judge(in) == Fit::kOk);
+        in.inReach = false;
+        CHECK(Judge(in) == Fit::kTooFar);
+        HeldState hs{ 0, 180, 0 };
+        for (int i = 0; i < 100; ++i) {
+            ApplyWheel(hs, Wheel::kHeight, -1, 15, 1, 20, 4, -300);
+        }
+        CHECK(Near(hs.raise, -300.0f));  // sinks down to the limit
+        HeldState h0{ 0, 180, 0 };
+        ApplyWheel(h0, Wheel::kHeight, -1, 15, 1);
+        CHECK(Near(h0.raise, 0.0f));  // without free placement it stops at the surface
+    }
     if (fails == 0) {
         std::printf("live place: all checks passed\n");
     }
