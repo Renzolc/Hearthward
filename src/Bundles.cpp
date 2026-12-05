@@ -4317,6 +4317,28 @@ namespace HW::Bundles
         return out;
     }
 
+    // 0.31.6 test mode: pack the standing camp away (no kit back) and pitch it again here, so the clearing and the ground
+    // placement run on the real spot (the RockShelf under Alex's camp); TestPlacement then checks the result
+    std::vector<std::array<std::string, 3>> TestReplaceCamp()
+    {
+        std::vector<std::array<std::string, 3>> out;
+        constexpr std::int32_t                  k = kNeutral;
+        auto*                                   player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !g_camps[k].active || !player->GetParentCell() || player->GetParentCell()->IsInteriorCell()) {
+            out.push_back({ "SKIP", "camp pitched again on the spot", "no neutral camp standing outdoors" });
+            return out;
+        }
+        const auto n0 = DebugCount(k);
+        PackUpNoReturn(k);
+        const bool packed = !g_camps[k].active;
+        SetUpFromPower(k);
+        const bool again = g_camps[k].active;
+        const auto cleared = g_camps[k].flora.size();
+        out.push_back({ packed && again ? "PASS" : "FAIL", "the camp packs up and is pitched again on the spot",
+            std::format("packed {}, standing again {}, {} refs cleared, {} pieces, kits {} -> {}", packed, again, cleared, g_camps[k].objects.size(), n0, DebugCount(k)) });
+        return out;
+    }
+
     void ForEachArrangeable(const Arrange::Visit& a_fn)
     {
         auto* fire = CampfireBase();

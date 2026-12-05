@@ -125,6 +125,16 @@ std::vector<TestLine> TestArrangeFinish()
     return out;
 }
 
+// 0.31.6: the camp is packed away and pitched again where the player stands (clearing and ground placement run on the real spot)
+std::vector<TestLine> TestCampReplace()
+{
+    std::vector<TestLine> out;
+    for (const auto& l : Bundles::TestReplaceCamp()) {
+        out.push_back(Mk(l[0].c_str(), l[1], l[2]));
+    }
+    return out;
+}
+
 // 0.31.5: the camp's props stand once each, each on its own spot, on the ground; and the arrange key finds them
 std::vector<TestLine> TestCampPlacement()
 {

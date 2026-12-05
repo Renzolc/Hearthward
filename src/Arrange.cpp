@@ -25,6 +25,7 @@
 #include "Sites.h"
 
 #include <numbers>
+#include <thread>
 #include <unordered_map>
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -864,10 +865,40 @@ namespace HW::Arrange
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
-        std::unordered_map<std::uint32_t, bool>                    g_polledDown;       // main thread
+        std::mutex                                                 g_pollLock;
+        std::vector<std::uint32_t>                                 g_pollKeys;         // key-down edges seen by the poll thread
         std::unordered_map<std::uint32_t, clock::time_point>       g_pollAccepted, g_sinkAccepted;
         std::uint32_t                                              g_pollOnlyLogs{ 0 };
         bool                                                       g_sinkFirstLogged{ false };
+
+        // The poll runs on its own thread every 4 ms: a frame can be longer than a quick key press (a 60 ms press was missed
+        // when the main thread polled once per frame), and a latch of the edge costs nothing.
+        void PollThread()
+        {
+            std::unordered_map<std::uint32_t, bool> down;
+            for (;;) {
+                std::this_thread::sleep_for(4ms);
+                const auto& st = Settings::Get();
+                if (!st.arrange || !st.arrangeKeyPoll) {
+                    down.clear();
+                    continue;
+                }
+                for (const int k : { st.arrangeKey, st.arrangeTurnLeft, st.arrangeTurnRight, st.arrangeRaise, st.arrangeLower, st.arrangeNearer, st.arrangeFarther, st.arrangeCancel,
+                         st.arrangeReset }) {
+                    if (k <= 0) {
+                        continue;
+                    }
+                    const auto code = static_cast<std::uint32_t>(k);
+                    const bool d = PolledDown(code);
+                    bool&      prev = down[code];
+                    if (d && !prev && GameHasFocus()) {
+                        std::scoped_lock l(g_pollLock);
+                        g_pollKeys.push_back(code);
+                    }
+                    prev = d;
+                }
+            }
+        }
 
         bool IsOurs(std::uint32_t a_code)
         {
@@ -971,6 +1002,8 @@ namespace HW::Arrange
             dev->AddEventSink<RE::InputEvent*>(InputSink::Get());
             logger::info("Arrange: input sink installed (key {:02X})", Settings::Get().arrangeKey);
         }
+        Api();  // map the keyboard functions here, on the main thread, before the poll thread uses them
+        std::thread(PollThread).detach();
     }
 
     void Tick(RE::PlayerCharacter* a_player)
@@ -1010,45 +1043,33 @@ namespace HW::Arrange
                 keys.push_back(k);
             }
         }
-        if (Settings::Get().arrangeKeyPoll) {
-            const auto&                st = Settings::Get();
-            std::vector<std::uint32_t> watch;
-            if (st.arrangeKey > 0) {
-                watch.push_back(static_cast<std::uint32_t>(st.arrangeKey));
+        std::vector<std::uint32_t> polled;
+        {
+            std::scoped_lock l(g_pollLock);
+            polled.swap(g_pollKeys);
+        }
+        for (const auto k : polled) {
+            if (!IsOurs(k) || !Settings::Get().arrangeKeyPoll) {  // the turn keys only count while a piece is held
+                continue;
             }
-            if (g_holding) {
-                for (const int k : { st.arrangeTurnLeft, st.arrangeTurnRight, st.arrangeRaise, st.arrangeLower, st.arrangeNearer, st.arrangeFarther, st.arrangeCancel, st.arrangeReset }) {
-                    if (k > 0) {
-                        watch.push_back(static_cast<std::uint32_t>(k));
-                    }
-                }
+            const auto sinkSeen = g_sinkAccepted.find(k);
+            if (std::ranges::find(fromSink, k) != fromSink.end() || (sinkSeen != g_sinkAccepted.end() && now - sinkSeen->second < 300ms)) {
+                continue;  // the sink delivered it too: once is enough
             }
-            const bool focus = !watch.empty() && GameHasFocus();
-            for (const auto k : watch) {
-                const bool down = focus && PolledDown(k);
-                const bool edge = down && !g_polledDown[k];
-                g_polledDown[k] = down;
-                if (!edge) {
-                    continue;
-                }
-                const auto sinkSeen = g_sinkAccepted.find(k);
-                if (std::ranges::find(fromSink, k) != fromSink.end() || (sinkSeen != g_sinkAccepted.end() && now - sinkSeen->second < 300ms)) {
-                    continue;  // the sink delivered it too: once is enough
-                }
-                if (g_pollOnlyLogs++ < 6) {
-                    logger::info("Arrange: key {:02X} was pressed but never reached the input sink ({} key presses seen by it so far): another mod handles input first. Using the keyboard poll.", k,
-                        g_sinkDowns.load());
-                }
-                if (blocked) {
-                    logKey(k, "keyboard poll", std::format("ignored, {} is open", blockedBy).c_str());
-                } else {
-                    g_pollAccepted[k] = now;
-                    logKey(k, "keyboard poll", "accepted");
-                    keys.push_back(k);
-                }
+            if (const auto it = g_pollAccepted.find(k); it != g_pollAccepted.end() && now - it->second < 150ms) {
+                continue;  // contact bounce
             }
-        } else {
-            g_polledDown.clear();
+            if (g_pollOnlyLogs++ < 6) {
+                logger::info("Arrange: key {:02X} was pressed but never reached the input sink ({} key presses seen by it so far): another mod handles input first. Using the keyboard poll.", k,
+                    g_sinkDowns.load());
+            }
+            if (blocked) {
+                logKey(k, "keyboard poll", std::format("ignored, {} is open", blockedBy).c_str());
+            } else {
+                g_pollAccepted[k] = now;
+                logKey(k, "keyboard poll", "accepted");
+                keys.push_back(k);
+            }
         }
         for (const auto k : keys) {
             HandleKey(a_player, k);
@@ -1657,7 +1678,6 @@ namespace HW::Arrange
         g_holding = false;
         std::scoped_lock l(g_keyLock);
         g_keys.clear();
-        g_polledDown.clear();
         g_pollAccepted.clear();
         g_sinkAccepted.clear();
     }
