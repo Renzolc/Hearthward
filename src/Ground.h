@@ -36,6 +36,9 @@ namespace HW::Ground
     std::vector<RE::FormID> ClearObjects(const RE::NiPoint3& a_center, float a_radius, float a_zLow, float a_zHigh, float a_maxHalf, bool a_items = true,
         const std::unordered_set<RE::FormID>* a_keep = nullptr);  // 0.5.2: Hearthward's own refs, never touched
 
+    // 0.31.6: true when the clearing pass met this rock-like ref and deliberately left it (scripted, quest, owned, persistent furniture)
+    bool LeftOnPurpose(RE::FormID a_ref);
+
     // 0.31.6: what the physics world holds under a point. A cast straight down from a_from; each hit, highest first, is the
     // land (terrain: no ref, the cast stops there) or a placed static. Actors, run-time refs and disabled refs are skipped.
     struct SurfaceHit

@@ -190,6 +190,29 @@ namespace HW::Ground
         // the model path (Bethesda and most mods keep these under landscape\, plants\, clutter\, rocks\ ...).
         bool ClearableModel(std::string_view a_model) { return PlacementMath::IsRockLike(a_model); }
 
+        std::unordered_set<RE::FormID> g_leftOnPurpose;  // 0.31.6: rock-like refs the clearing pass saw and deliberately kept (scripted, quest, owned...)
+
+        // 0.31.6: the names of the scripts attached to a ref (for the log line that explains why a rock stays)
+        std::string ScriptNames(RE::TESObjectREFR* a_ref)
+        {
+            std::string out;
+            auto*       vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto*       policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            if (!policy) {
+                return out;
+            }
+            const auto          handle = policy->GetHandleForObject(a_ref->GetFormType(), a_ref);
+            RE::BSSpinLockGuard lock(vm->attachedScriptsLock);
+            if (auto it = vm->attachedScripts.find(handle); it != vm->attachedScripts.end()) {
+                for (auto& sc : it->second) {
+                    auto* obj = sc.get();
+                    auto* ti = obj ? obj->GetTypeInfo() : nullptr;
+                    out += std::format("{}{}", out.empty() ? "" : ", ", ti && ti->GetName() ? ti->GetName() : "?");
+                }
+            }
+            return out;
+        }
+
         bool HasScripts(RE::TESObjectREFR* a_ref)
         {
             auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
@@ -350,8 +373,11 @@ namespace HW::Ground
         std::size_t skipped = 0, huge = 0, logged = 0, noted = 0, fromRays = 0;
         const auto  skip = [&](RE::TESObjectREFR* a_ref, RE::TESBoundObject* a_base, const char* a_why) {
             ++skipped;
+            auto* model = a_base->As<RE::TESModel>();
+            if (model && model->GetModel() && PlacementMath::IsRockLike(model->GetModel())) {
+                g_leftOnPurpose.insert(a_ref->GetFormID());
+            }
             if (logged++ < 40) {
-                auto* model = a_base->As<RE::TESModel>();
                 logger::info("Clear: left {:08X} {} ({}) alone: {}", a_ref->GetFormID(), RE::FormTypeToString(a_base->GetFormType()),
                     model ? model->GetModel() : a_base->GetName(), a_why);
             }
@@ -489,7 +515,7 @@ namespace HW::Ground
                 return;
             }
             if ((type == FT::Furniture || type == FT::Activator || a_ray) && HasScripts(ref)) {
-                skip(ref, bound, "scripted furniture/activator/rock");
+                skip(ref, bound, std::format("scripted furniture/activator/rock (scripts: {})", ScriptNames(ref)).c_str());
                 return;
             }
             if (std::ranges::find(out, ref->GetFormID()) != out.end()) {
@@ -543,6 +569,11 @@ namespace HW::Ground
         logger::info("Clear: disabled {} refs intersecting the lair (radius {:.0f}, z {:.0f}..{:.0f}) in {} cells; left {} alone ({} landscape-sized); {} large refs explained above", out.size(),
             a_radius, a_zLow, a_zHigh, cells.size(), skipped, huge, noted);
         return out;
+    }
+
+    bool LeftOnPurpose(RE::FormID a_ref)
+    {
+        return g_leftOnPurpose.contains(a_ref);
     }
 
     std::vector<RE::FormID> RestoreFlora(const std::vector<RE::FormID>& a_refs, bool a_quiet)

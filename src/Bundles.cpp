@@ -4217,6 +4217,13 @@ namespace HW::Bundles
         for (std::size_t i = 0; i < props.size(); ++i) {
             for (std::size_t j = i + 1; j < props.size(); ++j) {
                 if (!props[i].tent && !props[j].tent && BoxHit(props[i].ft, props[j].ft)) {
+                    const auto& ea = d.pieces[c.items[props[i].k]].it.editorID;
+                    const auto& eb = d.pieces[c.items[props[j].k]].it.editorID;
+                    const auto  isRug = [](const std::string& e) { return e.starts_with("PeltFloor"); };
+                    const auto  isBed = [](const std::string& e) { return e.starts_with("Bedroll"); };
+                    if ((isRug(ea) && isBed(eb)) || (isRug(eb) && isBed(ea))) {
+                        continue;  // a fur rug laid under a bedroll is the layout's design (the rug is flat, the bed lies on it)
+                    }
                     clash += std::format("{}{} / {}", clash.empty() ? "" : "; ", d.pieces[c.items[props[i].k]].it.editorID, d.pieces[c.items[props[j].k]].it.editorID);
                 }
             }
@@ -4247,7 +4254,7 @@ namespace HW::Bundles
             sampled == 0 ? "no piece's ground was loaded" : sunk.empty() ? std::format("{} pieces, lowest clearance {:.1f} units", sampled, margin) : "under the ground: " + sunk });
         // 0.31.6: no rock-like static still stands under the camp's disk (the ground cast sees what the physics world holds)
         {
-            std::string rocks;
+            std::string rocks, kept;
             std::unordered_set<RE::FormID> seenRock;
             int         rays = 0;
             for (float dx = -d.clearRadius; dx <= d.clearRadius; dx += 90.0f) {
@@ -4266,6 +4273,10 @@ namespace HW::Bundles
                         }
                         const auto& bd = bo->boundData;
                         const float half = 0.5f * std::max({ static_cast<float>(bd.boundMax.x - bd.boundMin.x), static_cast<float>(bd.boundMax.y - bd.boundMin.y) }) * r->GetScale();
+                        if (Ground::LeftOnPurpose(h.ref)) {
+                            kept += std::format("{}{:08X}", kept.empty() ? "" : ", ", h.ref);  // protected on purpose: the camp sits on top of it
+                            continue;
+                        }
                         if (half <= Settings::Get().maxClearObjectUnits && !r->HasQuestObject()) {
                             rocks += std::format("{}{:08X} ({})", rocks.empty() ? "" : ", ", h.ref, m->GetModel());
                         }
@@ -4273,7 +4284,7 @@ namespace HW::Bundles
                 }
             }
             out.push_back({ rays == 0 ? "WARN" : rocks.empty() ? "PASS" : "FAIL", "no rock-like static under the camp disk (ground cast)",
-                rocks.empty() ? std::format("{} rays, nothing rock-like left standing there", rays) : "still standing: " + rocks });
+                rocks.empty() ? std::format("{} rays, nothing rock-like left standing there{}", rays, kept.empty() ? "" : "; kept on purpose (scripted/quest/owned), the camp sits on top: " + kept) : "still standing: " + rocks });
         }
         return out;
     }
