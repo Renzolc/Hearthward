@@ -92,10 +92,10 @@ CHAIN = [
 # steps come back with milestone 4 (bases grown piece by piece), appended after these.
 
 CAMP_ROAD = [
-    ('Pitch camp', 'At a tanning rack, fashion a Camp Kit. Then, in open country, call upon Set up Camp to raise a fire and your kit. What you raise from here is paid in materials and in the work of your hands, never in coin.'),
-    ('First piece', 'At the Builder Workbench, craft a piece for your camp and set it down beside the fire. A floor of planks, a hide, or a platform of wood or stone may be laid from the first night.'),
+    ('Pitch camp', 'At any tanning rack, bind leather, strips and firewood into a Camp Kit; carrying it teaches you to Set up Camp. Then, in open country, call upon Set up Camp: a fire, your kit and a hide to sleep on. What you raise from here is paid in materials and in the work of your hands, never in coin.'),
+    ('First piece', 'Kneel at the fire or open your Camp Kit and choose Camp crafting. Fashion a piece for your camp, a workbench, a bedroll or a lean-to, and it will stand in its place by the fire.'),
     ('First standing', 'Your deeds at camp are remembered. When your standing has grown, furniture, small comforts and the first camp add-ons open at the bench.'),
-    ('A floor of your own', 'Lay a rug, a hide, a floor of planks, or a platform of wood or stone underfoot — these are yours from the first camp.'),
+    ('A floor of your own', 'Lay a floor of your own making beside the fire: a rug, a hide, planks, or a platform of wood or stone.'),
     ('Second standing', 'As your standing grows, the bench will yield crafting stations, braziers, tents, and further add-ons for the hunt, the road, and the night.'),
     ('A place to work', 'Set up a station at your camp: a tanning rack, grindstone, workbench, alchemy table, or enchanter — or a drying rack or fletching bench.'),
     ('Third standing', 'When your standing is sure, the camp may be founded as a lasting home.'),

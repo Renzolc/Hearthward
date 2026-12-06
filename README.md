@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.36.1: a rock-solid basic camp.** Set up Camp pitches the fire, the Camp Kit and a hide floor; no more extra Camp Kits after packing up; no camps under water or inside walled cities; the Camp Kit and bedroll use leather strips instead of linen; debug Reset camp to basic works. See CHANGELOG.md.
+
 **0.36.0: simple camp crafting.** Building is Hearthfire-style now: activate the Builder Workbench, craft a piece from one tidy, categorized list, and it appears in its own spot at your camp. The Fallout 4 style workshop (build mode, carrying pieces, turn/height keys, the build circle and size bar) and the arrange keys are gone. See "Camp crafting" below.
 
 **0.31.0: camp to base, milestone 5: home defense.** Your camp (rank III+) and a base where your family lives can be raided, by attackers matched to who you are. Children always hide and can never be killed; rewards are never gold; a lost raid wrecks placed pieces (never items) that you repair with materials. See *Home defense* below and `CHANGELOG.md`.
@@ -194,7 +196,7 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 ## Camp crafting (0.36.0)
 Building is Hearthfire-style crafting. There is no build mode, nothing to carry or place by hand, and no build keys.
 
-1. **Pitch the basic camp.** The first Camp Kit in your pack teaches the Set up Camp lesser power (Magic menu > Powers). Cast it outdoors to pitch the basic camp (a fire and the Camp Kit), or to pack a camp standing here. Craft the kit at a tanning rack.
+1. **Pitch the basic camp.** The first Camp Kit in your pack teaches the Set up Camp lesser power (Magic menu > Powers). Cast it outdoors to pitch the basic camp (a fire, the Camp Kit and a hide floor), or to break a camp standing here. Craft the kit at any tanning rack (2 Leather, 2 Leather Strips, 2 Firewood). Not inside walled cities or on ground under water.
 2. **Craft at the Builder Workbench.** Activate the workbench (or pick "Camp crafting" at the camp fire or the Camp Kit) to open the game's own crafting list, with one recipe per piece your camp rank allows. Each recipe shows its materials and a short description of the piece and where it will stand. With no workbench built yet, camp crafting lays out a temporary one in front of you, so your first recipe can be the workbench itself.
 3. **The piece appears in its spot.** When you leave the list, every piece you crafted stands in its own fixed spot in the camp layout (the bedroll under the shelter, chests left of the fire, crafting stations around the edge, and so on).
 
@@ -202,7 +204,7 @@ Building is Hearthfire-style crafting. There is no build mode, nothing to carry 
 
 **Categories** (with Crafting Categories by Exit-9B, under a HEARTHWARD section; without it everything is under MISC): Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons (Ward totem, Lair Hearts). File: `SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`.
 
-**Progression:** the basic camp is the fire, the Camp Kit and floors (rugs, plank floors and platforms are Camp-tier recipes). The workbench, bedroll, hide lean-to, chest and trophy board are rank-0 recipes; camp ranks I-V unlock the rest, one list. Recipes are conditioned on two GLOBs the DLL keeps: `HW_BuildRank` (camp rank; 99 with the debug "ignore rank gates") and `HW_BuildFree` (1 with debug free crafting). Records: `esp/build_menu_records.py`.
+**Progression:** the basic camp is the fire, the Camp Kit and a hide floor (more rugs, plank floors and platforms are Camp-tier recipes). The workbench, bedroll, hide lean-to, chest and trophy board are rank-0 recipes; camp ranks I-V unlock the rest, one list. Recipes are conditioned on two GLOBs the DLL keeps: `HW_BuildRank` (camp rank; 99 with the debug "ignore rank gates") and `HW_BuildFree` (1 with debug free crafting). Records: `esp/build_menu_records.py`.
 
 **Pack up and pitch again:** casting Set up Camp at a standing camp packs it; everything built (and the camp chest's contents) comes with you, and pitching the camp again puts every piece back in its spot.
 
@@ -212,7 +214,7 @@ Design notes and the full spot table: `docs/plans/camp-crafting.md`.
 
 | Setting (`[Camp]`) | Default | |
 |---|---|---|
-| `bCampBasicOnly` | 1 | A new camp is only the fire and the Camp Kit; everything else is crafted |
+| `bCampBasicOnly` | 1 | A new camp is only the fire, the Camp Kit and a hide floor; everything else is crafted |
 | `bCampFireMenu` | 1 | E on the camp fire offers camp crafting and camp options |
 | `bCampSounds` / `fCampSoundVolume` | 1 / 0.80 | The building sound when a piece appears |
 

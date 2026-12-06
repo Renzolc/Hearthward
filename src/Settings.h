@@ -174,7 +174,7 @@ namespace HW
         bool  arrangeWorkbenchMenu{ true };  // bArrangeWorkbenchMenu: activating (E) a Hearthward builder workbench opens the building menu (build, place, the bench's own recipes); G only picks pieces up
         bool  arrangeBuildPlace{ true };     // bArrangeBuildPlace: a piece built at the workbench goes straight into your hands to be placed
         bool  arrangeActivatePlace{ true };  // bArrangeActivatePlace: while holding, Activate (E) sets the piece down and Tab puts it back, as in Fallout 4
-        bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire and the Camp Kit; everything else is crafted (0 = the full layout as before 0.32.2)
+        bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire, the Camp Kit and the hide floor (0.36.1); everything else is crafted (0 = the full layout as before 0.32.2)
         bool  campFireMenu{ true };          // bCampFireMenu: activating the camp's fire (Campfire mod) asks: camp crafting or tend the fire
         bool  campSounds{ true };            // 0.33.1 bCampSounds: play a short sound for camp actions (set up, pack, place, store, scrap, craft, menus, ranks)
         float campSoundVolume{ 0.80f };      // fCampSoundVolume: 0-1, multiplied by each cue's own level

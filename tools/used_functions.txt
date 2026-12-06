@@ -3,6 +3,7 @@
 # IVirtualMachine::DispatchStaticCall, D3D11 calls) go through the vtable: no ID.
 # 0.33.0 (building menu): no new functions (TES::ForEachReferenceInRange, PlaceObjectAtMe, ActivateRef, GetItemCount, GetSitSleepState, UI::IsMenuOpen are listed).
 # 0.31.0 (home defense): no new functions; ghost, restraint, combat and quest stages go through Papyrus (no ID).
+# 0.36.1 (basic camp): TESObjectCELL::GetWaterHeight (camp water check); BGSLocation::HasKeyword and parentLoc are virtual / member access.
 PlayerCharacter::GetSingleton
 SendHUDMessage::ShowHUDMessage
 TESForm::LookupByID
@@ -502,3 +503,4 @@ PlayerCamera::GetSingleton
 PlayerCamera::ForceThirdPerson
 PlayerCamera::ForceFirstPerson
 PlayerCamera::IsInFirstPerson
+TESObjectCELL::GetWaterHeight

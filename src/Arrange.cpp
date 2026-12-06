@@ -1292,6 +1292,13 @@ namespace HW::Arrange
         logger::info("Arrange: {} built piece(s) put back where they stood", n);
         return n;
     }
+    std::size_t ForgetCampPieces()
+    {
+        const auto camp = OwnerId('C', "4");
+        const auto n = std::erase_if(g_stash, [camp](const Stashed& st) { return !st.hasSpot || st.spot.owner == camp; });  // no spot: SlotsTick would build it in
+        logger::info("Arrange: {} packed camp piece(s) forgotten (reset camp to basic)", n);
+        return n;
+    }
     void OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner)
     {
         std::vector<std::pair<RE::FormID, Spot>> go;

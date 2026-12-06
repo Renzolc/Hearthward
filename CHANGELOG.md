@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.36.1
+- **The basic camp is the fire, the Camp Kit and a floor.** Set up Camp now lays the hide floor under the shelter spot with the fire and the kit, as designed; everything else is crafted. Crafted floors moved to their own spots beside and in front of the fire so they never stack on that hide.
+- **No more extra Camp Kits.** Set up Camp pitches without taking the kit from your pack, and every pack-up handed one more back. You now carry one at most; extra kits from earlier pack-ups are removed on load (one is kept).
+- **Camp Kit and bedroll recipes** use leather strips instead of linen wraps (rare early on): Camp Kit 2 Leather, 2 Leather Strips, 2 Firewood at any tanning rack; Bedroll 1 Leather, 2 Leather Strips.
+- **Where a camp can stand:** not on ground under water (a lake shore or stream in front of you), and never inside a walled city (Whiterun, Solitude, Windhelm, Riften, Markarth). Interiors were already refused.
+- **Debug "Reset camp to basic" works:** it no longer fails on the hour-long wait after breaking camp, and crafted pieces no longer come back 3 s after the reset.
+- **Crafting list:** every rug and hide is under Structures and Floors (they were under Decor); clearer descriptions for the chests and racks (what they hold goes to your pack when you break camp) and the firewood pile and planks.
+- **Words:** lore-friendly camp messages ("You make camp", "You break camp"), a clearer message when your camp stands elsewhere, and The Hearthward Road's first steps no longer talk about setting pieces down by hand.
+- **Leftover removed:** the site Customize menu's "Arrange pieces (how to)" entry, which pointed at the arrange key removed in 0.36.0.
+
 ## 0.36.0
 - **Simple camp crafting, Hearthfire style.** Activate the Builder Workbench (or "Camp crafting" at the camp fire or the Camp Kit), craft a piece from the crafting list, and it appears in its own spot in your camp. Nothing is carried or placed by hand. Design and the spot table: docs/plans/camp-crafting.md.
 - **One tidy list, seven categories** (with Crafting Categories by Exit-9B): Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons. Each recipe shows its materials and a short description of the piece and where it will stand.

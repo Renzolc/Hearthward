@@ -1381,7 +1381,7 @@ HEART_COMMON = [('SoulGemGrand', 1)]
 # Site slots from Hearth Renown (the sum of every instance's points): (renown, sites, of which lairs)
 SLOTS = [(0, 1, 0), (100, 2, 1), (300, 3, 2), (700, 5, 3), (1300, 7, 5)]
 # Neutral starter camp kit, crafted at any tanning rack: leather, linen wrap, firewood
-NEUTRAL_KIT = [('Leather01', 2), ('RuinsLinenPile01', 2), ('Firewood01', 2)]
+NEUTRAL_KIT = [('Leather01', 2), ('LeatherStrips', 2), ('Firewood01', 2)]  # 0.36.1: leather strips (any tanning rack), not linen wraps from ruins
 NEUTRAL_DEDICATE_GOLD = 100  # 0.25.0: legacy (bGoldCosts=1 only); dedicating now takes the style's old kit materials + 5 kills of the style's theme
 # The camp builder workbench at the ledger camps: one slot per camp, placed by tools/cosmetic_place.py (key <Site>/bench/0)
 BENCH_AT = {'War': P('HW_BuilderCamp', -150, 120, 90), 'Roost': P('HW_BuilderCamp', -300, -120, 90), 'Caravan': P('HW_BuilderCamp', 330, -300, 270),

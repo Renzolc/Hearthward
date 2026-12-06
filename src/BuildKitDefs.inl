@@ -22,7 +22,7 @@
 #pragma once
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
 constexpr std::array<std::uint32_t, 80> kKitTokens{ {
-    0x910,  // 0: Bedroll (Furniture, rank 0, value 11, weight 2.5)
+    0x910,  // 0: Bedroll (Furniture, rank 0, value 16, weight 2.2)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 14, weight 2.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 27, weight 21.0)
     0x919,  // 3: Firewood pile (Decor, rank 0, value 20, weight 20.0)
@@ -32,13 +32,13 @@ constexpr std::array<std::uint32_t, 80> kKitTokens{ {
     0x925,  // 7: Bench (Furniture, rank 1, value 15, weight 15.0)
     0x928,  // 8: Square table (Furniture, rank 1, value 22, weight 16.0)
     0x92B,  // 9: Round table (Furniture, rank 1, value 22, weight 16.0)
-    0x92E,  // 10: Small rug (Decor, rank 0, value 2, weight 1.0)
-    0x931,  // 11: Rug (Decor, rank 0, value 5, weight 1.1)
-    0x934,  // 12: Long runner (Decor, rank 0, value 6, weight 1.6)
-    0x937,  // 13: Round rug (Decor, rank 0, value 3, weight 1.5)
-    0x93A,  // 14: Fur rug (Decor, rank 0, value 18, weight 2.1)
-    0x93D,  // 15: Fur rug, dark (Decor, rank 0, value 18, weight 2.1)
-    0x9D0,  // 16: Fur rug, large (Decor, rank 0, value 33, weight 4.1)
+    0x92E,  // 10: Small rug (Structures, rank 0, value 2, weight 1.0)
+    0x931,  // 11: Rug (Structures, rank 0, value 5, weight 1.1)
+    0x934,  // 12: Long runner (Structures, rank 0, value 6, weight 1.6)
+    0x937,  // 13: Round rug (Structures, rank 0, value 3, weight 1.5)
+    0x93A,  // 14: Fur rug (Structures, rank 0, value 18, weight 2.1)
+    0x93D,  // 15: Fur rug, dark (Structures, rank 0, value 18, weight 2.1)
+    0x9D0,  // 16: Fur rug, large (Structures, rank 0, value 33, weight 4.1)
     0x9D3,  // 17: Plank floor (Structures, rank 0, value 20, weight 20.0)
     0x9D6,  // 18: Crate (Decor, rank 1, value 10, weight 10.0)
     0x9D9,  // 19: Planter (Decor, rank 1, value 10, weight 10.0)
@@ -105,5 +105,5 @@ constexpr std::array<std::uint32_t, 80> kKitTokens{ {
 } };
 
 constexpr std::array<const char*, 7> kKitFolders{ { "Structures and Floors", "Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons" } };
-constexpr std::array<std::uint8_t, 80> kKitFolderOf{ { 1, 3, 2, 4, 5, 5, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 0, 4, 4, 3, 3, 3, 3, 3, 5, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 3, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 3, 4, 0, 3, 3, 2, 3, 3, 4, 4, 2, 2, 2, 3, 6, 6, 6, 6, 6, 6, 6 } };
+constexpr std::array<std::uint8_t, 80> kKitFolderOf{ { 1, 3, 2, 4, 5, 5, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 3, 3, 3, 3, 3, 5, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 3, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 3, 4, 0, 3, 3, 2, 3, 3, 4, 4, 2, 2, 2, 3, 6, 6, 6, 6, 6, 6, 6 } };
 constexpr std::array<std::uint16_t, 80> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5 } };

@@ -5,8 +5,9 @@ Hearthward's building is simple, Hearthfire-style crafting. This replaces the Fa
 
 ## What the player does
 
-1. Cast **Set up Camp** (learned from the first Camp Kit) to pitch the basic camp: the fire and the Camp Kit.
-   Floors are Camp-tier recipes, so the basic camp is fire + kit + floors from the first night.
+1. Craft a **Camp Kit** at any tanning rack (2 Leather, 2 Leather Strips, 2 Firewood). Carrying it teaches **Set up
+   Camp**. Cast it in open country to pitch the basic camp: the fire, the Camp Kit and a hide floor under the shelter
+   spot (0.36.1). More floors are Camp-tier recipes, open from the first night.
 2. Activate the **Builder Workbench** (or "Camp crafting" at the fire or the Camp Kit; with no workbench yet a
    temporary one is laid out) to open the vanilla crafting list. One list, seven categories:
    Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons.
@@ -42,7 +43,7 @@ materials go back. Under debug free crafting nothing is refunded.
 | workbench | by the fire, on the right | 1 | Builder workbench |
 | shelter | behind the fire | 1 | Hide lean-to, Nordic tent, Imperial tent |
 | beds | under the shelter, then either side of it | 3 | Bedroll, Bed |
-| floors | under the shelter, then by the seats | 3 | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor, Plank floor, worn |
+| floors | by the fire, on either side, then in front of it (the basic camp's own hide lies under the shelter) | 3 | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor, Plank floor, worn |
 | foundation | on the left of the camp | 1 | Wooden platform, Wooden platform, open, Stone platform |
 | storage | left of the fire, then by the workbench | 3 | Storage chest, Hunter's chest, Caravan trunk, Chest of drawers |
 | cooking | at the fire | 1 | Cooking pot |

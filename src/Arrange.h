@@ -85,6 +85,10 @@ namespace HW::Arrange
     std::size_t            PlacedInCat(std::size_t a_cat);  // built catalog pieces of a category standing (set down)
     std::size_t            PlacedTotal();
     std::int32_t           PutBackRemembered();
+    // 0.36.1 debug "Reset camp to basic": forget the camp's packed pieces (stash entries remembering a spot at the camp, and
+    // those with no spot, which would be built into the camp),
+    // so pitching it again is only the fire, the Camp Kit and the floor. Returns how many were forgotten.
+    std::size_t            ForgetCampPieces();
     // a camp packed up / a lair dismissed there; a_newOwner != 0 (0.29.0 migration): the remembered spots move to that
     // owner's frame (same local spot), so they come back at your camp
     void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner = 0);

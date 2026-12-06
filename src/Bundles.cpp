@@ -396,6 +396,18 @@ namespace HW::Bundles
             }
             return false;
         }
+        // 0.36.1: a walled city's own location (LocTypeCity)
+        bool InCity(RE::PlayerCharacter* a_player)
+        {
+            auto* k = RE::TESForm::LookupByID<RE::BGSKeyword>(0x13168u);
+            int depth = 0;
+            for (auto* loc = a_player->GetCurrentLocation(); loc && k && depth < 8; loc = loc->parentLoc, ++depth) {
+                if (loc->HasKeyword(k)) {
+                    return true;
+                }
+            }
+            return false;
+        }
         bool HostileNear(RE::PlayerCharacter* a_player, float a_r)
         {
             bool found = false;
@@ -420,6 +432,8 @@ namespace HW::Bundles
             return fm && fm->GetFormType() == RE::FormType::Furniture ? static_cast<RE::TESBoundObject*>(fm) : nullptr;
         }
         bool         IsHearth(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "Campfire01Off"; }
+        // 0.36.1: the basic camp's floor, the hide laid under the shelter spot (BundleLayouts::kNeutral)
+        bool IsStarterFloor(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "PeltFloor02"; }
         RE::VMHandle HandleOf(RE::TESObjectREFR* a_ref)
         {
             auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
@@ -635,9 +649,10 @@ namespace HW::Bundles
             if (a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap" && CampfireBase()) {
                 return false;  // Campfire's fire makes its own flames once lit
             }
-            // 0.32.2: the basic camp is the fire and the Camp Kit; everything else is crafted at the fire or the kit
-            // and placed by hand. The layout keeps its entries (saved camps index them).
-            if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && a_it.role != Layouts::Role::kBuilder &&
+            // 0.32.2: the basic camp is the fire and the Camp Kit; everything else is crafted at the workbench.
+            // 0.36.1: and its floor (the hide under the shelter spot): the basic camp is the fire, the Camp Kit and the floor.
+            // The layout keeps its entries (saved camps index them).
+            if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && !IsStarterFloor(a_it) && a_it.role != Layouts::Role::kBuilder &&
                 !(a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap")) {
                 return false;
             }
@@ -1460,6 +1475,12 @@ namespace HW::Bundles
         void GiveBundle(std::int32_t a_kind)
         {
             if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.bundle[a_kind]) {
+                // 0.36.1: you carry one Camp Kit at most. Set up Camp pitches without taking the kit from your pack, so
+                // handing one back at every pack-up added a kit each time (one more per pitch and pack).
+                if (a_kind == kNeutral && player->GetItemCount(f.bundle[a_kind]) > 0) {
+                    logger::info("Camp Kit: one is in the pack already; none handed back");
+                    return;
+                }
                 player->AddObjectToContainer(f.bundle[a_kind], nullptr, 1, nullptr);
             }
         }
@@ -1583,12 +1604,13 @@ namespace HW::Bundles
                 return refuse(std::format("The {} is retired: pitch your Camp Kit and build its pieces at the workbench instead.", d.name));
             }
             if (c.active) {
-                return refuse(std::format("Your {} is already standing. Pack it up at its camp kit first.", d.name));
+                return refuse(a_kind == kNeutral ? std::string("Your camp already stands. Break camp first (its Camp Kit, or Set up Camp there).")
+                                                 : std::format("Your {} is already standing. Pack it up at its camp kit first.", d.name));
             }
             if (g_fromPower && !Settings::Get().testMode && g_hunter.packedAt > 0.0f) {
                 const float left = Settings::Get().campCooldownHours - (HoursNow() - g_hunter.packedAt);
                 if (left > 0.05f) {
-                    return refuse(std::format("The camp is still stowed. Try again in {:.0f} minutes (game time).", left * 60.0f));
+                    return refuse(std::format("You broke camp only a short while ago. You can make camp again in about {:.0f} minutes (game time).", std::max(1.0f, left * 60.0f)));
                 }
             }
             if (player->IsInCombat() || HostileNear(player, 2000.0f)) {
@@ -1602,6 +1624,11 @@ namespace HW::Bundles
             }
             if (s.blockInSettlements && InSettlement(player)) {
                 return refuse("There's no room to make camp here. Find open wilderness.");
+            }
+            // 0.36.1: never inside a walled city (Whiterun, Solitude, Windhelm, Riften, Markarth: their own worldspace
+            // within Tamriel), whatever bBlockInSettlements says
+            if (a_kind == kNeutral && player->GetWorldspace()->parentWorld && InCity(player)) {
+                return refuse("The guards would never stand for a campfire in the city streets. Make camp outside the walls.");
             }
             const float heading = player->GetAngleZ();
             const auto  ppos = player->GetPosition();
@@ -1689,6 +1716,29 @@ namespace HW::Bundles
             }
             if (s.refuseUnevenGround && earth > s.maxEarthworkUnits) {
                 return refuse(std::format("The ground here is too steep for the {}. Find flatter ground.", d.name));
+            }
+            // 0.36.1: not in water. The swimming check above only sees you; the camp stands a few steps ahead of you, so a
+            // lake shore or a stream could put the fire or the floor under water.
+            if (a_kind == kNeutral) {
+                if (auto* wc = player->GetParentCell(); wc && wc->cellFlags.any(RE::TESObjectCELL::Flag::kHasWater)) {
+                    int wet = 0;
+                    for (int i = 0; i < 9; ++i) {
+                        const float  a = static_cast<float>(i) * std::numbers::pi_v<float> / 4.0f;
+                        const float  r = i == 8 ? 0.0f : d.flatRadius * 0.6f;
+                        RE::NiPoint3 q{ center.x + r * std::cos(a), center.y + r * std::sin(a), groundZ };
+                        float        land = groundZ, wh = 0.0f;
+                        if (tes) {
+                            tes->GetLandHeight(RE::NiPoint3{ q.x, q.y, ppos.z + 1500.0f }, land);
+                        }
+                        if (wc->GetWaterHeight(q, wh) && wh > -1.0e6f && wh < 1.0e6f && wh > land + 8.0f) {
+                            ++wet;
+                        }
+                    }
+                    if (wet > 0) {
+                        logger::info("{}: {} of 9 ground probes under water; refused", d.id, wet);
+                        return refuse("The ground here is too wet to make camp. Find drier ground, away from the water.");
+                    }
+                }
             }
             if (!g_claimed) {  // 0.19.0: which of your sites of this type stands here (slots, unlocks, the choice)
                 std::string msg;
@@ -1801,7 +1851,8 @@ namespace HW::Bundles
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
                 d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
             Sounds::Play(Sounds::Cue::Setup);
-            Notify(std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
+            Notify(a_kind == kNeutral ? std::string("You make camp: a fire, your Camp Kit and a hide to sleep on. Use the fire or the Camp Kit to craft for your camp.")
+                                      : std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
         }
 
         void PackUp(std::int32_t a_kind, bool a_quiet)
@@ -1868,7 +1919,7 @@ namespace HW::Bundles
                 if (!a_quiet) {
                     Sounds::Play(Sounds::Cue::Pack);
                 }
-                Notify(std::format("You pack up the {}.", d.name));
+                Notify(a_kind == kNeutral ? std::string("You break camp.") : std::format("You pack up the {}.", d.name));
             }
         }
 
@@ -2182,7 +2233,7 @@ namespace HW::Bundles
                     }
                     return;
                 }
-                Notify("Your camp stands elsewhere. Pack it up in person.");
+                Notify("Your camp still stands where you left it. Go back and break camp there (its Camp Kit, or Set up Camp) before making a new one.");
                 return;
             }
             SetUpFromPower(kNeutral);  // 0.33.1: the basic camp (fire and Camp Kit)
@@ -3558,6 +3609,14 @@ namespace HW::Bundles
                     (f.setupPower && player && player->HasSpell(f.setupPower))) {
                     TeachSetUpCamp("save migration");
                 }
+                // 0.36.1: one Camp Kit at most. Before 0.36.1 every pack-up after a Set up Camp pitch handed one more back.
+                if (player && f.bundle[kNeutral]) {
+                    if (const auto n = DebugCount(kNeutral); n > 1) {
+                        g_suppress[kNeutral] += n - 1;  // not a drop: no camp is pitched for these
+                        player->RemoveItem(f.bundle[kNeutral], n - 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                        logger::info("Camp Kit: {} extra kit(s) from earlier pack-ups removed; one kept", n - 1);
+                    }
+                }
                 if (player && f.bundle[kHunter]) {
                     if (const auto n = DebugCount(kHunter); n > 0) {
                         g_suppress[kHunter] += n;
@@ -4166,13 +4225,19 @@ namespace HW::Bundles
     {
         return a_ref && std::ranges::any_of(g_camps, [a_ref](const auto& c) { return c.active && c.campfireRef == a_ref; });
     }
-    // pack the neutral camp up and set it up again where you stand: the fire and the Camp Kit (built pieces go to the stash)
+    // pack the neutral camp up and set it up again where you stand: the fire, the Camp Kit and the floor. 0.36.1: the
+    // crafted pieces are forgotten (they came back 3 s after the pitch before) and the pack-up wait is skipped (it
+    // refused the pitch for a game hour)
     bool DebugResetBasicCamp()
     {
         if (g_camps[kNeutral].active) {
             PackUpNoReturn(kNeutral);
         }
-        return DebugSetUpKind(kNeutral);
+        const auto gone = Arrange::ForgetCampPieces();
+        g_hunter.packedAt = 0.0f;
+        const bool ok = DebugSetUpKind(kNeutral);
+        logger::info("Debug: reset camp to basic: {} crafted piece(s) dropped, camp standing {}", gone, ok);
+        return ok;
     }
     std::uint32_t DebugHunterMask() { return g_hunter.mask; }
 

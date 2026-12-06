@@ -24,16 +24,16 @@
         using namespace std::string_view_literals;
         // camp basics and early furniture
         if (a_label == "Bedroll"sv) {
-            return "A traveller's roll. Sleep here at your camp to rest, and to take a blessing if an add-on that grants one stands nearby."sv;
+            return "A traveller's roll of hide and straps. Sleep here to rest at your camp, and to take a blessing if an add-on that grants one stands nearby."sv;
         }
         if (a_label == "Cooking pot"sv) {
             return "A hanging pot over the fire, for cooking food at camp."sv;
         }
         if (a_label == "Storage chest"sv) {
-            return "A chest that stays with your camp. What you store here is there when you return."sv;
+            return "A sturdy chest for your camp's stores. It stays as long as the camp stands; when you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Firewood pile"sv) {
-            return "A stack of firewood, set down to keep the camp looking lived-in."sv;
+            return "Split logs stacked by the fire, so the camp looks lived-in."sv;
         }
         if (a_label == "Lantern"sv) {
             return "A hanging lantern to light a corner of your camp after dark."sv;
@@ -75,7 +75,7 @@
             return "A large hide, enough to cover a sleeping place."sv;
         }
         if (a_label == "Plank floor"sv) {
-            return "A floor of wooden planks you can set down as a platform or a room's floor."sv;
+            return "A floor of wooden planks, a dry place to stand and to build on."sv;
         }
         if (a_label == "Crate"sv) {
             return "A wooden crate, for clutter and stores at camp."sv;
@@ -217,7 +217,7 @@
             return "A work table for arrows. Use it at camp to fletch, as at the old hunter's station."sv;
         }
         if (a_label == "Weapon rack"sv) {
-            return "A rack that holds arms you set on it. Gear stored here is kept with the camp."sv;
+            return "A rack for the arms you keep at camp. When you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Training dummy"sv) {
             return "A practice dummy. Hits with a weapon teach a little One-Handed, Two-Handed or Archery, up to the dummy's skill cap, while it stands at your camp."sv;
@@ -232,20 +232,20 @@
             return "A sabre-cat trophy charm. While it stands at your camp it grants the Predator Vision lesser power (if that mod is loaded; otherwise Night Eye while you are rested). Earning it once keeps the power."sv;
         }
         if (a_label == "Hunter's chest"sv) {
-            return "A hunter's chest that stays with your camp, for pelts, arrows and tools."sv;
+            return "A hunter's chest for pelts, arrows and tools. When you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Bow rack"sv) {
-            return "A rack for bows. What you store here is returned when you pack up or is kept with the camp."sv;
+            return "A rack for bows. When you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Caravan trunk"sv) {
-            return "A travel trunk for the road. Stores goods with your camp, as the old caravan chest did."sv;
+            return "A travel trunk for the road's goods. When you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Arcane altar"sv) {
             return "A stone altar for study. While it stands at your camp, sleep nearby grants the arcane rest blessing."sv;
         }
         // 0.34.0 the lair as add-ons
         if (a_label == "Ward totem"sv) {
-            return "The old lair ward as a standing stone. Set it at your camp or base: while you are there, hostiles are held at the edge of the place. It stands down while a home raid is fought, and counts as a defense."sv;
+            return "The old lair ward as a standing stone. While it stands at your camp or base and you are there, hostiles are held at the edge of the place. It stands down while a home raid is fought, and counts as a defense."sv;
         }
         if (a_label == "Heart of Mercy"sv) {
             return "Lair Heart of Restoration (Mara). Attunes this camp or base: you and your allies mend 3 Health a second there, you sleep under Mara's blessing, and the Sanctuary fox and the Sanctuary's pieces come with it. One heart per place."sv;
@@ -265,7 +265,7 @@
         if (a_label == "Heart of Veils"sv) {
             return "Lair Heart of Illusion. Attunes this camp or base: hostiles more than 20 m from the heart lose your trail, the Veil of Quiet when you sleep, the pale fox and the Hollow's pieces. One heart per place."sv;
         }
-        return "A piece you can craft and set down at your camp or home."sv;
+        return "A piece for your camp or home."sv;
     }
 
     inline std::string_view DescOf(const Piece& a_p) { return DescOf(a_p.label); }

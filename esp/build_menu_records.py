@@ -30,7 +30,7 @@ FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile':
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
              'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures'}
 CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
-              'Floors I': 'Decor', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
+              'Floors I': 'Structures', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
               'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
               'Halls': 'Structures', 'Walls and gates': 'Structures', 'Towers': 'Structures', 'Keep': 'Structures',
               'Camp basics': 'Furniture', 'Lair ward': 'Lair', 'Lair heart': 'Lair'}

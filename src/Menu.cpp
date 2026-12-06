@@ -162,7 +162,7 @@ namespace HW::Menu
             SliderF("Days between wanderers", s.wandererDays, 1.0f, 14.0f, "%.0f", "0.23.0: game days between wanderers at the same site.");
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
             ImGui::SeparatorText("Camp crafting (0.36.0)");
-            Check("Basic camp (fire and kit only)", s.campBasicOnly, "A new camp is only the fire and the Camp Kit; craft the rest at the workbench (each piece builds into its own spot).");
+            Check("Basic camp (fire, kit and floor)", s.campBasicOnly, "A new camp is only the fire, the Camp Kit and a hide floor; craft the rest at the workbench (each piece builds into its own spot).");
             Check("Camp fire opens camp crafting", s.campFireMenu, "0.32.2: E on the camp's fire (Campfire mod) asks: camp crafting or tend the fire.");
             Check("Camp sounds", s.campSounds, "0.33.1: a short vanilla (or Campfire, if installed) sound for pitching, packing, placing, storing, scrapping, crafting, menus and ranks.");
             SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "0.33.1: overall volume of those cues (0 = silent, 1 = each cue's full level).");
@@ -555,10 +555,10 @@ namespace HW::Menu
                 if (ImGui::Button("Reset camp to basic")) {
                     Dbg::Run([] {
                         const bool ok = Bundles::DebugResetBasicCamp();
-                        Dbg::SetLast(ok ? "camp packed up and set up again here: the fire and the Camp Kit (built pieces went to the stash)" : "camp reset failed (see the log)");
+                        Dbg::SetLast(ok ? "camp reset here: the fire, the Camp Kit and the floor (crafted pieces removed)" : "camp reset failed (see the log)");
                     });
                 }
-                Help("Give Camp Kit puts the starter kit in your pack and grants the Set up Camp lesser power. Reset camp to basic packs up and pitches the fire and the Camp Kit where you stand.");
+                Help("Give Camp Kit puts the starter kit in your pack and grants the Set up Camp lesser power. Reset camp to basic breaks camp and makes it again where you stand: only the fire, the Camp Kit and the floor. Crafted pieces are removed without a refund (anything stored in them goes to your pack), and the wait after breaking camp is skipped.");
                 if (ImGui::Button("Unlock everything")) {
                     Dbg::Run([] {
                         Arrange::Debug().rank = 5;

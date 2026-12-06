@@ -2014,21 +2014,7 @@ namespace HW::Sites
                 labels.push_back(std::format("Trophy wall ({}/{})", Mounted(s), kTrophySlots));
                 g_acts.push_back([a_i] { OpenTrophies(a_i); });
             }
-            if (Settings::Get().arrange) {  // 0.27.0 arrange mode: every piece can be picked up and set down elsewhere
-                Frame af;
-                if (HostFrame(d, af)) {
-                    const auto n = Arrange::CountWithin(af.center, af.radius + 700.0f);
-                    labels.push_back(n ? std::format("Arranged pieces: {} (put them all back)", n) : std::string("Arrange pieces (how to)"));
-                    g_acts.push_back([a_i, n, c = af.center, r = af.radius + 700.0f] {
-                        if (n) {
-                            Notify(std::format("{} piece(s) back on their own spots.", Arrange::ResetWithin(c, r)));
-                        } else {
-                            Notify("Look at any piece of this site and press the arrange key to pick it up. " + Arrange::HelpText());
-                        }
-                        OpenCustomize(a_i);
-                    });
-                }
-            }
+            // 0.36.1: the 0.27.0 "Arrange pieces" entry is gone with the arrange keys (0.36.0 has no keys to pick pieces up)
             if (!FurnitureSlots(a_i).empty()) {
                 labels.push_back(std::format("Furniture ({} pieces)...", FurnitureSlots(a_i).size()));
                 g_acts.push_back([a_i] { g_furnPage = 0; OpenFurniture(a_i); });
