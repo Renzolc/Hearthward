@@ -21,7 +21,7 @@
 // Do not edit; change src/CatalogDefs.inl and rebuild the esp.
 #pragma once
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
-constexpr std::array<std::uint32_t, 73> kKitTokens{ {
+constexpr std::array<std::uint32_t, 80> kKitTokens{ {
     0x910,  // 0: Bedroll (Furniture, rank 0, value 11, weight 2.5)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 14, weight 2.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 27, weight 21.0)
@@ -95,4 +95,11 @@ constexpr std::array<std::uint32_t, 73> kKitTokens{ {
     0xBFC,  // 70: Bow rack (Storage, rank 2, value 27, weight 21.0)
     0xBFF,  // 71: Caravan trunk (Storage, rank 1, value 40, weight 24.0)
     0xCF2,  // 72: Arcane altar (Crafting, rank 2, value 80, weight 4.0)
+    0xCF6,  // 73: Ward totem (Lair, rank 2, value 114, weight 8.2)
+    0xCF9,  // 74: Heart of Mercy (Lair, rank 3, value 76, weight 6.0)
+    0xCFC,  // 75: Heart of Stone (Lair, rank 3, value 102, weight 9.0)
+    0xCFF,  // 76: Heart of Sigils (Lair, rank 3, value 101, weight 7.0)
+    0xD2B,  // 77: Tonal Heart (Lair, rank 3, value 108, weight 8.0)
+    0xD2E,  // 78: Heart of Flame (Lair, rank 3, value 62, weight 26.0)
+    0xD31,  // 79: Heart of Veils (Lair, rank 3, value 83, weight 5.5)
 } };

@@ -469,6 +469,11 @@ namespace HW::Sites
             RE::TESObjectREFR* anchor{ nullptr };
         };
         bool BaseFrameFor(const SiteDef& d, Frame& f);  // 0.21.0 (Compound.inl)
+        bool         HeartFrameFor(std::size_t a_i, Frame& a_f);       // 0.34.0 (LairHeart.inl)
+        std::int32_t HeartRankFor(std::size_t a_i);                    // 0.34.0
+        std::int32_t CampRank();                                       // Migration.inl
+        std::int32_t HeartSlept(RE::PlayerCharacter* a_player);        // 0.34.0
+        bool         WardWithin(const RE::NiPoint3& a_c, float a_r);  // 0.34.0
         float BaseResidentDecay(std::size_t a_i, std::int32_t a_day);
         void  BaseFed(std::size_t a_i);
         bool  BaseRaidBlocked(std::size_t a_i);
@@ -3500,6 +3505,7 @@ namespace HW::Sites
 #include "Migration.inl"
 #include "BaseBuild.inl"
 #include "HomeRaid.inl"
+#include "LairHeart.inl"  // 0.34.0
     }
 
     void Install()
@@ -3652,6 +3658,7 @@ namespace HW::Sites
         MigrationTick(player);    // 0.29.0 camp to base
         BaseBuildTick(player);    // 0.30.0 bases piece by piece, navmesh after moves, style effects
         HomeRaidTick(player);     // 0.31.0 home defense raids
+        HeartTick(player);        // 0.34.0 the Ward totem and the Lair Heart
         if (now - g_lastLights >= 2s) {
             g_lastLights = now;
             NightLights(player);  // 0.17.0 #15
@@ -4183,6 +4190,47 @@ namespace HW::Sites
         // catalog grew by the new add-on pieces
         out.push_back(Mk(Arrange::Catalog::kPieces.size() >= 70 ? "PASS" : "FAIL", "catalog includes style add-ons",
             std::format("{} pieces (62 catalog + extras)", Arrange::Catalog::kPieces.size())));
+        return out;
+    }
+    // 0.34.0: the Ward totem and the Lair Hearts (read-only: forms, catalog, recipes' attunement globals, migration flag)
+    std::vector<TestLine> TestLairHearts()
+    {
+        std::vector<TestLine> out;
+        auto*                 dh = RE::TESDataHandler::GetSingleton();
+        std::int32_t          forms = 0, pieces = 0;
+        for (std::int32_t l = 0; l < 7; ++l) {
+            const auto id = l < 6 ? kHeartForm[l] : kWardForm;
+            if (dh && dh->LookupForm<RE::TESBoundObject>(id, "Skyrim.esm"sv)) {
+                ++forms;
+            }
+            for (const auto& p : Arrange::Catalog::kPieces) {
+                if (p.id == id) {
+                    ++pieces;
+                    const auto want = l < 6 ? 3 : 2;
+                    if (Arrange::Catalog::kCats[p.cat].rank != want) {
+                        out.push_back(Mk("FAIL", "lair piece rank", std::format("{} is in {} (rank {}), want rank {}", p.label, Arrange::Catalog::kCats[p.cat].name,
+                                                                            Arrange::Catalog::kCats[p.cat].rank, want)));
+                    }
+                }
+            }
+        }
+        out.push_back(Mk(forms == 7 ? "PASS" : "FAIL", "ward and heart forms resolve", std::format("{}/7", forms)));
+        out.push_back(Mk(pieces == 7 ? "PASS" : "FAIL", "ward (rank II) and six hearts (rank III) in the catalog", std::format("{}/7 catalog pieces", pieces)));
+        std::int32_t globs = 0;
+        for (std::uint32_t l = 0; l < 6; ++l) {
+            if (auto* g = Own<RE::TESGlobal>(kGlobAttuned + l); g && g->value == static_cast<float>((g_attuned >> l) & 1u)) {
+                ++globs;
+            }
+        }
+        out.push_back(Mk(!C2B() || globs == 6 ? "PASS" : "FAIL", "heart recipes read your attunements", std::format("{}/6 HW_Attuned globals match (mask {:X})", globs, g_attuned)));
+        out.push_back(Mk(!C2B() || (g_mig.done & kHeartMigrated) ? "PASS" : "FAIL", "0.34.0 lair migration ran", C2B() ? std::format("done flags {}", g_mig.done) : "bLegacySites=1: skipped"));
+        std::string at;
+        for (const auto& s : g_heartSites) {
+            at += std::format("{}{}: ward {}, heart {}{}", at.empty() ? "" : "; ", s.base ? "base" : "camp", s.wardRef ? "yes" : "no", s.school >= 0 ? kHeartNames[s.school] : "none",
+                s.hearts > 1 ? std::format(" ({} hearts: only the first counts)", s.hearts) : "");
+        }
+        out.push_back(Mk("INFO", "your places", at.empty() ? "no camp or base standing" : at));
+        out.push_back(Mk("INFO", "Legacy sites", C2B() ? "off (lairs are add-ons)" : "on (bLegacySites=1: prebuilt lairs as before)"));
         return out;
     }
     std::vector<TestLine> TestMigration()

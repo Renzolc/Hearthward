@@ -829,6 +829,15 @@ void FolkTick(RE::PlayerCharacter* a_player)
         StaffProduce(i);
         Frame f;
         if (!HostFrame(kSites[i], f)) {
+            if (HeartFrameFor(i, f)) {  // 0.34.0: this lair's pet is bound where its Lair Heart stands
+                const bool atHeart = ws && ws->GetFormID() == f.worldspace && Dist2D(a_player->GetPosition(), f.center) < kFolkReach;
+                if (PetOpen(i) && atHeart) {
+                    PetTick(i, f, a_player);
+                } else if (!PetOpen(i)) {
+                    Unplace(s.pet);
+                }
+                continue;
+            }
             if (s.pet || s.guest || std::ranges::any_of(s.staffRef, [](RE::FormID id) { return id != 0; })) {
                 FolkTearDown(i);
             }

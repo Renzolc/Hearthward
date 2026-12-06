@@ -46,6 +46,9 @@ CATS = [
     ('Walls and gates', 5),
     ('Towers', 5),
     ('Keep', 5),
+    # 0.34.0 the lair as add-ons (camp-to-base.md section 2.1; appended)
+    ('Lair ward', 2),
+    ('Lair heart', 3),
 ]
 C = {n: i for i, (n, _) in enumerate(CATS)}
 
@@ -154,6 +157,14 @@ EXTRA_PIECES = [
     (0x000E69, 'Renzo-Hearthward.esp', 'HW_HunterBowRack', 'Bow rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
     (0x000E18, 'Renzo-Hearthward.esp', 'HW_CaravanTrunk', 'Caravan trunk', 'Furniture I', [(FW, 4), (LE, 2)], 'CONT', 'Furniture\\Noble\\NobleChest01.nif'),
     (0x0289DA, 'Skyrim.esm', 'RuinsAltar', 'Arcane altar', 'Crafting stations I', [(ST, 4)], 'STAT', 'Clutter\\Ruins\\Ruins_Altar01.nif'),
+    # 0.34.0 the lair as add-ons: the Ward totem (rank II) and one Lair Heart per school (rank III, attunement)
+    (0x0BD06E, 'Skyrim.esm', 'SOVStoneTotem01', 'Ward totem', 'Lair ward', [(IR, 4), (ST, 4), (LS, 2)], 'STAT', 'Architecture\\Sovengarde\\SOVStoneTotem01.nif'),
+    (0x0E3FF4, 'Skyrim.esm', 'RiftenTempleofMaraBowl01', 'Heart of Mercy', 'Lair heart', [(ST, 3), (IR, 2), (LN, 2)], 'STAT', 'Architecture\\Riften\\Clutter\\RiftenTempleofMaraBowl01.nif'),
+    (0x0BB9A2, 'Skyrim.esm', 'GiantObeliskBlue04', 'Heart of Stone', 'Lair heart', [(IR, 6), (ST, 3)], 'STAT', 'Clutter\\Giant\\GiantObeliskBlue04.nif'),
+    (0x0481B0, 'Skyrim.esm', 'SoulGemHolderWithStand', 'Heart of Sigils', 'Lair heart', [(ST, 4), (IR, 3)], 'STAT', 'Clutter\\SoulGem\\SoulGemHolderStand01.nif'),
+    (0x0E72C8, 'Skyrim.esm', 'DweFloorLanternOn', 'Tonal Heart', 'Lair heart', [(IR, 4), (ST, 4)], 'STAT', 'Dungeons\\Dwemer\\DweFloorLanternOn.nif'),
+    (0x0BD064, 'Skyrim.esm', 'SOVBrazier01', 'Heart of Flame', 'Lair heart', [(IR, 6), (FW, 4)], 'STAT', 'Architecture\\Sovengarde\\SOVBrazier01.nif'),
+    (0x0E72F6, 'Skyrim.esm', 'NocturnalAltar01', 'Heart of Veils', 'Lair heart', [(ST, 4), (LN, 3)], 'STAT', 'Clutter\\Nocturnal\\NocturnalAltar01.nif'),
 ]
 
 

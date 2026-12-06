@@ -60,6 +60,12 @@
       "keywords": [
         "HW_BuildCat_Other"
       ]
+    },
+    "Lair": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Lair"
+      ]
     }
   }
 }

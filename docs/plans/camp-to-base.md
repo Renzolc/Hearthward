@@ -25,8 +25,8 @@ pieces and more room:
 |---|---|---|
 | Camp (Camp Kit) | bedroll, fire, a crafting spot (tanning rack or cooking pot), one storage piece, lights I, floors I (rugs, pelts, wood planks), foundations (wood and stone platforms), floors II | 10 m |
 | Camp rank I | furniture I (seating, tables), decor I | 12 m |
-| Camp rank II | crafting stations I (workbench, grindstone, alchemy, enchanting by path), lights II, tents and lean-tos; optional Ward add-on (planned, 0.34) | 14 m |
-| Camp rank III | **found it as a base**: the Hearth (a home marker). **Lair Heart / school attunement** of this camp or base (planned, 0.34). Spouse and children may move in only after a proper house stands (a hall, walls on every side, a door, and a bed for each; 0.33.1) | 18 m |
+| Camp rank II | crafting stations I (workbench, grindstone, alchemy, enchanting by path), lights II, tents and lean-tos; optional Ward totem add-on (0.34.0) | 14 m |
+| Camp rank III | **found it as a base**: the Hearth (a home marker). **Lair Heart / school attunement** of this camp or base (0.34.0). Spouse and children may move in only after a proper house stands (a hall, walls on every side, a door, and a bed for each; 0.33.1) | 18 m |
 | Camp rank IV (0.28.0, until the base stages take over in M4) | furniture II (beds, tall shelves, fine tables, chests of drawers) | 18 m |
 | Camp rank V (0.28.0, until M4) | crafting stations II (anvil, smelter), the Jarl's chair | 18 m |
 | Base: Hall | walls and roofs I (timber), doors, beds for residents, furniture II, the staff pieces | 25 m |
@@ -76,9 +76,18 @@ Pets, furniture and the look of the place stay yours to place and rearrange at t
 
 **Customization:** the pet, the furniture, the school's decor and the ward (if placed) are ordinary arranged pieces, saved per site. No prebuilt lair layout is swapped in.
 
-**Migration (to ship with the add-on implementation, not in 0.33.2):** nothing earned is lost. If a save already has a lair of a school, that school's Lair Heart and the Ward are unlocked. A standing prebuilt lair is retired like the 0.29.0 camp-to-base pass: its pieces go into the stash with their spots, containers empty into the camp chest or your pack, and the dome folds away. Placing the heart and ward at the one camp restores the functions. A bound pet is kept, or re-bound when the heart is placed. Unused hearts already in the pack stay, or refund as materials if the old form is retired. `bLegacySites=1` still keeps old sites for anyone who wants them.
+**Migration (0.34.0):** nothing earned is lost. If a save already has a lair of a school, that school's Lair Heart and the Ward are unlocked. A standing prebuilt lair is retired like the 0.29.0 camp-to-base pass: its pieces go into the stash with their spots, containers empty into the camp chest or your pack, and the dome folds away. Placing the heart and ward at the one camp restores the functions. A bound pet is kept, or re-bound when the heart is placed. Unused hearts already in the pack stay, or refund as materials if the old form is retired. `bLegacySites=1` still keeps old sites for anyone who wants them.
 
-**Versions:** 0.33.2 records this decision and ships floors at the Camp tier. The heart, the ward as a placeable add-on, school abilities and pets at the attuned camp, and the save migration are the next drop (0.34), in the same pattern as the 0.33.1 style add-ons.
+**Versions:** 0.33.2 recorded this decision and shipped floors at the Camp tier. 0.34.0 ships it (`src/LairHeart.inl`):
+- **Ward totem** (vanilla SOVStoneTotem01, category "Lair ward", rank II): holds hostiles at the place's ring while you are there. It stands down during a raid fight and counts as +1 raid defense.
+- **Six hearts** (vanilla statics, category "Lair heart", rank III; each recipe also needs `HW_Attuned_<school>` = 1). Each gives:
+  - its ability once a second at the place;
+  - `Lair::GrantBlessing` on sleep there;
+  - the lair site's pet, run at the heart (`HeartFrameFor`, its `petKind` and name kept);
+  - the lair's ledger upgrades at camp rank (`HeartRankFor`).
+- **Swapping:** the first heart found at a place rules; a second gets a notice.
+- **Migration** (`HeartMigrate`, `g_mig.done` bit 1): earned lairs (attunement, heart token, lair instance or ledger) get their heart stashed and attunement kept, plus one ward. A pet already bound marks its kind earned. Prebuilt lairs retire through `RetireStanding`, unchanged. `bLegacySites=1` (C2B off) skips all of it.
+- Placed hearts and wards are ordinary arranged pieces, saved per site, so per-site customization is unchanged.
 
 ## 3. Placing and arranging pieces
 
@@ -175,7 +184,7 @@ the spots they were saved at).
 | 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | **done** (see the 0.31.0 notes below) |
 | 6 | 0.33.1 | Old camp-type features as add-ons at the one camp; Set up Camp from the first Camp Kit; family move-in only after a proper house; interiors planned only | **done** (ships with 0.33.2) |
 | 7 | 0.33.2 | Floors I, Floors II and Foundations (wood and stone platforms) unlock with the Camp Kit. Rank I is furniture and decor only. Lair attunement planned as camp add-ons (section 2.1) | **this drop** |
-| 8 | 0.34 | Lair Heart, Ward, school attunement and pets as placed add-ons at the one camp or base; migrate old lair sites (section 2.1) | **planned** |
+| 8 | 0.34 | Lair Heart, Ward, school attunement and pets as placed add-ons at the one camp or base; migrate old lair sites (section 2.1) | **done (0.34.0)** |
 
 **As built in 0.30.0:** at camp rank III the workbench founds your camp as a base (Imperial, Nordic or Wild theme;
 the instance is a War, Caravan or Roost ledger). Such a base has no prebuilt stages: Hall (rank IV, a hall), Wings

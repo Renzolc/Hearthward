@@ -144,6 +144,7 @@ namespace HW::Sites
     std::string  RoadNow();           // 0.33.1: the current Hearthward Road step (debug menu)
     std::string  DebugAdvanceRoad();  // 0.33.1: mark the current road step done (this save only)
     std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range
+    std::vector<TestLine> TestLairHearts();  // 0.34.0: Ward totem and Lair Hearts (forms, ranks, attunement globals, migration)
     std::vector<TestLine> TestAddons();   // 0.33.1: style ranks migrate into camp rank; placed add-on helpers
     std::vector<TestLine> TestMigration();       // 0.29.0: seed the spawned sites' storage, run the camp-to-base migration on them, check nothing was lost
     std::vector<TestLine> TestMigrationAfter();  // 0.29.0: a few seconds later: the hosts are gone, the road switched, ledger and stash kept

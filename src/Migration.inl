@@ -394,10 +394,11 @@ void        OpenStyles()
     std::vector<std::string>           labels;
     std::vector<std::function<void()>> acts;
     for (std::size_t i = 0; i < kN; ++i) {
-        if (RankNow(i) < 1 || kSites[i].upgrades.empty()) {
+        const auto rk = std::max(RankNow(i), HeartRankFor(i));  // 0.34.0: a standing Lair Heart opens its school's set
+        if (rk < 1 || kSites[i].upgrades.empty()) {
             continue;
         }
-        labels.push_back(std::format("{} (rank {})", kSites[i].title, Roman(RankNow(i))));
+        labels.push_back(std::format("{} (rank {})", kSites[i].title, Roman(rk)));
         acts.push_back([i] {
             g_styleUpPage = 0;
             OpenStyleUps(i);
@@ -420,7 +421,7 @@ void OpenStyleUps(std::size_t a_i)
         if ((g_s[a_i].mask >> b) & 1u) {
             labels.push_back(std::format("{} (built)", u.name));
             acts.push_back([a_i] { OpenStyleUps(a_i); });
-        } else if (RankNow(a_i) < u.rank) {
+        } else if (std::max(RankNow(a_i), HeartRankFor(a_i)) < u.rank) {
             labels.push_back(std::format("{} (rank {})", u.name, Roman(u.rank)));
             acts.push_back([a_i] { OpenStyleUps(a_i); });
         } else {

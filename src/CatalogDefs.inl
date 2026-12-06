@@ -36,6 +36,8 @@ inline constexpr std::array kCats{
     Cat{ "Walls and gates", 5 },
     Cat{ "Towers", 5 },
     Cat{ "Keep", 5 },
+    Cat{ "Lair ward", 2 },
+    Cat{ "Lair heart", 3 },
 };
 inline constexpr std::array kPieces{
     Piece{ 0x0B8371, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x034CD6, 1 } }, {  }, 0 },  // BedrollGround (FURN) Furniture\Bedroll\BedrollGround.nif
@@ -111,4 +113,11 @@ inline constexpr std::array kPieces{
     Piece{ 0x80000E69, "Bow rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_HunterBowRack (CONT, Renzo-Hearthward.esp) Clutter\WeaponRack\WRSingle01.nif
     Piece{ 0x80000E18, "Caravan trunk", 2, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // HW_CaravanTrunk (CONT, Renzo-Hearthward.esp) Furniture\Noble\NobleChest01.nif
     Piece{ 0x000289DA, "Arcane altar", 5, { Cost{ 0x05ACE5, 4 } }, {  }, 0 },  // RuinsAltar (STAT, Skyrim.esm) Clutter\Ruins\Ruins_Altar01.nif
+    Piece{ 0x000BD06E, "Ward totem", 17, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 4 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // SOVStoneTotem01 (STAT, Skyrim.esm) Architecture\Sovengarde\SOVStoneTotem01.nif
+    Piece{ 0x000E3FF4, "Heart of Mercy", 18, { Cost{ 0x05ACE5, 3 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x034CD6, 2 } }, {  }, 0 },  // RiftenTempleofMaraBowl01 (STAT, Skyrim.esm) Architecture\Riften\Clutter\RiftenTempleofMaraBowl01.nif
+    Piece{ 0x000BB9A2, "Heart of Stone", 18, { Cost{ 0x05ACE4, 6 }, Cost{ 0x05ACE5, 3 } }, {  }, 0 },  // GiantObeliskBlue04 (STAT, Skyrim.esm) Clutter\Giant\GiantObeliskBlue04.nif
+    Piece{ 0x000481B0, "Heart of Sigils", 18, { Cost{ 0x05ACE5, 4 }, Cost{ 0x05ACE4, 3 } }, {  }, 0 },  // SoulGemHolderWithStand (STAT, Skyrim.esm) Clutter\SoulGem\SoulGemHolderStand01.nif
+    Piece{ 0x000E72C8, "Tonal Heart", 18, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 4 } }, {  }, 0 },  // DweFloorLanternOn (STAT, Skyrim.esm) Dungeons\Dwemer\DweFloorLanternOn.nif
+    Piece{ 0x000BD064, "Heart of Flame", 18, { Cost{ 0x05ACE4, 6 }, Cost{ 0x06F993, 4 } }, {  }, 0 },  // SOVBrazier01 (STAT, Skyrim.esm) Architecture\Sovengarde\SOVBrazier01.nif
+    Piece{ 0x000E72F6, "Heart of Veils", 18, { Cost{ 0x05ACE5, 4 }, Cost{ 0x034CD6, 3 } }, {  }, 0 },  // NocturnalAltar01 (STAT, Skyrim.esm) Clutter\Nocturnal\NocturnalAltar01.nif
 };

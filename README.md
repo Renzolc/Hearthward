@@ -208,8 +208,17 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 ### Set up Camp (0.33.1)
 The first time a Camp Kit is in your pack, you learn the Set up Camp lesser power (Magic menu > Powers). Cast it outdoors to pitch the basic camp (a fire and the Camp Kit), or to pack a camp standing here. Craft the kit at a tanning rack.
 
+### Ward totem and Lair Hearts (0.34.0)
+The lair is an add-on of your one camp or base (Builder Workbench > Lair folder):
+- **Ward totem** (camp rank II): holds hostiles at the edge of the place while you are there. It stands down during a home raid's fight and counts as one raid defense.
+- **Lair Heart** (rank III; each school's recipe shows once you are attuned, which opens at camp rank III): attunes the camp or base where it stands. You get the school's ability there, its blessing when you sleep there, its pet (your chosen kind and name are kept) and its piece set under Style pieces. One heart per place: store it and place another to change school.
+
+Hearts: Mercy (Restoration), Stone (Alteration), Sigils (Conjuration), Tonal (Dwemer), Flame (Destruction), Veils (Illusion).
+
+Saves from 0.33 or older: every earned lair gives its heart (and one ward) into the stash, once. `bLegacySites=1` keeps the old prebuilt lairs.
+
 ### Floors from the first night (0.33.2)
-Rugs, hides, plank floors and wooden or stone platforms are Camp-tier recipes: they unlock with the Camp Kit, not at rank I. Rank I is furniture and decor. (A later version will let you attune that camp as a lair: a Ward at rank II, a Lair Heart of one school at rank III; see `docs/plans/camp-to-base.md` §2.1.)
+Rugs, hides, plank floors and wooden or stone platforms are Camp-tier recipes: they unlock with the Camp Kit, not at rank I. Rank I is furniture and decor. (0.34.0: a Ward at rank II and a Lair Heart of one school at rank III attune that camp as a lair; see below and `docs/plans/camp-to-base.md` §2.1.)
 
 ### The building menu (0.33.0)
 E on a Builder Workbench (or "Camp crafting" at the camp fire or the Camp Kit) opens the game's own crafting menu, titled after the bench ("Builder Workbench"), with a recipe for every camp catalog piece whose category your camp rank allows. Each recipe shows the piece on the bench, its materials in the Requires line (missing ones greyed, unaffordable recipes greyed) and a kit's weight and value. Creating one makes a kit token (`HW_Kit_*`); when you leave the bench Hearthward takes the token back and puts the piece in your hands (the Fallout 4 hold); several are held one after another and Tab sends the rest to the stash. With Crafting Categories (Exit-9B) the recipes sit under a HEARTHWARD section in folders Structures, Furniture, Storage, Lighting, Crafting, Decor, Trophies and Other (`SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`); without it they are under MISC. With no workbench near, camp crafting lays out a temporary one in front of you and folds it away when you stand up. The recipes are conditioned on two GLOBs the DLL keeps: `HW_BuildRank` (camp rank; 99 with the debug "ignore rank gates") and `HW_BuildFree` (1 with debug free crafting: material-free twins of the recipes show instead). The stash, put back, styles and founding a base are under "Building options" at the camp fire and the Camp Kit. Records: `esp/build_menu_records.py`.

@@ -243,6 +243,28 @@
         if (a_label == "Arcane altar"sv) {
             return "A stone altar for study. While it stands at your camp, sleep nearby grants the arcane rest blessing."sv;
         }
+        // 0.34.0 the lair as add-ons
+        if (a_label == "Ward totem"sv) {
+            return "The old lair ward as a standing stone. Set it at your camp or base: while you are there, hostiles are held at the edge of the place. It stands down while a home raid is fought, and counts as a defense."sv;
+        }
+        if (a_label == "Heart of Mercy"sv) {
+            return "Lair Heart of Restoration (Mara). Attunes this camp or base: you and your allies mend 3 Health a second there, you sleep under Mara's blessing, and the Sanctuary fox and the Sanctuary's pieces come with it. One heart per place."sv;
+        }
+        if (a_label == "Heart of Stone"sv) {
+            return "Lair Heart of Alteration. Attunes this camp or base: the ground holds hostiles back even without a ward (a ward reaches a quarter further), stamina returns, the Bastion's blessing, goat and pieces. One heart per place."sv;
+        }
+        if (a_label == "Heart of Sigils"sv) {
+            return "Lair Heart of Conjuration. Attunes this camp or base: 3 Magicka a second, your summons mend, Oblivion's Pact when you sleep, the familiar and the Pocket Lair's pieces. One heart per place."sv;
+        }
+        if (a_label == "Tonal Heart"sv) {
+            return "Lair Heart of the Dwemer. Attunes this camp or base: stamina and magicka hum back, Tonal Attunement when you sleep, the tamed spider and the Field Station's pieces. One heart per place."sv;
+        }
+        if (a_label == "Heart of Flame"sv) {
+            return "Lair Heart of Destruction. Attunes this camp or base: hostiles inside burn for 6 Health a second, Kindled Will when you sleep, the ember hound and the Forgecamp's pieces. One heart per place."sv;
+        }
+        if (a_label == "Heart of Veils"sv) {
+            return "Lair Heart of Illusion. Attunes this camp or base: hostiles more than 20 m from the heart lose your trail, the Veil of Quiet when you sleep, the pale fox and the Hollow's pieces. One heart per place."sv;
+        }
         return "A piece you can craft and set down at your camp or home."sv;
     }
 

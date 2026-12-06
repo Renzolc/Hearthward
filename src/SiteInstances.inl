@@ -318,12 +318,13 @@ bool AttuneMet(std::int32_t a_l, RE::PlayerCharacter* a_player)
 }
 void AttuneTick(RE::PlayerCharacter* a_player)
 {
-    const bool open = ArcaneRankIII() || g_attuned != 0;
+    const bool open = ArcaneRankIII() || g_attuned != 0 || (C2B() && CampRank() >= kHeartRank);  // 0.34.0: camp rank III
     for (std::int32_t l = 0; l < 6; ++l) {
         const auto bit = 1u << l;
         if (!(g_attuned & bit) && open && AttuneMet(l, a_player)) {
             g_attuned |= bit;
-            Notify(std::format("Attuned: {}. Craft its lair heart at your Arcane Camp's workbench.", kAttuneNames[l]));
+            Notify(C2B() ? std::format("Attuned: {}. Craft its {} at your builder workbench (Lair) and set it at your camp or base.", kAttuneNames[l], kHeartNames[l])
+                         : std::format("Attuned: {}. Craft its lair heart at your Arcane Camp's workbench.", kAttuneNames[l]));
             logger::info("Sites: attuned to {} ({})", kAttuneLairs[l], kAttuneNames[l]);
         }
         auto* q = Own<RE::TESQuest>(kAttuneQuest + static_cast<RE::FormID>(l));

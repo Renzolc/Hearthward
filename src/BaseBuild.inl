@@ -441,6 +441,7 @@ std::int32_t StyleSlept(float a_slept)
         Bundles::GrantHunterRest();
         ++n;
     }
+    n += HeartSlept(player);  // 0.34.0: the blessing of the school whose Lair Heart stands here
     return n;
 }
 bool StyleStationActivated(RE::FormID a_ref)  // a placed station piece

@@ -290,7 +290,7 @@ std::int32_t Defenses(const HomeAt& h)
             ++braziers;
         }
     }
-    return std::min(5, walls / 4 + towers + stakes / 3 + braziers / 2);
+    return std::min(5, walls / 4 + towers + stakes / 3 + braziers / 2 + (WardWithin(h.center, h.reach) ? 1 : 0));  // 0.34.0 ward totem
 }
 
 // ---- the attackers ----

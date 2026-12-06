@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0xCF0, 0xCFF), (0xD29, 0xD3F), (0xEE0, 0xEFF),
              (0xF6B, 0xF7F), (0xFB3, 0xFFF)]
-FOLDERS = ['Structures', 'Furniture', 'Storage', 'Lighting', 'Crafting', 'Decor', 'Trophies', 'Other']
+FOLDERS = ['Structures', 'Furniture', 'Storage', 'Lighting', 'Crafting', 'Decor', 'Trophies', 'Other', 'Lair']  # 0.34.0 Lair appended
 # material: (value, weight) of one, for the kit's VAL and WGT columns
 MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (10, 2.0), 0x0800E4: (3, 0.1), 0x034CD6: (1, 0.5),
         0x03AD74: (15, 2.0)}
@@ -30,7 +30,7 @@ CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'F
               'Floors I': 'Decor', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
               'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
               'Halls': 'Structures', 'Walls and gates': 'Structures', 'Towers': 'Structures', 'Keep': 'Structures',
-              'Camp basics': 'Other'}
+              'Camp basics': 'Other', 'Lair ward': 'Lair', 'Lair heart': 'Lair'}
 
 # the two Renzo-Hearthward.esp pieces: their model and bounds as build_esp.py writes them
 OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-72, -10, -34, 81, 75, 64]),
@@ -45,7 +45,18 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'HW_CaravanTrunk': ('Furniture\\Noble\\NobleChest01.nif', [-68, -24, 0, 68, 24, 32]),
               'CombatDummy01': ('Clutter\\PracticeDummy\\PracticeDummy01.nif', [-37, -23, -32, 34, 5, 130]),
               'WallMountedSabreCat01': ('Clutter\\DeadAnimals\\WallMountedSabreCat01.nif', [-28, -54, -37, 28, 0, 37]),
-              'RuinsAltar': ('Clutter\\Ruins\\Ruins_Altar01.nif', [-141, -97, -50, 141, 97, 41])}
+              'RuinsAltar': ('Clutter\\Ruins\\Ruins_Altar01.nif', [-141, -97, -50, 141, 97, 41]),
+              # 0.34.0 the Ward totem and the Lair Hearts (vanilla statics)
+              'SOVStoneTotem01': ('Architecture\\Sovengarde\\SOVStoneTotem01.nif', [-100, -49, 0, 100, 49, 575]),
+              'RiftenTempleofMaraBowl01': ('Architecture\\Riften\\Clutter\\RiftenTempleofMaraBowl01.nif', [-39, -35, -1, 39, 35, 87]),
+              'GiantObeliskBlue04': ('Clutter\\Giant\\GiantObeliskBlue04.nif', [-35, -45, -14, 56, 43, 122]),
+              'SoulGemHolderWithStand': ('Clutter\\SoulGem\\SoulGemHolderStand01.nif', [-7, -7, 0, 7, 7, 64]),
+              'DweFloorLanternOn': ('Dungeons\\Dwemer\\DweFloorLanternOn.nif', [-71, -70, 0, 70, 71, 188]),
+              'SOVBrazier01': ('Architecture\\Sovengarde\\SOVBrazier01.nif', [-71, -71, 0, 71, 71, 109]),
+              'NocturnalAltar01': ('Clutter\\Nocturnal\\NocturnalAltar01.nif', [-48, -53, 0, 48, 53, 204])}
+# 0.34.0: a Lair Heart's recipe also needs its school's attunement (GLOB HW_Attuned_<lair>, 0xCB0 + school; kept by the DLL)
+HEART_ATTUNE = {'RiftenTempleofMaraBowl01': 0xCB0, 'GiantObeliskBlue04': 0xCB1, 'SoulGemHolderWithStand': 0xCB2,
+                'DweFloorLanternOn': 0xCB3, 'SOVBrazier01': 0xCB4, 'NocturnalAltar01': 0xCB5}
 PIECE_RE = re.compile(r'Piece\{ (0x[0-9A-Fa-f]+), "((?:[^"\\]|\\.)*)", (\d+), \{([^}]*(?:\}[^}]*)*?)\}, \{[^}]*(?:\}[^}]*)*?\}, \d+ \},\s*// (\S+) \((\w+)[^)]*\)\s*(.*)$')
 COST_RE = re.compile(r'Cost\{ (0x[0-9A-Fa-f]+), (\d+) \}')
 CAT_RE = re.compile(r'Cat\{ "([^"]+)", (\d+) \}')
@@ -121,6 +132,8 @@ def records(B):
         r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
         r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
         r += [B.ctda(B.OWN | g_free, 0, 0)] + conds_rank
+        if p['edid'] in HEART_ATTUNE:
+            r += [B.ctda(B.OWN | HEART_ATTUNE[p['edid']], 0, 1)]
         r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
         f = [B.sub('EDID', B.z(f'HW_BuildFree_{key}'))] + [B.ctda(B.OWN | g_free, 0, 1)] + conds_rank

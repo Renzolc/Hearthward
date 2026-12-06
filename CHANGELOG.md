@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.0
+- **The lair is now an add-on of your camp or base** (camp-to-base.md §2.1). Two new recipe groups at the Builder Workbench, in a new **Lair** folder:
+  - **Ward totem** (rank II). Place it at your camp or a founded base. While you are there, hostiles are held at the edge of the place. This is the old lair barrier as a piece. It stands down while a home raid is being fought, and counts as one defense against raids.
+  - **Lair Heart** (rank III, one per school). Each heart's recipe appears once you are attuned to its school. Attunement now opens at camp rank III and uses the same skill rules as before. Place a heart at your camp or base to attune that place:
+    - the school's ability while you are there: Mercy heals you and your allies; Stone holds the ground even without a ward and returns stamina; Sigils returns magicka and heals your summons; Tonal returns stamina and magicka; Flame burns hostiles inside; Veils makes far-off hostiles lose your trail;
+    - the school's blessing when you sleep there;
+    - the school's pet, bound at the heart, which keeps your chosen kind and name;
+    - the school's piece set under Style pieces, at your camp rank.
+  - One heart attunes a place. To swap schools, store the heart and place another.
+- **Migration (once per save, after the 0.29.0 pass).** Every lair you earned keeps its attunement and gives its Lair Heart into the stash. That includes an attunement, a heart token in your pack (taken back), a lair instance and a lair ledger. Earned lairs also give one Ward totem. A pet bound to an earned lair stays yours and comes back where its heart stands. Standing prebuilt lairs are retired by the 0.29.0 path, unchanged. With `bLegacySites=1` none of this runs, and the old sites work as before.
+- Test mode: a new "lair hearts" group checks that the forms resolve, the Ward is rank II and the hearts rank III, the attunement globals match, and the migration ran. It also lists what stands at each of your places.
+
 ## 0.33.2
 - **Floors from the first camp.** Rugs, hides, plank floors, the worn plank floor, and wooden or stone ground platforms (Floors I, Floors II, Foundations) unlock with the Camp Kit, alongside the fire and the kit. Rank I is furniture and decor only. Recipes, the building menu, The Hearthward Road wording, and `docs/plans/camp-to-base.md` match.
 - **Lairs as a planned attunement of the one camp.** Named lairs will not return as separate sites. A Lair Heart at camp rank III will attune your camp or base to one school (ward at rank II, pets and school pieces with the heart). Documented in camp-to-base.md §2.1; the add-ons and the save migration ship in 0.34. Existing lair progress is kept until then.
