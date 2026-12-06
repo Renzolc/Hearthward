@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.36.3: lean-to and bedroll fixed, take-down recipes, ward bubbles.** The bedroll now lies fully under the hide lean-to (its open side faces the fire), crafted floors and rugs no longer intersect each other or the shelter (an automated overlap test checks every preset spot), the workbench can take a placed piece down again ("Take down" recipes, materials refunded), and three crafted ward bubbles (soul gem powered) hold hostiles off the camp, with a colour choice in the MCM (`iWardBubbleColour`). Pieces already placed move into the new spots after a load or pitch.
+
 **0.36.2: a simple basic camp.** Set up Camp pitches a normal campfire (no menu on it), three hide floors and a builder workbench that opens the camp crafting list like a Hearthfire workbench. Casting it at your camp asks one question, "Break camp?". The wait before making camp again, the drop-the-kit way to make camp, the Camp Kit bag, the fire menu and the temporary bench are gone. bTestMode is 0 in the shipped INI. **0.36.1: a rock-solid basic camp.** No more extra Camp Kits after packing up; no camps under water or inside walled cities; the Camp Kit and bedroll use leather strips instead of linen; debug Reset camp to basic works. See CHANGELOG.md.
 
 **0.36.0: simple camp crafting.** Building is Hearthfire-style now: activate the Builder Workbench, craft a piece from one tidy, categorized list, and it appears in its own spot at your camp. The Fallout 4 style workshop (build mode, carrying pieces, turn/height keys, the build circle and size bar) and the arrange keys are gone. See "Camp crafting" below.
@@ -215,6 +217,7 @@ Design notes and the full spot table: `docs/plans/camp-crafting.md`.
 | Setting (`[Camp]`) | Default | |
 |---|---|---|
 | `bCampBasicOnly` | 1 | A new camp is only a campfire, three hide floors and the builder workbench; everything else is crafted |
+| `iWardBubbleColour` | 0 | Ward bubble colour preset, 0-7 (MCM: Camp crafting > Ward bubble colour); applies live |
 | `bCampSounds` / `fCampSoundVolume` | 1 / 0.80 | The building sound when a piece appears |
 
 Saves from 0.35 or older: built pieces still standing stay where they are; pieces waiting in the old stash are built into their spots, and anything in the old workbench storage goes to your pack, once.

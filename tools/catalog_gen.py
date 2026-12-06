@@ -52,8 +52,10 @@ CATS = [
 ]
 C = {n: i for i, (n, _) in enumerate(CATS)}
 
-MATS = ['Firewood01', 'Leather01', 'LeatherStrips', 'IngotIron', 'IngotSteel', 'WolfPelt', 'RuinsLinenPile01']
-FW, LE, LS, IR, ST, WP, LN = MATS
+MATS = ['Firewood01', 'Leather01', 'LeatherStrips', 'IngotIron', 'IngotSteel', 'WolfPelt', 'RuinsLinenPile01',
+        # 0.36.3 the ward bubbles: a filled soul gem a tier, with the salts and metals that hold a ward (appended)
+        'SoulGemLesserFilled', 'SoulGemCommonFilled', 'SoulGemGreaterFilled', 'Ectoplasm', 'VoidSalts', 'IngotQuicksilver', 'IngotIMoonstone', 'IngotGold']
+FW, LE, LS, IR, ST, WP, LN, GL, GC, GG, EC, VS, QS, MS, GO = MATS
 
 # (EDID, label, category, [(material, n)...])
 PIECES = [
@@ -165,6 +167,11 @@ EXTRA_PIECES = [
     (0x0E72C8, 'Skyrim.esm', 'DweFloorLanternOn', 'Tonal Heart', 'Lair heart', [(IR, 4), (ST, 4)], 'STAT', 'Dungeons\\Dwemer\\DweFloorLanternOn.nif'),
     (0x0BD064, 'Skyrim.esm', 'SOVBrazier01', 'Heart of Flame', 'Lair heart', [(IR, 6), (FW, 4)], 'STAT', 'Architecture\\Sovengarde\\SOVBrazier01.nif'),
     (0x0E72F6, 'Skyrim.esm', 'NocturnalAltar01', 'Heart of Veils', 'Lair heart', [(ST, 4), (LN, 3)], 'STAT', 'Clutter\\Nocturnal\\NocturnalAltar01.nif'),
+    # 0.36.3 ward bubbles: the force-field dome (Renzo-Hearthward.esp HW_DomeRestoration, scaled by the DLL) around the camp; hostiles
+    # are held at its edge. A soul gem a tier: the stronger the gem, the wider the bubble (Slots.inl kWardTiers)
+    (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubbleLesser', 'Lesser ward bubble', 'Lair ward', [(GL, 1), (EC, 2), (QS, 1)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
+    (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubble', 'Ward bubble', 'Lair ward', [(GC, 1), (VS, 2), (MS, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
+    (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubbleGreater', 'Greater ward bubble', 'Lair ward', [(GG, 1), (VS, 4), (GO, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
 ]
 
 
@@ -188,7 +195,7 @@ def main():
         refresh_ids()
     ids = json.loads(IDS_PATH.read_text())
     for ed in MATS:
-        assert ids[ed]['t'] in ('MISC', 'INGR'), (ed, ids[ed]['t'])
+        assert ids[ed]['t'] in ('MISC', 'INGR', 'SLGM'), (ed, ids[ed]['t'])
     lines = []
     for ed, label, cat, cost in PIECES:
         v = ids[ed]

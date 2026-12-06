@@ -54,6 +54,12 @@
       "keywords": [
         "HW_BuildCat_Lair"
       ]
+    },
+    "Take down": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_TakeDown"
+      ]
     }
   }
 }

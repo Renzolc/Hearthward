@@ -265,6 +265,15 @@
         if (a_label == "Heart of Veils"sv) {
             return "Lair Heart of Illusion. Attunes this camp or base: hostiles more than 20 m from the heart lose your trail, the Veil of Quiet when you sleep, the pale fox and the Hollow's pieces. One heart per place."sv;
         }
+        if (a_label == "Lesser ward bubble"sv) {
+            return "A shimmering ward over your camp, charged by a filled Lesser Soul Gem. Hostiles are held back at its edge, about 10 m out, while you are inside. Pick its colour in the MCM (Hearthward > Camp crafting). One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
+        }
+        if (a_label == "Ward bubble"sv) {
+            return "A shimmering ward over your camp, charged by a filled Common Soul Gem. Hostiles are held back at its edge, about 14 m out, while you are inside. Pick its colour in the MCM (Hearthward > Camp crafting). One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
+        }
+        if (a_label == "Greater ward bubble"sv) {
+            return "A shimmering ward over your camp, charged by a filled Greater Soul Gem. Hostiles are held back at its edge, about 20 m out, while you are inside. Pick its colour in the MCM (Hearthward > Camp crafting). One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
+        }
         return "A piece for your camp or home."sv;
     }
 

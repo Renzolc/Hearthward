@@ -25,6 +25,7 @@
 #include "PlacementMath.h"
 #include "LivePlace.h"
 #include "Sites.h"
+#include "DayNight.h"
 
 #include <cstring>
 #include <numbers>
@@ -314,8 +315,9 @@ namespace HW::Arrange
             return h ? h : 1;
         }
 
-        // Havok ray straight down, skipping the piece itself (as the 0.26.0 snap pass does)
-        bool RayDown(RE::TESObjectREFR* a_skip, RE::TESObjectCELL* a_cell, const RE::NiPoint3& a_from, float a_len, float& a_hitZ)
+        // Havok ray straight down, skipping the piece itself (as the 0.26.0 snap pass does); a_ground (0.36.3) also looks past every
+        // other camp piece (built or laid by the layout), so a bedroll under the lean-to stands on the ground, not on its logs
+        bool RayDown(RE::TESObjectREFR* a_skip, RE::TESObjectCELL* a_cell, const RE::NiPoint3& a_from, float a_len, float& a_hitZ, bool a_ground = false)
         {
             auto* world = a_cell ? a_cell->GetbhkWorld() : nullptr;
             if (!world) {
@@ -323,7 +325,7 @@ namespace HW::Arrange
             }
             const float  sc = RE::bhkWorld::GetWorldScale();
             RE::NiPoint3 from = a_from;
-            for (int tries = 0; tries < 6; ++tries) {
+            for (int tries = 0; tries < (a_ground ? 24 : 6); ++tries) {
                 RE::bhkPickData pick;
                 pick.rayInput.from = RE::hkVector4(from.x * sc, from.y * sc, from.z * sc, 0.0f);
                 pick.rayInput.to = RE::hkVector4(from.x * sc, from.y * sc, (a_from.z - a_len) * sc, 0.0f);
@@ -337,7 +339,8 @@ namespace HW::Arrange
                 }
                 const float z = from.z - (from.z - (a_from.z - a_len)) * pick.rayOutput.hitFraction;
                 auto*       hitRef = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
-                if (!a_skip || hitRef != a_skip) {
+                const bool campPiece = a_ground && hitRef && (g_free.contains(hitRef->GetFormID()) || g_reg.contains(hitRef->GetFormID()));
+                if ((!a_skip || hitRef != a_skip) && !campPiece) {
                     a_hitZ = z;
                     return true;
                 }
@@ -345,14 +348,57 @@ namespace HW::Arrange
             }
             return false;
         }
+        // 0.36.3: the crafted hide lean-to's frame has a deck of logs 17 to 30 units up; standing it on the ground put that deck
+        // right over a bedroll lying under it. It is set this much into the ground, so the deck is buried and the posts and roof
+        // stand on the ground (a layout lean-to keeps its own height). tests/test_preset_overlap.py reads this number.
+        constexpr float kLeanToSink = 36.0f;
+        // 0.36.3 the ward bubbles: the lair dome (Renzo-Hearthward.esp HW_DomeRestoration, a sphere of radius 296 centred on its
+        // origin) scaled to the tier's radius; the soul gem decides how wide. Radii in game units (70 = 1 m).
+        constexpr float kDomeModelRadius = 296.0f;
+        struct WardTier
+        {
+            const char* label;
+            float       radius;
+        };
+        constexpr WardTier kWardTiers[] = { { "Lesser ward bubble", 700.0f }, { "Ward bubble", 1000.0f }, { "Greater ward bubble", 1400.0f } };
+        float WardRadius(std::uint16_t a_piece)  // 0: not a ward bubble
+        {
+            if (a_piece >= Catalog::kPieces.size()) {
+                return 0.0f;
+            }
+            const std::string_view label = Catalog::kPieces[a_piece].label;
+            for (const auto& t : kWardTiers) {
+                if (label == t.label) {
+                    return t.radius;
+                }
+            }
+            return 0.0f;
+        }
+        bool IsWardDome(RE::TESForm* a_base)
+        {
+            static RE::FormID dome = 0;
+            if (!dome) {
+                if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                    dome = dh->LookupFormID(0x850, "Renzo-Hearthward.esp");
+                }
+            }
+            return dome && a_base && a_base->GetFormID() == dome;
+        }
         float BottomOffset(RE::TESObjectREFR* a_ref)  // origin minus the bottom of the piece
         {
             auto* base = a_ref->GetBaseObject();
+            if (IsWardDome(base)) {
+                return 0.0f;  // a ward bubble is centred on the ground, not stood on it
+            }
             auto* bo = base ? base->As<RE::TESBoundObject>() : nullptr;
-            return bo ? -static_cast<float>(bo->boundData.boundMin.z) * a_ref->GetScale() : 0.0f;
+            float off = bo ? -static_cast<float>(bo->boundData.boundMin.z) * a_ref->GetScale() : 0.0f;
+            if (base && base->GetFormID() == 0x054623 && !g_reg.contains(a_ref->GetFormID())) {
+                off -= kLeanToSink * a_ref->GetScale();
+            }
+            return off;
         }
         // the floor under (x, y) near z: what a piece set down there stands on
-        float FloorAt(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_nearZ)
+        float FloorAt(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_nearZ, bool a_ground = false)
         {
             float z = a_nearZ;
             auto* cell = a_ref->GetParentCell();
@@ -363,7 +409,7 @@ namespace HW::Arrange
             }
             // start a little above where the piece stands: high enough for a step or a dais, low enough to stay
             // under a tent roof or a table top above it
-            if (RayDown(a_ref, cell, RE::NiPoint3{ a_x, a_y, a_nearZ + 48.0f }, 900.0f, z)) {
+            if (RayDown(a_ref, cell, RE::NiPoint3{ a_x, a_y, a_nearZ + 48.0f }, 900.0f, z, a_ground)) {
                 return z;
             }
             if (cell && !cell->IsInteriorCell()) {
@@ -462,7 +508,8 @@ namespace HW::Arrange
                     return false;  // wait for its 3D
                 }
                 auto        p = r->GetPosition();
-                const float floor = FloorAt(r, p.x, p.y, p.z - BottomOffset(r));
+                const bool  built = g_free.contains(a_e.first) && !g_reg.contains(a_e.first);  // a crafted piece stands on the ground, not on camp pieces
+                const float floor = FloorAt(r, p.x, p.y, p.z - BottomOffset(r), built);
                 p.z = floor + BottomOffset(r);
                 r->SetPosition(p);
                 Sync3D(r);
@@ -835,6 +882,9 @@ namespace HW::Arrange
             auto ang = ref->GetAngle();
             ang.x = 0.0f, ang.y = 0.0f, ang.z = a_yaw;
             ref->SetAngle(ang);
+            if (const float rad = WardRadius(a_piece); rad > 0.0f) {
+                ref->SetScale(rad / kDomeModelRadius);  // 0.36.3: the tier's bubble
+            }
             Sync3D(ref.get());
             if (base->Is(RE::FormType::Container)) {
                 auto inv = ref->GetInventory();

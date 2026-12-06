@@ -24,8 +24,8 @@ and the debug tools are in the MCM.
 
 **Basic camp layout** (camp frame, units; fire at (0,-60)): hides PeltFloor02 (0,185) under the shelter spot,
 PeltFloor01 (-150,-140), PeltFloor03 (150,-140), each about 145 wide, clear of the fire and the bench (235,20);
-three distinct hide bases because the camp keeps one of each piece. Crafted floors stand out at (-320,-90),
-(320,-90) and (0,-300), clear of the starter hides. Slopes: the camp site is levelled and each piece is lowered or
+three distinct hide bases because the camp keeps one of each piece. Crafted floors stand out at (-380,-90),
+(380,-90) and (0,-370), clear of the starter hides. Slopes: the camp site is levelled and each piece is lowered or
 raised to the highest ground under its footprint after set-up.
 
 ## How it works
@@ -50,9 +50,9 @@ materials go back. Under debug free crafting nothing is refunded.
 | Group | Where | Spots | Pieces |
 |---|---|---|---|
 | workbench | by the fire, on the right (the basic camp's own bench; no recipe since 0.36.2) | 1 | Builder workbench |
-| shelter | behind the fire | 1 | Hide lean-to, Nordic tent, Imperial tent |
-| beds | under the shelter, then either side of it | 3 | Bedroll, Bed |
-| floors | out on either side of the camp, then in front of the fire (the basic camp's three hides lie nearer the fire) | 3 | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor, Plank floor, worn |
+| shelter | behind the fire at (0,205), open side to the fire, logs sunk 36 units | 1 | Hide lean-to, Nordic tent, Imperial tent |
+| beds | under the shelter at (0,120) across the slope, then (-300,330) and (300,330) | 3 | Bedroll, Bed |
+| floors | out on either side of the camp at (-380,-90) and (380,-90), then (0,-370) (the basic camp's three hides lie nearer the fire) | 3 | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor, Plank floor, worn |
 | foundation | on the left of the camp | 1 | Wooden platform, Wooden platform, open, Stone platform |
 | storage | left of the fire, then by the workbench | 3 | Storage chest, Hunter's chest, Caravan trunk, Chest of drawers |
 | cooking | at the fire | 1 | Cooking pot |
@@ -120,3 +120,18 @@ lean-to builds, a Nordic tent swaps it out and crafting the same tent again is r
 
 The look of every spot (overlaps at small camps, gaps in the wall ring), the craft-then-close flow in a live game,
 and whether pieces appear while the crafting list is still open or only after it closes.
+
+## 0.36.3 additions
+
+- **Lean-to and bed.** `SlotSpecials()` gives the bed its own spot when the Hide lean-to is the shelter ((0,120), yaw 90, so
+  the bed lies across the slope under the roof); `kLeanToSink` (36) lowers the lean-to so its deck clears the bed
+  (`BottomOffset`). `SlotLegacies()` lists the retired spots; `SlotRelayout` moves any piece standing exactly in an old or
+  special spot to the layout's spot, yaw and ground height (15 s after the camp is up, before each craft, and on shelter changes).
+  `tests/test_preset_overlap.py` checks every preset against real mesh geometry (`tools/piece_geometry.json.gz`).
+- **Take down.** `esp/build_menu_records.py` makes one "Take down: <group>" recipe per spot group (category Take down, no
+  cost). `KitTick/TakeKits` call `SlotRemove`, which removes the last filled spot of the group, returns its contents and
+  refunds the materials. Pieces that are part of the basic camp (hides, fire, bench) have no take-down.
+- **Ward bubbles.** Group "ward bubble" (centre of the camp, one spot) holds the Lesser (700 units), plain (1000) and
+  Greater (1400) ward bubble: the dome model scaled to the tier (model radius 296). Costs (`tools/catalog_gen.py`): filled Lesser Soul Gem + 2 Ectoplasm + Quicksilver Ingot;
+  filled Common Soul Gem + 2 Void Salts + 2 Moonstone Ingots; filled Greater Soul Gem + 4 Void Salts + 2 Gold Ingots. A standing bubble makes the camp a warded one in
+  `LairHeart.inl` and holds hostiles at 97% of its radius. Colour: `iWardBubbleColour` (0-7), applied each tick by `WardFxTick`.

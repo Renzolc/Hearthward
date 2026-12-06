@@ -20,11 +20,15 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              (0xF6B, 0xF7F), (0xFB3, 0xFFF)]
 # 0.36.0: the camp crafting list's categories, Hearthfire style: (keyword suffix, the category name the list shows)
 FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Furniture', 'Furniture'), ('Storage', 'Storage'),
-                ('Crafting', 'Crafting Stations'), ('Decor', 'Decor and Trophies'), ('Lighting', 'Lighting'), ('Lair', 'Add-ons')]
+                ('Crafting', 'Crafting Stations'), ('Decor', 'Decor and Trophies'), ('Lighting', 'Lighting'), ('Lair', 'Add-ons'),
+                ('TakeDown', 'Take down')]  # 0.36.3: one "Take down" recipe per spot group removes what stands there
 FOLDERS = [k for k, _ in FOLDER_NAMES]
 # material: (value, weight) of one, for the kit's VAL and WGT columns
 MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (10, 2.0), 0x0800E4: (3, 0.1), 0x034CD6: (1, 0.5),
-        0x03AD74: (15, 2.0)}
+        0x03AD74: (15, 2.0),
+        # 0.36.3 the ward bubbles: filled soul gems, Ectoplasm, Void Salts, Quicksilver, Moonstone and Gold ingots
+        0x02E4E5: (100, 0.5), 0x02E4F3: (250, 0.5), 0x02E4FB: (500, 0.5), 0x03AD63: (20, 0.2), 0x03AD60: (35, 0.2),
+        0x05ADA0: (60, 1.0), 0x05AD9F: (55, 1.0), 0x05AD9E: (100, 1.0)}
 FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
              'Trophy board': 'Decor', "Cat's Eye charm": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
@@ -56,7 +60,11 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'SoulGemHolderWithStand': ('Clutter\\SoulGem\\SoulGemHolderStand01.nif', [-7, -7, 0, 7, 7, 64]),
               'DweFloorLanternOn': ('Dungeons\\Dwemer\\DweFloorLanternOn.nif', [-71, -70, 0, 70, 71, 188]),
               'SOVBrazier01': ('Architecture\\Sovengarde\\SOVBrazier01.nif', [-71, -71, 0, 71, 71, 109]),
-              'NocturnalAltar01': ('Clutter\\Nocturnal\\NocturnalAltar01.nif', [-48, -53, 0, 48, 53, 204])}
+              'NocturnalAltar01': ('Clutter\\Nocturnal\\NocturnalAltar01.nif', [-48, -53, 0, 48, 53, 204]),
+              # 0.36.3 the ward bubbles (the dome mesh; the DLL scales it)
+              'HW_WardBubbleLesser': ('Renzo\\Hearthward\\HearthwardDome.nif', [-296, -296, -104, 296, 296, 296]),
+              'HW_WardBubble': ('Renzo\\Hearthward\\HearthwardDome.nif', [-296, -296, -104, 296, 296, 296]),
+              'HW_WardBubbleGreater': ('Renzo\\Hearthward\\HearthwardDome.nif', [-296, -296, -104, 296, 296, 296])}
 # 0.34.0: a Lair Heart's recipe also needs its school's attunement (GLOB HW_Attuned_<lair>, 0xCB0 + school; kept by the DLL)
 HEART_ATTUNE = {'RiftenTempleofMaraBowl01': 0xCB0, 'GiantObeliskBlue04': 0xCB1, 'SoulGemHolderWithStand': 0xCB2,
                 'DweFloorLanternOn': 0xCB3, 'SOVBrazier01': 0xCB4, 'NocturnalAltar01': 0xCB5}
@@ -83,6 +91,14 @@ def catalog():
         mm = re.search(r'([A-Za-z0-9_ \\]+\.(?:nif|NIF))', tail)
         pieces.append(dict(id=pid, label=label, cat=cat, cost=cost, edid=edid, type=ftype, model=mm.group(1).strip() if mm else ''))
     return cats, pieces
+
+
+def slot_groups():
+    """(name, [labels]) of src/Slots.inl SlotGroups, in order"""
+    t = (ROOT / 'src' / 'Slots.inl').read_text()
+    t = t[t.index('const std::vector<SlotGroup>& SlotGroups()'):]
+    t = t[:t.index('    return g;')]
+    return [(m.group(1), re.findall(r'"([^"]*)"', m.group(3))) for m in re.finditer(r'^\s*\{ "([a-z ]+)", "([^"]*)", \{([^}]*)\}', t, re.M)]
 
 
 def alloc(ids, key, pool_iter, used):
@@ -146,6 +162,30 @@ def records(B):
         f += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | frec, f))
         defs.append((tok, i, name, folder, rank, value, weight))
+    # 0.36.3: "Take down: <spot group>", one recipe a group (no materials, always listed): the DLL takes the token back and removes the
+    # piece standing in that group's last filled spot, giving its materials back (Slots.inl SlotRemove)
+    by_label = {p['label']: p for p in pieces}
+    takes = []
+    for gname, labels in slot_groups():
+        if gname == 'workbench':
+            continue  # the camp's own bench stays
+        first = next((by_label[l] for l in labels if l in by_label), None)
+        if not first:
+            continue
+        tok = get(f'MISC:take:{gname}')
+        rec = get(f'COBJ:take:{gname}')
+        model, b = OWN_MODELS.get(first['edid'], (first['model'], bounds_by_edid.get(first['edid']) or [-24, -24, 0, 24, 24, 48]))
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder['TakeDown']]
+        name = 'Take down: ' + gname
+        key = gname.replace(' ', '_')
+        subs = [B.sub('EDID', B.z(f'HW_Take_{key}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(name)),
+                B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
+                B.sub('DATA', struct.pack('<If', 0, 0.0))]
+        out['MISC'].append(B.record('MISC', B.OWN | tok, subs))
+        r = [B.sub('EDID', B.z(f'HW_TakeDown_{key}')), B.sub('CNAM', struct.pack('<I', B.OWN | tok)),
+             B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+        takes.append((tok, gname))
     idf.write_text(json.dumps(ids, indent=1, sort_keys=True) + '\n')
     lines = ['// Generated by esp/build_menu_records.py (0.33.0): the building menu\'s kit tokens (Renzo-Hearthward.esp MISC), by catalog piece.',
              '// Do not edit; change src/CatalogDefs.inl and rebuild the esp.', '#pragma once',
@@ -153,6 +193,8 @@ def records(B):
              f'constexpr std::array<std::uint32_t, {len(defs)}> kKitTokens{{ {{']
     lines += [f'    0x{tok:03X},  // {i}: {name} ({folder}, rank {rank}, value {value}, weight {weight})' for tok, i, name, folder, rank, value, weight in defs]
     lines += ['} };', '']
+    lines += [f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeTokens{{ {{'] + [f'    0x{tok:03X},  // Take down: {g}' for tok, g in takes] + ['} };',
+              f'constexpr std::array<const char*, {len(takes)}> kTakeGroups{{ {{ ' + ', '.join(f'"{g}"' for _, g in takes) + ' } };', '']
     # the crafting list's categories, and each piece's category and attunement GLOB
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',
               f'constexpr std::array<std::uint8_t, {len(defs)}> kKitFolderOf{{ {{ ' + ', '.join(str(FOLDERS.index(folder)) for _, _, _, folder, *_ in defs) + ' } };',

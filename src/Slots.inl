@@ -42,6 +42,40 @@ struct SlotGroup
     std::vector<const char*>      labels;
     std::vector<SlotSpot>         spots;
 };
+// 0.36.3: a few pieces take another spot than their group's. The hide lean-to's roof slopes along its length, tall at the open
+// end, so it stands turned to put that open end toward the fire (yaw 270 in the camp's frame); the bedroll or bed under it then
+// lies across the slope, under the tall part of the roof, clear of its logs. The tents keep the group's spots. A row names the
+// group, the label it is for (nullptr: any), the shelter that has to stand there (nullptr: any), the spot index and the spot.
+struct SlotSpecial
+{
+    const char*          group;
+    const char*          label;
+    const char*          shelter;
+    std::size_t          spot;
+    SlotSpot             at;
+};
+const std::vector<SlotSpecial>& SlotSpecials()
+{
+    static const std::vector<SlotSpecial> g{
+        { "shelter", "Hide lean-to", nullptr, 0, { 0, 205, 270 } },
+        { "beds", nullptr, "Hide lean-to", 0, { 0, 120, 90 } },
+    };
+    return g;
+}
+// where a group's spot was before 0.36.3 moved it: a piece an older save left there is found and moved to the spot it has now
+struct SlotLegacy
+{
+    const char* group;
+    std::size_t spot;
+    float       x, y;
+};
+const std::vector<SlotLegacy>& SlotLegacies()
+{
+    static const std::vector<SlotLegacy> g{
+        { "shelter", 0, 0, 190 }, { "beds", 0, 0, 200 }, { "floors", 0, -320, -90 }, { "floors", 1, 320, -90 }, { "floors", 2, 0, -300 },
+    };
+    return g;
+}
 std::vector<SlotSpot> SlotRing(float a_r, int a_n, float a_offDeg, bool a_skipFront)
 {
     std::vector<SlotSpot> v;
@@ -60,12 +94,13 @@ const std::vector<SlotGroup>& SlotGroups()
     static const std::vector<SlotGroup> g{
         // the camp (the fire at 0,-60; the basic camp's bench at 235,20 and its hides at 0,185 / -150,-140 / 150,-140)
         { "workbench", "by the fire, on the right", { "Builder workbench" }, { { 235, 20, 270 } } },
-        { "shelter", "behind the fire", { "Hide lean-to", "Nordic tent", "Imperial tent" }, { { 0, 190, 180 } } },
-        { "beds", "under the shelter, then either side of it", { "Bedroll", "Bed" }, { { 0, 200, 180 }, { -300, 330 }, { 300, 330 } } },
+        { "shelter", "behind the fire", { "Hide lean-to", "Nordic tent", "Imperial tent" }, { { 0, 205, 180 } } },
+        { "beds", "under the shelter, then either side of it", { "Bedroll", "Bed" }, { { 0, 155, 180 }, { -300, 330 }, { 300, 330 } } },
         // 0.36.2: the basic camp lays three hides (under the shelter spot (0,185) and either side of the fire at (-150,-140) and
-        // (150,-140), about 145 wide), so crafted floors go farther out: the camp's flanks, then in front of the fire
+        // (150,-140), about 145 wide), so crafted floors go farther out. 0.36.3: the biggest floor (a plank floor, 256 square) and
+        // the long runner clear those hides: the camp's flanks (squared up, not turned to the fire), then in front of the fire
         { "floors", "out on either side of the camp, then in front of the fire", { "Small rug", "Rug", "Long runner", "Round rug", "Fur rug", "Fur rug, dark", "Fur rug, large", "Plank floor", "Plank floor, worn" },
-            { { -320, -90 }, { 320, -90 }, { 0, -300, 0 } } },
+            { { -380, -90, 0 }, { 380, -90, 0 }, { 0, -370, 0 } } },
         { "foundation", "on the left of the camp", { "Wooden platform", "Wooden platform, open", "Stone platform" }, { { -520, 120, 90 } } },
         { "storage", "left of the fire, then by the workbench", { "Storage chest", "Hunter's chest", "Caravan trunk", "Chest of drawers" }, { { -190, 110, 90 }, { -230, -30, 90 }, { 330, 170, 270 } } },
         { "cooking", "at the fire", { "Cooking pot" }, { { 0, -98, 0 } } },
@@ -94,6 +129,8 @@ const std::vector<SlotGroup>& SlotGroups()
         { "weapon rack", "front right corner", { "Weapon rack" }, { { 700, -420 } } },
         { "training dummy", "in front of the camp", { "Training dummy" }, { { 0, -700, 0 } } },
         // add-ons
+        // 0.36.3: a bubble ward over the whole camp; one at a time, the soul gem decides how wide (kWardTiers)
+        { "ward bubble", "around the whole camp", { "Lesser ward bubble", "Ward bubble", "Greater ward bubble" }, { { 0, 0, 0 } } },
         { "ward totem", "back right corner", { "Ward totem" }, { { 560, 560 } } },
         { "lair heart", "behind the shelter", { "Heart of Mercy", "Heart of Stone", "Heart of Sigils", "Tonal Heart", "Heart of Flame", "Heart of Veils" }, { { 120, 480, 180 } } },
         // a base (camp rank III and up): halls, the palisade, walls, a gate, towers and the keep
@@ -127,6 +164,42 @@ float SlotYaw(const SlotSpot& a_s)
     }
     return std::atan2(-a_s.x, -60.0f - a_s.y);  // face the fire
 }
+// the label of the shelter built at this home ("" none)
+std::string SlotShelterLabel(std::uint32_t a_owner)
+{
+    for (const auto& [id, f] : g_free) {
+        if (f.placed && f.spot.owner == a_owner && IsCat(f.piece) && Catalog::kPieces[f.piece].label && SlotGroupOf(f.piece) && std::string_view(SlotGroupOf(f.piece)->name) == "shelter" && Ref(id)) {
+            return Catalog::kPieces[f.piece].label;
+        }
+    }
+    return {};
+}
+// the spot a group's k-th place has for this label (and this shelter): the group's own, or a 0.36.3 special
+SlotSpot SlotSpotFor(const SlotGroup& a_g, std::size_t a_k, std::string_view a_label, std::string_view a_shelter)
+{
+    for (const auto& sp : SlotSpecials()) {
+        if (sp.spot == a_k && std::string_view(sp.group) == a_g.name && (!sp.label || a_label == sp.label) && (!sp.shelter || a_shelter == sp.shelter)) {
+            return sp.at;
+        }
+    }
+    return a_g.spots[a_k];
+}
+// every place a built piece of this group's k-th spot may stand: the group's, its specials', and where it stood before 0.36.3
+std::vector<std::pair<float, float>> SlotPlaces(const SlotGroup& a_g, std::size_t a_k)
+{
+    std::vector<std::pair<float, float>> v{ { a_g.spots[a_k].x, a_g.spots[a_k].y } };
+    for (const auto& sp : SlotSpecials()) {
+        if (sp.spot == a_k && std::string_view(sp.group) == a_g.name) {
+            v.emplace_back(sp.at.x, sp.at.y);
+        }
+    }
+    for (const auto& lg : SlotLegacies()) {
+        if (lg.spot == a_k && std::string_view(lg.group) == a_g.name) {
+            v.emplace_back(lg.x, lg.y);
+        }
+    }
+    return v;
+}
 RE::TESBoundObject* SlotMat(std::uint32_t a_id)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
@@ -157,7 +230,8 @@ std::vector<RE::FormID> SlotOccupants(const SlotGroup& a_g, std::uint32_t a_owne
             continue;  // only this group's pieces hold its spots (a rug under a chair, a bedroll under the lean-to)
         }
         for (std::size_t k = 0; k < a_g.spots.size(); ++k) {
-            if (!occ[k] && std::hypot(f.spot.x - a_g.spots[k].x, f.spot.y - a_g.spots[k].y) < 60.0f) {
+            const auto closeTo = [&](const std::pair<float, float>& a_p) { return std::hypot(f.spot.x - a_p.first, f.spot.y - a_p.second) < 60.0f; };
+            if (!occ[k] && std::ranges::any_of(SlotPlaces(a_g, k), closeTo)) {
                 occ[k] = id;
                 break;
             }
@@ -182,6 +256,54 @@ bool SlotHome(RE::PlayerCharacter* a_p, Sites::CraftHome& a_h, Frame& a_f)
     }
     a_f = it->second;
     return true;
+}
+// put every piece built at this home where the layout puts it now (main thread; the number moved): a shelter swap moves the bed
+// under it, and a save from before 0.36.3 has its lean-to, bed and floors in the old spots. Only a piece standing exactly in
+// one of its group's places is moved; one you moved by hand stays where you put it.
+std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
+{
+    const auto  shelter = SlotShelterLabel(a_owner);
+    std::size_t n = 0;
+    for (auto& [id, f] : g_free) {
+        const auto* g = IsCat(f.piece) ? SlotGroupOf(f.piece) : nullptr;
+        auto*       r = g && f.placed && f.spot.owner == a_owner && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
+        if (!r) {
+            continue;
+        }
+        std::size_t k = g->spots.size();
+        for (std::size_t i = 0; i < g->spots.size() && k == g->spots.size(); ++i) {
+            for (const auto& [px, py] : SlotPlaces(*g, i)) {
+                if (std::hypot(f.spot.x - px, f.spot.y - py) < 3.0f) {
+                    k = i;
+                    break;
+                }
+            }
+        }
+        if (k == g->spots.size()) {
+            continue;
+        }
+        const auto  s = SlotSpotFor(*g, k, LabelOf(f.piece, f.form), shelter);
+        const float yaw = a_fr.heading + SlotYaw(s);
+        auto        ang = r->GetAngle();
+        if (std::hypot(f.spot.x - s.x, f.spot.y - s.y) < 1.0f && std::abs(std::remainder(ang.z - yaw, 2.0f * kPi)) < 0.02f) {
+            continue;
+        }
+        float wx = 0.0f, wy = 0.0f;
+        ToWorld(a_fr.heading, s.x, s.y, wx, wy);
+        const RE::NiPoint3 at{ a_fr.center.x + wx, a_fr.center.y + wy, a_fr.center.z };
+        const float        floor = FloorAt(r, at.x, at.y, at.z, true);
+        r->SetPosition(RE::NiPoint3{ at.x, at.y, floor + BottomOffset(r) });
+        ang.z = yaw;
+        r->SetAngle(ang);
+        Sync3D(r);
+        f.spot = SpotOf(r, a_owner, true);
+        f.spot.x = s.x, f.spot.y = s.y;
+        MoveExtras(f, r);
+        Changed(r);
+        ++n;
+        logger::info("Camp crafting: {} ({:08X}) set in its {} spot ({:.0f}, {:.0f}, yaw {:.0f})", LabelOf(f.piece, f.form), id, g->name, s.x, s.y, yaw * 180.0f / kPi);
+    }
+    return n;
 }
 std::string SlotText(std::uint16_t a_piece)
 {
@@ -215,6 +337,7 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     if (!SlotHome(p, h, fr)) {
         return giveBack("camp pieces are built at your camp or base");
     }
+    SlotRelayout(h.owner, fr);  // a piece an older save left in a retired spot is found by its group again
     const auto occ = SlotOccupants(*g, h.owner);
     std::size_t k = occ.size();
     for (std::size_t i = 0; i < occ.size() && k == occ.size(); ++i) {
@@ -241,15 +364,15 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
             swapped += back.empty() ? "" : std::format(" (back in your pack: {})", back);
         }
     }
-    const auto& s = g->spots[k];
-    float       wx = 0.0f, wy = 0.0f;
+    const auto s = SlotSpotFor(*g, k, label, SlotShelterLabel(h.owner));
+    float      wx = 0.0f, wy = 0.0f;
     ToWorld(fr.heading, s.x, s.y, wx, wy);
     const RE::NiPoint3 at{ fr.center.x + wx, fr.center.y + wy, fr.center.z };
     auto*              r = Spawn(a_piece, 0, at, fr.heading + SlotYaw(s));
     if (!r) {
         return giveBack("the game could not place it");
     }
-    const float floor = FloorAt(r, at.x, at.y, at.z);
+    const float floor = FloorAt(r, at.x, at.y, at.z, true);  // the ground, not another camp piece (a lean-to's logs)
     r->SetPosition(RE::NiPoint3{ at.x, at.y, floor + BottomOffset(r) });
     Sync3D(r);
     auto& f = g_free[r->GetFormID()];
@@ -258,6 +381,9 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     f.spot.x = s.x, f.spot.y = s.y;  // exactly the spot, so the group finds it again
     MoveExtras(f, r);
     Changed(r);
+    if (std::string_view(g->name) == "shelter") {
+        SlotRelayout(h.owner, fr);  // the bed under it goes where this shelter wants it
+    }
     Sounds::Play(Sounds::Cue::Craft);
     if (a_crafted || !swapped.empty()) {
         Notify(swapped.empty() ? std::format("{} built {}.", label, g->where) : std::format("{} built {}; it replaces the {}.", label, g->where, swapped));
@@ -267,9 +393,56 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     return true;
 }
 
+// 0.36.3 take a piece down: the "Take down: <group>" recipe at the bench removes what stands in that group's last filled spot (the
+// shelter, the bed, one of the floors...) and gives its materials back, as a swap does. Craft it again to build one anew.
+bool SlotRemove(std::string_view a_group)
+{
+    auto*       p = RE::PlayerCharacter::GetSingleton();
+    const SlotGroup* g = nullptr;
+    for (const auto& gr : SlotGroups()) {
+        if (a_group == gr.name) {
+            g = &gr;
+        }
+    }
+    Sites::CraftHome h;
+    Frame       fr;
+    if (!p || !g) {
+        return false;
+    }
+    if (!SlotHome(p, h, fr)) {
+        Notify("Pieces are taken down at your camp or base.");
+        return false;
+    }
+    const auto  occ = SlotOccupants(*g, h.owner);
+    std::size_t k = occ.size();
+    for (std::size_t i = 0; i < occ.size(); ++i) {
+        if (occ[i]) {
+            k = i;  // the last one filled
+        }
+    }
+    if (k == occ.size()) {
+        Notify(std::format("Nothing of yours stands {}.", g->where));
+        return false;
+    }
+    const auto it = g_free.find(occ[k]);
+    const auto piece = it != g_free.end() ? it->second.piece : kFormPiece;
+    const auto label = LabelOf(piece, it != g_free.end() ? it->second.form : 0);
+    ToStash(occ[k], nullptr, false);  // its contents into your pack
+    std::string back;
+    if (IsCat(piece) && TakeFromStash(piece)) {
+        back = SlotRefund(piece);
+    }
+    Notify(std::format("{} taken down.{}", label, back.empty() ? "" : std::format(" Back in your pack: {}.", back)));
+    logger::info("Camp crafting: {} taken down from {} spot {} of {}; refunded {}", label, g->name, k + 1, g->spots.size(), back.empty() ? "nothing" : back);
+    if (std::string_view(g->name) == "shelter") {
+        SlotRelayout(h.owner, fr);  // the bed under it goes back to the group's own spot
+    }
+    return true;
+}
+
 // ---- upkeep: redeploy after a pitch, pieces an old save left in the stash, the retired workbench storage ----
 bool              g_slotCampUp{ false };
-clock::time_point g_slotRedeployAt{}, g_slotStashAt{};
+clock::time_point g_slotRedeployAt{}, g_slotStashAt{}, g_slotRelayoutAt{};
 bool              g_slotStorageChecked{ false };
 void SlotsInstall()
 {
@@ -285,8 +458,87 @@ void SlotsInstall()
 void SlotsRevert()
 {
     g_slotCampUp = false;
-    g_slotRedeployAt = g_slotStashAt = {};
+    g_slotRedeployAt = g_slotStashAt = g_slotRelayoutAt = {};
     g_slotStorageChecked = false;
+}
+// ---- 0.36.3 the ward bubble's look: the colour you chose (MCM), a fade-in, a slow scroll and a night glow, as the lair dome had ----
+struct WardColour
+{
+    const char* label;
+    float       r, g, b;
+};
+constexpr WardColour kWardColours[] = { { "Azure", 0.35f, 0.65f, 1.00f }, { "Sun gold", 1.00f, 0.78f, 0.35f }, { "Emerald", 0.30f, 1.00f, 0.55f },
+    { "Crimson", 1.00f, 0.28f, 0.25f }, { "Violet", 0.70f, 0.40f, 1.00f }, { "Frost", 0.80f, 0.95f, 1.00f }, { "Ember", 1.00f, 0.50f, 0.15f },
+    { "Dusk", 0.55f, 0.40f, 0.75f } };
+struct WardFxLayer
+{
+    RE::BSEffectShaderMaterial* mat{ nullptr };
+    float                       scale{ 1.0f }, scroll{ 0.0f };
+};
+struct WardFx
+{
+    RE::NiAVObject*          obj{ nullptr };
+    std::vector<WardFxLayer> layers;
+    clock::time_point        born{};
+};
+std::unordered_map<RE::FormID, WardFx> g_wardFx;
+void WardFxTick(clock::time_point a_now)
+{
+    std::erase_if(g_wardFx, [](const auto& a_kv) { return !g_free.contains(a_kv.first) || !Ref(a_kv.first); });
+    const auto&       col = kWardColours[std::clamp(Settings::Get().wardBubbleColour, 0, 7)];
+    static const auto t0 = a_now;
+    const float       t = std::chrono::duration<float>(a_now - t0).count();
+    const float       breathe = 0.96f + 0.04f * std::sin(t * 0.7f);
+    for (const auto& [id, f] : g_free) {
+        if (!f.placed || WardRadius(f.piece) <= 0.0f) {
+            continue;
+        }
+        auto* r = Ref(id);
+        auto* obj = r && !r->IsDisabled() ? r->Get3D() : nullptr;
+        if (!obj) {
+            continue;
+        }
+        auto& fx = g_wardFx[id];
+        if (fx.obj != obj) {  // its 3D just loaded: this reference's own copy of each effect layer
+            fx.obj = obj;
+            fx.layers.clear();
+            fx.born = a_now;
+            RE::BSVisit::TraverseScenegraphGeometries(obj, [&](RE::BSGeometry* a_geom) {
+                auto* prop = a_geom->GetGeometryRuntimeData().shaderProperty.get();
+                auto* eff = prop ? netimmerse_cast<RE::BSEffectShaderProperty*>(prop) : nullptr;
+                if (!eff || !eff->material) {
+                    return RE::BSVisit::BSVisitControl::kContinue;
+                }
+                eff->SetMaterial(eff->material, true);
+                auto*             mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
+                const std::string name = a_geom->name.c_str();
+                WardFxLayer       l{ mat, mat->baseColorScale, 0.0f };
+                if (name == "HW_DomeShell" || name == "HW_DomeShellIn") {
+                    l.scroll = 0.004f;
+                } else if (name == "HW_DomeAurora") {
+                    l.scroll = -0.012f;
+                } else if (name == "HW_DomeRunes") {
+                    l.scroll = 0.003f;
+                } else if (name == "HW_DomeRing") {
+                    l.scroll = -0.003f;
+                }
+                mat->baseColor.alpha = 0.0f;
+                fx.layers.push_back(l);
+                return RE::BSVisit::BSVisitControl::kContinue;
+            });
+            logger::info("Ward bubble: {} effect layers on {:08X}", fx.layers.size(), id);
+        }
+        const float in = std::clamp(std::chrono::duration<float>(a_now - fx.born).count() / 2.2f, 0.0f, 1.0f);
+        const float alpha = in * in * (3.0f - 2.0f * in);
+        for (auto& l : fx.layers) {
+            l.mat->texCoordOffset[0].x = std::fmod(l.scroll * t, 1.0f);
+            l.mat->baseColor.red = col.r;
+            l.mat->baseColor.green = col.g;
+            l.mat->baseColor.blue = col.b;
+            l.mat->baseColor.alpha = std::clamp(alpha * breathe, 0.0f, 1.0f);
+            l.mat->baseColorScale = l.scale * DayNight::DomeGain();
+        }
+    }
 }
 void SlotsTick(RE::PlayerCharacter* a_p)
 {
@@ -295,6 +547,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     if (!ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) {
         return;
     }
+    WardFxTick(now);
     // 0.35.0's workbench storage is retired: anything left in it comes back to you once
     if (!g_slotStorageChecked) {
         g_slotStorageChecked = true;
@@ -314,6 +567,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     const bool up = f != g_frames.end() && now - f->second.seen < 5s;
     if (up && !g_slotCampUp) {
         g_slotRedeployAt = now + 3s;
+        g_slotRelayoutAt = now + 15s;  // after the redeploy and its floor snap: pieces in older spots go to the layout's
     }
     g_slotCampUp = up;
     if (g_slotRedeployAt != clock::time_point{} && now >= g_slotRedeployAt) {
@@ -322,6 +576,21 @@ void SlotsTick(RE::PlayerCharacter* a_p)
             if (const auto n = PutBackRemembered(); n > 0) {
                 Notify(std::format("Your camp is pitched as you left it: {} piece{} back in place.", n, n == 1 ? "" : "s"));
             }
+        }
+    }
+    if (g_slotRelayoutAt != clock::time_point{} && now >= g_slotRelayoutAt) {
+        Sites::CraftHome h;
+        Frame       fr;
+        if (up && SlotHome(a_p, h, fr)) {
+            g_slotRelayoutAt = {};
+            if (const auto n = SlotRelayout(h.owner, fr); n > 0) {
+                logger::info("Camp crafting: {} built piece(s) set in the layout's spots", n);
+                Notify(std::format("Your camp is tidied: {} piece{} set in the layout's spots.", n, n == 1 ? "" : "s"));
+            }
+        } else if (up) {
+            g_slotRelayoutAt = now + 5s;  // not standing at the camp yet
+        } else {
+            g_slotRelayoutAt = {};
         }
     }
     // an older save's built pieces still waiting in the stash go to their spots (or back into materials)

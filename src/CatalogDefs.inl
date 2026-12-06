@@ -120,4 +120,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x000E72C8, "Tonal Heart", 18, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 4 } }, {  }, 0 },  // DweFloorLanternOn (STAT, Skyrim.esm) Dungeons\Dwemer\DweFloorLanternOn.nif
     Piece{ 0x000BD064, "Heart of Flame", 18, { Cost{ 0x05ACE4, 6 }, Cost{ 0x06F993, 4 } }, {  }, 0 },  // SOVBrazier01 (STAT, Skyrim.esm) Architecture\Sovengarde\SOVBrazier01.nif
     Piece{ 0x000E72F6, "Heart of Veils", 18, { Cost{ 0x05ACE5, 4 }, Cost{ 0x034CD6, 3 } }, {  }, 0 },  // NocturnalAltar01 (STAT, Skyrim.esm) Clutter\Nocturnal\NocturnalAltar01.nif
+    Piece{ 0x80000850, "Lesser ward bubble", 17, { Cost{ 0x02E4E5, 1 }, Cost{ 0x03AD63, 2 }, Cost{ 0x05ADA0, 1 } }, {  }, 0 },  // HW_WardBubbleLesser (STAT, Renzo-Hearthward.esp) Renzo\Hearthward\HearthwardDome.nif
+    Piece{ 0x80000850, "Ward bubble", 17, { Cost{ 0x02E4F3, 1 }, Cost{ 0x03AD60, 2 }, Cost{ 0x05AD9F, 2 } }, {  }, 0 },  // HW_WardBubble (STAT, Renzo-Hearthward.esp) Renzo\Hearthward\HearthwardDome.nif
+    Piece{ 0x80000850, "Greater ward bubble", 17, { Cost{ 0x02E4FB, 1 }, Cost{ 0x03AD60, 4 }, Cost{ 0x05AD9E, 2 } }, {  }, 0 },  // HW_WardBubbleGreater (STAT, Renzo-Hearthward.esp) Renzo\Hearthward\HearthwardDome.nif
 };

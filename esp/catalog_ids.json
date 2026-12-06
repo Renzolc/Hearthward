@@ -978,5 +978,61 @@
    88,
    30
   ]
+ },
+ "SoulGemLesserFilled": {
+  "p": "Skyrim.esm",
+  "id": 189669,
+  "t": "SLGM",
+  "m": null,
+  "b": null
+ },
+ "SoulGemCommonFilled": {
+  "p": "Skyrim.esm",
+  "id": 189683,
+  "t": "SLGM",
+  "m": null,
+  "b": null
+ },
+ "SoulGemGreaterFilled": {
+  "p": "Skyrim.esm",
+  "id": 189691,
+  "t": "SLGM",
+  "m": null,
+  "b": null
+ },
+ "Ectoplasm": {
+  "p": "Skyrim.esm",
+  "id": 240995,
+  "t": "INGR",
+  "m": null,
+  "b": null
+ },
+ "VoidSalts": {
+  "p": "Skyrim.esm",
+  "id": 240992,
+  "t": "INGR",
+  "m": null,
+  "b": null
+ },
+ "IngotQuicksilver": {
+  "p": "Skyrim.esm",
+  "id": 372128,
+  "t": "MISC",
+  "m": null,
+  "b": null
+ },
+ "IngotIMoonstone": {
+  "p": "Skyrim.esm",
+  "id": 372127,
+  "t": "MISC",
+  "m": null,
+  "b": null
+ },
+ "IngotGold": {
+  "p": "Skyrim.esm",
+  "id": 372126,
+  "t": "MISC",
+  "m": null,
+  "b": null
  }
 }

@@ -162,6 +162,12 @@ namespace HW::Menu
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
             ImGui::SeparatorText("Camp crafting (0.36.0)");
             Check("Basic camp (fire, hides, bench)", s.campBasicOnly, "A new camp is only a campfire, three hide floors and the builder bench; craft the rest at the bench (each piece builds into its own spot).");
+            {
+                static constexpr const char* kWardColourNames[] = { "Azure", "Sun gold", "Emerald", "Crimson", "Violet", "Frost", "Ember", "Dusk" };
+                SliderI("Ward bubble colour", s.wardBubbleColour, 0, 7, "0.36.3: the colour of the ward bubble you craft at the bench (0 Azure, 1 Sun gold, 2 Emerald, 3 Crimson, 4 Violet, 5 Frost, 6 Ember, 7 Dusk). It changes at once.");
+                ImGui::SameLine();
+                ImGui::TextUnformatted(kWardColourNames[std::clamp(s.wardBubbleColour, 0, 7)]);
+            }
             if (ImGui::Button("Camp options: found a base, home defense")) {
                 if (auto* tasks = SKSE::GetTaskInterface()) {
                     tasks->AddTask([] { Sites::OpenBuilding(0); });

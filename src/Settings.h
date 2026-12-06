@@ -172,6 +172,7 @@ namespace HW
         bool  arrangeWorkbenchMenu{ true };  // bArrangeWorkbenchMenu: activating (E) a Hearthward builder workbench opens the building menu (build, place, the bench's own recipes); G only picks pieces up
         bool  arrangeBuildPlace{ true };     // bArrangeBuildPlace: a piece built at the workbench goes straight into your hands to be placed
         bool  arrangeActivatePlace{ true };  // bArrangeActivatePlace: while holding, Activate (E) sets the piece down and Tab puts it back, as in Fallout 4
+        int   wardBubbleColour{ 0 };         // iWardBubbleColour: the ward bubble's colour, 0-7 (Slots.inl kWardColours: Azure, Sun gold, Emerald, Crimson, Violet, Frost, Ember, Dusk); 0.36.3
         bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire, three hide floors and the builder bench (0.36.2); everything else is crafted (0 = the full layout as before 0.32.2)
         bool  campSounds{ true };            // 0.33.1 bCampSounds: play a short sound for camp actions (set up, pack, place, store, scrap, craft, menus, ranks)
         float campSoundVolume{ 0.80f };      // fCampSoundVolume: 0-1, multiplied by each cue's own level

@@ -161,6 +161,7 @@ namespace HW
             else if (key == "isleepbuffstack") sleepBuffStack = std::clamp(static_cast<int>(f), 1, 6);
             else if (key == "bsnappieces") snapPieces = b;
             else if (key == "bcampbasiconly") campBasicOnly = b;
+            else if (key == "iwardbubblecolour") wardBubbleColour = std::clamp(static_cast<int>(f), 0, 7);
             else if (key == "bcampsounds") campSounds = b;
             else if (key == "fcampsoundvolume") campSoundVolume = std::clamp(f, 0.0f, 1.0f);
             else if (key == "blegacysites") legacySites = b;
@@ -325,6 +326,7 @@ namespace HW
             { "Bundles", "iSleepBuffStack", fi(sleepBuffStack) },
             { "Bundles", "bSnapPieces", fb(snapPieces) },
             { "Camp", "bCampBasicOnly", fb(campBasicOnly) },
+            { "Camp", "iWardBubbleColour", fi(wardBubbleColour) },
             { "Camp", "bCampSounds", fb(campSounds) },
             { "Camp", "fCampSoundVolume", ff(campSoundVolume) },
             { "CampToBase", "bLegacySites", fb(legacySites) },

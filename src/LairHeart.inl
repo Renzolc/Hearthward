@@ -53,6 +53,7 @@ struct HeartSite
     RE::NiPoint3 heartPos{};
     std::int32_t hearts{ 0 };   // hearts standing here (more than one: only the first counts)
     RE::FormID   wardRef{ 0 };
+    float        bubbleR{ 0.0f };  // 0.36.3: the widest ward bubble standing here (its radius in units; 0: none)
 };
 std::vector<HeartSite> g_heartSites;  // read from the placed pieces every 2 s (not saved)
 clock::time_point      g_heartScan{};
@@ -75,6 +76,17 @@ std::int32_t HeartSchoolOfForm(RE::FormID a_full)
 }
 std::size_t LairSiteOf(std::int32_t a_l) { return static_cast<std::size_t>(kTypeSite[5 + std::clamp(a_l, 0, 5)]); }
 
+// the ward bubble's dome form (Renzo-Hearthward.esp, 0.36.3)
+RE::FormID WardBubbleForm()
+{
+    static RE::FormID f = 0;
+    if (!f) {
+        if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+            f = dh->LookupFormID(0x850, "Renzo-Hearthward.esp");
+        }
+    }
+    return f;
+}
 void HeartScanOne(HeartSite& s)
 {
     for (const auto id : Arrange::FreeRefsWithin(s.center, s.ring + 300.0f)) {
@@ -86,6 +98,12 @@ void HeartScanOne(HeartSite& s)
         const auto fid = b->GetFormID();
         if (fid == kWardForm && !s.wardRef) {
             s.wardRef = id;
+        }
+        if (WardBubbleForm() && fid == WardBubbleForm()) {  // 0.36.3: a ward bubble is a ward, as wide as its tier
+            s.bubbleR = std::max(s.bubbleR, ref->GetScale() * 296.0f);
+            if (!s.wardRef) {
+                s.wardRef = id;
+            }
         }
         if (const auto l = HeartSchoolOfForm(fid); l >= 0) {
             ++s.hearts;
@@ -301,7 +319,7 @@ bool WardWithin(const RE::NiPoint3& a_c, float a_r)
 {
     for (const auto id : Arrange::FreeRefsWithin(a_c, a_r)) {
         auto* ref = Ref(id);
-        if (ref && !ref->IsDisabled() && ref->GetBaseObject() && ref->GetBaseObject()->GetFormID() == kWardForm) {
+        if (ref && !ref->IsDisabled() && ref->GetBaseObject() && (ref->GetBaseObject()->GetFormID() == kWardForm || (WardBubbleForm() && ref->GetBaseObject()->GetFormID() == WardBubbleForm()))) {
             return true;
         }
     }
@@ -398,7 +416,8 @@ void HeartTick(RE::PlayerCharacter* a_player)
             continue;
         }
         if (s.wardRef && g_hr.phase != 2) {
-            WardHold(s, a_player, std::max(800.0f, s.ring) * (s.school == 1 ? 1.25f : 1.0f));
+            // 0.36.3: a ward bubble holds hostiles at its own edge; the totem alone holds them at the camp's ring
+            WardHold(s, a_player, s.bubbleR > 0.0f ? s.bubbleR * 0.97f : std::max(800.0f, s.ring) * (s.school == 1 ? 1.25f : 1.0f));
         }
         if (s.school >= 0) {
             HeartAbility(s, a_player);

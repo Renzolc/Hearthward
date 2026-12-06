@@ -27,6 +27,7 @@
 static_assert(kKitTokens.size() == Catalog::kPieces.size(), "rebuild the esp: esp/build_menu_records.py makes a kit per catalog piece");
 
 std::unordered_map<RE::FormID, std::uint16_t> g_kitOf;  // kit token -> catalog piece
+std::unordered_map<RE::FormID, const char*>   g_takeOf; // 0.36.3: "Take down" token -> the spot group it takes down
 std::atomic<bool>                             g_kitDirty{ true };
 clock::time_point                             g_kitScanAt{}, g_kitGlobsAt{};
 bool                                          g_kitLogged{ false };
@@ -64,7 +65,7 @@ struct KitSink : RE::BSTEventSink<RE::TESContainerChangedEvent>
     }
     RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_e, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
     {
-        if (a_e && a_e->newContainer == 0x14 && a_e->itemCount > 0 && g_kitOf.contains(a_e->baseObj)) {
+        if (a_e && a_e->newContainer == 0x14 && a_e->itemCount > 0 && (g_kitOf.contains(a_e->baseObj) || g_takeOf.contains(a_e->baseObj))) {
             g_kitDirty = true;
         }
         return RE::BSEventNotifyControl::kContinue;
@@ -81,15 +82,24 @@ void InstallKits()
             g_kitOf[id] = static_cast<std::uint16_t>(i);
         }
     }
+    for (std::size_t i = 0; i < kTakeTokens.size(); ++i) {
+        if (const auto id = dh->LookupFormID(kTakeTokens[i], "Renzo-Hearthward.esp")) {
+            g_takeOf[id] = kTakeGroups[i];
+        }
+    }
     if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
         holder->AddEventSink<RE::TESContainerChangedEvent>(KitSink::Get());
     }
+    logger::info("Building menu: {} of {} take-down recipes found", g_takeOf.size(), kTakeTokens.size());
     logger::info("Building menu: {} of {} kit recipes found in Renzo-Hearthward.esp{}", g_kitOf.size(), kKitTokens.size(),
         g_kitOf.empty() ? " (the esp is older than the DLL: the workbench shows no camp pieces)" : "");
 }
 std::string SlotText(std::uint16_t a_piece);  // Slots.inl
 std::string KitDescText(RE::FormID a_kit)
 {
+    if (const auto t = g_takeOf.find(a_kit); t != g_takeOf.end()) {
+        return std::format("Takes down what stands in the {} spot of your camp or base (the last one built, if it has several). Its materials come back to you, and what it holds goes into your pack. Craft the piece again to build it anew.", t->second);
+    }
     const auto it = g_kitOf.find(a_kit);
     if (it == g_kitOf.end() || it->second >= Catalog::kPieces.size()) {
         return {};
@@ -98,9 +108,21 @@ std::string KitDescText(RE::FormID a_kit)
     return std::format("{}{}{}", Catalog::DescOf(Catalog::kPieces[it->second]), spot.empty() ? "" : "\n\n", spot);
 }
 bool SlotBuild(std::uint16_t a_piece, bool a_crafted);  // Slots.inl
+bool SlotRemove(std::string_view a_group);             // Slots.inl
 // kit tokens you carry become pieces in their spots (Slots.inl)
 void TakeKits(RE::PlayerCharacter* a_p)
 {
+    for (const auto& [tok, group] : g_takeOf) {
+        auto* f = RE::TESForm::LookupByID<RE::TESBoundObject>(tok);
+        const auto n = f ? a_p->GetItemCount(f) : 0;
+        if (n <= 0) {
+            continue;
+        }
+        a_p->RemoveItem(f, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        for (std::int32_t i = 0; i < n; ++i) {
+            SlotRemove(group);
+        }
+    }
     for (const auto& [tok, piece] : g_kitOf) {
         auto* f = RE::TESForm::LookupByID<RE::TESBoundObject>(tok);
         const auto n = f ? a_p->GetItemCount(f) : 0;
