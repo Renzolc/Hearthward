@@ -111,7 +111,7 @@ constexpr std::array<std::uint32_t, 39> kTakeTokens{ {
     0xD3E,  // Take down: shelter
     0xEE0,  // Take down: beds
     0xEE2,  // Take down: floors
-    0xEE4,  // Take down: foundation
+    0xEE4,  // Take down: platform
     0xEE6,  // Take down: storage
     0xEE8,  // Take down: cooking
     0xEEA,  // Take down: woodpile
@@ -148,7 +148,18 @@ constexpr std::array<std::uint32_t, 39> kTakeTokens{ {
     0xFC6,  // Take down: towers
     0xFC8,  // Take down: keep
 } };
-constexpr std::array<const char*, 39> kTakeGroups{ { "shelter", "beds", "floors", "foundation", "storage", "cooking", "woodpile", "trophy board", "wall trophy", "lights", "seats", "table", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep" } };
+constexpr std::array<const char*, 39> kTakeGroups{ { "shelter", "beds", "floors", "platform", "storage", "cooking", "woodpile", "trophy board", "wall trophy", "lights", "seats", "table", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep" } };
+constexpr std::array<std::uint32_t, 39> kTakeVisGlobs{ { 0xFEB, 0xFEC, 0xFED, 0xFEE, 0xFEF, 0xFF0, 0xFF1, 0xFF2, 0xFF3, 0xFF4, 0xFF5, 0xFF6, 0xFF7, 0xFF8, 0xFF9, 0xFFA, 0xFFB, 0xFFC, 0xFFD, 0xFFE, 0xFFF, 0xC35, 0xC36, 0xC37, 0xC38, 0xC39, 0xC3A, 0xC3B, 0xC3C, 0xC3D, 0xC3E, 0xC3F, 0xE53, 0xE54, 0xE55, 0xE56, 0xE57, 0xE58, 0xE59 } };
+
+constexpr std::uint32_t kFoundTierGlob = 0xFCA, kTakeAnyGlob = 0xFCB, kWardBuiltGlob = 0xFCC, kWardColourGlob = 0xFCD;
+constexpr std::uint32_t kTakeEverythingToken = 0xFE7, kTakeFoundationToken = 0xFE9;
+constexpr std::array<std::uint32_t, 8> kWardColourTokens{ { 0xFD7, 0xFD9, 0xFDB, 0xFDD, 0xFDF, 0xFE1, 0xFE3, 0xFE5 } };
+struct FoundDef { std::uint32_t token; std::uint8_t tier; const char* label; std::array<Catalog::Cost, 3> cost; };
+constexpr std::array<FoundDef, 3> kFoundDefs{ {
+    FoundDef{ 0xFCE, 1, "Raised stone foundation, small", { Catalog::Cost{ 0x06F993, 12 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 4 } } },
+    FoundDef{ 0xFD1, 2, "Raised stone foundation", { Catalog::Cost{ 0x06F993, 20 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 8 } } },
+    FoundDef{ 0xFD4, 3, "Raised stone foundation, great", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x05ACE5, 16 }, Catalog::Cost{ 0x05AD93, 4 } } },
+} };
 
 constexpr std::array<const char*, 8> kKitFolders{ { "Structures and Floors", "Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons", "Take down" } };
 constexpr std::array<std::uint8_t, 83> kKitFolderOf{ { 1, 3, 2, 4, 5, 5, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 3, 3, 3, 3, 3, 5, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 3, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 3, 4, 0, 3, 3, 2, 3, 3, 4, 4, 2, 2, 2, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 } };

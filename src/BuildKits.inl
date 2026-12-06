@@ -37,6 +37,7 @@ RE::TESGlobal* KitGlob(std::uint32_t a_local)
     auto* dh = RE::TESDataHandler::GetSingleton();
     return dh ? dh->LookupForm<RE::TESGlobal>(a_local, "Renzo-Hearthward.esp") : nullptr;
 }
+void SyncBenchGlobs(RE::PlayerCharacter* a_p);  // 0.37.0 Foundation.inl
 // the recipes' conditions: HW_BuildRank (categories above the camp rank are hidden) and HW_BuildFree (debug free crafting)
 void SyncKitGlobals()
 {
@@ -55,6 +56,7 @@ void SyncKitGlobals()
     if (f) {
         f->value = free;
     }
+    SyncBenchGlobs(RE::PlayerCharacter::GetSingleton());  // 0.37.0: take-down entries for what is built, the foundation tier, the ward colour
 }
 struct KitSink : RE::BSTEventSink<RE::TESContainerChangedEvent>
 {
@@ -65,7 +67,8 @@ struct KitSink : RE::BSTEventSink<RE::TESContainerChangedEvent>
     }
     RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_e, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
     {
-        if (a_e && a_e->newContainer == 0x14 && a_e->itemCount > 0 && (g_kitOf.contains(a_e->baseObj) || g_takeOf.contains(a_e->baseObj))) {
+        if (a_e && a_e->newContainer == 0x14 && a_e->itemCount > 0 && (g_kitOf.contains(a_e->baseObj) || g_takeOf.contains(a_e->baseObj) || g_foundOf.contains(a_e->baseObj) ||
+                                                                      g_colourOf.contains(a_e->baseObj) || a_e->baseObj == g_takeAllTok || a_e->baseObj == g_takeFoundTok)) {
             g_kitDirty = true;
         }
         return RE::BSEventNotifyControl::kContinue;
@@ -87,6 +90,20 @@ void InstallKits()
             g_takeOf[id] = kTakeGroups[i];
         }
     }
+    for (const auto& d : kFoundDefs) {  // 0.37.0
+        if (const auto id = dh->LookupFormID(d.token, "Renzo-Hearthward.esp")) {
+            g_foundOf[id] = d.tier;
+        }
+    }
+    for (std::size_t i = 0; i < kWardColourTokens.size(); ++i) {
+        if (const auto id = dh->LookupFormID(kWardColourTokens[i], "Renzo-Hearthward.esp")) {
+            g_colourOf[id] = static_cast<std::uint8_t>(i);
+        }
+    }
+    g_takeAllTok = dh->LookupFormID(kTakeEverythingToken, "Renzo-Hearthward.esp");
+    g_takeFoundTok = dh->LookupFormID(kTakeFoundationToken, "Renzo-Hearthward.esp");
+    logger::info("Building menu: {} of {} foundation recipes, {} of {} ward colours, take down everything {}, foundation back to dirt {}", g_foundOf.size(), kFoundDefs.size(),
+        g_colourOf.size(), kWardColourTokens.size(), g_takeAllTok ? "found" : "missing", g_takeFoundTok ? "found" : "missing");
     if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
         holder->AddEventSink<RE::TESContainerChangedEvent>(KitSink::Get());
     }
@@ -95,8 +112,50 @@ void InstallKits()
         g_kitOf.empty() ? " (the esp is older than the DLL: the workbench shows no camp pieces)" : "");
 }
 std::string SlotText(std::uint16_t a_piece);  // Slots.inl
+std::string CostText(const std::array<Catalog::Cost, 3>& a_cost)
+{
+    auto*       dh = RE::TESDataHandler::GetSingleton();
+    std::string out;
+    for (const auto& c : a_cost) {
+        auto* m = dh && c.id && c.n ? dh->LookupForm<RE::TESBoundObject>(c.id, "Skyrim.esm") : nullptr;
+        if (m) {
+            out += std::format("{}{} {}", out.empty() ? "" : ", ", c.n, m->GetName());
+        }
+    }
+    return out;
+}
+const char* WardColourName(int a_i);  // 0.37.0 Foundation.inl
+// 0.37.0: under debug free crafting the recipes are their free twins (no Requires line): say so, and what it normally needs
+std::string FreeNote(const std::string& a_needs)
+{
+    if (!Debug().freeCost || a_needs.empty()) {
+        return {};
+    }
+    return std::format("\n\nFree (test mode); normally needs {}.", a_needs);
+}
 std::string KitDescText(RE::FormID a_kit)
 {
+    if (const auto t = g_foundOf.find(a_kit); t != g_foundOf.end()) {
+        for (const auto& d : kFoundDefs) {
+            if (d.tier == t->second) {
+                const int metres[] = { 0, 10, 14, 20 };
+                return std::format("A raised stone platform about {} m across, 1.2 m high, with stairs at the front, as wide as a {} ward bubble. It replaces your camp's "
+                                   "foundation (only one at a time; an upgrade it replaces gives its materials back), and the fire, the hides, the bench and everything "
+                                   "you built stand on its top. Your camp is pitched on it wherever you go. \"Take down: (foundation, back to dirt)\" returns to the dirt pad.{}",
+                    metres[t->second] * 2, t->second == 1 ? "lesser" : (t->second == 2 ? "plain" : "greater"), FreeNote(CostText(d.cost)));
+            }
+        }
+    }
+    if (const auto c = g_colourOf.find(a_kit); c != g_colourOf.end()) {
+        return std::format("Your ward bubble glows {} from now on (free; this save only). The INI's iWardBubbleColour is the colour a new save starts with.", WardColourName(c->second));
+    }
+    if (a_kit && a_kit == g_takeAllTok) {
+        return "Takes down everything you built at this camp or base: the materials come back to you and what the pieces hold goes into your pack. The fire, the hides, the "
+               "Builder Workbench and the foundation stay. Your layout is kept: craft a piece again and it goes back where you had it.";
+    }
+    if (a_kit && a_kit == g_takeFoundTok) {
+        return "Takes down the raised foundation (its materials come back to you); the camp stands on its dirt pad again, and everything on it comes down to the ground with it.";
+    }
     if (const auto t = g_takeOf.find(a_kit); t != g_takeOf.end()) {
         return std::format("Takes down what stands in the {} spot of your camp or base (the last one built, if it has several). Its materials come back to you, and what it holds goes into your pack. Craft the piece again to build it anew.", t->second);
     }
@@ -105,13 +164,39 @@ std::string KitDescText(RE::FormID a_kit)
         return {};
     }
     const auto spot = SlotText(it->second);
-    return std::format("{}{}{}", Catalog::DescOf(Catalog::kPieces[it->second]), spot.empty() ? "" : "\n\n", spot);
+    return std::format("{}{}{}{}", Catalog::DescOf(Catalog::kPieces[it->second]), spot.empty() ? "" : "\n\n", spot, FreeNote(CostText(Catalog::kPieces[it->second].cost)));
 }
 bool SlotBuild(std::uint16_t a_piece, bool a_crafted);  // Slots.inl
 bool SlotRemove(std::string_view a_group);             // Slots.inl
+bool        FoundCraft(int a_tier);                    // 0.37.0 Foundation.inl
+bool        FoundTakeDown();
+std::size_t TakeDownEverything();
+void        SetWardColour(int a_i);
+// a special recipe token you carry: take it back and do what it says (n times for n crafted)
+template <class F>
+void TakeToken(RE::PlayerCharacter* a_p, RE::FormID a_tok, F&& a_do)
+{
+    auto*      f = a_tok ? RE::TESForm::LookupByID<RE::TESBoundObject>(a_tok) : nullptr;
+    const auto n = f ? a_p->GetItemCount(f) : 0;
+    if (n <= 0) {
+        return;
+    }
+    a_p->RemoveItem(f, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+    for (std::int32_t i = 0; i < n; ++i) {
+        a_do();
+    }
+}
 // kit tokens you carry become pieces in their spots (Slots.inl)
 void TakeKits(RE::PlayerCharacter* a_p)
 {
+    TakeToken(a_p, g_takeAllTok, [] { TakeDownEverything(); });  // 0.37.0
+    TakeToken(a_p, g_takeFoundTok, [] { FoundTakeDown(); });
+    for (const auto& [tok, tier] : g_foundOf) {
+        TakeToken(a_p, tok, [t = tier] { FoundCraft(t); });
+    }
+    for (const auto& [tok, i] : g_colourOf) {
+        TakeToken(a_p, tok, [c = i] { SetWardColour(c); });
+    }
     for (const auto& [tok, group] : g_takeOf) {
         auto* f = RE::TESForm::LookupByID<RE::TESBoundObject>(tok);
         const auto n = f ? a_p->GetItemCount(f) : 0;

@@ -32,6 +32,8 @@ namespace HW::Arrange
 {
     constexpr std::uint32_t kRecord = 'HWA1';
     constexpr std::uint32_t kDebugRecord = 'HWD1';  // 0.32.2: the debug menu's camp options, per save
+    constexpr std::uint32_t kFoundRecord = 'HWF1';  // 0.37.0: camp foundations, saved layouts, the bench's ward colour
+    constexpr std::uint32_t kFoundVersion = 1;
     struct DebugCamp
     {
         bool         freeCost{ false };  // pieces cost nothing
@@ -56,6 +58,13 @@ namespace HW::Arrange
     std::int32_t ResetWithin(const RE::NiPoint3& a_center, float a_radius);  // put every arranged piece there back; returns how many
     std::int32_t CountWithin(const RE::NiPoint3& a_center, float a_radius);  // arranged pieces there
     std::string  HelpText();
+
+    // ---- 0.37.0 camp foundations and saved layouts (src/Foundation.inl) ----
+    float       FoundationLift(std::uint32_t a_owner);  // how high the camp's foundation top stands above its ground (0: the dirt pad)
+    void        FoundationPitched(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws);  // Bundles: a camp was set up (its foundation is placed)
+    void        FoundationPacked(std::uint32_t a_owner);   // Bundles: a camp was packed up (its foundation goes; the tier is kept)
+    bool        FoundationTopAt(float a_x, float a_y, float& a_z);  // the top of a standing raised foundation under (x, y)
+    std::size_t ResetCampLayout();  // MCM: forget where you put the camp's pieces; they go back to their own spots
 
     // ---- 0.28.0 milestone 2: built pieces (src/Catalog.h) ----
     // A built piece is either in the stash (not placed) or a free piece standing at a camp, site or base. Placing one

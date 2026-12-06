@@ -700,6 +700,9 @@ namespace HW::Bundles
             }
             auto pos = Local(c.center, c.heading, x, y);
             pos.z = c.groundZ + it.z;
+            if (a_kind == kNeutral) {  // 0.37.0: the basic camp stands on its foundation's top (0 on the dirt pad)
+                pos.z += Arrange::FoundationLift(Arrange::OwnerId('C', "4"));
+            }
             const RE::NiPoint3 angle{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f };
             if (f.trunk && base == f.trunk) {
                 // The caravan trunk is one persistent chest that keeps its contents: moved in, never placed or deleted.
@@ -1689,6 +1692,9 @@ namespace HW::Bundles
                     grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, d.clearRadius, c.stroke, false);
                 }
             }
+            if (a_kind == kNeutral) {  // 0.37.0: its foundation (the dirt pad, or the raised one you built) goes down first
+                Arrange::FoundationPitched(Arrange::OwnerId('C', "4"), c.center, c.heading, ws);
+            }
             if (a_kind == kWar) {
                 g_warTent = PickWarTent();
                 logger::info("War Camp: tent {}", g_warTent);
@@ -1779,6 +1785,9 @@ namespace HW::Bundles
             }
             RemovePlaced(c.objects);
             Arrange::OwnerGone(c.center, Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter + 100.0f);  // 0.28.0: built pieces into the stash
+            if (a_kind == kNeutral) {
+                Arrange::FoundationPacked(Arrange::OwnerId('C', "4"));  // 0.37.0: the foundation goes too (its tier is kept for the next camp)
+            }
             for (const auto id : Ground::RestoreFlora(c.flora)) {
                 gp.pending.push_back(id);
             }
@@ -2703,6 +2712,53 @@ namespace HW::Bundles
                     break;
                 }
             }
+        }
+
+        // 0.37.0: the basic camp's pieces up (or down) onto a new foundation's top. The fire is Campfire's: it is taken down
+        // and laid again at the new height (as FireUpkeep lays a fresh one), so its flames and light come with it.
+        std::int32_t LiftNeutral(float a_delta)
+        {
+            auto&        c = g_camps[kNeutral];
+            std::int32_t n = 0;
+            if (!c.active || std::abs(a_delta) < 0.5f) {
+                return 0;
+            }
+            std::size_t fireAt = c.objects.size();
+            for (std::size_t k = 0; k < c.objects.size(); ++k) {
+                auto* r = Ref(c.objects[k]);
+                if (!r || r->IsDeleted()) {
+                    continue;
+                }
+                if (c.objects[k] == c.campfireRef) {
+                    fireAt = k;
+                    continue;
+                }
+                auto pos = r->GetPosition();
+                pos.z += a_delta;
+                r->SetPosition(pos);
+                ++n;
+            }
+            if (fireAt < c.objects.size() && fireAt < c.items.size()) {
+                const auto id = c.objects[fireAt];
+                const auto item = c.items[fireAt];
+                if (auto* fire = Ref(id)) {
+                    if (CampfireTakeDown(fire)) {
+                        g_fireCleanup.push_back({ id, clock::now() + 5s });
+                    } else {
+                        fire->Disable();
+                        fire->SetDelete(true);
+                    }
+                }
+                c.objects.erase(c.objects.begin() + static_cast<std::ptrdiff_t>(fireAt));
+                c.items.erase(c.items.begin() + static_cast<std::ptrdiff_t>(fireAt));
+                c.campfireRef = 0;
+                bool resolved = false;
+                if (PlacePiece(kNeutral, item, resolved)) {
+                    ++n;
+                }
+            }
+            logger::info("Camp: {} basic camp piece(s) moved {:.0f} units {} onto the foundation", n, std::abs(a_delta), a_delta > 0 ? "up" : "down");
+            return n;
         }
 
         std::int32_t CampAt(RE::PlayerCharacter* a_player)
@@ -4061,6 +4117,7 @@ namespace HW::Bundles
     std::uint32_t DebugHunterMask() { return g_hunter.mask; }
 
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
+    std::int32_t LiftCamp(float a_delta) { return LiftNeutral(a_delta); }
     bool AtYourCamp(RE::PlayerCharacter* a_player) { return AtHome(a_player); }
     bool AddonStanding(RE::TESBoundObject* a_base) { return AddonStandingOf(a_base); }
     void PackUpNoReturn(std::int32_t a_kind)

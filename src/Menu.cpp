@@ -163,10 +163,42 @@ namespace HW::Menu
             ImGui::SeparatorText("Camp crafting (0.36.0)");
             Check("Basic camp (fire, hides, bench)", s.campBasicOnly, "A new camp is only a campfire, three hide floors and the builder bench; craft the rest at the bench (each piece builds into its own spot).");
             {
-                static constexpr const char* kWardColourNames[] = { "Azure", "Sun gold", "Emerald", "Crimson", "Violet", "Frost", "Ember", "Dusk" };
-                SliderI("Ward bubble colour", s.wardBubbleColour, 0, 7, "0.36.3: the colour of the ward bubble you craft at the bench (0 Azure, 1 Sun gold, 2 Emerald, 3 Crimson, 4 Violet, 5 Frost, 6 Ember, 7 Dusk). It changes at once.");
-                ImGui::SameLine();
-                ImGui::TextUnformatted(kWardColourNames[std::clamp(s.wardBubbleColour, 0, 7)]);
+                // 0.37.0: the move key (the ward bubble's colour is chosen at the Builder Workbench now)
+                struct KeyChoice
+                {
+                    int         code;
+                    const char* name;
+                };
+                static constexpr KeyChoice kKeys[] = { { 0, "Off" }, { 0x25, "K" }, { 0x26, "L" }, { 0x24, "J" }, { 0x23, "H" }, { 0x22, "G (Wayfarer and RideAlong use it)" },
+                    { 0x16, "U" }, { 0x18, "O" }, { 0x19, "P" }, { 0x2F, "V" }, { 0x52, "Num 0" } };
+                const char* now = nullptr;
+                for (const auto& k : kKeys) {
+                    if (k.code == s.arrangeKey) {
+                        now = k.name;
+                    }
+                }
+                const std::string other = std::format("key {:02X} (from the INI)", s.arrangeKey);
+                if (ImGui::BeginCombo("Move key", now ? now : other.c_str())) {
+                    for (const auto& k : kKeys) {
+                        if (ImGui::Selectable(k.name, k.code == s.arrangeKey)) {
+                            s.arrangeKey = k.code;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                Help("0.37.0 Fallout 4 style moving: look at a piece of your camp or base and press it to pick the piece up; it follows your view onto the ground or the foundation. "
+                     "Wheel or Z / X: turn. Alt+wheel or Page Up / Down: height. Ctrl+wheel or Home / End: distance. Click, E or the key again: set it down. Backspace, Tab or Esc: put it back. "
+                     "Delete: back to its own spot. Where you set a crafted piece down is remembered: crafted again, or the camp pitched anywhere else, it goes back there. "
+                     "The campfire and the ward bubble stay where they are. Saved to the INI as [Camp] iMoveKey.");
+                if (ImGui::Button("Reset camp layout to default")) {
+                    if (auto* tasks = SKSE::GetTaskInterface()) {
+                        tasks->AddTask([] {
+                            const auto n = Arrange::ResetCampLayout();
+                            RE::SendHUDMessage::ShowHUDMessage(n ? "Camp layout reset: everything goes back to its own spot." : "Your camp layout is already the default.");
+                        });
+                    }
+                }
+                Help("Forgets where you moved your camp's pieces: crafted pieces and the fire's hides and bench go back to their own spots now (stand at your camp), and future camps use the default layout.");
             }
             if (ImGui::Button("Camp options: found a base, home defense")) {
                 if (auto* tasks = SKSE::GetTaskInterface()) {

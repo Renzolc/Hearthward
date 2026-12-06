@@ -73,6 +73,7 @@ const std::vector<SlotLegacy>& SlotLegacies()
 {
     static const std::vector<SlotLegacy> g{
         { "shelter", 0, 0, 190 }, { "beds", 0, 0, 200 }, { "floors", 0, -320, -90 }, { "floors", 1, 320, -90 }, { "floors", 2, 0, -300 },
+        { "training dummy", 0, 0, -700 },  // 0.37.0
     };
     return g;
 }
@@ -101,7 +102,7 @@ const std::vector<SlotGroup>& SlotGroups()
         // the long runner clear those hides: the camp's flanks (squared up, not turned to the fire), then in front of the fire
         { "floors", "out on either side of the camp, then in front of the fire", { "Small rug", "Rug", "Long runner", "Round rug", "Fur rug", "Fur rug, dark", "Fur rug, large", "Plank floor", "Plank floor, worn" },
             { { -380, -90, 0 }, { 380, -90, 0 }, { 0, -370, 0 } } },
-        { "foundation", "on the left of the camp", { "Wooden platform", "Wooden platform, open", "Stone platform" }, { { -520, 120, 90 } } },
+        { "platform", "on the left of the camp", { "Wooden platform", "Wooden platform, open", "Stone platform" }, { { -520, 120, 90 } } },
         { "storage", "left of the fire, then by the workbench", { "Storage chest", "Hunter's chest", "Caravan trunk", "Chest of drawers" }, { { -190, 110, 90 }, { -230, -30, 90 }, { 330, 170, 270 } } },
         { "cooking", "at the fire", { "Cooking pot" }, { { 0, -98, 0 } } },
         { "woodpile", "beside the fire", { "Firewood pile" }, { { -120, 30 } } },
@@ -127,7 +128,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "fletching bench", "front left corner", { "Fletching bench" }, { { -640, -420 } } },
         { "bow rack", "on the far left", { "Bow rack" }, { { -760, -200 } } },
         { "weapon rack", "front right corner", { "Weapon rack" }, { { 700, -420 } } },
-        { "training dummy", "in front of the camp", { "Training dummy" }, { { 0, -700, 0 } } },
+        { "training dummy", "in front of the camp, left of the foundation's stairs", { "Training dummy" }, { { -420, -720, 0 } } },  // 0.37.0: was (0,-700), on the stairs
         // add-ons
         // 0.36.3: a bubble ward over the whole camp; one at a time, the soul gem decides how wide (kWardTiers)
         { "ward bubble", "around the whole camp", { "Lesser ward bubble", "Ward bubble", "Greater ward bubble" }, { { 0, 0, 0 } } },
@@ -221,12 +222,26 @@ std::string SlotRefund(std::uint16_t a_piece)
     }
     return out;
 }
-// the built pieces standing in a group's spots at this home (0: empty)
+float         FoundFloorFor(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_groundZ);  // 0.37.0 Foundation.inl
+std::uint16_t GroupIndex(const SlotGroup* a_g);
+void          FoundTick(bool a_campUp, clock::time_point a_now);
+// the built pieces standing in a group's spots at this home (0: empty). 0.37.0: a piece that knows its spot (g_slotOf: built
+// into it, or moved from it with the move key) holds it wherever it stands; others are found by where they stand.
 std::vector<RE::FormID> SlotOccupants(const SlotGroup& a_g, std::uint32_t a_owner)
 {
     std::vector<RE::FormID> occ(a_g.spots.size(), 0);
+    const auto              gi = GroupIndex(&a_g);
+    std::unordered_set<RE::FormID> known;
+    for (const auto& [id, gk] : g_slotOf) {
+        const auto it = g_free.find(id);
+        if (gk.first == gi && gk.second < occ.size() && !occ[gk.second] && it != g_free.end() && it->second.placed && it->second.spot.owner == a_owner &&
+            SlotGroupOf(it->second.piece) == &a_g && Ref(id)) {
+            occ[gk.second] = id;
+            known.insert(id);
+        }
+    }
     for (const auto& [id, f] : g_free) {
-        if (!f.placed || f.spot.owner != a_owner || SlotGroupOf(f.piece) != &a_g || !Ref(id)) {
+        if (!f.placed || f.spot.owner != a_owner || SlotGroupOf(f.piece) != &a_g || !Ref(id) || known.contains(id) || g_slotOf.contains(id)) {
             continue;  // only this group's pieces hold its spots (a rug under a chair, a bedroll under the lean-to)
         }
         for (std::size_t k = 0; k < a_g.spots.size(); ++k) {
@@ -279,8 +294,8 @@ std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
                 }
             }
         }
-        if (k == g->spots.size()) {
-            continue;
+        if (k == g->spots.size() || g_layout.Find(a_owner, GroupIndex(g), static_cast<std::uint16_t>(k))) {
+            continue;  // 0.37.0: or you put this spot's piece somewhere of your own (the layout keeps it there)
         }
         const auto  s = SlotSpotFor(*g, k, LabelOf(f.piece, f.form), shelter);
         const float yaw = a_fr.heading + SlotYaw(s);
@@ -291,7 +306,7 @@ std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
         float wx = 0.0f, wy = 0.0f;
         ToWorld(a_fr.heading, s.x, s.y, wx, wy);
         const RE::NiPoint3 at{ a_fr.center.x + wx, a_fr.center.y + wy, a_fr.center.z };
-        const float        floor = FloorAt(r, at.x, at.y, at.z, true);
+        const float        floor = FoundFloorFor(r, at.x, at.y, at.z);  // 0.37.0: the foundation's top, else the ground
         r->SetPosition(RE::NiPoint3{ at.x, at.y, floor + BottomOffset(r) });
         ang.z = yaw;
         r->SetAngle(ang);
@@ -364,21 +379,30 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
             swapped += back.empty() ? "" : std::format(" (back in your pack: {})", back);
         }
     }
-    const auto s = SlotSpotFor(*g, k, label, SlotShelterLabel(h.owner));
-    float      wx = 0.0f, wy = 0.0f;
-    ToWorld(fr.heading, s.x, s.y, wx, wy);
+    if (occ[k]) {
+        g_slotOf.erase(occ[k]);
+    }
+    // 0.37.0: where you last put this spot's piece (the move key), else the layout's own spot
+    const auto  gi = GroupIndex(g);
+    const auto* mine = g_layout.Find(h.owner, gi, static_cast<std::uint16_t>(k));
+    const auto  s = SlotSpotFor(*g, k, label, SlotShelterLabel(h.owner));
+    const float lx = mine ? mine->x : s.x, ly = mine ? mine->y : s.y;
+    const float yaw = mine ? mine->yaw : SlotYaw(s);
+    float       wx = 0.0f, wy = 0.0f;
+    ToWorld(fr.heading, lx, ly, wx, wy);
     const RE::NiPoint3 at{ fr.center.x + wx, fr.center.y + wy, fr.center.z };
-    auto*              r = Spawn(a_piece, 0, at, fr.heading + SlotYaw(s));
+    auto*              r = Spawn(a_piece, 0, at, fr.heading + yaw);
     if (!r) {
         return giveBack("the game could not place it");
     }
-    const float floor = FloorAt(r, at.x, at.y, at.z, true);  // the ground, not another camp piece (a lean-to's logs)
-    r->SetPosition(RE::NiPoint3{ at.x, at.y, floor + BottomOffset(r) });
+    const float floor = FoundFloorFor(r, at.x, at.y, at.z);  // the foundation's top, else the ground (not another camp piece: a lean-to's logs)
+    r->SetPosition(RE::NiPoint3{ at.x, at.y, floor + BottomOffset(r) + (mine ? mine->z : 0.0f) });
     Sync3D(r);
     auto& f = g_free[r->GetFormID()];
     f.placed = 1;
-    f.spot = SpotOf(r, h.owner, true);
-    f.spot.x = s.x, f.spot.y = s.y;  // exactly the spot, so the group finds it again
+    f.spot = SpotOf(r, h.owner, !mine || mine->z < 1.0f);
+    f.spot.x = lx, f.spot.y = ly;  // exactly the spot, so the group finds it again
+    g_slotOf[r->GetFormID()] = { gi, static_cast<std::uint16_t>(k) };
     MoveExtras(f, r);
     Changed(r);
     if (std::string_view(g->name) == "shelter") {
@@ -395,6 +419,23 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
 
 // 0.36.3 take a piece down: the "Take down: <group>" recipe at the bench removes what stands in that group's last filled spot (the
 // shelter, the bed, one of the floors...) and gives its materials back, as a swap does. Craft it again to build one anew.
+// take down what stands in one spot (its contents and materials into your pack); the layout keeps where it stood
+bool SlotRemoveAt(const SlotGroup& a_g, std::size_t a_k, RE::FormID a_id, std::string& a_back)
+{
+    const auto it = g_free.find(a_id);
+    const auto piece = it != g_free.end() ? it->second.piece : kFormPiece;
+    const auto label = LabelOf(piece, it != g_free.end() ? it->second.form : 0);
+    if (!Ref(a_id)) {
+        return false;
+    }
+    ToStash(a_id, nullptr, false);  // its contents into your pack
+    g_slotOf.erase(a_id);
+    if (IsCat(piece) && TakeFromStash(piece)) {
+        a_back = SlotRefund(piece);
+    }
+    logger::info("Camp crafting: {} taken down from {} spot {} of {}; refunded {}", label, a_g.name, a_k + 1, a_g.spots.size(), a_back.empty() ? "nothing" : a_back);
+    return true;
+}
 bool SlotRemove(std::string_view a_group)
 {
     auto*       p = RE::PlayerCharacter::GetSingleton();
@@ -424,19 +465,17 @@ bool SlotRemove(std::string_view a_group)
         Notify(std::format("Nothing of yours stands {}.", g->where));
         return false;
     }
-    const auto it = g_free.find(occ[k]);
-    const auto piece = it != g_free.end() ? it->second.piece : kFormPiece;
-    const auto label = LabelOf(piece, it != g_free.end() ? it->second.form : 0);
-    ToStash(occ[k], nullptr, false);  // its contents into your pack
+    const auto  it = g_free.find(occ[k]);
+    const auto  label = LabelOf(it != g_free.end() ? it->second.piece : kFormPiece, it != g_free.end() ? it->second.form : 0);
     std::string back;
-    if (IsCat(piece) && TakeFromStash(piece)) {
-        back = SlotRefund(piece);
+    if (!SlotRemoveAt(*g, k, occ[k], back)) {
+        return false;
     }
     Notify(std::format("{} taken down.{}", label, back.empty() ? "" : std::format(" Back in your pack: {}.", back)));
-    logger::info("Camp crafting: {} taken down from {} spot {} of {}; refunded {}", label, g->name, k + 1, g->spots.size(), back.empty() ? "nothing" : back);
     if (std::string_view(g->name) == "shelter") {
         SlotRelayout(h.owner, fr);  // the bed under it goes back to the group's own spot
     }
+    g_kitGlobsAt = {};
     return true;
 }
 
@@ -485,7 +524,7 @@ std::unordered_map<RE::FormID, WardFx> g_wardFx;
 void WardFxTick(clock::time_point a_now)
 {
     std::erase_if(g_wardFx, [](const auto& a_kv) { return !g_free.contains(a_kv.first) || !Ref(a_kv.first); });
-    const auto&       col = kWardColours[std::clamp(Settings::Get().wardBubbleColour, 0, 7)];
+    const auto&       col = kWardColours[WardColourNow()];  // 0.37.0: chosen at the bench (the INI's is the default)
     static const auto t0 = a_now;
     const float       t = std::chrono::duration<float>(a_now - t0).count();
     const float       breathe = 0.96f + 0.04f * std::sin(t * 0.7f);
@@ -603,6 +642,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
         g_slotRelayoutAt = now + 15s;  // after the redeploy and its floor snap: pieces in older spots go to the layout's
     }
     g_slotCampUp = up;
+    FoundTick(up, now);  // 0.37.0: a camp from before 0.37.0 gets its dirt pad; missing foundation pieces come back
     if (g_slotRedeployAt != clock::time_point{} && now >= g_slotRedeployAt) {
         g_slotRedeployAt = {};
         if (std::ranges::any_of(g_stash, [&](const Stashed& s) { return s.hasSpot && s.spot.owner == camp; })) {

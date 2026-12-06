@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.37.0: foundations, the move key and saved layouts.** Every camp stands on a foundation. It starts as a free dirt pad, and three raised stone platforms with stairs, sized to the ward bubbles (20 / 28 / 40 m), replace it from the bench. The Fallout 4 style move key is back (default K; MCM or `[Camp] iMoveKey`). Where you put each crafted piece is remembered and rebuilt wherever you pitch the camp. "Take down: (everything)" clears what you built. Take-down entries show only for what is built. The ward bubble's colour is chosen at the bench.
+
 **0.36.5: ward bubbles keep the weather out and no longer flicker.** Inside a crafted ward bubble no rain or snow falls (the particles are hidden, as under a lair dome; the sky and light stay the same), you stay warm, and the bubble's ground ring that shimmered on uneven ground is gone.
 
 **0.36.4: crafting description sits on the right.** The "Hearthward piece" box no longer covers the workbench list; it is right-aligned under the top-right of the menu, above the vanilla item card, at 3440x1440 (21:9) and 16:9.

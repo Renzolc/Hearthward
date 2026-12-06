@@ -56,6 +56,10 @@ EXTRA['Skyrim.esm'].update({
 EXTRA['Skyrim.esm'].update({0x04B0BA: (b'INGR', 'Wheat'), 0x064B40: (b'ALCH', 'FoodCarrot'), 0x064B2E: (b'ALCH', 'FoodApple'), 0x064B2F: (b'ALCH', 'FoodApple02'),
     0x068D78: (b'FACT', 'PlayerHorseFaction'), 0x0CDD84: (b'RACE', 'WerewolfBeastRace'), 0x0A0E56: (b'KYWD', 'VendorItemFoodRaw'),
     0x0B0A00: (b'REFR', 'RiftenCarriageMarker')})
+# 0.37.0 camp foundations (src/FoundationMath.h): the dirt pad, the Nordic platform kit, the great foundation's corundum
+EXTRA['Skyrim.esm'].update({0x07F631: (b'STAT', 'RoadStraight01FallForestDirt01'), 0x03EACA: (b'STAT', 'NorPlatBgCorOut01'), 0x03EAC8: (b'STAT', 'NorPlatBgWall01'),
+    0x03EAC7: (b'STAT', 'NorPlatBgMid01'), 0x03EACC: (b'STAT', 'NorPlatBgStairMid01'), 0x03EACE: (b'STAT', 'NorPlatBgStairCapL01'),
+    0x03EACB: (b'STAT', 'NorPlatBgStairCapR01'), 0x05AD93: (b'MISC', 'IngotCorundum')})
 for i in (0x108D8D, 0x0B09FF, 0x0B0EF6, 0x0B09FE, 0x017760, 0x0177B0, 0x01773A, 0x0177EF):  # carriage stops (DialogueCarriageSystem)
     EXTRA['Skyrim.esm'][i] = (b'REFR', None)
 EXTRA['Dawnguard.esm'][0x00283A] = (b'RACE', 'DLC1VampireBeastRace')

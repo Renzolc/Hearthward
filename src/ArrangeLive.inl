@@ -729,6 +729,8 @@ std::string LiveHelp()
     const auto  k = [](int a_code) -> std::string {
         switch (a_code) {
         case 0x22: return "G";
+        case 0x25: return "K";
+        case 0x26: return "L";
         case 0x2C: return "Z";
         case 0x2D: return "X";
         case 0x30: return "B";

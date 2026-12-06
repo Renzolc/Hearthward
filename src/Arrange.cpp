@@ -27,8 +27,12 @@
 #include "Sites.h"
 #include "DayNight.h"
 #include "Warmth.h"
+#include "FoundationMath.h"
 
 #include <cstring>
+#include <map>
+#include <unordered_set>
+#include <tuple>
 #include <numbers>
 #include <thread>
 #include <unordered_map>
@@ -398,10 +402,17 @@ namespace HW::Arrange
             }
             return off;
         }
+        bool FoundTopAt(float a_x, float a_y, float& a_z);  // 0.37.0 Foundation.inl
         // the floor under (x, y) near z: what a piece set down there stands on
         float FloorAt(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_nearZ, bool a_ground = false)
         {
             float z = a_nearZ;
+            // 0.37.0: on a raised camp foundation the walking surface is its top. A ray started inside the platform (a piece
+            // sought from the camp's ground level) would pass through it to the land below, and a platform whose 3D is not
+            // loaded yet has no collision; a piece well above the top (on a table) is still found by the ray.
+            if (float top = 0.0f; FoundTopAt(a_x, a_y, top) && a_nearZ > top - 400.0f && a_nearZ < top + 30.0f) {
+                return top;
+            }
             auto* cell = a_ref->GetParentCell();
             if (!cell) {
                 if (auto* p = RE::PlayerCharacter::GetSingleton()) {
@@ -607,6 +618,7 @@ namespace HW::Arrange
             }
             return best;
         }
+        bool PinnedPiece(RE::FormID a_id, std::string& a_why);  // 0.37.0 Foundation.inl
         void PickUp(RE::PlayerCharacter* a_player)
         {
             Scan();
@@ -621,7 +633,7 @@ namespace HW::Arrange
                 const auto               pp = a_player->GetPosition();
                 if (NearestOwner(pp, 900.0f) && clock::now() - told > 3s) {
                     told = clock::now();
-                    Notify(std::format("{}: look straight at one of your camp's pieces (the workbench opens the building menu).", Settings::Get().arrangeKey == 0x22 ? "G" : "The arrange key"));
+                    Notify(std::format("{}: look straight at one of your camp's pieces (the workbench opens the building menu).", "The move key"));
                 }
                 logger::info("Arrange: key pressed, nothing under the crosshair and no piece in your line of sight");
                 return;
@@ -631,6 +643,10 @@ namespace HW::Arrange
                 crosshair ? "the crosshair" : "your line of sight");
             if (!ours || r->IsDisabled()) {
                 return;  // not one of Hearthward's pieces: leave the key alone
+            }
+            if (std::string why; PinnedPiece(r->GetFormID(), why)) {  // 0.37.0: the ward bubble stays centred on its camp
+                Notify(why);
+                return;
             }
             if (IsBench(r) && !Settings::Get().arrangeWorkbenchMenu) {  // 0.28.0: the bench opened its building menu on G
                 Sites::OpenBuilding(r->GetFormID());
@@ -694,6 +710,8 @@ namespace HW::Arrange
             sp.floor = a_floor ? 1 : 0;
             return sp;
         }
+        void LayoutRemember(RE::FormID a_id, const Free& a_f, float a_raise);  // 0.37.0 Foundation.inl
+        bool LayoutResetPiece(RE::FormID a_id);                                // 0.37.0 Foundation.inl
         void SetDownFree(bool a_restore, Free& a_free, RE::TESObjectREFR* r)
         {
             const auto label = LabelOf(a_free.piece, a_free.form);
@@ -725,6 +743,7 @@ namespace HW::Arrange
             }
             a_free.spot = SpotOf(r, owner, OnFloorNow());
             a_free.placed = 1;
+            LayoutRemember(g_held.ref, a_free, g_held.raise);  // 0.37.0: this spot's piece goes here from now on (re-crafted or re-pitched)
             Changed(r, &g_held.fromPos);  // where it stood before counts too (the navmesh there opens up)
             const auto pos = r->GetPosition();
             logger::info("Arrange: built {} {:08X} set down {:.0f},{:.0f},{:.0f} (owner {:08X}, local {:.0f},{:.0f})", label, g_held.ref, pos.x, pos.y, pos.z, owner,
@@ -781,6 +800,10 @@ namespace HW::Arrange
         void ResetHeld()
         {
             auto* r = Ref(g_held.ref);
+            if (const auto fit = g_free.find(g_held.ref); r && fit != g_free.end() && LayoutResetPiece(g_held.ref)) {  // 0.37.0: back to its spot, layout forgotten
+                Release();
+                return;
+            }
             if (const auto fit = g_free.find(g_held.ref); r && fit != g_free.end()) {  // 0.28.0: a built piece goes into the stash
                 const auto label = LabelOf(fit->second.piece, fit->second.form);
                 ToStash(g_held.ref, nullptr, false);
@@ -980,8 +1003,10 @@ namespace HW::Arrange
         }
 
 #include "ArrangeLive.inl"
+#include "FoundationState.inl"
 #include "BuildKits.inl"
 #include "Slots.inl"
+#include "Foundation.inl"
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
@@ -1168,11 +1193,18 @@ namespace HW::Arrange
                 g_benches[i] = dh->LookupFormID(static_cast<RE::FormID>(0x870 + i), "Renzo-Hearthward.esp");
             }
         }
-        // 0.36.0: no keys any more (no carrying, moving, turning, storing or scrapping by hand): a crafted piece builds
-        // itself into its own spot (Slots.inl). Only the workbench's activation is hooked.
-        InstallBenchHook();  // activating a builder workbench opens camp crafting
-        InstallKits();       // the camp crafting list's recipes
+        // 0.37.0: the move key is back (Fallout 4 style: the piece follows your view, turn it, set it down where it shows).
+        // A crafted piece still builds itself into its own spot (Slots.inl); moving it is remembered in the camp's layout.
+        if (auto* dev = RE::BSInputDeviceManager::GetSingleton()) {
+            dev->AddEventSink<RE::InputEvent*>(InputSink::Get());
+            logger::info("Arrange: input sink installed (move key {:02X})", Settings::Get().arrangeKey);
+        }
+        Api();                  // map the keyboard functions here, on the main thread, before the poll thread uses them
+        InstallDispatchHook();  // the wheel, the mouse buttons and Esc while holding
+        InstallBenchHook();     // activating a builder workbench opens camp crafting
+        InstallKits();          // the camp crafting list's recipes
         SlotsInstall();
+        std::thread(PollThread).detach();
     }
 
     void Tick(RE::PlayerCharacter* a_player)
@@ -1189,6 +1221,90 @@ namespace HW::Arrange
         SlotsTick(a_player);  // 0.36.0: redeploy after a pitch, old saves' stashed pieces, the retired workbench storage
         if (!g_snapQueue.empty()) {
             SnapQueue();
+        }
+        // ---- 0.37.0 the move key (as 0.35.1, without the workshop) ----
+        std::vector<std::uint32_t> fromSink;
+        {
+            std::scoped_lock l(g_keyLock);
+            fromSink.swap(g_keys);
+        }
+        std::vector<std::uint32_t> polled;
+        {
+            std::scoped_lock l(g_pollLock);
+            polled.swap(g_pollKeys);
+        }
+        std::vector<Act> acts;
+        {
+            std::scoped_lock l(g_actLock);
+            acts.swap(g_acts);
+        }
+        if (!Settings::Get().arrange) {
+            if (g_holding) {
+                SetDown(true);
+            }
+            return;
+        }
+        const char* blockedBy = BlockedBy();
+        const bool  blocked = blockedBy != nullptr;
+        std::vector<std::uint32_t> keys;
+        const auto                 logKey = [&](std::uint32_t a_code, const char* a_via, const char* a_what) {
+            if (g_keyLogs++ < 80) {
+                logger::info("Arrange: key {:02X} from the {}: {}", a_code, a_via, a_what);
+            }
+        };
+        for (const auto k : fromSink) {
+            g_sinkAccepted[k] = now;
+            if (const auto it = g_pollAccepted.find(k); it != g_pollAccepted.end() && now - it->second < 300ms) {
+                continue;  // the poll already sent this press
+            }
+            if (blocked) {
+                logKey(k, "input sink", std::format("ignored, {} is open", blockedBy).c_str());
+            } else {
+                logKey(k, "input sink", "accepted");
+                keys.push_back(k);
+            }
+        }
+        for (const auto k : polled) {
+            if (!IsOurs(k) || !Settings::Get().arrangeKeyPoll) {  // the turn keys only count while a piece is held
+                continue;
+            }
+            const auto sinkSeen = g_sinkAccepted.find(k);
+            if (std::ranges::find(fromSink, k) != fromSink.end() || (sinkSeen != g_sinkAccepted.end() && now - sinkSeen->second < 300ms)) {
+                continue;  // the sink delivered it too: once is enough
+            }
+            if (const auto it = g_pollAccepted.find(k); it != g_pollAccepted.end() && now - it->second < 150ms) {
+                continue;  // contact bounce
+            }
+            if (g_pollOnlyLogs++ < 6) {
+                logger::info("Arrange: key {:02X} was pressed but never reached the input sink ({} key presses seen by it so far): another mod handles input first. Using the keyboard poll.", k,
+                    g_sinkDowns.load());
+            }
+            if (blocked) {
+                logKey(k, "keyboard poll", std::format("ignored, {} is open", blockedBy).c_str());
+            } else {
+                g_pollAccepted[k] = now;
+                logKey(k, "keyboard poll", "accepted");
+                keys.push_back(k);
+            }
+        }
+        for (const auto k : keys) {
+            HandleKey(a_player, k);
+        }
+        if (!blocked) {  // a click or wheel notch that opened a menu does nothing here
+            for (const auto a : acts) {
+                HandleAct(a_player, a);
+            }
+        }
+        if (g_holding && !blocked) {
+            if (a_player->IsInCombat() || a_player->IsDead()) {
+                SetDown(true);
+                return;
+            }
+            if (Settings::Get().arrangeLive) {
+                LiveFollow(a_player);  // Fallout 4 style
+            } else {
+                Follow(a_player, false);
+            }
         }
     }
 
@@ -1717,6 +1833,8 @@ namespace HW::Arrange
         auto        k = [](int a_code) -> std::string {
             switch (a_code) {
             case 0x22: return "G";
+            case 0x25: return "K";
+            case 0x26: return "L";
             case 0x1A: return "[";
             case 0x1B: return "]";
             case 0xC9: return "PgUp";
@@ -1820,10 +1938,26 @@ namespace HW::Arrange
             a_intfc->WriteRecordData(fc), a_intfc->WriteRecordData(fr), a_intfc->WriteRecordData(g_debug.rank), a_intfc->WriteRecordData(g_debug.road);
             logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}, road steps forced {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank, g_debug.road);
         }
+        FoundSave(a_intfc);  // 0.37.0 HWF1
     }
     DebugCamp& Debug() { return g_debug; }
+    float FoundationLift(std::uint32_t a_owner)
+    {
+        const auto it = g_found.find(a_owner);
+        return it != g_found.end() ? FM::kTierDefs[FM::ClampTier(it->second.tier)].lift : 0.0f;
+    }
+    void FoundationPitched(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws) { FoundPitchedImpl(a_owner, a_center, a_heading, a_ws); }
+    void FoundationPacked(std::uint32_t a_owner) { FoundPackedImpl(a_owner); }
+    bool FoundationTopAt(float a_x, float a_y, float& a_z) { return FoundTopAt(a_x, a_y, a_z); }
+    std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == kFoundRecord) {  // 0.37.0
+            if (!FoundLoad(a_intfc, a_version)) {
+                logger::warn("Co-save: HWF1 version {} not understood; foundations and layouts skipped", a_version);
+            }
+            return true;
+        }
         if (a_type == kDebugRecord) {
             std::uint8_t fc = 0, fr = 0;
             std::int32_t rk = -1, rd = 0;
@@ -1979,6 +2113,7 @@ namespace HW::Arrange
         g_holding = false;
         g_live = {};
         SlotsRevert();  // 0.36.0
+        FoundRevert();  // 0.37.0
         {
             std::scoped_lock la(g_actLock);
             g_acts.clear();

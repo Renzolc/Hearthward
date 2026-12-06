@@ -130,9 +130,9 @@ namespace HW
         // 0.27.0 arrange mode ([Arrange]): DirectInput scan codes
         bool  arrange{ true };               // bArrange: pick up, move, turn and set down your camp's pieces
         bool  arrangeKeyPoll{ true };        // 0.31.6 bArrangeKeyPoll: also read the arrange keys straight from the keyboard (another mod may swallow the input event)
-        // 0.36.0: arrange mode has no keys and nothing below is read from the INI any more (camp crafting builds into
-        // fixed spots, src/Slots.inl). The values stay as internal defaults for the placement code and saved arrangements.
-        int   arrangeKey{ 0x22 };            // iArrangeKey (G): pick up the piece you look at / set it down
+        // 0.36.0: nothing below is read from the INI (camp crafting builds into fixed spots, src/Slots.inl), except (0.37.0)
+        // the move key, [Camp] iMoveKey, also set in the MCM. The others stay as internal defaults for the move mode.
+        int   arrangeKey{ 0x25 };            // 0.37.0 [Camp] iMoveKey (K; was G, which Wayfarer and RideAlong use): pick up the piece you look at / set it down; 0 = off
         int   arrangeTurnLeft{ 0x2C };       // iArrangeTurnLeft (Z; 0.32.0, was [ which Relationships now uses)
         int   arrangeTurnRight{ 0x2D };      // iArrangeTurnRight (X; 0.32.0, was ])
         int   arrangeRaise{ 0xC9 };          // iArrangeRaise (Page Up)
@@ -172,7 +172,7 @@ namespace HW
         bool  arrangeWorkbenchMenu{ true };  // bArrangeWorkbenchMenu: activating (E) a Hearthward builder workbench opens the building menu (build, place, the bench's own recipes); G only picks pieces up
         bool  arrangeBuildPlace{ true };     // bArrangeBuildPlace: a piece built at the workbench goes straight into your hands to be placed
         bool  arrangeActivatePlace{ true };  // bArrangeActivatePlace: while holding, Activate (E) sets the piece down and Tab puts it back, as in Fallout 4
-        int   wardBubbleColour{ 0 };         // iWardBubbleColour: the ward bubble's colour, 0-7 (Slots.inl kWardColours: Azure, Sun gold, Emerald, Crimson, Violet, Frost, Ember, Dusk); 0.36.3
+        int   wardBubbleColour{ 0 };         // iWardBubbleColour: the ward bubble's default colour (0.37.0: chosen at the Builder Workbench per save; this is the default), 0-7 (Slots.inl kWardColours: Azure, Sun gold, Emerald, Crimson, Violet, Frost, Ember, Dusk); 0.36.3
         bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire, three hide floors and the builder bench (0.36.2); everything else is crafted (0 = the full layout as before 0.32.2)
         bool  campSounds{ true };            // 0.33.1 bCampSounds: play a short sound for camp actions (set up, pack, place, store, scrap, craft, menus, ranks)
         float campSoundVolume{ 0.80f };      // fCampSoundVolume: 0-1, multiplied by each cue's own level

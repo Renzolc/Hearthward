@@ -17,7 +17,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0xCF0, 0xCFF), (0xD29, 0xD3F), (0xEE0, 0xEFF),
-             (0xF6B, 0xF7F), (0xFB3, 0xFFF)]
+             (0xF6B, 0xF7F), (0xFB3, 0xFFF),
+             # 0.37.0: two more never-used gaps (0xC24-0xC3F is documented free in build_esp.py; 0xE53-0xE5F lies in the retired
+             # camp-bundle block). tools/verify_ids.py checks that no id is written twice.
+             (0xC35, 0xC3F), (0xE53, 0xE5F)]
 # 0.36.0: the camp crafting list's categories, Hearthfire style: (keyword suffix, the category name the list shows)
 FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Furniture', 'Furniture'), ('Storage', 'Storage'),
                 ('Crafting', 'Crafting Stations'), ('Decor', 'Decor and Trophies'), ('Lighting', 'Lighting'), ('Lair', 'Add-ons'),
@@ -28,7 +31,17 @@ MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (
         0x03AD74: (15, 2.0),
         # 0.36.3 the ward bubbles: filled soul gems, Ectoplasm, Void Salts, Quicksilver, Moonstone and Gold ingots
         0x02E4E5: (100, 0.5), 0x02E4F3: (250, 0.5), 0x02E4FB: (500, 0.5), 0x03AD63: (20, 0.2), 0x03AD60: (35, 0.2),
-        0x05ADA0: (60, 1.0), 0x05AD9F: (55, 1.0), 0x05AD9E: (100, 1.0)}
+        0x05ADA0: (60, 1.0), 0x05AD9F: (55, 1.0), 0x05AD9E: (100, 1.0),
+        0x05AD93: (40, 1.0)}  # 0.37.0 Corundum Ingot (the great foundation)
+# 0.37.0 camp foundations (src/Foundation.inl): the dirt pad is part of the basic camp (no recipe); these raised stone
+# platforms (Nordic platform pieces, vanilla Skyrim.esm statics) are upgrades sized to the ward bubbles (10 / 14 / 20 m).
+# One at a time: crafting one swaps it in (the old upgrade's materials come back). (tier, label, preview model, costs)
+FOUNDATIONS = [(1, 'Raised stone foundation, small', [(0x06F993, 12), (0x05ACE4, 6), (0x05ACE5, 4)]),
+               (2, 'Raised stone foundation', [(0x06F993, 20), (0x05ACE4, 10), (0x05ACE5, 8)]),
+               (3, 'Raised stone foundation, great', [(0x06F993, 30), (0x05ACE5, 16), (0x05AD93, 4)])]
+FOUND_MODEL = ('Dungeons\\Nordic\\Platforms\\NorPlatBgCorOut01.nif', [-185, -185, -64, 512, 512, 0])
+# 0.37.0 the ward bubble's colour is picked at the bench (src/Slots.inl kWardColours, same order)
+WARD_COLOURS = ['Azure', 'Sun gold', 'Emerald', 'Crimson', 'Violet', 'Frost', 'Ember', 'Dusk']
 FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
              'Trophy board': 'Decor', "Cat's Eye charm": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
@@ -162,6 +175,61 @@ def records(B):
         f += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | frec, f))
         defs.append((tok, i, name, folder, rank, value, weight))
+    # 0.37.0 the raised foundations: a recipe (and its free twin) per tier, hidden while that tier stands (HW_FoundTier, kept by the DLL)
+    g_found = get('GLOB:HW_FoundTier')
+    g_takeany = get('GLOB:HW_TakeAny')
+    g_ward = get('GLOB:HW_WardBuilt')
+    g_wardcol = get('GLOB:HW_WardColour')
+    out['GLOB'] += [B.glob(g_found, 'HW_FoundTier'), B.glob(g_takeany, 'HW_TakeAny'), B.glob(g_ward, 'HW_WardBuilt'), B.glob(g_wardcol, 'HW_WardColour')]
+    founds = []
+    for tier, label, cost in FOUNDATIONS:
+        tok = get(f'MISC:found:{tier}')
+        rec = get(f'COBJ:found:{tier}')
+        frec = get(f'COBJ:foundfree:{tier}')
+        value = sum(MATS.get(m, (5, 1.0))[0] * n for m, n in cost)
+        weight = round(sum(MATS.get(m, (5, 1.0))[1] * n for m, n in cost), 1)
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder['Structures']]
+        model, b = FOUND_MODEL
+        out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_Kit_Foundation{tier}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(label)),
+                                     B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
+                                     B.sub('DATA', struct.pack('<If', value, weight))]))
+        r = [B.sub('EDID', B.z(f'HW_Build_Foundation{tier}')), B.sub('COCT', struct.pack('<I', len(cost)))]
+        r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in cost]
+        r += [B.ctda(B.OWN | g_free, 0, 0), B.ctda(B.OWN | g_found, 1, tier)]
+        r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+        f = [B.sub('EDID', B.z(f'HW_BuildFree_Foundation{tier}')), B.ctda(B.OWN | g_free, 0, 1), B.ctda(B.OWN | g_found, 1, tier)]
+        f += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | frec, f))
+        founds.append((tok, tier, label, cost))
+    # 0.37.0 the ward bubble's colour, chosen at the bench: one free entry a colour, shown while a bubble stands, the current one hidden
+    colours = []
+    for i, cname in enumerate(WARD_COLOURS):
+        tok = get(f'MISC:wardcol:{i}')
+        rec = get(f'COBJ:wardcol:{i}')
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder['Lair']]
+        model, b = OWN_MODELS['HW_WardBubbleLesser']
+        out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_WardColour{i}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(f'Ward colour: {cname}')),
+                                     B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
+                                     B.sub('DATA', struct.pack('<If', 0, 0.0))]))
+        r = [B.sub('EDID', B.z(f'HW_SetWardColour{i}')), B.ctda(B.OWN | g_ward, 0, 1), B.ctda(B.OWN | g_wardcol, 1, i),
+             B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+        colours.append(tok)
+    # 0.37.0: "Take down: (everything)" and "Take down: (foundation, back to dirt)" sort first in the Take down list
+    specials = []
+    for key, name, cond in (('everything', 'Take down: (everything)', (g_takeany, 0, 1)), ('foundation', 'Take down: (foundation, back to dirt)', (g_found, 3, 1))):
+        tok = get(f'MISC:takespecial:{key}')
+        rec = get(f'COBJ:takespecial:{key}')
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder['TakeDown']]
+        model, b = FOUND_MODEL if key == 'foundation' else OWN_MODELS['HW_BuilderCamp']
+        out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_TakeSpecial_{key}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(name)),
+                                     B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
+                                     B.sub('DATA', struct.pack('<If', 0, 0.0))]))
+        r = [B.sub('EDID', B.z(f'HW_TakeDownSpecial_{key}')), B.ctda(B.OWN | cond[0], cond[1], cond[2]),
+             B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+        out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+        specials.append(tok)
     # 0.36.3: "Take down: <spot group>", one recipe a group (no materials, always listed): the DLL takes the token back and removes the
     # piece standing in that group's last filled spot, giving its materials back (Slots.inl SlotRemove)
     by_label = {p['label']: p for p in pieces}
@@ -182,10 +250,13 @@ def records(B):
                 B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
                 B.sub('DATA', struct.pack('<If', 0, 0.0))]
         out['MISC'].append(B.record('MISC', B.OWN | tok, subs))
-        r = [B.sub('EDID', B.z(f'HW_TakeDown_{key}')), B.sub('CNAM', struct.pack('<I', B.OWN | tok)),
+        # 0.37.0: listed only while something of the group stands at your camp or base (HW_Take_<group> = 1, kept by the DLL)
+        gvis = get(f'GLOB:take:{gname}')
+        out['GLOB'].append(B.glob(gvis, f'HW_Take_{key}'))
+        r = [B.sub('EDID', B.z(f'HW_TakeDown_{key}')), B.ctda(B.OWN | gvis, 0, 1), B.sub('CNAM', struct.pack('<I', B.OWN | tok)),
              B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
-        takes.append((tok, gname))
+        takes.append((tok, gname, gvis))
     idf.write_text(json.dumps(ids, indent=1, sort_keys=True) + '\n')
     lines = ['// Generated by esp/build_menu_records.py (0.33.0): the building menu\'s kit tokens (Renzo-Hearthward.esp MISC), by catalog piece.',
              '// Do not edit; change src/CatalogDefs.inl and rebuild the esp.', '#pragma once',
@@ -193,8 +264,17 @@ def records(B):
              f'constexpr std::array<std::uint32_t, {len(defs)}> kKitTokens{{ {{']
     lines += [f'    0x{tok:03X},  // {i}: {name} ({folder}, rank {rank}, value {value}, weight {weight})' for tok, i, name, folder, rank, value, weight in defs]
     lines += ['} };', '']
-    lines += [f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeTokens{{ {{'] + [f'    0x{tok:03X},  // Take down: {g}' for tok, g in takes] + ['} };',
-              f'constexpr std::array<const char*, {len(takes)}> kTakeGroups{{ {{ ' + ', '.join(f'"{g}"' for _, g in takes) + ' } };', '']
+    lines += [f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeTokens{{ {{'] + [f'    0x{tok:03X},  // Take down: {g}' for tok, g, _ in takes] + ['} };',
+              f'constexpr std::array<const char*, {len(takes)}> kTakeGroups{{ {{ ' + ', '.join(f'"{g}"' for _, g, _ in takes) + ' } };',
+              f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeVisGlobs{{ {{ ' + ', '.join(f'0x{v:03X}' for _, _, v in takes) + ' } };', '']
+    # 0.37.0 foundations, ward colours, the special take-downs and their globals
+    lines += [f'constexpr std::uint32_t kFoundTierGlob = 0x{g_found:03X}, kTakeAnyGlob = 0x{g_takeany:03X}, kWardBuiltGlob = 0x{g_ward:03X}, kWardColourGlob = 0x{g_wardcol:03X};',
+              f'constexpr std::uint32_t kTakeEverythingToken = 0x{specials[0]:03X}, kTakeFoundationToken = 0x{specials[1]:03X};',
+              f'constexpr std::array<std::uint32_t, {len(colours)}> kWardColourTokens{{ {{ ' + ', '.join(f'0x{c:03X}' for c in colours) + ' } };',
+              'struct FoundDef { std::uint32_t token; std::uint8_t tier; const char* label; std::array<Catalog::Cost, 3> cost; };',
+              f'constexpr std::array<FoundDef, {len(founds)}> kFoundDefs{{ {{']
+    lines += [f'    FoundDef{{ 0x{tok:03X}, {tier}, "{label}", {{ ' + ', '.join(f'Catalog::Cost{{ 0x{m:06X}, {n} }}' for m, n in cost) + ' } },' for tok, tier, label, cost in founds]
+    lines += ['} };', '']
     # the crafting list's categories, and each piece's category and attunement GLOB
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',
               f'constexpr std::array<std::uint8_t, {len(defs)}> kKitFolderOf{{ {{ ' + ', '.join(str(FOLDERS.index(folder)) for _, _, _, folder, *_ in defs) + ' } };',

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.37.0
+- **Camp foundations.** Every camp now stands on a foundation. The **dirt pad** comes with the basic camp: free, flush with the ground, under the fire, hides and bench. At the Builder Workbench, under **Structures and Floors**, three **raised stone foundations** replace it. They are built from vanilla Nordic platform pieces, 1.2 m high, with stairs at the front, and sized to the ward bubbles:
+  - **Raised stone foundation, small:** 20 m square, the Lesser bubble's size. 12 Firewood, 6 Iron Ingots, 4 Steel Ingots.
+  - **Raised stone foundation:** 28 m square, the plain bubble's size. 20 Firewood, 10 Iron Ingots, 8 Steel Ingots.
+  - **Raised stone foundation, great:** 40 m square, the Greater bubble's size. 30 Firewood, 16 Steel Ingots, 4 Corundum Ingots.
+- **One foundation at a time.** Crafting a foundation swaps it in and gives back the old upgrade's materials (the dirt pad has none). The fire, hides, bench and every crafted piece are moved onto the new top, and the ward bubble stays centred on it. **Take down: (foundation, back to dirt)** gives the materials back and puts the camp back on its dirt pad. The camp remembers its foundation, so a camp pitched anywhere else stands on the same one. A recipe for the foundation you already have is hidden.
+- **The move key is back (Fallout 4 style).** Default **K** (G is used by Wayfarer and RideAlong). Change it in the MCM (Hearthward > Camp crafting > Move key) or in the INI (`[Camp] iMoveKey`, a DirectInput scan code; 0 turns it off).
+  - Look at a piece of your camp or base and press the key. The piece follows your view onto the ground, the foundation or another piece.
+  - Turn: wheel or Z / X. Height: Alt+wheel or Page Up / Down. Distance: Ctrl+wheel or Home / End.
+  - Set it down: click, E or the key. Put it back: Backspace, Tab or Esc. Back to its own spot: Delete.
+  - The campfire and the ward bubble cannot be moved.
+- **Saved layouts.** When you set a crafted piece down, its place is saved relative to the camp (co-save HWF1). Crafting that spot's piece again puts it back there, and so does pitching the camp anywhere else: it lands on the ground or foundation under that spot. Moving the fire's hides or the bench is saved too, as before. **Reset camp layout to default** (MCM, Camp crafting) forgets every saved place and puts the pieces back on their own spots. Taking pieces down keeps the layout.
+- **Take down: (everything).** A new entry at the top of Take down. It removes every piece you built at this camp or base and refunds each one's materials; what the pieces hold goes into your pack. The fire, hides, bench and foundation stay, and so does your layout.
+- **Take down only shows what is built.** A "Take down: <group>" entry appears only when a piece of that group stands at the camp or base you are at. "Everything" appears only when something is built, and the foundation entry only on a raised foundation. The bench rechecks this after every build and take-down (recipe conditions on globals). The crafting list redraws when you reopen it.
+- **The ward bubble's colour is chosen at the bench.** Add-ons has eight free entries, "Ward colour: Azure / Sun gold / Emerald / Crimson / Violet / Frost / Ember / Dusk". They show only while a ward bubble stands, and the current colour is hidden. The colour changes at once and is saved per save. The MCM slider is gone; the INI's `iWardBubbleColour` is the colour a new save starts with.
+- **Free crafting is labelled.** With debug free crafting on (MCM > Debug > "Free crafting"), every recipe is its free twin and the game shows no "Requires" line. Each description now ends with "Free (test mode); normally needs ..." instead. With free crafting off, the recipes list their materials as before.
+- **The training dummy's spot moved to (-420,-720)** so it is clear of the foundation's stairs. A dummy standing on the old spot moves there.
+- **Old saves.** A camp pitched before 0.37.0 gets its dirt pad a few seconds after loading. Pieces built before 0.37.0 learn their spot the first time they are seen, so moving them is saved from then on.
+- **Tests:** new `tests/test_foundation.cpp`, run by `tests/run_tests.sh`. It checks:
+  - the platform pieces cover the whole square at every tier, with no holes on a 25-unit grid;
+  - the walking surface is the top on the platform and the ground off it;
+  - the stairs start at the rim and go below the ground;
+  - the camp's preset spots stand on the top;
+  - a saved spot comes back at the same relative place for a camp pitched at another position and heading;
+  - layout remember, forget and reset work per camp.
+  `test_preset_overlap.py` still passes with the moved dummy.
+- **ESP:**
+  - the foundation, ward-colour and take-down tokens and recipes;
+  - one global per take-down group;
+  - HW_FoundTier, HW_TakeAny, HW_WardBuilt and HW_WardColour.
+  It is still ESL-flagged, with Skyrim.esm as its only master, and has no FO4 or other outside assets. The `platform` group's take-down entry was renamed (it said "foundation"). Address Library: no new IDs. The strict 1.7.104 check and the format-5 versionlib check pass.
+
 ## 0.36.5
 - **A ward bubble keeps the rain and snow out.** While you stand inside a crafted ward bubble, no rain or snow falls: the engine's precipitation particles (the current and the fading-out weather's) are hidden, the same way a lair dome has done since 0.6.0, and shown again the moment you step out, the bubble is taken down or you leave. The sky, clouds, fog, lighting, rain sound and the weather itself are untouched and nothing is written to the save, so there is no jump in the sky or light. Works with Community Shaders (it hides the particles themselves; Community Shaders' wet-surface and puddle effects follow the weather and may still show). Setting: `bDomeBlocksWeather` (on by default). Inside a bubble you also stay warm as in a lair (Survival Mode Improved's cold, or vanilla Survival's cold; `bInstantWarmth`). Wet and Cold's own wet effect is not changed.
 - **Ward bubble flicker fixed.** The bubble reuses the lair dome mesh, whose flat rune ring lies on the ground at the dome's edge. Under a lair that ring sits on the levelled pad; scaled to a bubble it became a flat disc 1000-1450 units out on natural, uneven ground, and wherever the ground ran nearly level with it the depth test flipped between the two every frame (worse with TAA/DLSS). Bubbles no longer draw that ring; the hex shell, aurora and rune band are unchanged. Hiding the rain inside also stops raindrops from sorting in front of and behind the translucent shell as you move. The bubble's glow keeps animating while the crafting menu is open.

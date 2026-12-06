@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Ground.h"
+#include "Arrange.h"
 #include "ClearGuard.h"
 #include "PlacementMath.h"
 #include "Settings.h"
@@ -368,6 +369,10 @@ namespace HW::Ground
             if (!h.terrain && h.z > best && h.z <= a_landZ + a_maxRise + 0.5f) {
                 best = h.z;
             }
+        }
+        // 0.37.0: a raised camp foundation is a run-time ref (the rays look past those): its top is the ground to stand on
+        if (float top = 0.0f; Arrange::FoundationTopAt(a_x, a_y, top) && top >= a_landZ - 10.0f && top <= a_landZ + 400.0f) {
+            best = std::max(best, top);
         }
         return best;
     }
