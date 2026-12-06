@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.36.0: simple camp crafting.** Building is Hearthfire-style now: activate the Builder Workbench, craft a piece from one tidy, categorized list, and it appears in its own spot at your camp. The Fallout 4 style workshop (build mode, carrying pieces, turn/height keys, the build circle and size bar) and the arrange keys are gone. See "Camp crafting" below.
+
 **0.31.0: camp to base, milestone 5: home defense.** Your camp (rank III+) and a base where your family lives can be raided, by attackers matched to who you are. Children always hide and can never be killed; rewards are never gold; a lost raid wrecks placed pieces (never items) that you repair with materials. See *Home defense* below and `CHANGELOG.md`.
 
 **0.29.0: camp to base, milestone 3: the lairs and styled camps are retired.** Your camp is the one site now, and its rank is the best of all your ledgers (one camp ledger). Lair powers are taken away, lairs cannot be raised and styled bundles no longer pitch (`[CampToBase] bLegacySites=1` keeps the old sites). A save migration (co-save HWS1 v12) runs once: storage goes to your camp chest (or your pack), styled bundles and leftovers are refunded as materials, built upgrades become stash pieces, and a styled camp or lair that still stands folds away when you come near it, its pieces stashed with their spots ("Put back n pieces as they were" at your camp). The building menu offers your styles' upgrades as **Style pieces**. The Hearthward Road is rewritten for camp to base (`HW_CampRoad`). The catalog's lantern, candle stand and braziers give real light. See `CHANGELOG.md` for the details.
@@ -189,89 +191,41 @@ A standing lair costs a small Magicka upkeep while you're away.
 
 No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
 
-## Arrange mode (0.27.0)
-`bArrangeKeyPoll` (default 1, 0.31.6): also read the arrange keys from the keyboard itself, so a mod that swallows input events cannot block them.
+## Camp crafting (0.36.0)
+Building is Hearthfire-style crafting. There is no build mode, nothing to carry or place by hand, and no build keys.
 
-`Renzo-Hearthward.ini`, section `[Arrange]`. Keys are DirectInput scan codes. A key does nothing unless you look at one of Hearthward's pieces (or hold one), so `G` stays free everywhere else.
+1. **Pitch the basic camp.** The first Camp Kit in your pack teaches the Set up Camp lesser power (Magic menu > Powers). Cast it outdoors to pitch the basic camp (a fire and the Camp Kit), or to pack a camp standing here. Craft the kit at a tanning rack.
+2. **Craft at the Builder Workbench.** Activate the workbench (or pick "Camp crafting" at the camp fire or the Camp Kit) to open the game's own crafting list, with one recipe per piece your camp rank allows. Each recipe shows its materials and a short description of the piece and where it will stand. With no workbench built yet, camp crafting lays out a temporary one in front of you, so your first recipe can be the workbench itself.
+3. **The piece appears in its spot.** When you leave the list, every piece you crafted stands in its own fixed spot in the camp layout (the bedroll under the shelter, chests left of the fire, crafting stations around the edge, and so on).
 
-| Key | Default | What it does |
+**Swapping variants:** pieces that share a spot (the three shelters, rugs and floors, chests, seats, tables, lights...) swap. A new piece takes the first free spot of its group; if every spot is taken, it replaces the first one holding a different piece, and the old piece is taken down with **its full materials (and anything stored in it) given back to your pack**. Crafting a piece that already fills every spot of its group is refused and its materials are given back.
+
+**Categories** (with Crafting Categories by Exit-9B, under a HEARTHWARD section; without it everything is under MISC): Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons (Ward totem, Lair Hearts). File: `SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`.
+
+**Progression:** the basic camp is the fire, the Camp Kit and floors (rugs, plank floors and platforms are Camp-tier recipes). The workbench, bedroll, hide lean-to, chest and trophy board are rank-0 recipes; camp ranks I-V unlock the rest, one list. Recipes are conditioned on two GLOBs the DLL keeps: `HW_BuildRank` (camp rank; 99 with the debug "ignore rank gates") and `HW_BuildFree` (1 with debug free crafting). Records: `esp/build_menu_records.py`.
+
+**Pack up and pitch again:** casting Set up Camp at a standing camp packs it; everything built (and the camp chest's contents) comes with you, and pitching the camp again puts every piece back in its spot.
+
+**Camp options** (camp fire or Camp Kit): camp crafting, founding your camp as a permanent base, and home defense.
+
+Design notes and the full spot table: `docs/plans/camp-crafting.md`.
+
+| Setting (`[Camp]`) | Default | |
 |---|---|---|
-| `bArrange` | 1 | 0 = arrange mode off (saved arrangements are still applied). |
-| `iArrangeKey` | 34 (G) | Pick up the piece you look at; press again to set it down. On a builder workbench it opens the building menu (0.28.0). |
-| `iArrangeTurnLeft` / `iArrangeTurnRight` | 44 (Z) / 45 (X) | Turn the held piece by `fArrangeTurnStep` (15) degrees, `fArrangeFineStep` (1) with Shift (0.32.0: were [ and ], which SkyrimNet Relationships uses). |
-| `iArrangeRaise` / `iArrangeLower` | 201 (Page Up) / 209 (Page Down) | Raise or lower it by 6 units. At 0 it sits on the floor or ground under it. |
-| `iArrangeNearer` / `iArrangeFarther` | 199 (Home) / 207 (End) | Bring it nearer or push it farther (60-800 units). |
-| `iArrangeCancel` | 14 (Backspace) | Put it back where you picked it up. |
-| `iArrangeReset` | 211 (Delete) | Return it to its own layout spot and forget its arrangement. A built piece (0.28.0) goes back into the stash. |
-| `fArrangeMaxMeters` | 40 | A piece is only set down within this distance of its site's centre. |
+| `bCampBasicOnly` | 1 | A new camp is only the fire and the Camp Kit; everything else is crafted |
+| `bCampFireMenu` | 1 | E on the camp fire offers camp crafting and camp options |
+| `bCampSounds` / `fCampSoundVolume` | 1 / 0.80 | The building sound when a piece appears |
 
-### The workshop (0.35.0, tuned in 0.35.1)
-Building works like Fallout 4's workshop (behaviour spec and controls: `docs/plans/fo4-workshop-spec.md`). To enter, hold **V** inside your camp or base, or press **E** on a Builder Workbench (sneak + E opens the bench's own crafting recipes). Tap V, Tab at the top row or Esc to leave.
-- **Menu:** a three-row menu runs across the top: folders, categories and pieces. Each piece shows its materials and how many you have, plus any stored copies (built again for free). Arrows or the wheel move along a row, Up/Down changes rows, E/Enter/click picks and Tab goes back.
-- **Carrying:** hold the left or right mouse button to turn the piece, use the wheel to set its distance, press E to place it and Tab to cancel.
-- **Your pieces:** aim at one, then press **E** to move it, **R** to store it, or **X** and then **E** to scrap it for its full materials. **T** opens the workbench storage.
-- **Workbench storage:** all your workbenches share one chest. Building takes materials from it first, then from your pack. Scrapped materials and packed or stored container contents go into it.
-- **Build circle:** nothing is placed or moved outside it. It is 12-30 m for a camp (by rank) and 35-60 m for a base (by stage), scaled from Fallout 4's settlement build areas. The status line shows a size bar: pieces in the circle against a budget that grows with it (shown only).
-- **Packing up:** your camp remembers every piece. Pitch it again and the pieces stand where they were.
-
-| Setting (`[Workshop]`) | Default | |
-|---|---|---|
-| `bWorkshop` | 1 | 0 = the 0.34 building menu at the workbench |
-| `iWorkshopKey` / `fWorkshopHoldSeconds` | 47 (V) / 0.5 | Hold to enter, tap to leave |
-| `fWorkshopTurnRate` | 120 | Degrees per second with a mouse button held |
-| `fWorkshopLeaveSeconds` | 5 | Time outside the circle before the workshop closes |
-| `bWorkshopUsePack` | 1 | Materials in your pack count too |
-| `bWorkshopThirdPerson` | 1 | Third person while in the workshop |
-| `bWorkshopRedeploy` | 1 | Pitching the camp again puts every piece back |
-| `fWorkshopBudgetPerM` | 5 | Size bar budget: pieces per metre of build radius (0 hides it) |
-
-### Set up Camp (0.33.1)
-The first time a Camp Kit is in your pack, you learn the Set up Camp lesser power (Magic menu > Powers). Cast it outdoors to pitch the basic camp (a fire and the Camp Kit), or to pack a camp standing here. Craft the kit at a tanning rack.
+Saves from 0.35 or older: built pieces still standing stay where they are; pieces waiting in the old stash are built into their spots, and anything in the old workbench storage goes to your pack, once.
 
 ### Ward totem and Lair Hearts (0.34.0)
-The lair is an add-on of your one camp or base (Builder Workbench > Lair folder):
+The lair is an add-on of your one camp or base (Builder Workbench > Add-ons):
 - **Ward totem** (camp rank II): holds hostiles at the edge of the place while you are there. It stands down during a home raid's fight and counts as one raid defense.
-- **Lair Heart** (rank III; each school's recipe shows once you are attuned, which opens at camp rank III): attunes the camp or base where it stands. You get the school's ability there, its blessing when you sleep there, its pet (your chosen kind and name are kept) and its piece set under Style pieces. One heart per place: store it and place another to change school.
+- **Lair Heart** (rank III; each school's recipe shows once you are attuned, which opens at camp rank III): attunes the camp or base where it stands. You get the school's ability there, its blessing when you sleep there and its pet (your chosen kind and name are kept). One heart per place: crafting another school's heart swaps it in (the old heart's materials come back).
 
 Hearts: Mercy (Restoration), Stone (Alteration), Sigils (Conjuration), Tonal (Dwemer), Flame (Destruction), Veils (Illusion).
 
-Saves from 0.33 or older: every earned lair gives its heart (and one ward) into the stash, once. `bLegacySites=1` keeps the old prebuilt lairs.
-
-### Floors from the first night (0.33.2)
-Rugs, hides, plank floors and wooden or stone platforms are Camp-tier recipes: they unlock with the Camp Kit, not at rank I. Rank I is furniture and decor. (0.34.0: a Ward at rank II and a Lair Heart of one school at rank III attune that camp as a lair; see below and `docs/plans/camp-to-base.md` §2.1.)
-
-### The building menu (0.33.0)
-E on a Builder Workbench (or "Camp crafting" at the camp fire or the Camp Kit) opens the game's own crafting menu, titled after the bench ("Builder Workbench"), with a recipe for every camp catalog piece whose category your camp rank allows. Each recipe shows the piece on the bench, its materials in the Requires line (missing ones greyed, unaffordable recipes greyed) and a kit's weight and value. Creating one makes a kit token (`HW_Kit_*`); when you leave the bench Hearthward takes the token back and puts the piece in your hands (the Fallout 4 hold); several are held one after another and Tab sends the rest to the stash. With Crafting Categories (Exit-9B) the recipes sit under a HEARTHWARD section in folders Structures, Furniture, Storage, Lighting, Crafting, Decor, Trophies and Other (`SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`); without it they are under MISC. With no workbench near, camp crafting lays out a temporary one in front of you and folds it away when you stand up. The recipes are conditioned on two GLOBs the DLL keeps: `HW_BuildRank` (camp rank; 99 with the debug "ignore rank gates") and `HW_BuildFree` (1 with debug free crafting: material-free twins of the recipes show instead). The stash, put back, styles and founding a base are under "Building options" at the camp fire and the Camp Kit. Records: `esp/build_menu_records.py`.
-
-### Live placement (0.32.0, Fallout 4 hold 0.32.1, place anywhere 0.32.2)
-0.32.2: placement is free by default (`bArrangeFreePlace`): overlap, clipping into the ground or a rock, floating and water are all green; only too far from the site (`fArrangeMaxMeters`) is red. Alt+wheel / Page Down lowers a piece into the surface up to `fArrangeMaxSink`. Crafting is no longer on G: **E** on a Hearthward workbench (`bArrangeWorkbenchMenu`), on the Campfire mod's camp fire (`bCampFireMenu`) or on the Camp Kit opens the camp crafting list, and a crafted piece goes straight into your hands (`bArrangeBuildPlace`). A new camp is only the fire and the Camp Kit (`bCampBasicOnly`); the workbench, trophy board, bedroll, chest and hide lean-to are rank-0 recipes.
-0.32.1: the piece is held by its middle on the crosshair at a fixed distance in front of the camera and glides with your view (`fArrangeSmooth`); it drops onto the surface under it when its bottom comes within `fArrangeDrop` (150) units, and floats red higher up. Close to another piece it squares up and slides flush against its edge (`bArrangeEdgeSnap`, `fArrangeEdgeGap`, `fArrangeEdgeTol`). The green and red glow are vanilla edge-glow effect shaders on the piece (`iArrangeShaderOk`, `iArrangeShaderBad`). **E** sets it down and **Tab** puts it back, as in Fallout 4 (`bArrangeActivatePlace`). Its 3D and collision now move with it every frame (0.32.0 only moved the stored position, so nothing moved on screen).
-
-With `bArrangeLive=1` (default) a held piece works like Fallout 4's workshop: it follows the crosshair every frame and rests on the surface you look at (land, a rock top, a floor, another piece's top), at most as far from you as its distance (Ctrl+wheel, Home/End). Small props lean with the surface (`bArrangeAlignSurface`, up to `fArrangeMaxTilt` degrees, props up to `fArrangeAlignMaxSize` units); furniture, containers and stations stay upright. It glows **green** where it fits and **red** where it overlaps another piece, stands on you or an NPC, sits on ground steeper than `fArrangeMaxSlope`, is in water or is too far from its site; a message says why. **Click or G** sets it down only where it fits; **Backspace or Esc** puts it back.
-
-| Control | Default | |
-|---|---|---|
-| Wheel | | turn by `fArrangeTurnStep`; Shift: `fArrangeFineStep` |
-| Ctrl + wheel | | nearer / farther |
-| Alt + wheel | | higher / lower (4 units a notch) |
-| `iArrangeSnap` | 48 (B) | snap to the site's grid (`fArrangeGrid`, 32) and angle (`fArrangeSnapAngle`, 15) on/off |
-| `iArrangeAlignKey` | 49 (N) | lean with the surface on/off |
-| Left click / E / `iArrangeKey` | G | set down (green only) |
-| Tab / Esc / `iArrangeCancel` | Backspace | put back |
-
-The wheel, the mouse buttons and Esc are read by a hook on the game's input dispatch (`bArrangeInputHook=1`), before Hotkey Central or any other mod's input sink, so nothing swallows them; while a piece is held, attack, block, zoom, activate, shout, sneak and sprint never reach the game (looking around and walking still do). Without the hook a left click still sets down (read from the mouse) and the keys work as before. The held piece has no collision while it moves (`bArrangeNoCollision`); each collision node gets its own layer back on the set-down. A piece set down leaning keeps its lean and exact height after a rebuild (co-save HWA1 v4); one set down level on the floor is snapped onto it again as before. The camp's placement and clearing passes never move a piece you arranged.
-
-Combat, death or a save while holding puts the piece back where you picked it up. Arrangements are kept per spot (the site, the piece and its layout position), so a rebuilt site or a camp pitched elsewhere gets them back. A piece set down on the floor is snapped onto it again after a rebuild.
-
-## Building pieces (0.28.0)
-Look at a camp or lair builder workbench and press `G` (or Site care > "Build and place pieces") to open the building menu:
-
-- **Build a piece:** pick a category, then a piece. It costs materials only and goes into the **stash**.
-- **Place a piece:** a stashed piece appears in front of you, held as in arrange mode. `G` sets it down within `fArrangeMaxMeters` of a standing camp, site or base. Backspace (before it was ever set down) or Delete takes it back into the stash; a storage piece's contents go to you first.
-- **Put back n pieces as they were:** pieces stashed when their camp packed up (or their lair was dismissed) return to their spots in that camp, wherever it is pitched now.
-- **Move this workbench:** picks the bench itself up.
-
-Camp rank unlocks the categories. Since 0.29.0 it is the camp ledger: the best rank any of your ledgers (style ledgers and the Hunter's Ledger) reached, never lowered; a founded base counts as rank III (Hall IV, Wings or more V). **Style pieces** (0.29.0) builds a style ledger's upgrades (rank I or more) as pieces into the stash.
+Saves from 0.33 or older: every earned lair gives its heart (and one ward) once. `bLegacySites=1` keeps the old prebuilt lairs.
 
 ### Camp to base: what an older save becomes (0.29.0, `[CampToBase]`)
 
@@ -283,7 +237,7 @@ Camp rank unlocks the categories. Since 0.29.0 it is the camp ledger: the best r
 | Built upgrades of a style ledger whose site does not stand | pieces in the stash |
 | A standing styled camp or lair | retired when you come near: pieces into the stash with their spots, containers emptied, then it folds away |
 | Ledger points and ranks | the camp ledger starts at the best of them |
-| A permanent base, arrangements, the stash | kept |
+| A permanent base and built pieces | kept |
 
 `bLegacySites=1` (default 0) keeps the old sites and skips the migration.
 

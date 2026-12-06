@@ -162,54 +162,6 @@ namespace HW
             else if (key == "bsitedecor") siteDecor = b;
             else if (key == "isleepbuffstack") sleepBuffStack = std::clamp(static_cast<int>(f), 1, 6);
             else if (key == "bsnappieces") snapPieces = b;
-            else if (key == "barrange") arrange = b;
-            else if (key == "barrangekeypoll") arrangeKeyPoll = b;
-            else if (key == "iarrangekey") arrangeKey = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangeturnleft") arrangeTurnLeft = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangeturnright") arrangeTurnRight = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangeraise") arrangeRaise = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangelower") arrangeLower = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangenearer") arrangeNearer = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangefarther") arrangeFarther = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangecancel") arrangeCancel = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangereset") arrangeReset = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "farrangeturnstep") arrangeTurnStep = std::clamp(f, 1.0f, 90.0f);
-            else if (key == "farrangemaxmeters") arrangeMaxMeters = std::clamp(f, 5.0f, 100.0f);
-            else if (key == "barrangelive") arrangeLive = b;
-            else if (key == "barrangeinputhook") arrangeInputHook = b;
-            else if (key == "barrangealignsurface") arrangeAlign = b;
-            else if (key == "farrangemaxtilt") arrangeMaxTilt = std::clamp(f, 0.0f, 45.0f);
-            else if (key == "farrangealignmaxsize") arrangeAlignSize = std::clamp(f, 0.0f, 400.0f);
-            else if (key == "barrangetint") arrangeTint = b;
-            else if (key == "farrangemaxslope") arrangeMaxSlope = std::clamp(f, 5.0f, 90.0f);
-            else if (key == "farrangefinestep") arrangeFineStep = std::clamp(f, 0.1f, 15.0f);
-            else if (key == "barrangenocollision") arrangeNoCollision = b;
-            else if (key == "iarrangesnap") arrangeSnap = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "iarrangealignkey") arrangeAlignKey = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "farrangegrid") arrangeGrid = std::clamp(f, 0.0f, 512.0f);
-            else if (key == "farrangesnapangle") arrangeSnapAngle = std::clamp(f, 0.0f, 90.0f);
-            else if (key == "barrangehint") arrangeHint = b;
-            else if (key == "farrangedrop") arrangeDrop = std::clamp(f, 0.0f, 1000.0f);
-            else if (key == "farrangesmooth") arrangeSmooth = std::clamp(f, 0.0f, 100.0f);
-            else if (key == "barrangeedgesnap") arrangeEdgeSnap = b;
-            else if (key == "farrangeedgegap") arrangeEdgeGap = std::clamp(f, 0.0f, 64.0f);
-            else if (key == "farrangeedgetol") arrangeEdgeTol = std::clamp(f, 0.0f, 45.0f);
-            else if (key == "iarrangeshaderok") arrangeShaderOk = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
-            else if (key == "iarrangeshaderbad") arrangeShaderBad = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
-            else if (key == "barrangeactivateplace") arrangeActivatePlace = b;
-            else if (key == "bworkshop") workshop = b;
-            else if (key == "iworkshopkey") workshopKey = std::clamp(static_cast<int>(f), 0, 255);
-            else if (key == "fworkshopholdseconds") workshopHold = std::clamp(f, 0.0f, 3.0f);
-            else if (key == "fworkshopturnrate") workshopTurnRate = std::clamp(f, 10.0f, 720.0f);
-            else if (key == "fworkshopleaveseconds") workshopLeaveSeconds = std::clamp(f, 1.0f, 60.0f);
-            else if (key == "bworkshopusepack") workshopUsePack = b;
-            else if (key == "bworkshopthirdperson") workshopThirdPerson = b;
-            else if (key == "bworkshopredeploy") workshopRedeploy = b;
-            else if (key == "fworkshopbudgetperm") workshopBudgetPerM = std::clamp(f, 0.0f, 100.0f);
-            else if (key == "barrangefreeplace") arrangeFreePlace = b;
-            else if (key == "farrangemaxsink") arrangeMaxSink = std::clamp(f, 0.0f, 1000.0f);
-            else if (key == "barrangeworkbenchmenu") arrangeWorkbenchMenu = b;
-            else if (key == "barrangebuildplace") arrangeBuildPlace = b;
             else if (key == "bcampbasiconly") campBasicOnly = b;
             else if (key == "bcampfiremenu") campFireMenu = b;
             else if (key == "bcampsounds") campSounds = b;
@@ -378,58 +330,10 @@ namespace HW
             { "Bundles", "bSiteDecor", fb(siteDecor) },
             { "Bundles", "iSleepBuffStack", fi(sleepBuffStack) },
             { "Bundles", "bSnapPieces", fb(snapPieces) },
-            { "Arrange", "bArrange", fb(arrange) },
-            { "Arrange", "bArrangeKeyPoll", fb(arrangeKeyPoll) },
-            { "Arrange", "iArrangeKey", fi(arrangeKey) },
-            { "Arrange", "iArrangeTurnLeft", fi(arrangeTurnLeft) },
-            { "Arrange", "iArrangeTurnRight", fi(arrangeTurnRight) },
-            { "Arrange", "iArrangeRaise", fi(arrangeRaise) },
-            { "Arrange", "iArrangeLower", fi(arrangeLower) },
-            { "Arrange", "iArrangeNearer", fi(arrangeNearer) },
-            { "Arrange", "iArrangeFarther", fi(arrangeFarther) },
-            { "Arrange", "iArrangeCancel", fi(arrangeCancel) },
-            { "Arrange", "iArrangeReset", fi(arrangeReset) },
-            { "Arrange", "fArrangeTurnStep", ff(arrangeTurnStep) },
-            { "Arrange", "fArrangeMaxMeters", ff(arrangeMaxMeters) },
-            { "Arrange", "bArrangeLive", fb(arrangeLive) },
-            { "Arrange", "bArrangeInputHook", fb(arrangeInputHook) },
-            { "Arrange", "bArrangeAlignSurface", fb(arrangeAlign) },
-            { "Arrange", "fArrangeMaxTilt", ff(arrangeMaxTilt) },
-            { "Arrange", "fArrangeAlignMaxSize", ff(arrangeAlignSize) },
-            { "Arrange", "bArrangeTint", fb(arrangeTint) },
-            { "Arrange", "fArrangeMaxSlope", ff(arrangeMaxSlope) },
-            { "Arrange", "fArrangeFineStep", ff(arrangeFineStep) },
-            { "Arrange", "bArrangeNoCollision", fb(arrangeNoCollision) },
-            { "Arrange", "iArrangeSnap", fi(arrangeSnap) },
-            { "Arrange", "iArrangeAlignKey", fi(arrangeAlignKey) },
-            { "Arrange", "fArrangeGrid", ff(arrangeGrid) },
-            { "Arrange", "fArrangeSnapAngle", ff(arrangeSnapAngle) },
-            { "Arrange", "bArrangeHint", fb(arrangeHint) },
-            { "Arrange", "fArrangeDrop", ff(arrangeDrop) },
-            { "Arrange", "fArrangeSmooth", ff(arrangeSmooth) },
-            { "Arrange", "bArrangeEdgeSnap", fb(arrangeEdgeSnap) },
-            { "Arrange", "fArrangeEdgeGap", ff(arrangeEdgeGap) },
-            { "Arrange", "fArrangeEdgeTol", ff(arrangeEdgeTol) },
-            { "Arrange", "iArrangeShaderOk", fi(arrangeShaderOk) },
-            { "Arrange", "iArrangeShaderBad", fi(arrangeShaderBad) },
-            { "Arrange", "bArrangeActivatePlace", fb(arrangeActivatePlace) },
-            { "Workshop", "bWorkshop", fb(workshop) },
-            { "Workshop", "iWorkshopKey", fi(workshopKey) },
-            { "Workshop", "fWorkshopHoldSeconds", ff(workshopHold) },
-            { "Workshop", "fWorkshopTurnRate", ff(workshopTurnRate) },
-            { "Workshop", "fWorkshopLeaveSeconds", ff(workshopLeaveSeconds) },
-            { "Workshop", "bWorkshopUsePack", fb(workshopUsePack) },
-            { "Workshop", "bWorkshopThirdPerson", fb(workshopThirdPerson) },
-            { "Workshop", "bWorkshopRedeploy", fb(workshopRedeploy) },
-            { "Workshop", "fWorkshopBudgetPerM", ff(workshopBudgetPerM) },
-            { "Arrange", "bArrangeFreePlace", fb(arrangeFreePlace) },
-            { "Arrange", "fArrangeMaxSink", ff(arrangeMaxSink) },
-            { "Arrange", "bArrangeWorkbenchMenu", fb(arrangeWorkbenchMenu) },
-            { "Arrange", "bArrangeBuildPlace", fb(arrangeBuildPlace) },
-            { "Arrange", "bCampBasicOnly", fb(campBasicOnly) },
-            { "Arrange", "bCampFireMenu", fb(campFireMenu) },
-            { "Arrange", "bCampSounds", fb(campSounds) },
-            { "Arrange", "fCampSoundVolume", ff(campSoundVolume) },
+            { "Camp", "bCampBasicOnly", fb(campBasicOnly) },
+            { "Camp", "bCampFireMenu", fb(campFireMenu) },
+            { "Camp", "bCampSounds", fb(campSounds) },
+            { "Camp", "fCampSoundVolume", ff(campSoundVolume) },
             { "CampToBase", "bLegacySites", fb(legacySites) },
             { "HomeDefense", "bHomeRaids", fb(homeRaids) },
             { "HomeDefense", "fHomeRaidDays", ff(homeRaidDays) },

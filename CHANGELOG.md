@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0
+- **Simple camp crafting, Hearthfire style.** Activate the Builder Workbench (or "Camp crafting" at the camp fire or the Camp Kit), craft a piece from the crafting list, and it appears in its own spot in your camp. Nothing is carried or placed by hand. Design and the spot table: docs/plans/camp-crafting.md.
+- **One tidy list, seven categories** (with Crafting Categories by Exit-9B): Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons. Each recipe shows its materials and a short description of the piece and where it will stand.
+- **Variants swap:** a new piece takes the first free spot of its group, else replaces the first spot holding a different piece; the old piece's full materials and contents go back to your pack. Crafting a piece that already fills its group is refused (materials back).
+- **Removed:** the Fallout 4 style workshop (hold V, build mode, carrying, turn/height/distance controls, move/store/scrap keys, the build circle, the size bar, the workbench storage), arrange mode and its keys, the nested building menus (build/place/put back/style pieces/move this workbench), and the `[Arrange]` and `[Workshop]` INI sections. The INI keeps a small `[Camp]` section. The camp fire and the Camp Kit offer "Camp crafting" and "Camp options" (found a base, home defense).
+- **Old saves:** standing pieces stay; pieces in the old stash are built into their spots; the old workbench storage is emptied into your pack once. Packing and pitching the camp still keeps everything built.
+- docs/plans/fo4-workshop-spec.md is removed.
+
 ## 0.35.1
 - **The workshop, tuned against Fallout 4's own data.** Fallout 4's plugins were read (read-only, our own parser, values only; nothing from Fallout 4 is shipped) and the spec now cites measured values: per-settlement budgets, build-area sizes, the menu order (docs/plans/fo4-workshop-spec.md, section 0). Snap, turn and grab values are not in Fallout 4's data, so those stay as they were.
 - **Bigger build circles,** scaled from Fallout 4's settlement build areas (37 m at the smallest, 61 m typical): a camp is 12 m, then 15/18/22/26/30 m at ranks I-V; a base is 35/42/50/56/60 m for Hearth, Hall, Wings, Walls and Keep (60 m is a base's two-by-two-cell limit).

@@ -13,7 +13,7 @@
     }
   },
   "categories": {
-    "Structures": {
+    "Structures and Floors": {
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Structures"
@@ -31,16 +31,16 @@
         "HW_BuildCat_Storage"
       ]
     },
-    "Decor": {
+    "Crafting Stations": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Crafting"
+      ]
+    },
+    "Decor and Trophies": {
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Decor"
-      ]
-    },
-    "Trophies": {
-      "section": "HEARTHWARD",
-      "keywords": [
-        "HW_BuildCat_Trophies"
       ]
     },
     "Lighting": {
@@ -49,22 +49,10 @@
         "HW_BuildCat_Lighting"
       ]
     },
-    "Crafting": {
-      "section": "HEARTHWARD",
-      "keywords": [
-        "HW_BuildCat_Crafting"
-      ]
-    },
-    "Lair": {
+    "Add-ons": {
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Lair"
-      ]
-    },
-    "Other": {
-      "section": "HEARTHWARD",
-      "keywords": [
-        "HW_BuildCat_Other"
       ]
     }
   }

@@ -34,8 +34,8 @@ pieces and more room:
 | Base: Walls | palisade and stone wall sections, gates, watchtowers, defense pieces (stakes, wards, braziers) | 50 m ring |
 | Base: Keep | keep tower pieces, banners, the portal stone, the throne and capstone pieces | 60 m |
 
-Since 0.35.1 the workshop build circle replaces the "Room" column: camp 12/15/18/22/26/30 m (ranks 0-V), base
-35/42/50/56/60 m (Hearth-Keep), scaled from Fallout 4's settlement build areas (docs/plans/fo4-workshop-spec.md).
+Since 0.36.0 there is no build circle: every crafted piece has its own spot in the camp layout
+(docs/plans/camp-crafting.md), and a founded base uses the same table around its centre.
 
 The gates stay as in 0.25.0: materials plus kills that fit the theme, character level, places visited and nights
 camped. **No gold anywhere** (`bGoldCosts=1` still brings gold back). `fGrindMultiplier` still scales the kills.
@@ -93,6 +93,10 @@ Pets, furniture and the look of the place stay yours to place and rearrange at t
 - Placed hearts and wards are ordinary arranged pieces, saved per site, so per-site customization is unchanged.
 
 ## 3. Placing and arranging pieces
+
+> **0.36.0:** superseded by Hearthfire-style camp crafting (`docs/plans/camp-crafting.md`): pieces are crafted at
+> the Builder Workbench and appear in fixed spots. Arrange mode, the stash menus and the workshop are removed; the
+> notes below are history.
 
 - **Arrange mode (0.27.0, done):** look at any piece of your camp, site or base and press `G` (`iArrangeKey`). The
   piece follows your view and sits on the floor or ground under it. `[` and `]` turn it, Page Up and Page Down raise
@@ -188,8 +192,8 @@ the spots they were saved at).
 | 6 | 0.33.1 | Old camp-type features as add-ons at the one camp; Set up Camp from the first Camp Kit; family move-in only after a proper house; interiors planned only | **done** (ships with 0.33.2) |
 | 7 | 0.33.2 | Floors I, Floors II and Foundations (wood and stone platforms) unlock with the Camp Kit. Rank I is furniture and decor only. Lair attunement planned as camp add-ons (section 2.1) | **done** |
 | 8 | 0.34 | Lair Heart, Ward, school attunement and pets as placed add-ons at the one camp or base; migrate old lair sites (section 2.1) | **done (0.34.0)** |
-| 9 | 0.35.0 | The Fallout 4 style workshop, milestone W1 (`docs/plans/fo4-workshop-spec.md`): hold V or E on the workbench; top menu; carry, turn, place; move, store, scrap; workbench storage; strict build circle by rank and stage; pack and redeploy; bedroll fix | **this drop** |
-| 10-11 | 0.36.0-0.37.0 | Workshop W2 (size bar, settlement stats, the circle drawn, scrapping clutter and junk) and W3 (grab connected pieces, edge and grid snapping, crafting stations drawing from the workbench storage) | planned |
+| 9 | 0.35.0 | The Fallout 4 style workshop, milestone W1 (removed in 0.36.0): hold V or E on the workbench; top menu; carry, turn, place; move, store, scrap; workbench storage; strict build circle by rank and stage; pack and redeploy; bedroll fix | **this drop** |
+| 10 | 0.36.0 | Simple camp crafting, Hearthfire style (`docs/plans/camp-crafting.md`): the workshop and arrange mode are removed; crafted pieces appear in fixed spots, variants swap, seven categories. |
 
 **As built in 0.30.0:** at camp rank III the workbench founds your camp as a base (Imperial, Nordic or Wild theme;
 the instance is a War, Caravan or Roost ledger). Such a base has no prebuilt stages: Hall (rank IV, a hall), Wings

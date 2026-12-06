@@ -25,7 +25,7 @@ constexpr std::array<std::uint32_t, 80> kKitTokens{ {
     0x910,  // 0: Bedroll (Furniture, rank 0, value 11, weight 2.5)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 14, weight 2.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 27, weight 21.0)
-    0x919,  // 3: Firewood pile (Other, rank 0, value 20, weight 20.0)
+    0x919,  // 3: Firewood pile (Decor, rank 0, value 20, weight 20.0)
     0x91C,  // 4: Lantern (Lighting, rank 0, value 7, weight 1.0)
     0x91F,  // 5: Candle stand (Lighting, rank 0, value 8, weight 5.1)
     0x922,  // 6: Chair (Furniture, rank 1, value 10, weight 10.0)
@@ -82,14 +82,14 @@ constexpr std::array<std::uint32_t, 80> kKitTokens{ {
     0xBD5,  // 57: Stormcloak banner (Decor, rank 5, value 10, weight 6.1)
     0xBD8,  // 58: Banner post (Decor, rank 5, value 12, weight 11.0)
     0xBDB,  // 59: Builder workbench (Crafting, rank 0, value 27, weight 21.0)
-    0xBDE,  // 60: Trophy board (Trophies, rank 0, value 16, weight 10.2)
+    0xBDE,  // 60: Trophy board (Decor, rank 0, value 16, weight 10.2)
     0xBE1,  // 61: Hide lean-to (Structures, rank 0, value 35, weight 19.0)
     0xBE4,  // 62: Drying rack (Crafting, rank 2, value 27, weight 21.0)
     0xBE7,  // 63: Fletching bench (Crafting, rank 2, value 40, weight 24.0)
     0xBEA,  // 64: Weapon rack (Storage, rank 2, value 34, weight 22.0)
     0xBED,  // 65: Training dummy (Crafting, rank 2, value 50, weight 34.0)
     0xBF0,  // 66: Blood chalice (Crafting, rank 2, value 17, weight 11.0)
-    0xBF3,  // 67: Hitching post (Furniture, rank 1, value 22, weight 16.0)
+    0xBF3,  // 67: Hitching post (Decor, rank 1, value 22, weight 16.0)
     0xBF6,  // 68: Cat's Eye charm (Decor, rank 1, value 35, weight 6.0)
     0xBF9,  // 69: Hunter's chest (Storage, rank 1, value 34, weight 22.0)
     0xBFC,  // 70: Bow rack (Storage, rank 2, value 27, weight 21.0)
@@ -104,6 +104,6 @@ constexpr std::array<std::uint32_t, 80> kKitTokens{ {
     0xD31,  // 79: Heart of Veils (Lair, rank 3, value 83, weight 5.5)
 } };
 
-constexpr std::array<const char*, 9> kKitFolders{ { "Structures", "Furniture", "Storage", "Decor", "Trophies", "Lighting", "Crafting", "Lair", "Other" } };
-constexpr std::array<std::uint8_t, 80> kKitFolderOf{ { 1, 6, 2, 8, 5, 5, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 6, 6, 6, 6, 6, 5, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 6, 6, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 6, 4, 0, 6, 6, 2, 6, 6, 1, 3, 2, 2, 2, 6, 7, 7, 7, 7, 7, 7, 7 } };
+constexpr std::array<const char*, 7> kKitFolders{ { "Structures and Floors", "Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons" } };
+constexpr std::array<std::uint8_t, 80> kKitFolderOf{ { 1, 3, 2, 4, 5, 5, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 0, 4, 4, 3, 3, 3, 3, 3, 5, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 3, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 3, 4, 0, 3, 3, 2, 3, 3, 4, 4, 2, 2, 2, 3, 6, 6, 6, 6, 6, 6, 6 } };
 constexpr std::array<std::uint16_t, 80> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5 } };

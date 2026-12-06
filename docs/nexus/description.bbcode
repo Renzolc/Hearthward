@@ -1,21 +1,21 @@
 [center][size=6][b][color=#e8c36a]Hearthward[/color][/b][/size]
-[size=4][i]A camp that grows into your home. Pitch it anywhere in the wild, earn its ranks by what you hunt and fight, arrange every piece where you want it, and grow it into a permanent base.[/i][/size]
-[size=2]Version 0.35.1 · by Renzo · DRAFT, not published[/size][/center]
+[size=4][i]A camp that grows into your home. Pitch it anywhere in the wild, earn its ranks by what you hunt and fight, craft every piece at your workbench, and grow it into a permanent base.[/i][/size]
+[size=2]Version 0.36.0 · by Renzo · DRAFT, not published[/size][/center]
 
 [line]
 
 Hearthward gives you camps and lairs that stand up in front of you and pack away again, leaving the ground exactly as it was. Every site has its own [b]Site Ledger[/b]: ranks I-V, 12 upgrades built at its workbench, five journal quests and a companion who stays there. One guided quest line, [b]The Hearthward Road[/b], walks you from your first camp to a walled keep. Nothing costs gold: every price is materials plus [b]kills that fit the site[/b].
 
-One SKSE plugin, one ESL-flagged plugin, an INI and the dome's own mesh and textures. No Papyrus scripts. Two hotkeys: hold [b]V[/b] for the workshop (Fallout 4 style: build, move, store and scrap inside your camp's build circle) and [b]G[/b] to pick up a piece. You can change both.
+One SKSE plugin, one ESL-flagged plugin, an INI and the dome's own mesh and textures. No Papyrus scripts and no hotkeys: building is simple Hearthfire-style crafting at your Builder Workbench.
 
-[b]Where Hearthward is going:[/b] you start with a camp, and that camp develops into a base as you upgrade it. There are no prebuilt lairs, and every part is yours to place: the floor, the furniture, the crafting stations, the decor and the lights. 0.27.0 brought the first step, arranging every piece; 0.28.0 lets you build pieces of your own at the bench (below), and 0.29.0 retires the prebuilt lairs and styled camps: your styles are now piece sets you build at your own camp. 0.30.0 lets your camp grow into a base piece by piece: hall, walls, gate, towers and keep, and 0.31.0 brings home defense: raiders come for the home you built.
+[b]Where Hearthward is going:[/b] you start with a camp, and that camp develops into a base as you upgrade it. There are no prebuilt lairs, and every part is yours to craft: the floor, the furniture, the crafting stations, the decor and the lights. 0.27.0 brought the first step, arranging every piece; 0.28.0 lets you build pieces of your own at the bench (below), and 0.29.0 retires the prebuilt lairs and styled camps: your styles are now piece sets you build at your own camp. 0.30.0 lets your camp grow into a base piece by piece: hall, walls, gate, towers and keep, and 0.31.0 brings home defense: raiders come for the home you built.
 
 [size=5][b][color=#e8c36a]1. Getting started: the Camp Kit and pitching camp[/color][/b][/size]
 [list=1]
 [*]Craft a [b]Camp Kit[/b] at any tanning rack and use it outdoors: your [b]neutral camp[/b] stands up with a builder workbench.
 [*]The ground under it is levelled and blended back; grass, rocks, plants and loose items inside are hidden and come back when you pack up.
 [*]Open your journal: [b]The Hearthward Road[/b] names the next step. Every refusal tells you exactly what is missing.
-[*][b]Arrange it:[/b] look at any piece of your camp and press [b]G[/b] to pick it up, move it, turn it and set it down (see [i]Arranging your camp[/i] below).
+[*][b]Build it up:[/b] craft pieces at your Builder Workbench and each one appears in its own spot in the camp (see [i]Camp crafting[/i] below).
 [/list]
 
 [size=5][b][color=#e8c36a]2. Unlocking styles and their quests[/color][/b][/size]
@@ -106,53 +106,16 @@ The ledger shows it as you go: [i]rank II: Bandits 6/15, draugr 0/5, places visi
 [size=5][b][color=#e8c36a]The building bench[/color][/b][/size]
 [b]New in 0.26.0:[/b] every site's builder workbench also builds [b]three decor pieces in its own style[/b] (rank I, II and III), each placed at a spot kept clear of everything else: votive candles and an herb planter at the Sanctuary, a Dwemer lantern and table at the Field Station, firewood and a water barrel at the War Camp, glow crystals at the Hollow, and so on. Materials only. After a site is built, pieces floating a little above the floor or ground are lowered onto it ([font=Courier New]bSnapPieces[/font]).
 
-[size=5][b][color=#e8c36a]Arranging your camp[/color][/b][/size]
-[b]New in 0.27.0:[/b] every piece of your camp, site or base can be moved. This includes furniture, beds, crafting stations, decor, lights, the board, rugs, banners and the workbench.
+[size=5][b][color=#e8c36a]Camp crafting[/color][/b][/size]
+[b]New in 0.36.0:[/b] building is simple, like Hearthfire.
 [list]
-[*]Look at a piece and press [b]G[/b] to pick it up. [b]New in 0.32.0/0.32.1:[/b] like Fallout 4's workshop, it floats on your crosshair a few steps in front of you, glides with your view, drops onto the ground, a rock, a floor or another piece when close, snaps flush to a nearby piece's edge and glows green or red. [b]E[/b] or a click sets it down, [b]Tab[/b] puts it back. Small props lean with the ground. [b]New in 0.32.2:[/b] place anywhere: pieces may overlap, sink into the ground (Alt+wheel / Page Down) or float; only too far from the camp is refused. [b]New in 0.33.0:[/b] a real building menu, Hearth Craft style: [b]E[/b] on the Builder Workbench opens the game's crafting menu with every camp piece you have the rank for, in folders (Structures, Furniture, Storage, Lighting, Crafting, Decor, Trophies, Other with Crafting Categories), the piece on the bench, the materials in the Requires line and what you can't afford greyed out. Create it and the piece is in your hands when you step away from the bench. The camp fire and the Camp Kit open the same menu (at the nearest workbench, or a temporary one). A new camp is just the fire and the Camp Kit.
-[*]It glows [color=#5c5]green[/color] where it fits and [color=#c55]red[/color] where it overlaps another piece, stands on you or someone else, or sits on steep ground or in water.
-[*][b]Mouse wheel[/b] turns it ([b]Shift[/b]: fine), [b]Ctrl + wheel[/b] brings it nearer or pushes it farther, [b]Alt + wheel[/b] raises or lowers it. [b]Z / X[/b], [b]Page Up / Page Down[/b] and [b]Home / End[/b] do the same from the keyboard. [b]B[/b] snaps it to the camp's grid, [b]N[/b] toggles the lean.
-[*][b]Click[/b] or [b]G[/b] sets it down (only where it is green). [b]Backspace[/b] or [b]Esc[/b] puts it back where it was, and [b]Delete[/b] returns it to its own spot. While you hold a piece you can't attack, sneak or shout, but you can look around and walk.
-[*]Your arrangement is saved. It comes back when the site is rebuilt and when you pitch the camp somewhere else.
-[*]Site care > Customize shows how many pieces you arranged and can put them all back.
+[*][b]Activate the Builder Workbench[/b] (or pick "Camp crafting" at the camp fire or the Camp Kit). The game's own crafting list opens, in seven categories: Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting and Add-ons. Each recipe shows its materials and a short description.
+[*][b]Craft a piece[/b] and it appears in its own spot in your camp: the bedroll under the shelter, chests beside the fire, crafting stations around the edge. Nothing to carry or place by hand.
+[*][b]Variants swap:[/b] crafting a Nordic tent replaces the hide lean-to, and the old piece's materials (and anything stored in it) go back to your pack.
+[*][b]Camp ranks unlock recipes:[/b] the basic camp is the fire, the Camp Kit and floors; the workbench, bedroll, lean-to, chest and trophy board are the first recipes, and ranks I to V open the rest.
+[*][b]Pack up and pitch again[/b] with Set up Camp: everything you built comes back in its spot.
 [/list]
-A base's palisade and buildings stay where they are for now; they become pieces of their own in a coming update.
-
-[size=5][b][color=#e8c36a]Building your own pieces[/color][/b][/size]
-[b]New in 0.28.0:[/b] look at your camp's or lair's workbench and press [b]G[/b] to open the building menu.
-[list]
-[*][b]Build a piece:[/b] 40 vanilla pieces in 12 categories: bedrolls, cooking pots and chests; lanterns and braziers; chairs, benches and tables; rugs, fur rugs and plank floors; crates and planters; tanning racks, grindstones, workbenches, alchemy labs and enchanters; tents; wooden and stone platforms; beds, shelves and an anvil and smelter. Materials only (firewood, leather, ingots, pelts, linen), never gold.
-[*][b]Camp ranks unlock categories:[/b] the camp gives the basics, and ranks I to V open furniture, floors, stations, tents, foundations and the finer pieces.
-[*][b]The stash:[/b] a built piece waits there until you place it. Placing holds it in front of you; [b]G[/b] sets it down at your camp, and [b]Delete[/b] puts it back into the stash.
-[*][b]Nothing is lost:[/b] packing up the camp stashes your pieces, and the bench can put them back exactly as they were once the camp stands again.
-[/list]
-
-[b]New in 0.29.0:[/b] one camp, one ledger.
-[list]
-[*]Lairs and styled camps are retired. Your camp rank is the best of all your ledgers, and the building menu's [b]Style pieces[/b] builds a style's upgrades as pieces for your camp.
-[*]Your old save is migrated once: lair powers are taken away, Lair Storage and site chests empty into your camp chest (or your pack), styled bundles are refunded as materials, and a styled camp or lair that still stands folds away when you come near, its pieces waiting in the stash to be put back around your camp.
-[*]The Hearthward Road now follows your camp from the first piece to rank V.
-[*]Lanterns, candle stands and braziers you build give real light.
-[/list]
-
-[b]New in 0.31.0:[/b] defend your home.
-[list]
-[*]Your camp (rank III+) and a base where your family lives can be raided. A runner warns you, and the quest Defend Your Home leads you back.
-[*]Attackers match who you are: the Dawnguard hunt a vampire, the Silver Hand a werewolf, vampires a Dawnguard, the other side of the civil war a soldier, the Penitus Oculatus an assassin, beasts a hunter, else bandits.
-[*]Children always hide and can never be killed. Your spouse takes cover, or fights if you choose.
-[*]Walls, towers, stakes and braziers you placed mean fewer raiders. Rewards are points, kills, materials, a trophy and Hearth Defended, never gold.
-[*]Lose or ignore a raid and nothing is stolen: a few placed pieces are wrecked, and you repair them with materials at your workbench.
-[*]No raids near cities and towns, a cooldown between raids, and every setting in [font=Courier New][HomeDefense][/font].
-[/list]
-
-[b]New in 0.30.0:[/b] your camp becomes a base, piece by piece.
-[list]
-[*]At camp rank III, found your camp as a permanent base (Imperial, Nordic or Wild). Nothing is prebuilt: set down a hall, three buildings, eight wall or palisade sections and a gate, then two towers and a keep, and the base grows through the Hall, Wings, Walls and Keep (ranks IV and V).
-[*]New categories: Palisade, Halls, Walls and gates, Towers and Keep.
-[*]Residents and followers find their way around what you build: the navmesh is generated again a few seconds after you set down or move a structure.
-[*]Style pieces work where they stand: provisions fill your base chest, sleeping there grants the style blessings, and stations work. The Hunter's Camp upgrades are style pieces too.
-[*]The Hearthward Road's base steps are back.
-[/list]
+Categories need Crafting Categories (Exit-9B); without it the recipes are under Misc.
 
 [size=5][b][color=#e8c36a]Requirements[/color][/b][/size]
 [list]
@@ -166,6 +129,7 @@ A base's palisade and buildings stay where they are for now; they become pieces 
 [list=1]
 [*]Install with Vortex or Mod Organizer 2, or extract into Data.
 [*]Enable [font=Courier New]Renzo-Hearthward.esp[/font] (ESL-flagged, master: Skyrim.esm).
+[*][b]Updating to 0.36.0:[/b] safe mid-game. The workshop and the arrange keys are gone; building is crafting at the Builder Workbench. Standing pieces stay, pieces waiting in the old stash are built into their spots, and the old workbench storage is emptied into your pack once.
 [*][b]Updating to 0.35.1:[/b] safe mid-game. Build circles are larger (camp 12-30 m, base 35-60 m), the workshop menu follows Fallout 4's order, and a size bar shows how full the circle is.
 [*][b]Updating to 0.35.0:[/b] safe mid-game. Building is now a Fallout 4 style workshop. Hold V in your camp or base, or press E on the Builder Workbench. The workbench is your materials storage. [font=Courier New]bWorkshop=0[/font] brings back the old building menu.
 [*][b]Updating to 0.34.0:[/b] safe mid-game; keep a save from before the update. Lairs you earned give their Lair Heart (and a Ward totem) into the stash, once. Coming from 0.28.0 or older, the migration keeps every item and piece, and [font=Courier New]bLegacySites=1[/font] keeps the old sites.
@@ -191,10 +155,11 @@ A base's palisade and buildings stay where they are for now; they become pieces 
 [*][font=Courier New]bSiteDecor=1[/font] (0.26.0): the building bench's decor and cross-path elements.
 [*][font=Courier New]bSnapPieces=1[/font] (0.26.0): lower pieces that float a little after a site is built.
 [/list]
-Under [Arrange] (0.27.0):
+Under [Camp] (0.36.0):
 [list]
-[*][font=Courier New]bArrange=1[/font]: 0 turns arranging off (saved arrangements stay).
-[*][font=Courier New]iArrangeKey=34[/font] (G) and the turn, height, distance, cancel and reset keys (DirectInput scan codes). G on a workbench opens the building menu, and Delete stores a built piece (0.28.0).
+[*][font=Courier New]bCampBasicOnly=1[/font]: a new camp is only the fire and the Camp Kit; everything else is crafted.
+[*][font=Courier New]bCampFireMenu=1[/font]: E on the camp fire offers camp crafting and camp options.
+[*][font=Courier New]bCampSounds=1[/font], [font=Courier New]fCampSoundVolume=0.80[/font]: the building sound when a piece appears.
 [/list]
 
 [size=5][b][color=#e8c36a]FAQ[/color][/b][/size]
@@ -204,7 +169,7 @@ Under [Arrange] (0.27.0):
 [*][b]How many sleep buffs can I have?[/b] Three blessings from different sites by default ([font=Courier New]iSleepBuffStack[/font]).
 [*][b]Where is the cross-path recipe?[/b] At a site's builder workbench, once the element's own style is rank III and a slot is free.
 [*][b]I want the old gold system.[/b] Set [font=Courier New]bGoldCosts=1[/font].
-[*][b]G does nothing.[/b] Look straight at a piece of your own camp or site (the crosshair shows its name), and close any menu first. A base's palisade and buildings cannot be moved yet.
+[*][b]Where did my crafted piece go?[/b] It appears in its own spot in the camp once you leave the crafting list. Stand inside your camp (or base) when you craft; away from it the materials are given back.
 [/list]
 
 [size=5][b][color=#e8c36a]Credits[/color][/b][/size]

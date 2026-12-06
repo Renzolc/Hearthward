@@ -273,7 +273,7 @@ namespace HW::Test
             R.AddAll(Checked("counts", OnMain([] { return Sites::TestCounts(); })), a_phase);
             R.AddAll(Checked("add-ons", OnMain([] { return Sites::TestAddons(); })), a_phase);
             R.AddAll(Checked("lair hearts", OnMain([] { return Sites::TestLairHearts(); })), a_phase);
-            R.AddAll(Checked("workshop", OnMain([] { return Sites::TestWorkshop(); })), a_phase);  // 0.35.0
+            R.AddAll(Checked("camp crafting spots", OnMain([] { return Sites::TestSlots(); })), a_phase);  // 0.36.0
             R.AddAll(Checked("Customize", OnMain([a_reapply] { return Sites::TestCustomize(a_reapply); })), a_phase);
             R.AddAll(Checked("refs", OnMain([] { return Sites::TestRefs(); })), a_phase);
             R.AddAll(Checked("dome", OnMain([] { return Sites::TestDome(); })), a_phase);
@@ -862,9 +862,7 @@ namespace HW::Test
             if (OnMain([] { return Sites::TestBaseBuildPrep(); })) {
                 Sleep(10000);  // 0.31.2: the anchor and the levelled ground settle before the founding spot is checked
             }
-            R.AddAll(Checked("arrange flow", OnMain([] { return Sites::TestArrangeFlow(); })), "arrange");  // 0.31.3
-            Sleep(2000);  // the held camp piece follows its new offsets for a while
-            R.AddAll(Checked("arrange finish", OnMain([] { return Sites::TestArrangeFinish(); })), "arrange");
+            // 0.36.0: the arrange-key flow is gone with the keys; camp crafting's spots are checked in the "camp crafting spots" group
             R.AddAll(Checked("camp replace", OnMain([] { return Sites::TestCampReplace(); })), "arrange");  // 0.31.6
             Sleep(9000);                                                                                     // the new camp's pieces and the ground cast settle
             R.AddAll(Checked("camp placement", OnMain([] { return Sites::TestCampPlacement(); })), "arrange");  // 0.31.5

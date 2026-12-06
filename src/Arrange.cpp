@@ -120,7 +120,7 @@ namespace HW::Arrange
         DebugCamp                                 g_debug;  // 0.32.2: debug menu, per save (HWD1)  // Renzo-Hearthward.esp bench bases (0x870-0x876)
         std::unordered_map<std::uint32_t, float>  g_reach;    // 0.30.0: owners whose pieces may stand farther out (not saved)
         Change                                    g_change;   // 0.30.0
-        RE::TESObjectREFR*                        g_emptyTo{ nullptr };  // 0.35.0: a stored or packed piece's contents go here (the workbench storage), not to you
+
         float ReachOf(std::uint32_t a_owner, float a_default)
         {
             const auto it = g_reach.find(a_owner);
@@ -805,7 +805,7 @@ namespace HW::Arrange
                 if (wasPlaced) {
                     Changed(r);
                 }
-                if (const auto n = EmptyInto(r, g_emptyTo ? g_emptyTo : RE::PlayerCharacter::GetSingleton()); n > 0 && !a_quiet) {
+                if (const auto n = EmptyInto(r, RE::PlayerCharacter::GetSingleton()); n > 0 && !a_quiet) {
                     Notify(std::format("You take {} item{} out of the {}.", n, n == 1 ? "" : "s", LabelOf(st.piece, st.form)));
                 }
                 r->Disable();
@@ -930,7 +930,7 @@ namespace HW::Arrange
 
 #include "ArrangeLive.inl"
 #include "BuildKits.inl"
-#include "Workshop.inl"
+#include "Slots.inl"
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
@@ -1037,9 +1037,6 @@ namespace HW::Arrange
         }
         void HandleAct(RE::PlayerCharacter* a_player, Act a_a)
         {
-            if (WsAct(a_player, a_a)) {  // 0.35.0 the workshop
-                return;
-            }
             if (!g_holding) {
                 return;
             }
@@ -1120,15 +1117,11 @@ namespace HW::Arrange
                 g_benches[i] = dh->LookupFormID(static_cast<RE::FormID>(0x870 + i), "Renzo-Hearthward.esp");
             }
         }
-        if (auto* dev = RE::BSInputDeviceManager::GetSingleton()) {
-            dev->AddEventSink<RE::InputEvent*>(InputSink::Get());
-            logger::info("Arrange: input sink installed (key {:02X})", Settings::Get().arrangeKey);
-        }
-        Api();  // map the keyboard functions here, on the main thread, before the poll thread uses them
-        InstallDispatchHook();  // 0.32.0: the wheel, the mouse buttons and Esc while holding
-        InstallBenchHook();     // 0.32.2: activating a builder workbench opens the building menu
-        InstallKits();          // 0.33.0: the building menu's kit recipes
-        std::thread(PollThread).detach();
+        // 0.36.0: no keys any more (no carrying, moving, turning, storing or scrapping by hand): a crafted piece builds
+        // itself into its own spot (Slots.inl). Only the workbench's activation is hooked.
+        InstallBenchHook();  // activating a builder workbench opens camp crafting
+        InstallKits();       // the camp crafting list's recipes
+        SlotsInstall();
     }
 
     void Tick(RE::PlayerCharacter* a_player)
@@ -1136,98 +1129,15 @@ namespace HW::Arrange
         if (!a_player) {
             return;
         }
-        KitTick(a_player);  // 0.33.0
-        std::vector<std::uint32_t> fromSink;
-        {
-            std::scoped_lock l(g_keyLock);
-            fromSink.swap(g_keys);
-        }
-        const char* blockedBy = BlockedBy();
-        const bool  blocked = blockedBy != nullptr;
-        if (!Settings::Get().arrange) {
-            if (g_holding) {
-                SetDown(true);
-            }
-            return;
-        }
-        const auto                 now = clock::now();
-        std::vector<std::uint32_t> keys;
-        const auto                 logKey = [&](std::uint32_t a_code, const char* a_via, const char* a_what) {
-            if (g_keyLogs++ < 80) {
-                logger::info("Arrange: key {:02X} from the {}: {}", a_code, a_via, a_what);
-            }
-        };
-        for (const auto k : fromSink) {
-            g_sinkAccepted[k] = now;
-            if (const auto it = g_pollAccepted.find(k); it != g_pollAccepted.end() && now - it->second < 300ms) {
-                continue;  // the poll already sent this press
-            }
-            if (blocked) {
-                logKey(k, "input sink", std::format("ignored, {} is open", blockedBy).c_str());
-            } else {
-                logKey(k, "input sink", "accepted");
-                keys.push_back(k);
-            }
-        }
-        std::vector<std::uint32_t> polled;
-        {
-            std::scoped_lock l(g_pollLock);
-            polled.swap(g_pollKeys);
-        }
-        for (const auto k : polled) {
-            if (!IsOurs(k) || !Settings::Get().arrangeKeyPoll) {  // the turn keys only count while a piece is held
-                continue;
-            }
-            const auto sinkSeen = g_sinkAccepted.find(k);
-            if (std::ranges::find(fromSink, k) != fromSink.end() || (sinkSeen != g_sinkAccepted.end() && now - sinkSeen->second < 300ms)) {
-                continue;  // the sink delivered it too: once is enough
-            }
-            if (const auto it = g_pollAccepted.find(k); it != g_pollAccepted.end() && now - it->second < 150ms) {
-                continue;  // contact bounce
-            }
-            if (g_pollOnlyLogs++ < 6) {
-                logger::info("Arrange: key {:02X} was pressed but never reached the input sink ({} key presses seen by it so far): another mod handles input first. Using the keyboard poll.", k,
-                    g_sinkDowns.load());
-            }
-            if (blocked) {
-                logKey(k, "keyboard poll", std::format("ignored, {} is open", blockedBy).c_str());
-            } else {
-                g_pollAccepted[k] = now;
-                logKey(k, "keyboard poll", "accepted");
-                keys.push_back(k);
-            }
-        }
-        for (const auto k : keys) {
-            HandleKey(a_player, k);
-        }
-        std::vector<Act> acts;
-        {
-            std::scoped_lock l(g_actLock);
-            acts.swap(g_acts);
-        }
-        if (!blocked) {  // a click or wheel notch that opened a menu does nothing here
-            for (const auto a : acts) {
-                HandleAct(a_player, a);
-            }
-        }
+        const auto now = clock::now();
         if (now >= g_scanAt) {
             g_scanAt = now + 500ms;
             Scan();
         }
-        WsTick(a_player, blocked);  // 0.35.0 the workshop
+        KitTick(a_player);    // crafted kit tokens become pieces in their spots
+        SlotsTick(a_player);  // 0.36.0: redeploy after a pitch, old saves' stashed pieces, the retired workbench storage
         if (!g_snapQueue.empty()) {
             SnapQueue();
-        }
-        if (g_holding && !blocked) {
-            if (a_player->IsInCombat() || a_player->IsDead()) {
-                SetDown(true);
-                return;
-            }
-            if (Settings::Get().arrangeLive) {
-                LiveFollow(a_player);  // 0.32.0: Fallout 4 style
-            } else {
-                Follow(a_player, false);
-            }
         }
     }
 
@@ -1399,14 +1309,12 @@ namespace HW::Arrange
                 go.emplace_back(id, sp);
             }
         }
-        g_emptyTo = WsStorage();  // 0.35.0: storage pieces empty into the workbench storage
         for (const auto& [id, sp] : go) {
             ToStash(id, &sp, true);
         }
-        g_emptyTo = nullptr;
         if (!go.empty()) {
             Notify(std::format("{} built piece{} packed up; {}.", go.size(), go.size() == 1 ? "" : "s",
-                Settings::Get().workshopRedeploy ? "they stand again where they were when you pitch the camp" : "the bench can put them back as they were"));
+                "they stand again where they were when you pitch the camp"));
             logger::info("Arrange: {} built piece(s) stashed with their spots (site packed up)", go.size());
         }
     }
@@ -1441,15 +1349,6 @@ namespace HW::Arrange
             g_benchPass = 0;
         });
     }
-    // ---- 0.35.0 the workshop ----
-    WorkshopView WorkshopSnapshot()
-    {
-        std::scoped_lock l(g_wsViewLock);
-        return g_wsView;
-    }
-    bool               WorkshopActive() { return g_wsActive; }
-    void               WorkshopEnter() { PushAct(Act::kWsEnter); }
-    RE::TESObjectREFR* WorkshopStorage() { return WsStorage(); }
 
     bool OpenCampCrafting()
     {
@@ -1560,14 +1459,11 @@ namespace HW::Arrange
         }
         return n;
     }
-    std::string_view KitDescription(RE::FormID a_kit)
+    std::string KitDescription(RE::FormID a_kit)
     {
-        const auto it = g_kitOf.find(a_kit);
-        if (it == g_kitOf.end() || it->second >= Catalog::kPieces.size()) {
-            return {};
-        }
-        return Catalog::DescOf(Catalog::kPieces[it->second]);
+        return KitDescText(a_kit);
     }
+    std::vector<std::array<std::string, 3>> TestSlots() { return SlotTests(); }
     void RenameOwner(std::uint32_t a_from, std::uint32_t a_to)
     {
         std::size_t n = 0;
@@ -2005,17 +1901,7 @@ namespace HW::Arrange
         g_held = {};
         g_holding = false;
         g_live = {};
-        g_ws = {};  // 0.35.0
-        g_wsActive = false;
-        g_wsRot = 0;
-        g_wsCampUp = false;
-        g_wsRedeployAt = {};
-        g_areaOk = false;
-        g_emptyTo = nullptr;
-        {
-            std::scoped_lock lv(g_wsViewLock);
-            g_wsView = {};
-        }
+        SlotsRevert();  // 0.36.0
         {
             std::scoped_lock la(g_actLock);
             g_acts.clear();

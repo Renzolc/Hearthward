@@ -161,26 +161,8 @@ namespace HW::Menu
             Check("Wanderers", s.siteWanderers, "0.23.0: themed wanderers (pilgrims, scholars, traders and more) stop by your rank II+ sites with a small trade and a rumor.");
             SliderF("Days between wanderers", s.wandererDays, 1.0f, 14.0f, "%.0f", "0.23.0: game days between wanderers at the same site.");
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
-            ImGui::SeparatorText("Arranging pieces (0.32.1)");
-            Check("Live placement", s.arrangeLive, "The held piece follows your crosshair onto what you look at, green where it fits, red where it doesn't (Fallout 4 style). Off: the 0.31 behaviour.");
-            Check("Lean with the ground", s.arrangeAlign, "Small props lean with the surface under them; furniture and stations stay upright.");
-            SliderF("Most lean (degrees)", s.arrangeMaxTilt, 0.0f, 45.0f, "%.0f", "How far a prop may lean.");
-            Check("Green/red tint", s.arrangeTint, "The held piece glows green where it fits and red where it doesn't.");
-            SliderF("Steepest ground (degrees)", s.arrangeMaxSlope, 5.0f, 90.0f, "%.0f", "Steeper ground is refused (a raised piece ignores it).");
-            SliderF("Fine turn (degrees)", s.arrangeFineStep, 0.1f, 15.0f, "%.1f", "Per wheel notch or Z/X press with Shift held.");
-            SliderF("Snap grid (units)", s.arrangeGrid, 0.0f, 256.0f, "%.0f", "B toggles snapping to the site's grid (0 = angle only).");
-            SliderF("Snap angle (degrees)", s.arrangeSnapAngle, 0.0f, 90.0f, "%.0f", "B toggles snapping the turn to this step.");
-            Check("No collision while held", s.arrangeNoCollision, "The held piece can't shove you, NPCs or loose items; it gets its collision back when set down.");
-            Check("Show the controls", s.arrangeHint, "A message with the controls when you pick a piece up.");
-            SliderF("Drop distance (units)", s.arrangeDrop, 0.0f, 400.0f, "%.0f", "0.32.1: the held piece drops onto the surface under it when its bottom is this close; higher it floats (red).");
-            SliderF("Glide speed", s.arrangeSmooth, 0.0f, 60.0f, "%.0f", "0.32.1: how fast the piece follows the crosshair (per second; 0 = at once).");
-            Check("Snap to edges", s.arrangeEdgeSnap, "0.32.1: square up and slide flush against a nearby piece's edge.");
-            Check("E sets down, Tab puts back", s.arrangeActivatePlace, "0.32.1: Fallout 4 keys while holding a piece.");
-            Check("Place anywhere", s.arrangeFreePlace, "0.32.2: overlapping, inside the ground or a rock, floating and in water are all fine; only too far from the site is refused.");
-            SliderF("Sink limit (units)", s.arrangeMaxSink, 0.0f, 1000.0f, "%.0f", "0.32.2: how far Alt+wheel / Page Down may lower a piece into the surface.");
-            Check("Workbench opens camp crafting", s.arrangeWorkbenchMenu, "0.32.2: E on a Hearthward workbench opens the camp crafting list.");
-            Check("Crafted pieces go into your hands", s.arrangeBuildPlace, "0.32.2: a crafted piece is held at once to be placed (off: it goes to the stash).");
-            Check("Basic camp (fire and kit only)", s.campBasicOnly, "0.32.2: a new camp is only the fire and the Camp Kit; craft the rest.");
+            ImGui::SeparatorText("Camp crafting (0.36.0)");
+            Check("Basic camp (fire and kit only)", s.campBasicOnly, "A new camp is only the fire and the Camp Kit; craft the rest at the workbench (each piece builds into its own spot).");
             Check("Camp fire opens camp crafting", s.campFireMenu, "0.32.2: E on the camp's fire (Campfire mod) asks: camp crafting or tend the fire.");
             Check("Camp sounds", s.campSounds, "0.33.1: a short vanilla (or Campfire, if installed) sound for pitching, packing, placing, storing, scrapping, crafting, menus and ranks.");
             SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "0.33.1: overall volume of those cues (0 = silent, 1 = each cue's full level).");
@@ -737,124 +719,12 @@ namespace HW::Menu
                 ImGui::TextUnformatted(created->GetName());
                 ImGui::Separator();
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
-                ImGui::TextUnformatted(desc.data());
+                ImGui::TextUnformatted(desc.c_str());
                 ImGui::PopTextWrapPos();
             }
             ImGui::End();
         }
 
-
-        // 0.35.0 the workshop HUD, Fallout 4 style: the menu rows across the top, the circle and the actions at the bottom
-        void RenderWorkshop()
-        {
-            const auto v = Arrange::WorkshopSnapshot();
-            if (!v.active) {
-                return;
-            }
-            auto*       vp = ImGui::GetMainViewport();
-            const float w = vp ? vp->Size.x : 1920.0f, h = vp ? vp->Size.y : 1080.0f;
-            const float x0 = vp ? vp->Pos.x : 0.0f, y0 = vp ? vp->Pos.y : 0.0f;
-            const ImGui::ImVec4 gold{ 1.0f, 0.82f, 0.35f, 1.0f }, dim{ 0.65f, 0.65f, 0.65f, 1.0f }, white{ 0.95f, 0.95f, 0.92f, 1.0f },
-                red{ 1.0f, 0.35f, 0.3f, 1.0f }, green{ 0.45f, 0.95f, 0.45f, 1.0f };
-            const auto flags = ImGui::ImGuiWindowFlags_NoTitleBar | ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoInputs |
-                               ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_NoSavedSettings;
-            // a row of entries; the selected one bright (gold on the row you are moving along), a window of 9 around it
-            auto row = [&](const std::vector<std::string>& a_items, int a_sel, bool a_focus) {
-                const int n = static_cast<int>(a_items.size());
-                const int from = std::clamp(a_sel - 4, 0, std::max(0, n - 9)), to = std::min(n, from + 9);
-                if (from > 0) {
-                    ImGui::TextColored(dim, "<");
-                    ImGui::SameLine();
-                }
-                for (int i = from; i < to; ++i) {
-                    if (i > from) {
-                        ImGui::SameLine(0.0f, 18.0f);
-                    }
-                    if (i == a_sel) {
-                        ImGui::TextColored(a_focus ? gold : white, "[ %s ]", a_items[i].c_str());
-                    } else {
-                        ImGui::TextColored(dim, "%s", a_items[i].c_str());
-                    }
-                }
-                if (to < n) {
-                    ImGui::SameLine();
-                    ImGui::TextColored(dim, ">");
-                }
-            };
-            if (v.held.empty()) {
-                ImGui::SetNextWindowPos(ImGui::ImVec2(x0 + w * 0.5f, y0 + h * 0.03f), ImGui::ImGuiCond_Always, ImGui::ImVec2(0.5f, 0.0f));
-                ImGui::SetNextWindowBgAlpha(0.78f);
-                if (ImGui::Begin("Hearthward workshop", nullptr, flags)) {
-                    row(v.folders, v.folder, v.level == 0);
-                    ImGui::Separator();
-                    row(v.cats, v.cat, v.level == 1);
-                    ImGui::Separator();
-                    std::vector<std::string> tiles;
-                    for (const auto& t : v.tiles) {
-                        tiles.push_back(t.stored ? std::format("{} x{}", t.label, t.stored) : t.label);
-                    }
-                    row(tiles, v.item, v.level == 2);
-                    if (v.item >= 0 && v.item < static_cast<int>(v.tiles.size())) {
-                        const auto& t = v.tiles[v.item];
-                        ImGui::Separator();
-                        ImGui::TextColored(white, "%s", t.label.c_str());
-                        if (t.stored) {
-                            ImGui::TextColored(green, "%u stored: builds for free", static_cast<unsigned>(t.stored));
-                        } else if (t.cost.empty()) {
-                            ImGui::TextColored(green, "No materials needed");
-                        } else {
-                            for (const auto& c : t.cost) {
-                                ImGui::TextColored(t.afford ? white : red, "  %s", c.c_str());
-                            }
-                        }
-                        if (t.locked) {
-                            ImGui::TextColored(red, "Locked: needs %s", t.lock.c_str());
-                        }
-                        if (!t.desc.empty()) {
-                            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 34.0f);
-                            ImGui::TextColored(dim, "%s", t.desc.c_str());
-                            ImGui::PopTextWrapPos();
-                        }
-                    }
-                }
-                ImGui::End();
-            }
-            ImGui::SetNextWindowPos(ImGui::ImVec2(x0 + w * 0.5f, y0 + h * 0.97f), ImGui::ImGuiCond_Always, ImGui::ImVec2(0.5f, 1.0f));
-            ImGui::SetNextWindowBgAlpha(0.7f);
-            if (ImGui::Begin("Hearthward workshop status", nullptr, flags)) {
-                ImGui::TextColored(gold, "%s", v.area.c_str());
-                ImGui::SameLine(0.0f, 16.0f);
-                ImGui::TextColored(white, "Build circle %.0f m (you: %.0f m from its centre)", v.radiusM, v.distM);
-                if (v.budget > 0) {  // 0.35.1 the size bar, Fallout 4 style
-                    ImGui::SameLine(0.0f, 16.0f);
-                    const float frac = static_cast<float>(v.pieces) / static_cast<float>(v.budget);
-                    ImGui::TextColored(frac > 1.0f ? red : white, "Size");
-                    ImGui::SameLine();
-                    ImGui::ProgressBar(std::min(frac, 1.0f), ImGui::ImVec2(160.0f, 0.0f), std::format("{} / {}", v.pieces, v.budget).c_str());
-                }
-                if (!v.held.empty()) {
-                    if (v.heldOk) {
-                        ImGui::TextColored(green, "%s: fits", v.held.c_str());
-                    } else {
-                        ImGui::TextColored(red, "%s: %s", v.held.c_str(), v.heldWhy.c_str());
-                    }
-                    ImGui::TextColored(dim, "E place   Hold LMB/RMB turn (Shift slow)   Wheel distance   Alt+wheel/PgUp/PgDn height   Tab cancel");
-                } else if (!v.hover.empty()) {
-                    ImGui::TextColored(white, "%s", v.hover.c_str());
-                    ImGui::SameLine(0.0f, 16.0f);
-                    ImGui::TextColored(gold, "%s", v.hoverKeys.c_str());
-                } else {
-                    ImGui::TextColored(dim, "Left/Right or wheel: along the row   Up/Down: rows   E/Enter/click: pick   Tab: back   T: workbench storage   V or Esc: leave");
-                }
-                if (!v.prompt.empty()) {
-                    ImGui::TextColored(gold, "%s", v.prompt.c_str());
-                }
-                if (!v.outside.empty()) {
-                    ImGui::TextColored(red, "%s", v.outside.c_str());
-                }
-            }
-            ImGui::End();
-        }
 
     void Register()
     {
@@ -870,8 +740,6 @@ namespace HW::Menu
         SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);  // 0.7.2
         static auto* s_craftDesc = SKSEMenuFramework::AddHudElement(&RenderCraftDesc);
         (void)s_craftDesc;
-        static auto* s_workshop = SKSEMenuFramework::AddHudElement(&RenderWorkshop);  // 0.35.0
-        (void)s_workshop;
         logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Site Ledgers, Status, Debug)");
     }
 }

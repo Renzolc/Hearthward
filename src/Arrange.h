@@ -116,7 +116,7 @@ namespace HW::Arrange
     bool                       MoveFreeTo(RE::FormID a_ref, const RE::NiPoint3& a_pos);  // test mode: as if moved and set down there
     // 0.31.0 home defense: what a built piece is (false if it is not one); disabled ones too (a raid's wrecked pieces)
     bool                       FreeInfo(RE::FormID a_ref, std::uint16_t& a_piece, RE::FormID& a_form, bool& a_extras);
-    std::string_view           KitDescription(RE::FormID a_kit);  // 0.33.1: catalog text for a building-menu kit token
+    std::string                KitDescription(RE::FormID a_kit);  // 0.33.1: catalog text for a crafting-list kit token (0.36.0: and where it is built)
     // 0.31.3 test mode: press an arrange key through the input handler (main thread; no input sent), read the held piece
     void                       TestKey(std::uint32_t a_code);
     void                       TestLook(RE::FormID a_ref);        // 0.31.5 test mode: the crosshair rests on this piece (0 = back to the real crosshair)
@@ -145,33 +145,8 @@ namespace HW::Arrange
     void        TestToggleSnap();
     const char* TestFitText(int a_fit);
 
-    // ---- 0.35.0 the workshop, Fallout 4 style (src/Workshop.inl, docs/plans/fo4-workshop-spec.md) ----
-    struct WorkshopTile
-    {
-        std::string              label;
-        std::uint16_t            stored{ 0 };  // copies in the stash (built again for free)
-        bool                     locked{ false };
-        bool                     afford{ true };
-        std::string              lock;
-        std::vector<std::string> cost;  // "Iron Ingot 2 (5)": need, have
-        std::string              desc;
-    };
-    struct WorkshopView
-    {
-        bool                      active{ false };
-        std::string               area;
-        float                     radiusM{ 0 }, distM{ 0 };
-        std::uint32_t             pieces{ 0 }, budget{ 0 };  // 0.35.1 the size bar: pieces against the area's budget
-        std::vector<std::string>  folders, cats;
-        int                       folder{ 0 }, cat{ 0 }, item{ 0 }, level{ 0 };
-        std::vector<WorkshopTile> tiles;
-        std::string               hover, hoverKeys, held, heldWhy, prompt, outside;
-        bool                      heldOk{ true };
-    };
-    WorkshopView       WorkshopSnapshot();  // any thread (the HUD)
-    bool               WorkshopActive();
-    void               WorkshopEnter();     // any thread (queued)
-    RE::TESObjectREFR* WorkshopStorage();   // the workbench storage (one persistent chest)
+    // ---- 0.36.0 camp crafting, Hearthfire style (src/Slots.inl, docs/plans/camp-crafting.md) ----
+    std::vector<std::array<std::string, 3>> TestSlots();  // test mode, main thread: status, name, detail
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);

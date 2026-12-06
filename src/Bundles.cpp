@@ -1841,10 +1841,8 @@ namespace HW::Bundles
             if (a_kind == kNeutral) {  // 0.19.0: the camp chest empties into your pack
                 if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.neutralChest) {
                     if (auto* ref = Ref(PieceRef(kNeutral, f.neutralChest->GetFormID()))) {
-                        auto* store = Settings::Get().workshop ? Arrange::WorkshopStorage() : nullptr;  // 0.35.0: into the workbench storage
-                        if (const auto n = MoveAllItems(ref, store ? store : static_cast<RE::TESObjectREFR*>(player)); n > 0) {
-                            Notify(store ? std::format("{} item{} from the camp chest go into the workbench storage.", n, n == 1 ? "" : "s")
-                                         : std::format("You take {} item{} back from the camp chest.", n, n == 1 ? "" : "s"));
+                        if (const auto n = MoveAllItems(ref, player); n > 0) {
+                            Notify(std::format("You take {} item{} back from the camp chest.", n, n == 1 ? "" : "s"));
                         }
                     }
                 }
@@ -2125,7 +2123,7 @@ namespace HW::Bundles
             if (a_button == 0) {
                 QueueMain([] { Arrange::OpenCampCrafting(); });  // 0.33.0: the building menu (the game's crafting menu at a workbench)
             } else if (a_button == 1) {
-                QueueMain([] { Sites::OpenBuilding(0); });  // the stash, put back, styles, founding a base
+                QueueMain([] { Sites::OpenBuilding(0); });  // 0.36.0 camp options: founding a base, home defense
             } else if (a_button == 2) {
                 QueueMain([kind] { PackUp(kind); });
             } else if (a_button == 3 && kind == kHunter) {
@@ -2138,8 +2136,8 @@ namespace HW::Bundles
                 g_kitKind = a_kind;
                 const auto title = std::format("{} Kit", kDefs[a_kind].name);
                 Sounds::Play(Sounds::Cue::MenuOpen);
-                const bool ok = a_kind == kHunter ? RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Upgrade Camp", "Cancel")
-                                                  : RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Cancel");
+                const bool ok = a_kind == kHunter ? RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Camp options", "Pack Up", "Upgrade Camp", "Cancel")
+                                                  : RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Camp options", "Pack Up", "Cancel");
                 if (ok) {
                     return;
                 }
@@ -2147,7 +2145,7 @@ namespace HW::Bundles
             }
             if (a_kind == kHunter) {
                 g_kitKind = a_kind;
-                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Camp crafting", "Building options", "Pack Up", "Upgrade Camp", "Cancel")) {
+                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Camp crafting", "Camp options", "Pack Up", "Upgrade Camp", "Cancel")) {
                     AskPackUp(a_kind);
                 }
                 return;

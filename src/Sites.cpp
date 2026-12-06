@@ -2122,7 +2122,7 @@ namespace HW::Sites
                 add("Home", [a_i] { OpenHome(a_i); });
             }
             if (Settings::Get().arrange && labels.size() < 5) {
-                add("Build and place pieces", [] { OpenBuilding(0); });  // 0.28.0
+                add("Camp crafting and options", [] { OpenBuilding(0); });  // 0.36.0
             }
             add("Back", [a_i] { OpenBoard(a_i); });
             ShowButtons(std::format("{}: {} (comfort {:.0f}).", d.title, ComfortWord(s.comfort), s.comfort), labels);
@@ -4094,30 +4094,18 @@ namespace HW::Sites
     // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. Since 0.30.0 the
     // base's palisade and stage buildings move too (see ForEachArrangeable below and BaseBuild.inl).
     std::int32_t CampRankNow() { return CampRank(); }
-    // 0.35.1: build radii in metres, camp ranks 0-V and base stages Hearth-Keep, rescaled from Fallout 4's settlement build
-    // areas (docs/plans/fo4-workshop-spec.md, section 8): the smallest FO4 areas reach about 37 m from the workbench, the
-    // median about 61 m. A camp stays smaller than that; the Keep stops at 60 m, the 2x2-cell limit of a base.
-    constexpr std::array<float, 6> kCampBuildM{ { 12.0f, 15.0f, 18.0f, 22.0f, 26.0f, 30.0f } };
-    constexpr std::array<float, 5> kBaseBuildM{ { 35.0f, 42.0f, 50.0f, 56.0f, 60.0f } };
-    bool BuildAreaAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, BuildArea& a_out, float a_slack)
+    bool CraftHomeAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, CraftHome& a_out)
     {
-        const auto& kCampM = kCampBuildM;
-        const auto& kBaseM = kBaseBuildM;
-        const float     m = Settings::kUnitsPerMeter;
         for (const auto& b : g_bases) {
-            const float r = kBaseM[StageOf(b)] * m;
-            if (b.ws == a_ws && Dist2D(a_pos, b.center) <= r + a_slack) {
-                a_out = BuildArea{ b.ws, b.center, r, BaseOwner(b), true, BaseName(b) };
+            if (b.ws == a_ws && Dist2D(a_pos, b.center) <= BaseReach(b)) {
+                a_out = CraftHome{ b.ws, b.center, BaseOwner(b), true, BaseName(b) };
                 return true;
             }
         }
         Bundles::CampInfo ci;
-        if (Bundles::CampFrame(4, ci) && ci.worldspace == a_ws) {
-            const float r = std::max(kCampM[std::clamp(CampRank(), 0, 5)] * m, ci.radius + 2.0f * m);
-            if (Dist2D(a_pos, ci.center) <= r + a_slack) {
-                a_out = BuildArea{ ci.worldspace, ci.center, r, Arrange::OwnerId('C', "4"), false, "Your camp" };
-                return true;
-            }
+        if (Bundles::CampFrame(4, ci) && ci.worldspace == a_ws && Dist2D(a_pos, ci.center) <= Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter) {
+            a_out = CraftHome{ ci.worldspace, ci.center, Arrange::OwnerId('C', "4"), false, "Your camp" };
+            return true;
         }
         return false;
     }
@@ -4220,33 +4208,16 @@ namespace HW::Sites
         return out;
     }
     // 0.34.0: the Ward totem and the Lair Hearts (read-only: forms, catalog, recipes' attunement globals, migration flag)
-    std::vector<TestLine> TestWorkshop()
+    std::vector<TestLine> TestSlots()
     {
         std::vector<TestLine> out;
-        auto*                 store = Arrange::WorkshopStorage();
-        auto*                 sb = store ? store->GetBaseObject() : nullptr;
-        out.push_back(Mk(sb && sb->Is(RE::FormType::Container) ? "PASS" : "FAIL", "workshop storage chest (HW_WorkshopStorageRef)",
-            sb ? std::format("{:08X} {}", store->GetFormID(), sb->GetName()) : "missing: Renzo-Hearthward.esp older than 0.35.0"));
-        auto* dh = RE::TESDataHandler::GetSingleton();
-        const auto& p0 = Arrange::Catalog::kPieces[0];
-        auto*       bf = dh ? dh->LookupForm<RE::TESBoundObject>(p0.id, "Skyrim.esm"sv) : nullptr;
+        auto*                 dh = RE::TESDataHandler::GetSingleton();
+        const auto&           p0 = Arrange::Catalog::kPieces[0];
+        auto*                 bf = dh ? dh->LookupForm<RE::TESBoundObject>(p0.id, "Skyrim.esm"sv) : nullptr;
         out.push_back(Mk(bf && bf->Is(RE::FormType::Furniture) && p0.id == 0x036ED3 ? "PASS" : "FAIL", "the bedroll is the real Bedroll01 furniture (not the flat lay-down marker)",
-            std::format("{:06X} {}", p0.id, bf ? bf->GetName() : "?")));
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        auto* ws = player ? player->GetWorldspace() : nullptr;
-        Bundles::CampInfo ci;
-        if (player && Bundles::CampFrame(4, ci) && ws && ws->GetFormID() == ci.worldspace) {
-            BuildArea a;
-            const bool at = BuildAreaAt(ci.center, ci.worldspace, a);
-            const float want = std::max(kCampBuildM[std::clamp(CampRank(), 0, 5)] * Settings::kUnitsPerMeter, ci.radius + 2.0f * Settings::kUnitsPerMeter);
-            out.push_back(Mk(at && (a.base || std::abs(a.radius - want) < 1.0f) ? "PASS" : "FAIL", "the camp's build circle follows its rank",
-                std::format("rank {}: {} m{}", CampRank(), a.radius / Settings::kUnitsPerMeter, a.base ? " (a base holds the camp's spot)" : "")));
-            RE::NiPoint3 outPt = ci.center;
-            outPt.x += a.radius + 200.0f;
-            BuildArea b;
-            out.push_back(Mk(!BuildAreaAt(outPt, ci.worldspace, b) || b.base ? "PASS" : "FAIL", "just outside the circle is outside", std::format("{:.0f} units out", a.radius + 200.0f)));
-        } else {
-            out.push_back(Mk("SKIP", "the camp's build circle", "no camp stands where you are"));
+            bf ? std::format("{:08X} {}", bf->GetFormID(), bf->GetName()) : "missing"));
+        for (const auto& l : Arrange::TestSlots()) {
+            out.push_back(Mk(l[0] == "PASS" ? "PASS" : l[0] == "SKIP" ? "SKIP" : "FAIL", l[1], l[2]));
         }
         return out;
     }

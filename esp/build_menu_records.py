@@ -18,21 +18,22 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0xCF0, 0xCFF), (0xD29, 0xD3F), (0xEE0, 0xEFF),
              (0xF6B, 0xF7F), (0xFB3, 0xFFF)]
-# 0.35.1: the top row in Fallout 4's order (FO4 data: FLST WorkshopMenuMain, Build / Furniture / Decor / Power / ... / Crafting),
-# with Storage beside Furniture and Trophies beside Decor as FO4 nests them; record ids are keyed by name, so the order is free
-FOLDERS = ['Structures', 'Furniture', 'Storage', 'Decor', 'Trophies', 'Lighting', 'Crafting', 'Lair', 'Other']
+# 0.36.0: the camp crafting list's categories, Hearthfire style: (keyword suffix, the category name the list shows)
+FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Furniture', 'Furniture'), ('Storage', 'Storage'),
+                ('Crafting', 'Crafting Stations'), ('Decor', 'Decor and Trophies'), ('Lighting', 'Lighting'), ('Lair', 'Add-ons')]
+FOLDERS = [k for k, _ in FOLDER_NAMES]
 # material: (value, weight) of one, for the kit's VAL and WGT columns
 MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (10, 2.0), 0x0800E4: (3, 0.1), 0x034CD6: (1, 0.5),
         0x03AD74: (15, 2.0)}
-FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Other', 'Builder workbench': 'Crafting',
-             'Trophy board': 'Trophies', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
+FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
+             'Trophy board': 'Decor', "Cat's Eye charm": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
              'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures'}
 CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
               'Floors I': 'Decor', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
               'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
               'Halls': 'Structures', 'Walls and gates': 'Structures', 'Towers': 'Structures', 'Keep': 'Structures',
-              'Camp basics': 'Other', 'Lair ward': 'Lair', 'Lair heart': 'Lair'}
+              'Camp basics': 'Furniture', 'Lair ward': 'Lair', 'Lair heart': 'Lair'}
 
 # the two Renzo-Hearthward.esp pieces: their model and bounds as build_esp.py writes them
 OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-72, -10, -34, 81, 75, 64]),
@@ -117,7 +118,7 @@ def records(B):
         rec = get(f'COBJ:{key}')
         frec = get(f'COBJ:free:{key}')
         catname, rank = cats[p['cat']]
-        folder = 'Storage' if p['type'] == 'CONT' else FOLDER_OF.get(p['label'], CAT_FOLDER.get(catname, 'Other'))
+        folder = 'Storage' if p['type'] == 'CONT' else FOLDER_OF.get(p['label'], CAT_FOLDER.get(catname, 'Decor'))
         value = sum(MATS.get(m, (5, 1.0))[0] * n for m, n in p['cost'])
         weight = round(sum(MATS.get(m, (5, 1.0))[1] * n for m, n in p['cost']), 1)
         b = bounds_by_edid.get(p['edid']) or [-24, -24, 0, 24, 24, 48]
@@ -149,14 +150,14 @@ def records(B):
              f'constexpr std::array<std::uint32_t, {len(defs)}> kKitTokens{{ {{']
     lines += [f'    0x{tok:03X},  // {i}: {name} ({folder}, rank {rank}, value {value}, weight {weight})' for tok, i, name, folder, rank, value, weight in defs]
     lines += ['} };', '']
-    # 0.35.0 the workshop menu's top row (Fallout 4 style): the folders, and each piece's folder and attunement GLOB
-    lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{f}"' for f in FOLDERS) + ' } };',
+    # the crafting list's categories, and each piece's category and attunement GLOB
+    lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',
               f'constexpr std::array<std::uint8_t, {len(defs)}> kKitFolderOf{{ {{ ' + ', '.join(str(FOLDERS.index(folder)) for _, _, _, folder, *_ in defs) + ' } };',
               f'constexpr std::array<std::uint16_t, {len(defs)}> kKitAttune{{ {{ ' + ', '.join(f'0x{HEART_ATTUNE.get(pieces[i]["edid"], 0):03X}' for _, i, *_ in defs) + ' } };', '']
     gpl = ''.join((ROOT / 'src' / 'Building.inl').read_text().splitlines(keepends=True)[:18]) + '\n'
     (ROOT / 'src' / 'BuildKitDefs.inl').write_text(gpl + '\n'.join(lines))
     js = {'$schema': 'https://raw.githubusercontent.com/Exit-9B/CraftingCategories/main/docs/CraftingCategories.schema.json',
           'sections': {'HEARTHWARD': {'priority': 5, 'keywords': ['HW_BuildKit'], 'icon': {'source': 'skyui/icons_item_psychosteve.swf', 'label': 'default_misc'}}},
-          'categories': {f: {'section': 'HEARTHWARD', 'keywords': [f'HW_BuildCat_{f}']} for f in FOLDERS}}
+          'categories': {name: {'section': 'HEARTHWARD', 'keywords': [f'HW_BuildCat_{f}']} for f, name in FOLDER_NAMES}}
     (ROOT / 'assets' / 'SKSE' / 'Plugins' / 'CraftingCategories' / 'Renzo-Hearthward.json').write_text(json.dumps(js, indent=2) + '\n')
     return out

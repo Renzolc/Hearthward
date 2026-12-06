@@ -17,12 +17,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
-// 0.33.0 the building menu, Hearth Craft style: E on a Builder Workbench opens the game's own crafting menu
-// ("Builder Workbench: Choose an item to create") listing every camp piece as a recipe (esp/build_menu_records.py):
-// materials in the Requires line, the piece on the bench as the preview, unaffordable ones greyed by the game, folders
-// from Crafting Categories. A recipe creates a kit token; when you leave the bench each token is taken back and its piece
-// is put in your hands (the Fallout 4 hold), one after another. The camp fire and the Camp Kit open the same menu at the
-// nearest workbench, or lay out a temporary one in front of you that is folded away when you stand up.
+// Camp crafting, Hearthfire style (0.33.0; 0.36.0 builds into fixed spots): E on a Builder Workbench opens the game's
+// own crafting menu listing every camp piece as a recipe (esp/build_menu_records.py): materials in the Requires line,
+// the piece on the bench as the preview, unaffordable ones greyed by the game, categories from Crafting Categories. A
+// recipe creates a kit token; the DLL takes it back at once and the piece builds itself into its own spot in the camp
+// or base layout (Slots.inl). The camp fire and the Camp Kit open the same menu at the nearest workbench, or lay out a
+// temporary one in front of you that is folded away when you stand up.
 // Included in Arrange.cpp's private namespace after ArrangeLive.inl.
 #include "BuildKitDefs.inl"
 static_assert(kKitTokens.size() == Catalog::kPieces.size(), "rebuild the esp: esp/build_menu_records.py makes a kit per catalog piece");
@@ -90,16 +90,19 @@ void InstallKits()
     logger::info("Building menu: {} of {} kit recipes found in Renzo-Hearthward.esp{}", g_kitOf.size(), kKitTokens.size(),
         g_kitOf.empty() ? " (the esp is older than the DLL: the workbench shows no camp pieces)" : "");
 }
-std::string_view KitDescription(RE::FormID a_kit)
+std::string SlotText(std::uint16_t a_piece);  // Slots.inl
+std::string KitDescText(RE::FormID a_kit)
 {
     const auto it = g_kitOf.find(a_kit);
     if (it == g_kitOf.end() || it->second >= Catalog::kPieces.size()) {
         return {};
     }
-    return Catalog::DescOf(Catalog::kPieces[it->second]);
+    const auto spot = SlotText(it->second);
+    return std::format("{}{}{}", Catalog::DescOf(Catalog::kPieces[it->second]), spot.empty() ? "" : "\n\n", spot);
 }
+bool SlotBuild(std::uint16_t a_piece, bool a_crafted);  // Slots.inl
 bool Seated(RE::PlayerCharacter* a_p) { return a_p->AsActorState()->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal; }
-// kit tokens you carry become stashed pieces waiting to be held
+// kit tokens you carry become pieces in their spots (Slots.inl)
 void TakeKits(RE::PlayerCharacter* a_p)
 {
     for (const auto& [tok, piece] : g_kitOf) {
@@ -109,12 +112,10 @@ void TakeKits(RE::PlayerCharacter* a_p)
             continue;
         }
         a_p->RemoveItem(f, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-        Sounds::Play(Sounds::Cue::Craft);
+        logger::info("Camp crafting: {} x{} crafted", LabelOf(piece, 0), n);
         for (std::int32_t i = 0; i < n; ++i) {
-            AddToStash(piece);
-            g_kitPending.push_back(piece);
+            SlotBuild(piece, true);
         }
-        logger::info("Building menu: {} x{} built at the workbench; into your hands next", LabelOf(piece, 0), n);
     }
 }
 void KitTick(RE::PlayerCharacter* a_p)
@@ -144,12 +145,12 @@ void KitTick(RE::PlayerCharacter* a_p)
         }
         return;
     }
-    if (ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) {
-        return;
-    }
-    if (g_kitDirty.exchange(false) || now - g_kitScanAt > 5s) {
+    if (g_kitDirty.exchange(false) || now - g_kitScanAt > 2s) {
         g_kitScanAt = now;
         TakeKits(a_p);
+    }
+    if (ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) {
+        return;
     }
     if (Seated(a_p) || ui->GameIsPaused()) {
         return;
@@ -163,17 +164,6 @@ void KitTick(RE::PlayerCharacter* a_p)
         g_tempBench = 0;
         g_tempBenchUsed = false;
     }
-    if (!g_kitPending.empty() && !g_holding) {
-        const auto piece = g_kitPending.front();
-        g_kitPending.erase(g_kitPending.begin());
-        if (PlaceFromStash(piece)) {
-            if (!g_kitPending.empty()) {
-                Notify(std::format("{} more built piece{} after this one (Tab puts the rest into the stash).", g_kitPending.size(), g_kitPending.size() == 1 ? "" : "s"));
-            }
-        } else {
-            Notify(std::format("The {} waits in the stash.", LabelOf(piece, 0)));
-        }
-    }
 }
 // the camp fire's and the Camp Kit's "Camp crafting": the nearest workbench, or a temporary one in front of you
 bool OpenCampCraftingNow()
@@ -182,14 +172,6 @@ bool OpenCampCraftingNow()
     auto* tes = RE::TES::GetSingleton();
     auto* dh = RE::TESDataHandler::GetSingleton();
     if (!p || !tes || !dh) {
-        return false;
-    }
-    if (Settings::Get().workshop) {  // 0.35.0: camp crafting is the workshop
-        PushAct(Act::kWsEnter);
-        return true;
-    }
-    if (g_holding) {
-        Notify("Set down the piece you are holding first.");
         return false;
     }
     RE::TESObjectREFR* best = nullptr;

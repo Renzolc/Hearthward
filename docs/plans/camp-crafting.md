@@ -1,0 +1,112 @@
+# Camp crafting (0.36.0)
+
+Hearthward's building is simple, Hearthfire-style crafting. This replaces the Fallout 4 style workshop of 0.35
+(build mode, carrying pieces, the build circle and the size bar) and the 0.27 arrange keys.
+
+## What the player does
+
+1. Cast **Set up Camp** (learned from the first Camp Kit) to pitch the basic camp: the fire and the Camp Kit.
+   Floors are Camp-tier recipes, so the basic camp is fire + kit + floors from the first night.
+2. Activate the **Builder Workbench** (or "Camp crafting" at the fire or the Camp Kit; with no workbench yet a
+   temporary one is laid out) to open the vanilla crafting list. One list, seven categories:
+   Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons.
+   Each recipe shows its materials and a description: what the piece does and where it will stand.
+3. Craft. When the list closes, each crafted piece appears in **its own preset spot** in the camp layout. Nothing
+   is placed by hand; there are no build keys.
+
+Camp rank unlocks recipes in one linear progression (Camp, then ranks I-V). The workbench, bedroll, hide lean-to,
+chest and trophy board are rank-0 recipes. Packing the camp (Set up Camp at a standing camp) keeps everything built;
+pitching it again puts every piece back in its spot.
+
+## How it works
+
+- Each recipe is a vanilla COBJ at the Builder Workbench (keyword `HW_LairBuilderKeyword`) that makes a kit token
+  (`HW_Kit_*`, one per catalog piece). The DLL takes the token back (every 2 s, and when the menu closes) and builds
+  the piece (`src/Slots.inl`, `SlotBuild`).
+- Categories come from Crafting Categories (Exit-9B): `SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`,
+  generated with the recipes by `esp/build_menu_records.py`. Without that mod the recipes sit under MISC.
+- Spots are in the camp's own frame (units, y forward, x right, the fire at (0,-60)), so they turn with the camp.
+  A founded base uses the same table around its centre. A spot with no yaw faces the fire.
+
+## The swap rule
+
+Pieces that share a group swap. A new piece takes the **first empty spot** of its group. If every spot is taken, it
+replaces the **first spot holding a different piece**: the old piece is taken down, anything stored in it and its
+**full materials go back to your pack**. If every spot already holds this same piece, the craft is refused and the
+materials go back. Under debug free crafting nothing is refunded.
+
+## Spot table (`SlotGroups()` in `src/Slots.inl`)
+
+| Group | Where | Spots | Pieces |
+|---|---|---|---|
+| workbench | by the fire, on the right | 1 | Builder workbench |
+| shelter | behind the fire | 1 | Hide lean-to, Nordic tent, Imperial tent |
+| beds | under the shelter, then either side of it | 3 | Bedroll, Bed |
+| floors | under the shelter, then by the seats | 3 | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor, Plank floor, worn |
+| foundation | on the left of the camp | 1 | Wooden platform, Wooden platform, open, Stone platform |
+| storage | left of the fire, then by the workbench | 3 | Storage chest, Hunter's chest, Caravan trunk, Chest of drawers |
+| cooking | at the fire | 1 | Cooking pot |
+| woodpile | beside the fire | 1 | Firewood pile |
+| trophy board | by the workbench | 1 | Trophy board |
+| wall trophy | beside the trophy board | 1 | Cat's Eye charm |
+| lights | at the corners of the camp | 4 | Lantern, Candle stand, Brazier, Standing brazier |
+| seats | around the fire | 3 | Chair, Bench, Jarl's chair |
+| table | on the left, by the storage | 1 | Square table, Round table, Fine table, Long hall table |
+| shelf | behind the storage | 1 | Tall shelf |
+| decor | around the camp | 3 | Crate, Planter, Banner post, Imperial banner, Stormcloak banner |
+| hitching post | at the edge of the camp | 1 | Hitching post |
+| tanning rack | back left | 1 | Tanning rack |
+| drying rack | on the left | 1 | Drying rack |
+| grindstone | front left | 1 | Grindstone |
+| smithing workbench | front right | 1 | Workbench |
+| anvil | on the right | 1 | Anvil |
+| smelter | back right | 1 | Smelter |
+| alchemy lab | at the back, left | 1 | Alchemy lab |
+| arcane enchanter | at the back, right | 1 | Arcane enchanter |
+| arcane altar | at the back | 1 | Arcane altar |
+| blood chalice | back left corner | 1 | Blood chalice |
+| fletching bench | front left corner | 1 | Fletching bench |
+| bow rack | on the far left | 1 | Bow rack |
+| weapon rack | front right corner | 1 | Weapon rack |
+| training dummy | in front of the camp | 1 | Training dummy |
+| ward totem | back right corner | 1 | Ward totem |
+| lair heart | behind the shelter | 1 | Heart of Mercy, Heart of Stone, Heart of Sigils, Tonal Heart, Heart of Flame, Heart of Veils |
+| halls | behind the camp, then either side | 3 | Large Imperial tent (hall), Large Nordic tent (hall) |
+| fence | a ring around the camp | 12 on a 21 m ring | Plank fence, Woven fence, Stake fence |
+| stakes | outside the fence | 12 on a 26 m ring | Stake |
+| walls | the outer ring | 12 on a 37 m ring | Imperial wall, Stockade wall, Stockade corner, Timber wall |
+| gate | the front of the outer ring | 1 | Plank fence gate, Imperial wall gate |
+| towers | the corners of the outer ring | 4 on a 39 m ring | Stockade tower, Imperial gate tower |
+| keep | at the back of the base | 1 | Imperial keep tower |
+
+## Storage
+
+The 0.35 workbench storage (HW_WorkshopStorageRef) is retired: feeding the vanilla crafting menu from a chest is not
+simple, so materials come from your pack only. On the first load of 0.36.0 anything in that storage goes to your
+pack, once. Refunds, the contents of a swapped-out chest and the camp chest when you pack up all go to your pack.
+The records stay in the plugin so old saves load cleanly.
+
+## Old saves
+
+Built pieces still standing stay where they are. Pieces left in the old stash with no remembered spot are built into
+their spots (a few at a time) once a camp stands. Arrangements saved by 0.27-0.35 are still applied when a camp is
+pitched again.
+
+## Removed in 0.36.0
+
+- The workshop: hold V / E to enter, the folder rows, carrying and the ghost piece, turn/height/distance controls,
+  move/store/scrap keys, the build circle and its red gating, the size bar, workbench storage.
+- Arrange mode keys (G, Z/X, Page Up/Down, Home/End, Backspace, Delete, B, N) and live placement.
+- The nested building menus (build a piece, place a piece, put back, style pieces, move this workbench).
+- INI sections `[Arrange]` and `[Workshop]`; the INI has a small `[Camp]` section instead.
+
+## Debug (MCM > Debug)
+
+Set camp rank, free crafting, ignore rank gates, unlock everything, give a Camp Kit, grant Set up Camp, reset the
+camp, Hunt Points and spawn pelts. Test mode's "camp crafting spots" group checks that every piece has a spot, a
+lean-to builds, a Nordic tent swaps it out and crafting the same tent again is refused.
+
+## Not tested in game yet
+
+The look of every spot (overlaps at small camps, gaps in the wall ring), the craft-then-close flow in a live game,
+and whether pieces appear while the crafting list is still open or only after it closes.
