@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.2
+- **Floors from the first camp.** Rugs, hides, plank floors, the worn plank floor, and wooden or stone ground platforms (Floors I, Floors II, Foundations) unlock with the Camp Kit, alongside the fire and the kit. Rank I is furniture and decor only. Recipes, the building menu, The Hearthward Road wording, and `docs/plans/camp-to-base.md` match.
+- **Lairs as a planned attunement of the one camp.** Named lairs will not return as separate sites. A Lair Heart at camp rank III will attune your camp or base to one school (ward at rank II, pets and school pieces with the heart). Documented in camp-to-base.md §2.1; the add-ons and the save migration ship in 0.34. Existing lair progress is kept until then.
+
 ## 0.33.1
 - **Set up Camp from the first Camp Kit.** The existing Set up Camp lesser power is now granted the first time a Camp Kit enters your pack (crafted at a tanning rack, or given). The kit is kept. Casting the power pitches the basic camp (a fire and the Camp Kit) in front of you, or offers to pack a camp standing here, with the usual checks (outdoors, not in a settlement if that setting is on, not in combat, not in water, not mounted, and the pack-up cooldown). A clear notification tells you when you learn it. Existing saves that already carry a Camp Kit, have a camp standing, or already have the power are granted it on load (once; leftover Field Manuals are still consumed).
 - **Debug menu cleaned up.** The SKSE Menu Framework debug page (Hearthward > Debug) no longer lists prebuilt lair powers, Tentapalooza spells, old styled-camp bundles, lair tomes, shrine placement, or Hunter tier steppers. What remains, grouped: camp rank and free-crafting toggles, test mode (no cooldown), Give Camp Kit, Grant Set up Camp, Reset camp to basic, Unlock everything, complete the current Hearthward Road step, and Hunt Points / test pelts for the trophy board. Overrides stay with the save only (HWD1 v2).

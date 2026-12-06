@@ -23,10 +23,10 @@ pieces and more room:
 
 | Step | Unlocks (categories) | Room |
 |---|---|---|
-| Camp (Camp Kit) | bedroll, fire, a crafting spot (tanning rack or cooking pot), one storage piece, lights I | 10 m |
-| Camp rank I | furniture I (seating, tables), floors I (rugs, pelts, wood planks), decor I | 12 m |
-| Camp rank II | crafting stations I (workbench, grindstone, alchemy, enchanting by path), lights II, tents and lean-tos | 14 m |
-| Camp rank III | **found it as a base**: foundations (wood and stone platforms), floors II, the Hearth (a home marker). Spouse and children may move in only after a proper house stands (a hall, walls on every side, a door, and a bed for each; 0.33.1) | 18 m |
+| Camp (Camp Kit) | bedroll, fire, a crafting spot (tanning rack or cooking pot), one storage piece, lights I, floors I (rugs, pelts, wood planks), foundations (wood and stone platforms), floors II | 10 m |
+| Camp rank I | furniture I (seating, tables), decor I | 12 m |
+| Camp rank II | crafting stations I (workbench, grindstone, alchemy, enchanting by path), lights II, tents and lean-tos; optional Ward add-on (planned, 0.34) | 14 m |
+| Camp rank III | **found it as a base**: the Hearth (a home marker). **Lair Heart / school attunement** of this camp or base (planned, 0.34). Spouse and children may move in only after a proper house stands (a hall, walls on every side, a door, and a bed for each; 0.33.1) | 18 m |
 | Camp rank IV (0.28.0, until the base stages take over in M4) | furniture II (beds, tall shelves, fine tables, chests of drawers) | 18 m |
 | Camp rank V (0.28.0, until M4) | crafting stations II (anvil, smelter), the Jarl's chair | 18 m |
 | Base: Hall | walls and roofs I (timber), doors, beds for residents, furniture II, the staff pieces | 25 m |
@@ -55,7 +55,30 @@ Sleeping near a style's signature piece grants that style's blessing (the 0.26.0
 style). Blessings still stack (`iSleepBuffStack`). The camp's **style** is the set its most pieces come from. That
 picks raids, wanderers and the pet's look, and it can be changed just by building.
 
-The **ward dome** becomes an optional piece (rank II, any arcane style) instead of every lair's shell.
+The **ward dome** becomes an optional piece (rank II) instead of every lair's shell. See §2.1.
+
+## 2.1 Lairs are an attunement of the one camp (decision, Dec 5 2026)
+
+Named lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station, and the other
+school hollows) no longer exist as separate summoned sites. A **lair** is an attunement you build onto your one camp
+or founded base, the same way Hunter, War, Night Roost, Caravan and Arcane features became add-on pieces in 0.33.1.
+Pets, furniture and the look of the place stay yours to place and rearrange at that site.
+
+**Where it sits on the ladder:**
+
+| Step | Lair-related unlock |
+|---|---|
+| Camp (Camp Kit) | Floors, platforms, basics and lights (0.33.2). No attunement yet: you pitch the camp and lay the ground first. |
+| Rank I | Furniture and decor only. Still no lair gate. |
+| Rank II | Stations, tents, lights II, and the **Ward** (the old lair bubble or dome as an optional add-on you place). A developed camp can raise a ward before it is a permanent home. School furnishings (an altar, a font) may appear as pieces, but they do not attune the site by themselves. |
+| Rank III | Found the camp as a base, as now. This is also the **attunement** step: craft and place a **Lair Heart** of one school (Restoration/Mara, Alteration, Conjuration, Dwemer, Destruction, Illusion). The heart attunes *this* camp or base: that school's abilities apply here, its pet can be bound, and its piece set opens at the bench. One heart at a time on a site; replacing it changes the school. |
+| Hall, Wings, Walls, Keep | Do not gate the lair. They only give more room to furnish it (fonts, study, kennel, ward anchors). A later version may let the ward grow with the home's ring. |
+
+**Customization:** the pet, the furniture, the school's decor and the ward (if placed) are ordinary arranged pieces, saved per site. No prebuilt lair layout is swapped in.
+
+**Migration (to ship with the add-on implementation, not in 0.33.2):** nothing earned is lost. If a save already has a lair of a school, that school's Lair Heart and the Ward are unlocked. A standing prebuilt lair is retired like the 0.29.0 camp-to-base pass: its pieces go into the stash with their spots, containers empty into the camp chest or your pack, and the dome folds away. Placing the heart and ward at the one camp restores the functions. A bound pet is kept, or re-bound when the heart is placed. Unused hearts already in the pack stay, or refund as materials if the old form is retired. `bLegacySites=1` still keeps old sites for anyone who wants them.
+
+**Versions:** 0.33.2 records this decision and ships floors at the Camp tier. The heart, the ward as a placeable add-on, school abilities and pets at the attuned camp, and the save migration are the next drop (0.34), in the same pattern as the 0.33.1 style add-ons.
 
 ## 3. Placing and arranging pieces
 
@@ -82,13 +105,13 @@ The **ward dome** becomes an optional piece (rank II, any arcane style) instead 
 | Camp basics | camp | Bedroll, Cooking pot, Storage chest, Firewood pile |
 | Lights I | camp | Lantern, Candle stand |
 | Furniture I | I | Chair, Bench, Square table, Round table |
-| Floors I | I | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor |
+| Floors I | camp | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor |
 | Decor I | I | Crate, Planter |
 | Crafting stations I | II | Tanning rack, Grindstone, Workbench, Alchemy lab, Arcane enchanter |
 | Lights II | II | Brazier, Standing brazier |
 | Tents | II | Nordic tent, Imperial tent |
-| Foundations | III | Wooden platform, Wooden platform, open, Stone platform |
-| Floors II | III | Plank floor, worn |
+| Foundations | camp | Wooden platform, Wooden platform, open, Stone platform |
+| Floors II | camp | Plank floor, worn |
 | Furniture II | IV | Bed, Tall shelf, Fine table, Chest of drawers |
 | Crafting stations II | V | Anvil, Smelter, Jarl's chair |
 - **Snap to floor:** a piece set down on the floor stays on it (it is snapped again after a rebuild). A piece raised
@@ -150,6 +173,9 @@ the spots they were saved at).
 | 3 | 0.29.0 | Prebuilt lairs and styled-camp layouts retired: lair powers and hearts off, every style a piece set (section 2), the save migration (section 4), co-save v12. The Hearthward Road rewritten for camp -> base | **done** (see the 0.29.0 notes below) |
 | 4 | 0.30.0 | Base growth piece by piece: walls, roofs, doors, stairs, palisade, gates, towers and keep pieces; navmesh rebuilt after structure moves; resident beds as pieces | **done** (see the 0.30.0 notes below) |
 | 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | **done** (see the 0.31.0 notes below) |
+| 6 | 0.33.1 | Old camp-type features as add-ons at the one camp; Set up Camp from the first Camp Kit; family move-in only after a proper house; interiors planned only | **done** (ships with 0.33.2) |
+| 7 | 0.33.2 | Floors I, Floors II and Foundations (wood and stone platforms) unlock with the Camp Kit. Rank I is furniture and decor only. Lair attunement planned as camp add-ons (section 2.1) | **this drop** |
+| 8 | 0.34 | Lair Heart, Ward, school attunement and pets as placed add-ons at the one camp or base; migrate old lair sites (section 2.1) | **planned** |
 
 **As built in 0.30.0:** at camp rank III the workbench founds your camp as a base (Imperial, Nordic or Wild theme;
 the instance is a War, Caravan or Roost ledger). Such a base has no prebuilt stages: Hall (rank IV, a hall), Wings

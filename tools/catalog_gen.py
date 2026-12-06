@@ -31,13 +31,13 @@ CATS = [
     ('Camp basics', 0),
     ('Lights I', 0),
     ('Furniture I', 1),
-    ('Floors I', 1),
+    ('Floors I', 0),  # 0.33.2: floors and platforms are the first part of a camp
     ('Decor I', 1),
     ('Crafting stations I', 2),
     ('Lights II', 2),
     ('Tents', 2),
-    ('Foundations', 3),
-    ('Floors II', 3),
+    ('Foundations', 0),  # 0.33.2: wooden and stone ground platforms at the Camp Kit
+    ('Floors II', 0),
     ('Furniture II', 4),
     ('Crafting stations II', 5),
     # 0.30.0 milestone 4: a base built piece by piece (appended: saved stash entries keep their piece indices)

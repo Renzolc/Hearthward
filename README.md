@@ -208,6 +208,9 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 ### Set up Camp (0.33.1)
 The first time a Camp Kit is in your pack, you learn the Set up Camp lesser power (Magic menu > Powers). Cast it outdoors to pitch the basic camp (a fire and the Camp Kit), or to pack a camp standing here. Craft the kit at a tanning rack.
 
+### Floors from the first night (0.33.2)
+Rugs, hides, plank floors and wooden or stone platforms are Camp-tier recipes: they unlock with the Camp Kit, not at rank I. Rank I is furniture and decor. (A later version will let you attune that camp as a lair: a Ward at rank II, a Lair Heart of one school at rank III; see `docs/plans/camp-to-base.md` §2.1.)
+
 ### The building menu (0.33.0)
 E on a Builder Workbench (or "Camp crafting" at the camp fire or the Camp Kit) opens the game's own crafting menu, titled after the bench ("Builder Workbench"), with a recipe for every camp catalog piece whose category your camp rank allows. Each recipe shows the piece on the bench, its materials in the Requires line (missing ones greyed, unaffordable recipes greyed) and a kit's weight and value. Creating one makes a kit token (`HW_Kit_*`); when you leave the bench Hearthward takes the token back and puts the piece in your hands (the Fallout 4 hold); several are held one after another and Tab sends the rest to the stash. With Crafting Categories (Exit-9B) the recipes sit under a HEARTHWARD section in folders Structures, Furniture, Storage, Lighting, Crafting, Decor, Trophies and Other (`SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`); without it they are under MISC. With no workbench near, camp crafting lays out a temporary one in front of you and folds it away when you stand up. The recipes are conditioned on two GLOBs the DLL keeps: `HW_BuildRank` (camp rank; 99 with the debug "ignore rank gates") and `HW_BuildFree` (1 with debug free crafting: material-free twins of the recipes show instead). The stash, put back, styles and founding a base are under "Building options" at the camp fire and the Camp Kit. Records: `esp/build_menu_records.py`.
 
@@ -260,13 +263,13 @@ Camp rank unlocks the categories. Since 0.29.0 it is the camp ledger: the best r
 | Camp basics | camp | Bedroll, Cooking pot, Storage chest, Firewood pile |
 | Lights I | camp | Lantern, Candle stand |
 | Furniture I | I | Chair, Bench, Square table, Round table |
-| Floors I | I | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor |
+| Floors I | camp | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor |
 | Decor I | I | Crate, Planter |
 | Crafting stations I | II | Tanning rack, Grindstone, Workbench, Alchemy lab, Arcane enchanter |
 | Lights II | II | Brazier, Standing brazier |
 | Tents | II | Nordic tent, Imperial tent |
-| Foundations | III | Wooden platform, Wooden platform, open, Stone platform |
-| Floors II | III | Plank floor, worn |
+| Foundations | camp | Wooden platform, Wooden platform, open, Stone platform |
+| Floors II | camp | Plank floor, worn |
 | Furniture II | IV | Bed, Tall shelf, Fine table, Chest of drawers |
 | Crafting stations II | V | Anvil, Smelter, Jarl's chair |
 | Palisade | III | Plank fence, Plank fence gate, Woven fence, Stake fence, Stake |
