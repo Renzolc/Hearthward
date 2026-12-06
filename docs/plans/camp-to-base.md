@@ -183,8 +183,10 @@ the spots they were saved at).
 | 4 | 0.30.0 | Base growth piece by piece: walls, roofs, doors, stairs, palisade, gates, towers and keep pieces; navmesh rebuilt after structure moves; resident beds as pieces | **done** (see the 0.30.0 notes below) |
 | 5 | 0.31.0 | Home defense raids (section 5), faction-matched by alignment, with defense pieces, residents' hiding spots and no-gold rewards | **done** (see the 0.31.0 notes below) |
 | 6 | 0.33.1 | Old camp-type features as add-ons at the one camp; Set up Camp from the first Camp Kit; family move-in only after a proper house; interiors planned only | **done** (ships with 0.33.2) |
-| 7 | 0.33.2 | Floors I, Floors II and Foundations (wood and stone platforms) unlock with the Camp Kit. Rank I is furniture and decor only. Lair attunement planned as camp add-ons (section 2.1) | **this drop** |
+| 7 | 0.33.2 | Floors I, Floors II and Foundations (wood and stone platforms) unlock with the Camp Kit. Rank I is furniture and decor only. Lair attunement planned as camp add-ons (section 2.1) | **done** |
 | 8 | 0.34 | Lair Heart, Ward, school attunement and pets as placed add-ons at the one camp or base; migrate old lair sites (section 2.1) | **done (0.34.0)** |
+| 9 | 0.35.0 | The Fallout 4 style workshop, milestone W1 (`docs/plans/fo4-workshop-spec.md`): hold V or E on the workbench; top menu; carry, turn, place; move, store, scrap; workbench storage; strict build circle by rank and stage; pack and redeploy; bedroll fix | **this drop** |
+| 10-11 | 0.36.0-0.37.0 | Workshop W2 (size bar, settlement stats, the circle drawn, scrapping clutter and junk) and W3 (grab connected pieces, edge and grid snapping, crafting stations drawing from the workbench storage) | planned |
 
 **As built in 0.30.0:** at camp rank III the workbench founds your camp as a base (Imperial, Nordic or Wild theme;
 the instance is a War, Caravan or Roost ledger). Such a base has no prebuilt stages: Hall (rank IV, a hall), Wings

@@ -140,11 +140,24 @@ namespace HW::Sites
 
     void ForEachArrangeable(const Arrange::Visit& a_fn);
     void OpenBuilding(RE::FormID a_bench);
+    // 0.35.0 the workshop's build circle (docs/plans/fo4-workshop-spec.md): the camp or base whose circle holds a_pos
+    // (main thread). The radius grows with camp rank and base stage; nothing is placed outside it.
+    struct BuildArea
+    {
+        RE::FormID    ws{ 0 };
+        RE::NiPoint3  center{};
+        float         radius{ 0.0f };  // units
+        std::uint32_t owner{ 0 };      // Arrange::OwnerId of the camp or base
+        bool          base{ false };
+        std::string   name;
+    };
+    bool BuildAreaAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, BuildArea& a_out, float a_slack = 0.0f);
     std::int32_t CampRankNow();  // 0.32.2: the camp rank the building menu uses (the debug override included)
     std::string  RoadNow();           // 0.33.1: the current Hearthward Road step (debug menu)
     std::string  DebugAdvanceRoad();  // 0.33.1: mark the current road step done (this save only)
     std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range
-    std::vector<TestLine> TestLairHearts();  // 0.34.0: Ward totem and Lair Hearts (forms, ranks, attunement globals, migration)
+    std::vector<TestLine> TestLairHearts();
+    std::vector<TestLine> TestWorkshop();    // 0.35.0: the workshop storage, the build circle by rank, the menu tables, the bedroll  // 0.34.0: Ward totem and Lair Hearts (forms, ranks, attunement globals, migration)
     std::vector<TestLine> TestAddons();   // 0.33.1: style ranks migrate into camp rank; placed add-on helpers
     std::vector<TestLine> TestMigration();       // 0.29.0: seed the spawned sites' storage, run the camp-to-base migration on them, check nothing was lost
     std::vector<TestLine> TestMigrationAfter();  // 0.29.0: a few seconds later: the hosts are gone, the road switched, ledger and stash kept

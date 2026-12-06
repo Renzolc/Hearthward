@@ -120,6 +120,7 @@ namespace HW::Arrange
         DebugCamp                                 g_debug;  // 0.32.2: debug menu, per save (HWD1)  // Renzo-Hearthward.esp bench bases (0x870-0x876)
         std::unordered_map<std::uint32_t, float>  g_reach;    // 0.30.0: owners whose pieces may stand farther out (not saved)
         Change                                    g_change;   // 0.30.0
+        RE::TESObjectREFR*                        g_emptyTo{ nullptr };  // 0.35.0: a stored or packed piece's contents go here (the workbench storage), not to you
         float ReachOf(std::uint32_t a_owner, float a_default)
         {
             const auto it = g_reach.find(a_owner);
@@ -804,7 +805,7 @@ namespace HW::Arrange
                 if (wasPlaced) {
                     Changed(r);
                 }
-                if (const auto n = EmptyInto(r, RE::PlayerCharacter::GetSingleton()); n > 0 && !a_quiet) {
+                if (const auto n = EmptyInto(r, g_emptyTo ? g_emptyTo : RE::PlayerCharacter::GetSingleton()); n > 0 && !a_quiet) {
                     Notify(std::format("You take {} item{} out of the {}.", n, n == 1 ? "" : "s", LabelOf(st.piece, st.form)));
                 }
                 r->Disable();
@@ -929,6 +930,7 @@ namespace HW::Arrange
 
 #include "ArrangeLive.inl"
 #include "BuildKits.inl"
+#include "Workshop.inl"
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
@@ -1035,7 +1037,9 @@ namespace HW::Arrange
         }
         void HandleAct(RE::PlayerCharacter* a_player, Act a_a)
         {
-            (void)a_player;
+            if (WsAct(a_player, a_a)) {  // 0.35.0 the workshop
+                return;
+            }
             if (!g_holding) {
                 return;
             }
@@ -1052,6 +1056,7 @@ namespace HW::Arrange
                     g_held.yawOff = hs.yawOff, g_held.dist = hs.dist, g_held.raise = hs.raise;
                     break;
                 }
+            default: break;
             }
         }
         void HandleKey(RE::PlayerCharacter* a_player, std::uint32_t a_code)
@@ -1209,6 +1214,7 @@ namespace HW::Arrange
             g_scanAt = now + 500ms;
             Scan();
         }
+        WsTick(a_player, blocked);  // 0.35.0 the workshop
         if (!g_snapQueue.empty()) {
             SnapQueue();
         }
@@ -1393,11 +1399,14 @@ namespace HW::Arrange
                 go.emplace_back(id, sp);
             }
         }
+        g_emptyTo = WsStorage();  // 0.35.0: storage pieces empty into the workbench storage
         for (const auto& [id, sp] : go) {
-            ToStash(id, &sp, false);
+            ToStash(id, &sp, true);
         }
+        g_emptyTo = nullptr;
         if (!go.empty()) {
-            Notify(std::format("{} built piece{} packed into the stash; the bench can put them back as they were.", go.size(), go.size() == 1 ? "" : "s"));
+            Notify(std::format("{} built piece{} packed up; {}.", go.size(), go.size() == 1 ? "" : "s",
+                Settings::Get().workshopRedeploy ? "they stand again where they were when you pitch the camp" : "the bench can put them back as they were"));
             logger::info("Arrange: {} built piece(s) stashed with their spots (site packed up)", go.size());
         }
     }
@@ -1432,6 +1441,16 @@ namespace HW::Arrange
             g_benchPass = 0;
         });
     }
+    // ---- 0.35.0 the workshop ----
+    WorkshopView WorkshopSnapshot()
+    {
+        std::scoped_lock l(g_wsViewLock);
+        return g_wsView;
+    }
+    bool               WorkshopActive() { return g_wsActive; }
+    void               WorkshopEnter() { PushAct(Act::kWsEnter); }
+    RE::TESObjectREFR* WorkshopStorage() { return WsStorage(); }
+
     bool OpenCampCrafting()
     {
         return OpenCampCraftingNow();
@@ -1986,6 +2005,17 @@ namespace HW::Arrange
         g_held = {};
         g_holding = false;
         g_live = {};
+        g_ws = {};  // 0.35.0
+        g_wsActive = false;
+        g_wsRot = 0;
+        g_wsCampUp = false;
+        g_wsRedeployAt = {};
+        g_areaOk = false;
+        g_emptyTo = nullptr;
+        {
+            std::scoped_lock lv(g_wsViewLock);
+            g_wsView = {};
+        }
         {
             std::scoped_lock la(g_actLock);
             g_acts.clear();

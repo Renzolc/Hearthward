@@ -184,6 +184,10 @@ bool OpenCampCraftingNow()
     if (!p || !tes || !dh) {
         return false;
     }
+    if (Settings::Get().workshop) {  // 0.35.0: camp crafting is the workshop
+        PushAct(Act::kWsEnter);
+        return true;
+    }
     if (g_holding) {
         Notify("Set down the piece you are holding first.");
         return false;

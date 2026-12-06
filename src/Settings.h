@@ -172,6 +172,15 @@ namespace HW
         bool  arrangeWorkbenchMenu{ true };  // bArrangeWorkbenchMenu: activating (E) a Hearthward builder workbench opens the building menu (build, place, the bench's own recipes); G only picks pieces up
         bool  arrangeBuildPlace{ true };     // bArrangeBuildPlace: a piece built at the workbench goes straight into your hands to be placed
         bool  arrangeActivatePlace{ true };  // bArrangeActivatePlace: while holding, Activate (E) sets the piece down and Tab puts it back, as in Fallout 4
+        // 0.35.0 [Workshop]: the Fallout 4 style workshop (docs/plans/fo4-workshop-spec.md)
+        bool  workshop{ true };              // bWorkshop: hold the workshop key (or activate a builder workbench) inside your camp or base to build, move, store and scrap
+        int   workshopKey{ 0x2F };           // iWorkshopKey: DirectInput code held to enter and tapped to leave (V, as Fallout 4)
+        float workshopHold{ 0.5f };          // fWorkshopHoldSeconds: how long the key is held to enter
+        float workshopTurnRate{ 120.0f };    // fWorkshopTurnRate: degrees per second while a mouse button is held on a carried piece (Shift: a quarter)
+        float workshopLeaveSeconds{ 5.0f };  // fWorkshopLeaveSeconds: outside the build area this long and the workshop closes (Fallout 4: 5)
+        bool  workshopUsePack{ true };       // bWorkshopUsePack: materials in your pack count too (the workbench storage is used first)
+        bool  workshopThirdPerson{ true };   // bWorkshopThirdPerson: the view goes to third person in the workshop and back after
+        bool  workshopRedeploy{ true };      // bWorkshopRedeploy: pitching your camp again puts back every piece it had when packed
         bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire and the Camp Kit; everything else is crafted (0 = the full layout as before 0.32.2)
         bool  campFireMenu{ true };          // bCampFireMenu: activating the camp's fire (Campfire mod) asks: camp crafting or tend the fire
         bool  campSounds{ true };            // 0.33.1 bCampSounds: play a short sound for camp actions (set up, pack, place, store, scrap, craft, menus, ranks)

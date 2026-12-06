@@ -4094,6 +4094,29 @@ namespace HW::Sites
     // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. Since 0.30.0 the
     // base's palisade and stage buildings move too (see ForEachArrangeable below and BaseBuild.inl).
     std::int32_t CampRankNow() { return CampRank(); }
+    bool BuildAreaAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, BuildArea& a_out, float a_slack)
+    {
+        // 0.35.0: camp ranks 0-V and base stages Hearth-Keep, in metres (docs/plans/fo4-workshop-spec.md)
+        constexpr float kCampM[6] = { 10.0f, 12.0f, 14.0f, 18.0f, 20.0f, 22.0f };
+        constexpr float kBaseM[5] = { 25.0f, 35.0f, 45.0f, 55.0f, 60.0f };
+        const float     m = Settings::kUnitsPerMeter;
+        for (const auto& b : g_bases) {
+            const float r = kBaseM[StageOf(b)] * m;
+            if (b.ws == a_ws && Dist2D(a_pos, b.center) <= r + a_slack) {
+                a_out = BuildArea{ b.ws, b.center, r, BaseOwner(b), true, BaseName(b) };
+                return true;
+            }
+        }
+        Bundles::CampInfo ci;
+        if (Bundles::CampFrame(4, ci) && ci.worldspace == a_ws) {
+            const float r = std::max(kCampM[std::clamp(CampRank(), 0, 5)] * m, ci.radius + 2.0f * m);
+            if (Dist2D(a_pos, ci.center) <= r + a_slack) {
+                a_out = BuildArea{ ci.worldspace, ci.center, r, Arrange::OwnerId('C', "4"), false, "Your camp" };
+                return true;
+            }
+        }
+        return false;
+    }
     std::string  RoadNow() { return NextStepText(); }
     std::string  DebugAdvanceRoad()
     {
@@ -4193,6 +4216,36 @@ namespace HW::Sites
         return out;
     }
     // 0.34.0: the Ward totem and the Lair Hearts (read-only: forms, catalog, recipes' attunement globals, migration flag)
+    std::vector<TestLine> TestWorkshop()
+    {
+        std::vector<TestLine> out;
+        auto*                 store = Arrange::WorkshopStorage();
+        auto*                 sb = store ? store->GetBaseObject() : nullptr;
+        out.push_back(Mk(sb && sb->Is(RE::FormType::Container) ? "PASS" : "FAIL", "workshop storage chest (HW_WorkshopStorageRef)",
+            sb ? std::format("{:08X} {}", store->GetFormID(), sb->GetName()) : "missing: Renzo-Hearthward.esp older than 0.35.0"));
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        const auto& p0 = Arrange::Catalog::kPieces[0];
+        auto*       bf = dh ? dh->LookupForm<RE::TESBoundObject>(p0.id, "Skyrim.esm"sv) : nullptr;
+        out.push_back(Mk(bf && bf->Is(RE::FormType::Furniture) && p0.id == 0x036ED3 ? "PASS" : "FAIL", "the bedroll is the real Bedroll01 furniture (not the flat lay-down marker)",
+            std::format("{:06X} {}", p0.id, bf ? bf->GetName() : "?")));
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* ws = player ? player->GetWorldspace() : nullptr;
+        Bundles::CampInfo ci;
+        if (player && Bundles::CampFrame(4, ci) && ws && ws->GetFormID() == ci.worldspace) {
+            BuildArea a;
+            const bool at = BuildAreaAt(ci.center, ci.worldspace, a);
+            const float want = std::max(std::array{ 10.0f, 12.0f, 14.0f, 18.0f, 20.0f, 22.0f }[std::clamp(CampRank(), 0, 5)] * Settings::kUnitsPerMeter, ci.radius + 2.0f * Settings::kUnitsPerMeter);
+            out.push_back(Mk(at && (a.base || std::abs(a.radius - want) < 1.0f) ? "PASS" : "FAIL", "the camp's build circle follows its rank",
+                std::format("rank {}: {} m{}", CampRank(), a.radius / Settings::kUnitsPerMeter, a.base ? " (a base holds the camp's spot)" : "")));
+            RE::NiPoint3 outPt = ci.center;
+            outPt.x += a.radius + 200.0f;
+            BuildArea b;
+            out.push_back(Mk(!BuildAreaAt(outPt, ci.worldspace, b) || b.base ? "PASS" : "FAIL", "just outside the circle is outside", std::format("{:.0f} units out", a.radius + 200.0f)));
+        } else {
+            out.push_back(Mk("SKIP", "the camp's build circle", "no camp stands where you are"));
+        }
+        return out;
+    }
     std::vector<TestLine> TestLairHearts()
     {
         std::vector<TestLine> out;

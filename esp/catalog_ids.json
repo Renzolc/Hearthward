@@ -964,5 +964,19 @@
    80,
    5
   ]
+ },
+ "Bedroll01": {
+  "p": "Skyrim.esm",
+  "id": 224979,
+  "t": "FURN",
+  "m": "Furniture\\Bedroll\\Bedroll01.nif",
+  "b": [
+   -59,
+   -113,
+   -4,
+   63,
+   88,
+   30
+  ]
  }
 }

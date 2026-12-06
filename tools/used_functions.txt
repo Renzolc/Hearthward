@@ -497,3 +497,8 @@ BSSoundHandle::SetPosition
 BSSoundHandle::Play
 TESForm::LookupByEditorID
 TESDataHandler::LookupLoadedModByName
+# 0.35.0 (the workshop): the third-person view while it is open, and back
+PlayerCamera::GetSingleton
+PlayerCamera::ForceThirdPerson
+PlayerCamera::ForceFirstPerson
+PlayerCamera::IsInFirstPerson

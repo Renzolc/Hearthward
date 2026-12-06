@@ -1841,8 +1841,10 @@ namespace HW::Bundles
             if (a_kind == kNeutral) {  // 0.19.0: the camp chest empties into your pack
                 if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.neutralChest) {
                     if (auto* ref = Ref(PieceRef(kNeutral, f.neutralChest->GetFormID()))) {
-                        if (const auto n = MoveAllItems(ref, player); n > 0) {
-                            Notify(std::format("You take {} item{} back from the camp chest.", n, n == 1 ? "" : "s"));
+                        auto* store = Settings::Get().workshop ? Arrange::WorkshopStorage() : nullptr;  // 0.35.0: into the workbench storage
+                        if (const auto n = MoveAllItems(ref, store ? store : static_cast<RE::TESObjectREFR*>(player)); n > 0) {
+                            Notify(store ? std::format("{} item{} from the camp chest go into the workbench storage.", n, n == 1 ? "" : "s")
+                                         : std::format("You take {} item{} back from the camp chest.", n, n == 1 ? "" : "s"));
                         }
                     }
                 }

@@ -744,6 +744,111 @@ namespace HW::Menu
         }
 
 
+        // 0.35.0 the workshop HUD, Fallout 4 style: the menu rows across the top, the circle and the actions at the bottom
+        void RenderWorkshop()
+        {
+            const auto v = Arrange::WorkshopSnapshot();
+            if (!v.active) {
+                return;
+            }
+            auto*       vp = ImGui::GetMainViewport();
+            const float w = vp ? vp->Size.x : 1920.0f, h = vp ? vp->Size.y : 1080.0f;
+            const float x0 = vp ? vp->Pos.x : 0.0f, y0 = vp ? vp->Pos.y : 0.0f;
+            const ImGui::ImVec4 gold{ 1.0f, 0.82f, 0.35f, 1.0f }, dim{ 0.65f, 0.65f, 0.65f, 1.0f }, white{ 0.95f, 0.95f, 0.92f, 1.0f },
+                red{ 1.0f, 0.35f, 0.3f, 1.0f }, green{ 0.45f, 0.95f, 0.45f, 1.0f };
+            const auto flags = ImGui::ImGuiWindowFlags_NoTitleBar | ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoInputs |
+                               ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_NoSavedSettings;
+            // a row of entries; the selected one bright (gold on the row you are moving along), a window of 9 around it
+            auto row = [&](const std::vector<std::string>& a_items, int a_sel, bool a_focus) {
+                const int n = static_cast<int>(a_items.size());
+                const int from = std::clamp(a_sel - 4, 0, std::max(0, n - 9)), to = std::min(n, from + 9);
+                if (from > 0) {
+                    ImGui::TextColored(dim, "<");
+                    ImGui::SameLine();
+                }
+                for (int i = from; i < to; ++i) {
+                    if (i > from) {
+                        ImGui::SameLine(0.0f, 18.0f);
+                    }
+                    if (i == a_sel) {
+                        ImGui::TextColored(a_focus ? gold : white, "[ %s ]", a_items[i].c_str());
+                    } else {
+                        ImGui::TextColored(dim, "%s", a_items[i].c_str());
+                    }
+                }
+                if (to < n) {
+                    ImGui::SameLine();
+                    ImGui::TextColored(dim, ">");
+                }
+            };
+            if (v.held.empty()) {
+                ImGui::SetNextWindowPos(ImGui::ImVec2(x0 + w * 0.5f, y0 + h * 0.03f), ImGui::ImGuiCond_Always, ImGui::ImVec2(0.5f, 0.0f));
+                ImGui::SetNextWindowBgAlpha(0.78f);
+                if (ImGui::Begin("Hearthward workshop", nullptr, flags)) {
+                    row(v.folders, v.folder, v.level == 0);
+                    ImGui::Separator();
+                    row(v.cats, v.cat, v.level == 1);
+                    ImGui::Separator();
+                    std::vector<std::string> tiles;
+                    for (const auto& t : v.tiles) {
+                        tiles.push_back(t.stored ? std::format("{} x{}", t.label, t.stored) : t.label);
+                    }
+                    row(tiles, v.item, v.level == 2);
+                    if (v.item >= 0 && v.item < static_cast<int>(v.tiles.size())) {
+                        const auto& t = v.tiles[v.item];
+                        ImGui::Separator();
+                        ImGui::TextColored(white, "%s", t.label.c_str());
+                        if (t.stored) {
+                            ImGui::TextColored(green, "%u stored: builds for free", static_cast<unsigned>(t.stored));
+                        } else if (t.cost.empty()) {
+                            ImGui::TextColored(green, "No materials needed");
+                        } else {
+                            for (const auto& c : t.cost) {
+                                ImGui::TextColored(t.afford ? white : red, "  %s", c.c_str());
+                            }
+                        }
+                        if (t.locked) {
+                            ImGui::TextColored(red, "Locked: needs %s", t.lock.c_str());
+                        }
+                        if (!t.desc.empty()) {
+                            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 34.0f);
+                            ImGui::TextColored(dim, "%s", t.desc.c_str());
+                            ImGui::PopTextWrapPos();
+                        }
+                    }
+                }
+                ImGui::End();
+            }
+            ImGui::SetNextWindowPos(ImGui::ImVec2(x0 + w * 0.5f, y0 + h * 0.97f), ImGui::ImGuiCond_Always, ImGui::ImVec2(0.5f, 1.0f));
+            ImGui::SetNextWindowBgAlpha(0.7f);
+            if (ImGui::Begin("Hearthward workshop status", nullptr, flags)) {
+                ImGui::TextColored(gold, "%s", v.area.c_str());
+                ImGui::SameLine(0.0f, 16.0f);
+                ImGui::TextColored(white, "Build circle %.0f m (you: %.0f m from its centre)   Pieces %u", v.radiusM, v.distM, v.pieces);
+                if (!v.held.empty()) {
+                    if (v.heldOk) {
+                        ImGui::TextColored(green, "%s: fits", v.held.c_str());
+                    } else {
+                        ImGui::TextColored(red, "%s: %s", v.held.c_str(), v.heldWhy.c_str());
+                    }
+                    ImGui::TextColored(dim, "E place   Hold LMB/RMB turn (Shift slow)   Wheel distance   Alt+wheel/PgUp/PgDn height   Tab cancel");
+                } else if (!v.hover.empty()) {
+                    ImGui::TextColored(white, "%s", v.hover.c_str());
+                    ImGui::SameLine(0.0f, 16.0f);
+                    ImGui::TextColored(gold, "%s", v.hoverKeys.c_str());
+                } else {
+                    ImGui::TextColored(dim, "Left/Right or wheel: along the row   Up/Down: rows   E/Enter/click: pick   Tab: back   T: workbench storage   V or Esc: leave");
+                }
+                if (!v.prompt.empty()) {
+                    ImGui::TextColored(gold, "%s", v.prompt.c_str());
+                }
+                if (!v.outside.empty()) {
+                    ImGui::TextColored(red, "%s", v.outside.c_str());
+                }
+            }
+            ImGui::End();
+        }
+
     void Register()
     {
         if (!SKSEMenuFramework::IsInstalled()) {
@@ -758,6 +863,8 @@ namespace HW::Menu
         SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);  // 0.7.2
         static auto* s_craftDesc = SKSEMenuFramework::AddHudElement(&RenderCraftDesc);
         (void)s_craftDesc;
+        static auto* s_workshop = SKSEMenuFramework::AddHudElement(&RenderWorkshop);  // 0.35.0
+        (void)s_workshop;
         logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Site Ledgers, Status, Debug)");
     }
 }

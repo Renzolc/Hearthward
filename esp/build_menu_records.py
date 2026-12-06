@@ -147,6 +147,10 @@ def records(B):
              f'constexpr std::array<std::uint32_t, {len(defs)}> kKitTokens{{ {{']
     lines += [f'    0x{tok:03X},  // {i}: {name} ({folder}, rank {rank}, value {value}, weight {weight})' for tok, i, name, folder, rank, value, weight in defs]
     lines += ['} };', '']
+    # 0.35.0 the workshop menu's top row (Fallout 4 style): the folders, and each piece's folder and attunement GLOB
+    lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{f}"' for f in FOLDERS) + ' } };',
+              f'constexpr std::array<std::uint8_t, {len(defs)}> kKitFolderOf{{ {{ ' + ', '.join(str(FOLDERS.index(folder)) for _, _, _, folder, *_ in defs) + ' } };',
+              f'constexpr std::array<std::uint16_t, {len(defs)}> kKitAttune{{ {{ ' + ', '.join(f'0x{HEART_ATTUNE.get(pieces[i]["edid"], 0):03X}' for _, i, *_ in defs) + ' } };', '']
     gpl = ''.join((ROOT / 'src' / 'Building.inl').read_text().splitlines(keepends=True)[:18]) + '\n'
     (ROOT / 'src' / 'BuildKitDefs.inl').write_text(gpl + '\n'.join(lines))
     js = {'$schema': 'https://raw.githubusercontent.com/Exit-9B/CraftingCategories/main/docs/CraftingCategories.schema.json',

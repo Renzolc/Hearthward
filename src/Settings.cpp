@@ -197,6 +197,14 @@ namespace HW
             else if (key == "iarrangeshaderok") arrangeShaderOk = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
             else if (key == "iarrangeshaderbad") arrangeShaderBad = std::clamp(static_cast<int>(f), 0, 0xFFFFFF);
             else if (key == "barrangeactivateplace") arrangeActivatePlace = b;
+            else if (key == "bworkshop") workshop = b;
+            else if (key == "iworkshopkey") workshopKey = std::clamp(static_cast<int>(f), 0, 255);
+            else if (key == "fworkshopholdseconds") workshopHold = std::clamp(f, 0.0f, 3.0f);
+            else if (key == "fworkshopturnrate") workshopTurnRate = std::clamp(f, 10.0f, 720.0f);
+            else if (key == "fworkshopleaveseconds") workshopLeaveSeconds = std::clamp(f, 1.0f, 60.0f);
+            else if (key == "bworkshopusepack") workshopUsePack = b;
+            else if (key == "bworkshopthirdperson") workshopThirdPerson = b;
+            else if (key == "bworkshopredeploy") workshopRedeploy = b;
             else if (key == "barrangefreeplace") arrangeFreePlace = b;
             else if (key == "farrangemaxsink") arrangeMaxSink = std::clamp(f, 0.0f, 1000.0f);
             else if (key == "barrangeworkbenchmenu") arrangeWorkbenchMenu = b;
@@ -404,6 +412,14 @@ namespace HW
             { "Arrange", "iArrangeShaderOk", fi(arrangeShaderOk) },
             { "Arrange", "iArrangeShaderBad", fi(arrangeShaderBad) },
             { "Arrange", "bArrangeActivatePlace", fb(arrangeActivatePlace) },
+            { "Workshop", "bWorkshop", fb(workshop) },
+            { "Workshop", "iWorkshopKey", fi(workshopKey) },
+            { "Workshop", "fWorkshopHoldSeconds", ff(workshopHold) },
+            { "Workshop", "fWorkshopTurnRate", ff(workshopTurnRate) },
+            { "Workshop", "fWorkshopLeaveSeconds", ff(workshopLeaveSeconds) },
+            { "Workshop", "bWorkshopUsePack", fb(workshopUsePack) },
+            { "Workshop", "bWorkshopThirdPerson", fb(workshopThirdPerson) },
+            { "Workshop", "bWorkshopRedeploy", fb(workshopRedeploy) },
             { "Arrange", "bArrangeFreePlace", fb(arrangeFreePlace) },
             { "Arrange", "fArrangeMaxSink", ff(arrangeMaxSink) },
             { "Arrange", "bArrangeWorkbenchMenu", fb(arrangeWorkbenchMenu) },

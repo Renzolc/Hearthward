@@ -273,6 +273,7 @@ namespace HW::Test
             R.AddAll(Checked("counts", OnMain([] { return Sites::TestCounts(); })), a_phase);
             R.AddAll(Checked("add-ons", OnMain([] { return Sites::TestAddons(); })), a_phase);
             R.AddAll(Checked("lair hearts", OnMain([] { return Sites::TestLairHearts(); })), a_phase);
+            R.AddAll(Checked("workshop", OnMain([] { return Sites::TestWorkshop(); })), a_phase);  // 0.35.0
             R.AddAll(Checked("Customize", OnMain([a_reapply] { return Sites::TestCustomize(a_reapply); })), a_phase);
             R.AddAll(Checked("refs", OnMain([] { return Sites::TestRefs(); })), a_phase);
             R.AddAll(Checked("dome", OnMain([] { return Sites::TestDome(); })), a_phase);

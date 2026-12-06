@@ -40,7 +40,7 @@ inline constexpr std::array kCats{
     Cat{ "Lair heart", 3 },
 };
 inline constexpr std::array kPieces{
-    Piece{ 0x0B8371, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x034CD6, 1 } }, {  }, 0 },  // BedrollGround (FURN) Furniture\Bedroll\BedrollGround.nif
+    Piece{ 0x036ED3, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x034CD6, 1 } }, {  }, 0 },  // Bedroll01 (FURN) Furniture\Bedroll\Bedroll01.nif
     Piece{ 0x1010B3, "Cooking pot", 0, { Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingCookingPotSm (FURN) Furniture\SmallCookingPot.nif
     Piece{ 0x0F3923, "Storage chest", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // PlayerHouseChest (CONT) Clutter\Upperclass\UpperChest01.nif
     Piece{ 0x0185B6, "Firewood pile", 0, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // FirewoodPileSmall01 (STAT) Clutter\Firewood\FirewoodPileSmall01.nif

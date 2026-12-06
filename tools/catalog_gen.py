@@ -57,7 +57,7 @@ FW, LE, LS, IR, ST, WP, LN = MATS
 
 # (EDID, label, category, [(material, n)...])
 PIECES = [
-    ('BedrollGround', 'Bedroll', 'Camp basics', [(LE, 1), (LN, 1)]),
+    ('Bedroll01', 'Bedroll', 'Camp basics', [(LE, 1), (LN, 1)]),
     ('CraftingCookingPotSm', 'Cooking pot', 'Camp basics', [(IR, 2)]),
     ('PlayerHouseChest', 'Storage chest', 'Camp basics', [(FW, 4), (IR, 1)]),
     ('FirewoodPileSmall01', 'Firewood pile', 'Camp basics', [(FW, 4)]),

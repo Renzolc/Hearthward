@@ -71,7 +71,21 @@ enum class Act : std::uint8_t
     kConfirm,
     kCancel,
     kWheelUp,
-    kWheelDown
+    kWheelDown,
+    // 0.35.0 the workshop (Workshop.inl)
+    kWsEnter,
+    kWsExit,
+    kWsLeft,
+    kWsRight,
+    kWsUp,
+    kWsDown,
+    kWsSelect,
+    kWsBack,
+    kWsStore,
+    kWsScrap,
+    kWsTransfer,
+    kWsNearer,
+    kWsFarther
 };
 std::mutex                 g_actLock;
 std::vector<Act>           g_acts;
@@ -218,6 +232,7 @@ std::array<RE::FormID, 3> SkipOf(RE::FormID a_ref)
 }
 
 // is the held piece at a_pos (yaw a_yaw) somewhere it may be set down?
+const Sites::BuildArea* AreaFor();  // Workshop.inl (0.35.0)
 LivePlace::Fit CheckFit(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, float a_yaw, bool a_surface, float a_slopeDeg, std::string& a_why)
 {
     using namespace LivePlace;
@@ -234,6 +249,11 @@ LivePlace::Fit CheckFit(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, flo
     } else if (g_free.contains(a_ref->GetFormID())) {
         in.inReach = NearestOwner(a_pos, maxDist) != 0;
     }
+    a_why.clear();
+    if (const auto* ar = in.inReach ? AreaFor() : nullptr; ar && std::hypot(a_pos.x - ar->center.x, a_pos.y - ar->center.y) > ar->radius) {
+        in.inReach = false;  // 0.35.0: never outside the build circle
+        a_why = std::format("outside the build circle, {:.0f} m", ar->radius / Settings::kUnitsPerMeter);
+    }
     const auto held = BoxAt(a_ref, a_pos, a_yaw);
     in.bottomZ = held.zLo;
     if (auto* cell = a_ref->GetParentCell()) {
@@ -243,10 +263,10 @@ LivePlace::Fit CheckFit(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, flo
             in.waterZ = wh;
         }
     }
-    a_why.clear();
-    if (in.free) {
+    if (in.free || !in.inReach) {
         return Judge(in);
     }
+    a_why.clear();
     // people: the player and every actor loaded near it
     const auto person = [&](RE::Actor* a_actor) {
         if (!a_actor || a_actor->IsDisabled() || in.actor) {
@@ -678,6 +698,7 @@ void       OnFireChoice(std::uint8_t a_button)
         OpenBenchRecipes(id);  // the fire's own activation (Campfire: light it, add fuel, cook)
     }
 }
+void PushAct(Act a_a);
 struct BenchActivate
 {
     static bool Thunk(RE::TESFurniture* a_this, RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_activator, std::uint8_t a_arg3, RE::TESBoundObject* a_obj, std::int32_t a_count)
@@ -685,6 +706,12 @@ struct BenchActivate
         const auto& st = Settings::Get();
         if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.arrangeWorkbenchMenu && a_target->GetFormID() != g_benchPass &&
             std::ranges::find(g_benches, a_this->GetFormID()) != g_benches.end()) {
+            // 0.35.0: E on the workbench opens the workshop (sneaking: the game's crafting menu, the bench's own recipes)
+            if (auto* who = a_activator->As<RE::Actor>(); st.workshop && !(who && who->IsSneaking())) {
+                logger::info("Arrange: workbench {:08X} activated: the workshop", a_target->GetFormID());
+                PushAct(Act::kWsEnter);
+                return true;
+            }
             // 0.33.0: the game's crafting menu with every camp piece (BuildKits.inl); the recipe GLOBs first
             logger::info("Arrange: workbench {:08X} activated: the building menu", a_target->GetFormID());
             SyncKitGlobals();
@@ -795,6 +822,7 @@ void PushAct(Act a_a)
     }
 }
 bool IsOurs(std::uint32_t a_code);
+int  WsEat(RE::ButtonEvent* a_b, std::uint32_t a_code, bool a_mouse);  // Workshop.inl (0.35.0)
 // true: the event is ours and the game (and every other mod) does not see it
 bool Eat(RE::InputEvent* a_e)
 {
@@ -807,6 +835,11 @@ bool Eat(RE::InputEvent* a_e)
     }
     const bool holding = g_holding;
     const auto code = b->GetIDCode();
+    if (a_e->GetDevice() == RE::INPUT_DEVICE::kKeyboard || a_e->GetDevice() == RE::INPUT_DEVICE::kMouse) {  // 0.35.0 the workshop first
+        if (const int w = WsEat(b, code, a_e->GetDevice() == RE::INPUT_DEVICE::kMouse); w >= 0) {
+            return w == 1;
+        }
+    }
     if (a_e->GetDevice() == RE::INPUT_DEVICE::kKeyboard) {
         if (b->IsDown() && IsOurs(code)) {
             ++g_hookKeys;

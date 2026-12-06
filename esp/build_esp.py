@@ -8,6 +8,8 @@ File-local IDs (index 01 = this plugin):
   0x805 REFR HW_LairStorageRef           persistent chest (shared by all lairs; moved in and out by the DLL)
   0x806 REFR HW_HoldingMarker            XMarker the chest returns to on dismiss
   0x807 CONT HW_LairStorage              chest base (non-respawning, empty)
+  0x808 CONT HW_WorkshopStorage          0.35.0 the workshop's storage (Builder Workbench inventory), non-respawning, empty
+  0x809 REFR HW_WorkshopStorageRef       0.35.0 its one persistent REFR in HW_HoldingCell (moved under the workbench by the DLL)
   0x810-0x813 MGEF  summon effects (Script archetype, no script; the DLL reacts)
   0x820-0x823 SPEL  lesser powers, one per lair
   0x830-0x833 SPEL  sleep buffs (abilities; the DLL adds and removes them in game hours)
@@ -200,6 +202,12 @@ def cont():
         sub('FULL', z('Lair Storage')), sub('MODL', z('Clutter\\Upperclass\\UpperChest01.nif')),
         sub('DATA', struct.pack('<Bf', 0, 0.0))])
 
+def workshop_cont():  # 0.35.0
+    return record('CONT', OWN | 0x808, [
+        sub('EDID', z('HW_WorkshopStorage')), sub('OBND', struct.pack('<6h', -34, -22, 0, 34, 22, 36)),
+        sub('FULL', z('Workshop')), sub('MODL', z('Clutter\\Containers\\Chest01\\Chest01.nif')),
+        sub('DATA', struct.pack('<Bf', 0, 0.0))])
+
 def refr(fid, edid, base, pos):
     return record('REFR', OWN | fid, [sub('EDID', z(edid)), sub('NAME', struct.pack('<I', base)),
                                       sub('DATA', struct.pack('<6f', *pos, 0.0, 0.0, 0.0))], flags=0x400)  # persistent
@@ -225,7 +233,8 @@ def cell_group():
                                 sub('XCLL', bytes(92)), sub('FULL', z('Hearthward Holding'))])
     persistent = grup(cid, [refr(0x805, 'HW_LairStorageRef', OWN | 0x807, (0.0, 0.0, 0.0)),
                             refr(0x806, 'HW_HoldingMarker', 0x0000003B, (0.0, 0.0, 0.0)),
-                            refr(0xE19, 'HW_CaravanTrunkRef', OWN | 0xE18, (0.0, 300.0, 0.0))]  # 0.7.0 caravan trunk
+                            refr(0xE19, 'HW_CaravanTrunkRef', OWN | 0xE18, (0.0, 300.0, 0.0)),  # 0.7.0 caravan trunk
+                            refr(0x809, 'HW_WorkshopStorageRef', OWN | 0x808, (0.0, -300.0, 0.0))]  # 0.35.0 workshop storage
                            + _base_anchors()  # 0.21.0 permanent base anchors
                            + [refr(fid, edid, OWN | base, (300.0 * (i + 1), 0.0, 0.0)) for i, (fid, edid, base) in enumerate(_site_chests())], gtype=8)  # 0.14.0+ camp site chests
     children = grup(cid, [persistent], gtype=6)
@@ -793,7 +802,7 @@ def main(out):
     import build_menu_records  # 0.33.0 the building menu: a kit recipe per catalog piece at the Builder Workbench
     bm = build_menu_records.records(sys.modules[__name__])
     kws += bm['KYWD']; globs += bm['GLOB']; toks += bm['MISC']; cobjs += bm['COBJ']
-    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont()] + b_cont),
+    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont(), workshop_cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
     nrec += len(br['PACK']) + len(br['LCTN']) + base_data_slots()  # 0.21.0: packages, locations, anchor refs

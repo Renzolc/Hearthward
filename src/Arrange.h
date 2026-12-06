@@ -145,6 +145,34 @@ namespace HW::Arrange
     void        TestToggleSnap();
     const char* TestFitText(int a_fit);
 
+    // ---- 0.35.0 the workshop, Fallout 4 style (src/Workshop.inl, docs/plans/fo4-workshop-spec.md) ----
+    struct WorkshopTile
+    {
+        std::string              label;
+        std::uint16_t            stored{ 0 };  // copies in the stash (built again for free)
+        bool                     locked{ false };
+        bool                     afford{ true };
+        std::string              lock;
+        std::vector<std::string> cost;  // "Iron Ingot 2 (5)": need, have
+        std::string              desc;
+    };
+    struct WorkshopView
+    {
+        bool                      active{ false };
+        std::string               area;
+        float                     radiusM{ 0 }, distM{ 0 };
+        std::uint32_t             pieces{ 0 };
+        std::vector<std::string>  folders, cats;
+        int                       folder{ 0 }, cat{ 0 }, item{ 0 }, level{ 0 };
+        std::vector<WorkshopTile> tiles;
+        std::string               hover, hoverKeys, held, heldWhy, prompt, outside;
+        bool                      heldOk{ true };
+    };
+    WorkshopView       WorkshopSnapshot();  // any thread (the HUD)
+    bool               WorkshopActive();
+    void               WorkshopEnter();     // any thread (queued)
+    RE::TESObjectREFR* WorkshopStorage();   // the workbench storage (one persistent chest)
+
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);
     void Revert();

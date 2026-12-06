@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.35.0
+- **The workshop (Fallout 4 style).** Building is one mode now, a clean-room re-creation of Fallout 4's workshop (behaviour spec: docs/plans/fo4-workshop-spec.md; nothing from Fallout 4 is used).
+  - **Enter:** hold **V** inside your camp or base, or press **E** on a Builder Workbench. Sneak + E still opens the bench's own crafting recipes. **Leave:** tap V, Tab at the top row, or Esc. If you stay outside the build circle for 5 seconds, the workshop closes. The view switches to third person and back.
+  - **Menu across the top:** folders, then categories, then pieces. Each piece shows its materials with how many you have, its stored copies ("x2", built again for free) and any lock (camp rank, attunement). Arrows or the wheel move along a row, Up/Down switches rows, E/Enter/click picks, Tab goes back.
+  - **Carrying:** the piece is green where it fits and red where it does not. Hold the left or right mouse button to turn it (Shift turns slowly). The wheel sets its distance, and Alt+wheel or Page Up/Down its height. E places it and Tab cancels. Materials are only taken when you place it.
+  - **Your pieces:** aim at one to highlight it. **E** moves it, **R** stores it, **X** then **E** scraps it. Scrapping gives its full materials back into the workbench storage. **T** opens the workbench storage.
+- **The workbench is the storage.** It is one chest (HW_WorkshopStorageRef), shared by all your workbenches like Fallout 4 supply lines. Building takes from it first, then from your pack (`bWorkshopUsePack`). Scrap refunds go into it, as do the contents of stored, scrapped or packed containers and the camp chest when you pack up.
+- **Build circle:** nothing can be placed or moved outside it. The held piece turns red and will not set down. The circle grows from 10 m (camp) to 12/14/18/20/22 m at ranks I-V, and to 25/35/45/55/60 m for a base's Hearth, Hall, Wings, Walls and Keep.
+- **Pack up and pitch again:** packing remembers every built piece in the circle. When you pitch the camp again, they stand where they were, relative to the camp (`bWorkshopRedeploy`).
+- **Bedroll fix:** the Bedroll piece is the real fur bedroll (Bedroll01), not the flat lay-down marker sheet. Bedrolls already standing keep their old look until you store and place them again.
+- New `[Workshop]` INI section. `bWorkshop=0` brings back the 0.34 building menu.
+
 ## 0.34.0
 - **The lair is now an add-on of your camp or base** (camp-to-base.md §2.1). Two new recipe groups at the Builder Workbench, in a new **Lair** folder:
   - **Ward totem** (rank II). Place it at your camp or a founded base. While you are there, hostiles are held at the edge of the place. This is the old lair barrier as a piece. It stands down while a home raid is being fought, and counts as one defense against raids.
