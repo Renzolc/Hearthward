@@ -161,7 +161,7 @@ namespace HW::Arrange
         bool                      active{ false };
         std::string               area;
         float                     radiusM{ 0 }, distM{ 0 };
-        std::uint32_t             pieces{ 0 };
+        std::uint32_t             pieces{ 0 }, budget{ 0 };  // 0.35.1 the size bar: pieces against the area's budget
         std::vector<std::string>  folders, cats;
         int                       folder{ 0 }, cat{ 0 }, item{ 0 }, level{ 0 };
         std::vector<WorkshopTile> tiles;

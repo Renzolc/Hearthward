@@ -34,6 +34,9 @@ pieces and more room:
 | Base: Walls | palisade and stone wall sections, gates, watchtowers, defense pieces (stakes, wards, braziers) | 50 m ring |
 | Base: Keep | keep tower pieces, banners, the portal stone, the throne and capstone pieces | 60 m |
 
+Since 0.35.1 the workshop build circle replaces the "Room" column: camp 12/15/18/22/26/30 m (ranks 0-V), base
+35/42/50/56/60 m (Hearth-Keep), scaled from Fallout 4's settlement build areas (docs/plans/fo4-workshop-spec.md).
+
 The gates stay as in 0.25.0: materials plus kills that fit the theme, character level, places visited and nights
 camped. **No gold anywhere** (`bGoldCosts=1` still brings gold back). `fGrindMultiplier` still scales the kills.
 

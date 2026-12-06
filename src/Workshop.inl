@@ -651,6 +651,9 @@ void WsView(RE::PlayerCharacter* a_p)
     v.radiusM = g_ws.area.radius / Settings::kUnitsPerMeter;
     v.distM = std::hypot(a_p->GetPositionX() - g_ws.area.center.x, a_p->GetPositionY() - g_ws.area.center.y) / Settings::kUnitsPerMeter;
     v.pieces = static_cast<std::uint32_t>(FreeRefsWithin(g_ws.area.center, g_ws.area.radius).size());
+    // 0.35.1 the size bar (shown only, never refused): FO4 gives each settlement its own budget, roughly in step with the
+    // size of its build area (FO4 data: WorkshopScript MaxDraws, 1000 for a ~4,400-unit area). Ours: pieces per metre.
+    v.budget = static_cast<std::uint32_t>(std::max(1.0f, v.radiusM * Settings::Get().workshopBudgetPerM));
     v.level = g_ws.level;
     for (const auto* f : kKitFolders) {
         v.folders.emplace_back(f);

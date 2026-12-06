@@ -31,18 +31,6 @@
         "HW_BuildCat_Storage"
       ]
     },
-    "Lighting": {
-      "section": "HEARTHWARD",
-      "keywords": [
-        "HW_BuildCat_Lighting"
-      ]
-    },
-    "Crafting": {
-      "section": "HEARTHWARD",
-      "keywords": [
-        "HW_BuildCat_Crafting"
-      ]
-    },
     "Decor": {
       "section": "HEARTHWARD",
       "keywords": [
@@ -55,16 +43,28 @@
         "HW_BuildCat_Trophies"
       ]
     },
-    "Other": {
+    "Lighting": {
       "section": "HEARTHWARD",
       "keywords": [
-        "HW_BuildCat_Other"
+        "HW_BuildCat_Lighting"
+      ]
+    },
+    "Crafting": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Crafting"
       ]
     },
     "Lair": {
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Lair"
+      ]
+    },
+    "Other": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Other"
       ]
     }
   }

@@ -824,7 +824,14 @@ namespace HW::Menu
             if (ImGui::Begin("Hearthward workshop status", nullptr, flags)) {
                 ImGui::TextColored(gold, "%s", v.area.c_str());
                 ImGui::SameLine(0.0f, 16.0f);
-                ImGui::TextColored(white, "Build circle %.0f m (you: %.0f m from its centre)   Pieces %u", v.radiusM, v.distM, v.pieces);
+                ImGui::TextColored(white, "Build circle %.0f m (you: %.0f m from its centre)", v.radiusM, v.distM);
+                if (v.budget > 0) {  // 0.35.1 the size bar, Fallout 4 style
+                    ImGui::SameLine(0.0f, 16.0f);
+                    const float frac = static_cast<float>(v.pieces) / static_cast<float>(v.budget);
+                    ImGui::TextColored(frac > 1.0f ? red : white, "Size");
+                    ImGui::SameLine();
+                    ImGui::ProgressBar(std::min(frac, 1.0f), ImGui::ImVec2(160.0f, 0.0f), std::format("{} / {}", v.pieces, v.budget).c_str());
+                }
                 if (!v.held.empty()) {
                     if (v.heldOk) {
                         ImGui::TextColored(green, "%s: fits", v.held.c_str());

@@ -180,6 +180,7 @@ namespace HW
         float workshopLeaveSeconds{ 5.0f };  // fWorkshopLeaveSeconds: outside the build area this long and the workshop closes (Fallout 4: 5)
         bool  workshopUsePack{ true };       // bWorkshopUsePack: materials in your pack count too (the workbench storage is used first)
         bool  workshopThirdPerson{ true };   // bWorkshopThirdPerson: the view goes to third person in the workshop and back after
+        float workshopBudgetPerM{ 5.0f };   // 0.35.1 fWorkshopBudgetPerM: the size bar's budget, pieces per metre of build radius (shown only)
         bool  workshopRedeploy{ true };      // bWorkshopRedeploy: pitching your camp again puts back every piece it had when packed
         bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire and the Camp Kit; everything else is crafted (0 = the full layout as before 0.32.2)
         bool  campFireMenu{ true };          // bCampFireMenu: activating the camp's fire (Campfire mod) asks: camp crafting or tend the fire

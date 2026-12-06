@@ -2,7 +2,9 @@
 # Vortex-ready archive: Data-relative layout (SKSE/Plugins/..., Renzo-Hearthward.esp at the root).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="${1:-0.7.2}"
+# 0.35.1: the version defaults to the project version in CMakeLists.txt (it was a stale 0.7.2)
+VER="${1:-$(sed -n 's/^project([^)]*VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt" | head -n1)}"
+[ -n "$VER" ] || { echo "package.sh: no version in CMakeLists.txt" >&2; exit 1; }
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/SKSE/Plugins"
 # DLL=<path> packages a specific, already-shipped DLL (doc-only re-releases keep the binary byte-identical).

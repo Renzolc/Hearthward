@@ -205,13 +205,13 @@ No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearth
 | `iArrangeReset` | 211 (Delete) | Return it to its own layout spot and forget its arrangement. A built piece (0.28.0) goes back into the stash. |
 | `fArrangeMaxMeters` | 40 | A piece is only set down within this distance of its site's centre. |
 
-### The workshop (0.35.0)
+### The workshop (0.35.0, tuned in 0.35.1)
 Building works like Fallout 4's workshop (behaviour spec and controls: `docs/plans/fo4-workshop-spec.md`). To enter, hold **V** inside your camp or base, or press **E** on a Builder Workbench (sneak + E opens the bench's own crafting recipes). Tap V, Tab at the top row or Esc to leave.
 - **Menu:** a three-row menu runs across the top: folders, categories and pieces. Each piece shows its materials and how many you have, plus any stored copies (built again for free). Arrows or the wheel move along a row, Up/Down changes rows, E/Enter/click picks and Tab goes back.
 - **Carrying:** hold the left or right mouse button to turn the piece, use the wheel to set its distance, press E to place it and Tab to cancel.
 - **Your pieces:** aim at one, then press **E** to move it, **R** to store it, or **X** and then **E** to scrap it for its full materials. **T** opens the workbench storage.
 - **Workbench storage:** all your workbenches share one chest. Building takes materials from it first, then from your pack. Scrapped materials and packed or stored container contents go into it.
-- **Build circle:** nothing is placed or moved outside it. It is 10-22 m for a camp (by rank) and 25-60 m for a base (by stage).
+- **Build circle:** nothing is placed or moved outside it. It is 12-30 m for a camp (by rank) and 35-60 m for a base (by stage), scaled from Fallout 4's settlement build areas. The status line shows a size bar: pieces in the circle against a budget that grows with it (shown only).
 - **Packing up:** your camp remembers every piece. Pitch it again and the pieces stand where they were.
 
 | Setting (`[Workshop]`) | Default | |
@@ -223,6 +223,7 @@ Building works like Fallout 4's workshop (behaviour spec and controls: `docs/pla
 | `bWorkshopUsePack` | 1 | Materials in your pack count too |
 | `bWorkshopThirdPerson` | 1 | Third person while in the workshop |
 | `bWorkshopRedeploy` | 1 | Pitching the camp again puts every piece back |
+| `fWorkshopBudgetPerM` | 5 | Size bar budget: pieces per metre of build radius (0 hides it) |
 
 ### Set up Camp (0.33.1)
 The first time a Camp Kit is in your pack, you learn the Set up Camp lesser power (Magic menu > Powers). Cast it outdoors to pitch the basic camp (a fire and the Camp Kit), or to pack a camp standing here. Craft the kit at a tanning rack.

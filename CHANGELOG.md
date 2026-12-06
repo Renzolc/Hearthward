@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.1
+- **The workshop, tuned against Fallout 4's own data.** Fallout 4's plugins were read (read-only, our own parser, values only; nothing from Fallout 4 is shipped) and the spec now cites measured values: per-settlement budgets, build-area sizes, the menu order (docs/plans/fo4-workshop-spec.md, section 0). Snap, turn and grab values are not in Fallout 4's data, so those stay as they were.
+- **Bigger build circles,** scaled from Fallout 4's settlement build areas (37 m at the smallest, 61 m typical): a camp is 12 m, then 15/18/22/26/30 m at ranks I-V; a base is 35/42/50/56/60 m for Hearth, Hall, Wings, Walls and Keep (60 m is a base's two-by-two-cell limit).
+- **Menu order** follows Fallout 4's top row: Structures, Furniture, Storage, Decor, Trophies, Lighting, Crafting, Lair, Other.
+- **Size bar:** the status line shows the pieces in the circle against a budget that grows with the circle, as Fallout 4 gives each settlement its own budget (`fWorkshopBudgetPerM`, 5 pieces per metre of radius; 0 hides it). It is shown only; nothing is refused.
+- `tools/package.sh` names the archive after the project version (it still said 0.7.2).
+
 ## 0.35.0
 - **The workshop (Fallout 4 style).** Building is one mode now, a clean-room re-creation of Fallout 4's workshop (behaviour spec: docs/plans/fo4-workshop-spec.md; nothing from Fallout 4 is used).
   - **Enter:** hold **V** inside your camp or base, or press **E** on a Builder Workbench. Sneak + E still opens the bench's own crafting recipes. **Leave:** tap V, Tab at the top row, or Esc. If you stay outside the build circle for 5 seconds, the workshop closes. The view switches to third person and back.

@@ -205,6 +205,7 @@ namespace HW
             else if (key == "bworkshopusepack") workshopUsePack = b;
             else if (key == "bworkshopthirdperson") workshopThirdPerson = b;
             else if (key == "bworkshopredeploy") workshopRedeploy = b;
+            else if (key == "fworkshopbudgetperm") workshopBudgetPerM = std::clamp(f, 0.0f, 100.0f);
             else if (key == "barrangefreeplace") arrangeFreePlace = b;
             else if (key == "farrangemaxsink") arrangeMaxSink = std::clamp(f, 0.0f, 1000.0f);
             else if (key == "barrangeworkbenchmenu") arrangeWorkbenchMenu = b;
@@ -420,6 +421,7 @@ namespace HW
             { "Workshop", "bWorkshopUsePack", fb(workshopUsePack) },
             { "Workshop", "bWorkshopThirdPerson", fb(workshopThirdPerson) },
             { "Workshop", "bWorkshopRedeploy", fb(workshopRedeploy) },
+            { "Workshop", "fWorkshopBudgetPerM", ff(workshopBudgetPerM) },
             { "Arrange", "bArrangeFreePlace", fb(arrangeFreePlace) },
             { "Arrange", "fArrangeMaxSink", ff(arrangeMaxSink) },
             { "Arrange", "bArrangeWorkbenchMenu", fb(arrangeWorkbenchMenu) },

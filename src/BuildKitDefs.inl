@@ -104,6 +104,6 @@ constexpr std::array<std::uint32_t, 80> kKitTokens{ {
     0xD31,  // 79: Heart of Veils (Lair, rank 3, value 83, weight 5.5)
 } };
 
-constexpr std::array<const char*, 9> kKitFolders{ { "Structures", "Furniture", "Storage", "Lighting", "Crafting", "Decor", "Trophies", "Other", "Lair" } };
-constexpr std::array<std::uint8_t, 80> kKitFolderOf{ { 1, 4, 2, 7, 3, 3, 1, 1, 1, 1, 5, 5, 5, 5, 5, 5, 5, 0, 5, 5, 4, 4, 4, 4, 4, 3, 3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 4, 4, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 5, 4, 6, 0, 4, 4, 2, 4, 4, 1, 5, 2, 2, 2, 4, 8, 8, 8, 8, 8, 8, 8 } };
+constexpr std::array<const char*, 9> kKitFolders{ { "Structures", "Furniture", "Storage", "Decor", "Trophies", "Lighting", "Crafting", "Lair", "Other" } };
+constexpr std::array<std::uint8_t, 80> kKitFolderOf{ { 1, 6, 2, 8, 5, 5, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 6, 6, 6, 6, 6, 5, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 6, 6, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 6, 4, 0, 6, 6, 2, 6, 6, 1, 3, 2, 2, 2, 6, 7, 7, 7, 7, 7, 7, 7 } };
 constexpr std::array<std::uint16_t, 80> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5 } };

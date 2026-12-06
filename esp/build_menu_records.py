@@ -18,7 +18,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0xCF0, 0xCFF), (0xD29, 0xD3F), (0xEE0, 0xEFF),
              (0xF6B, 0xF7F), (0xFB3, 0xFFF)]
-FOLDERS = ['Structures', 'Furniture', 'Storage', 'Lighting', 'Crafting', 'Decor', 'Trophies', 'Other', 'Lair']  # 0.34.0 Lair appended
+# 0.35.1: the top row in Fallout 4's order (FO4 data: FLST WorkshopMenuMain, Build / Furniture / Decor / Power / ... / Crafting),
+# with Storage beside Furniture and Trophies beside Decor as FO4 nests them; record ids are keyed by name, so the order is free
+FOLDERS = ['Structures', 'Furniture', 'Storage', 'Decor', 'Trophies', 'Lighting', 'Crafting', 'Lair', 'Other']
 # material: (value, weight) of one, for the kit's VAL and WGT columns
 MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (10, 2.0), 0x0800E4: (3, 0.1), 0x034CD6: (1, 0.5),
         0x03AD74: (15, 2.0)}

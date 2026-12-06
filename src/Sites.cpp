@@ -4094,11 +4094,15 @@ namespace HW::Sites
     // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. Since 0.30.0 the
     // base's palisade and stage buildings move too (see ForEachArrangeable below and BaseBuild.inl).
     std::int32_t CampRankNow() { return CampRank(); }
+    // 0.35.1: build radii in metres, camp ranks 0-V and base stages Hearth-Keep, rescaled from Fallout 4's settlement build
+    // areas (docs/plans/fo4-workshop-spec.md, section 8): the smallest FO4 areas reach about 37 m from the workbench, the
+    // median about 61 m. A camp stays smaller than that; the Keep stops at 60 m, the 2x2-cell limit of a base.
+    constexpr std::array<float, 6> kCampBuildM{ { 12.0f, 15.0f, 18.0f, 22.0f, 26.0f, 30.0f } };
+    constexpr std::array<float, 5> kBaseBuildM{ { 35.0f, 42.0f, 50.0f, 56.0f, 60.0f } };
     bool BuildAreaAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, BuildArea& a_out, float a_slack)
     {
-        // 0.35.0: camp ranks 0-V and base stages Hearth-Keep, in metres (docs/plans/fo4-workshop-spec.md)
-        constexpr float kCampM[6] = { 10.0f, 12.0f, 14.0f, 18.0f, 20.0f, 22.0f };
-        constexpr float kBaseM[5] = { 25.0f, 35.0f, 45.0f, 55.0f, 60.0f };
+        const auto& kCampM = kCampBuildM;
+        const auto& kBaseM = kBaseBuildM;
         const float     m = Settings::kUnitsPerMeter;
         for (const auto& b : g_bases) {
             const float r = kBaseM[StageOf(b)] * m;
@@ -4234,7 +4238,7 @@ namespace HW::Sites
         if (player && Bundles::CampFrame(4, ci) && ws && ws->GetFormID() == ci.worldspace) {
             BuildArea a;
             const bool at = BuildAreaAt(ci.center, ci.worldspace, a);
-            const float want = std::max(std::array{ 10.0f, 12.0f, 14.0f, 18.0f, 20.0f, 22.0f }[std::clamp(CampRank(), 0, 5)] * Settings::kUnitsPerMeter, ci.radius + 2.0f * Settings::kUnitsPerMeter);
+            const float want = std::max(kCampBuildM[std::clamp(CampRank(), 0, 5)] * Settings::kUnitsPerMeter, ci.radius + 2.0f * Settings::kUnitsPerMeter);
             out.push_back(Mk(at && (a.base || std::abs(a.radius - want) < 1.0f) ? "PASS" : "FAIL", "the camp's build circle follows its rank",
                 std::format("rank {}: {} m{}", CampRank(), a.radius / Settings::kUnitsPerMeter, a.base ? " (a base holds the camp's spot)" : "")));
             RE::NiPoint3 outPt = ci.center;
