@@ -716,12 +716,37 @@ namespace HW::Menu
             if (desc.empty()) {
                 return;
             }
+            // 0.36.4: sit this box on the right, above the vanilla item card, so it does not cover
+            // the crafting list (left) or the card and its "Requires:" line. On a wider-than-16:9
+            // screen (3440x1440) the game's menus stay in a centred 16:9 band; on 16:9 the band is
+            // the whole screen. Pivot (1,0) right-aligns the box just in from the band's top-right.
+            auto* io = ImGui::GetIO();
+            if (!io || io->DisplaySize.x < 1.0f || io->DisplaySize.y < 1.0f) {
+                return;
+            }
+            const float sw = io->DisplaySize.x;
+            const float sh = io->DisplaySize.y;
+            constexpr float kHudAspect = 16.0f / 9.0f;
+            float hudW = sw, hudH = sh, hudX = 0.0f, hudY = 0.0f;
+            if (sw / sh > kHudAspect + 0.01f) {
+                hudW = sh * kHudAspect;
+                hudX = (sw - hudW) * 0.5f;
+            } else if (sw / sh < kHudAspect - 0.01f) {
+                hudH = sw / kHudAspect;
+                hudY = (sh - hudH) * 0.5f;
+            }
+            const float marginX = std::max(24.0f, hudW * 0.015f);
+            const float marginY = std::max(28.0f, hudH * 0.04f);
+            const float wrap = std::clamp(ImGui::GetFontSize() * 28.0f, 280.0f, hudW * 0.32f);
+            ImGui::SetNextWindowPos(ImGui::ImVec2{ hudX + hudW - marginX, hudY + marginY },
+                ImGui::ImGuiCond_Always, ImGui::ImVec2{ 1.0f, 0.0f });
+            ImGui::SetNextWindowSizeConstraints(ImGui::ImVec2{ 0.0f, 0.0f }, ImGui::ImVec2{ wrap + 24.0f, hudH * 0.38f });
             ImGui::SetNextWindowBgAlpha(0.72f);
             if (ImGui::Begin("Hearthward piece", nullptr,
-                    ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoInputs | ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_NoSavedSettings)) {
+                    ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoInputs | ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_NoSavedSettings | ImGui::ImGuiWindowFlags_NoMove)) {
                 ImGui::TextUnformatted(created->GetName());
                 ImGui::Separator();
-                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+                ImGui::PushTextWrapPos(wrap);
                 ImGui::TextUnformatted(desc.c_str());
                 ImGui::PopTextWrapPos();
             }

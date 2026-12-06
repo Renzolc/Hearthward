@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.4
+- **Crafting description box moved to the right.** The "Hearthward piece" text (the highlighted recipe's description) no longer sits in the top-left, over the category list, filter bar and column headers. It is now right-aligned just in from the top-right of the game's 16:9 menu band, above the vanilla item card and its "Requires:" line, and the text wraps to a sensible width. This holds at 3440x1440 (21:9, menus in a centred 16:9 band) and at 16:9. No ESP or Address Library changes.
+
 ## 0.36.3
 - **Lean-to and bedroll fixed: the bed stands fully under the shelter.** The hide lean-to's slanted deck is 17 units above the ground at its lowest, but a bedroll is 16 high and the open side faced sideways, so the bed stuck up through the roof. The lean-to now sits at (0,205) turned so its open side faces the fire, and its logs are sunk 36 units into the ground; the bedroll lies across the slope at (0,120). Bedroll: 100% of its surface has the roof overhead, 24 units of clearance; the taller Bed: 100% covered, 4 units of clearance. The Bed, Nordic tent and Imperial tent keep their own spots.
 - **Floors, rugs and the bench no longer touch each other or the shelter.** Flank floors moved to (-380,-90), (380,-90) and (0,-370); the other beds are at (-300,330) and (300,330). The ground under a crafted piece is now found ignoring other camp pieces (a lean-to's logs used to lift the bed).
