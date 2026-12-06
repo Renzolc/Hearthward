@@ -135,3 +135,6 @@ and whether pieces appear while the crafting list is still open or only after it
   Greater (1400) ward bubble: the dome model scaled to the tier (model radius 296). Costs (`tools/catalog_gen.py`): filled Lesser Soul Gem + 2 Ectoplasm + Quicksilver Ingot;
   filled Common Soul Gem + 2 Void Salts + 2 Moonstone Ingots; filled Greater Soul Gem + 4 Void Salts + 2 Gold Ingots. A standing bubble makes the camp a warded one in
   `LairHeart.inl` and holds hostiles at 97% of its radius. Colour: `iWardBubbleColour` (0-7), applied each tick by `WardFxTick`.
+- **0.36.5.** Inside a ward bubble (3D distance to its centre under 97% of its radius) `Lair::SetBubbleShelter` tells
+  `Lair.cpp` to hide the precipitation particles (`WeatherShield`, `bDomeBlocksWeather`) and the player is kept warm
+  (`bInstantWarmth`). Bubbles do not draw the dome's flat `HW_DomeRing` (it z-fought uneven ground at bubble scale).

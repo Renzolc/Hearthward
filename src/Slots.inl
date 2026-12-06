@@ -489,6 +489,8 @@ void WardFxTick(clock::time_point a_now)
     static const auto t0 = a_now;
     const float       t = std::chrono::duration<float>(a_now - t0).count();
     const float       breathe = 0.96f + 0.04f * std::sin(t * 0.7f);
+    auto*             player = RE::PlayerCharacter::GetSingleton();
+    bool              inside = false;
     for (const auto& [id, f] : g_free) {
         if (!f.placed || WardRadius(f.piece) <= 0.0f) {
             continue;
@@ -497,6 +499,10 @@ void WardFxTick(clock::time_point a_now)
         auto* obj = r && !r->IsDisabled() ? r->Get3D() : nullptr;
         if (!obj) {
             continue;
+        }
+        if (player && player->GetWorldspace() == r->GetWorldspace() &&
+            player->GetPosition().GetDistance(r->GetPosition()) < WardRadius(f.piece) * 0.97f) {
+            inside = true;  // 0.36.5: inside the bubble's sphere (its centre is on the ground, so this is the dome above you)
         }
         auto& fx = g_wardFx[id];
         if (fx.obj != obj) {  // its 3D just loaded: this reference's own copy of each effect layer
@@ -512,6 +518,14 @@ void WardFxTick(clock::time_point a_now)
                 eff->SetMaterial(eff->material, true);
                 auto*             mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
                 const std::string name = a_geom->name.c_str();
+                if (name == "HW_DomeRing") {
+                    // 0.36.5 flicker fix: the flat rune ring lies 9 units up at the dome's edge. Under a lair it sits on the
+                    // levelled pad; scaled to a bubble (2.4x-4.7x) it is a flat disc 40 units up and 1000-1450 units out,
+                    // on untouched, uneven ground. Where the ground runs nearly level with it the depth test cannot tell
+                    // them apart, and the ring shimmers in and out every frame (worse with TAA/DLSS jitter). Not drawn on bubbles.
+                    a_geom->SetAppCulled(true);
+                    return RE::BSVisit::BSVisitControl::kContinue;
+                }
                 WardFxLayer       l{ mat, mat->baseColorScale, 0.0f };
                 if (name == "HW_DomeShell" || name == "HW_DomeShellIn") {
                     l.scroll = 0.004f;
@@ -539,15 +553,34 @@ void WardFxTick(clock::time_point a_now)
             l.mat->baseColorScale = l.scale * DayNight::DomeGain();
         }
     }
+    // 0.36.5: inside a ward bubble no rain or snow falls (Lair.cpp hides the precipitation particles, as under a lair
+    // dome; nothing in the weather or the save changes) and you stay warm, as in a lair (bInstantWarmth).
+    Lair::SetBubbleShelter(inside);
+    static bool              s_wasInside = false;
+    static clock::time_point s_lastWarm{};
+    const auto&              st = Settings::Get();
+    if (inside && st.instantWarmth) {
+        if (!s_wasInside) {
+            Warmth::Restore(true);
+            s_lastWarm = a_now;
+            logger::info("Ward bubble: you are inside; rain and snow kept out{}", st.domeBlocksWeather ? "" : " (off: bDomeBlocksWeather=0)");
+        } else if (a_now - s_lastWarm >= std::chrono::milliseconds(static_cast<std::int64_t>(st.warmthTopUpSeconds * 1000.0f))) {
+            Warmth::Restore(false);
+            s_lastWarm = a_now;
+        }
+    }
+    s_wasInside = inside;
 }
 void SlotsTick(RE::PlayerCharacter* a_p)
 {
     auto*      ui = RE::UI::GetSingleton();
     const auto now = clock::now();
+    if (ui && !ui->GameIsPaused()) {
+        WardFxTick(now);  // 0.36.5: also while the crafting menu is open (the world, and the rain, still show behind it)
+    }
     if (!ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) {
         return;
     }
-    WardFxTick(now);
     // 0.35.0's workbench storage is retired: anything left in it comes back to you once
     if (!g_slotStorageChecked) {
         g_slotStorageChecked = true;

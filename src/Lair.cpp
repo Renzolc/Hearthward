@@ -1070,6 +1070,12 @@ namespace HW::Lair
         // standing dome both are app-culled every tick, and un-culled the moment they step out, the lair goes, the
         // worldspace changes or the toggle is off. Nothing is written to the weather, the save or any record.
         bool g_weatherCulled{ false };
+        // 0.36.5: a crafted ward bubble keeps the rain and snow out too, lair or not. Slots.inl reports every tick whether
+        // the player is inside one; a report older than 1.5 s counts as "not inside" (so nothing stays hidden if the camp
+        // code stops ticking, e.g. far from the camp or in another worldspace).
+        bool              g_bubbleInside{ false };
+        clock::time_point g_bubbleSeen{};
+        bool              BubbleShelter() { return g_bubbleInside && clock::now() - g_bubbleSeen < std::chrono::milliseconds(1500); }
         void WeatherShield(bool a_on)
         {
             if (!a_on && !g_weatherCulled) {
@@ -1086,7 +1092,7 @@ namespace HW::Lair
             }
             if (a_on != g_weatherCulled) {
                 g_weatherCulled = a_on;
-                logger::info("Weather shield: {}", a_on ? "inside the dome, rain and snow hidden" : "off, rain and snow shown again");
+                logger::info("Weather shield: {}", a_on ? "inside a dome or ward bubble, rain and snow hidden" : "off, rain and snow shown again");
             }
         }
 
@@ -1715,7 +1721,7 @@ namespace HW::Lair
             }
             DomeFxTick();  // 0.16.1: dome fade-in/out, scrolling and flash (runs for fading domes after dismiss too)
             if (!g.active) {
-                WeatherShield(false);
+                WeatherShield(BubbleShelter() && Settings::Get().domeBlocksWeather);  // 0.36.5: a ward bubble without a lair
                 return;
             }
             auto& s = Settings::Get();
@@ -1727,7 +1733,7 @@ namespace HW::Lair
             auto* ws = player->GetWorldspace();
             if (!ws || ws->GetFormID() != g.worldspace) {
                 g.playerInside = false;
-                WeatherShield(false);
+                WeatherShield(BubbleShelter() && s.domeBlocksWeather);
                 return;
             }
             const auto now = clock::now();
@@ -1754,7 +1760,7 @@ namespace HW::Lair
                 }
             }
             g.playerInside = inside;
-            WeatherShield(inside && s.domeBlocksWeather);
+            WeatherShield((inside || BubbleShelter()) && s.domeBlocksWeather);
 
             if (now - g.lastSlow >= 1s) {
                 g.lastSlow = now;
@@ -2282,6 +2288,12 @@ namespace HW::Lair
         g.lastToggle = {};
         logger::info("Test: lair dismissed (quiet)");
         return !g.active;
+    }
+
+    void SetBubbleShelter(bool a_inside)
+    {
+        g_bubbleInside = a_inside;
+        g_bubbleSeen = clock::now();
     }
 
     std::string_view StandingLair()

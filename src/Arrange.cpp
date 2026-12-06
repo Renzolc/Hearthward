@@ -26,6 +26,7 @@
 #include "LivePlace.h"
 #include "Sites.h"
 #include "DayNight.h"
+#include "Warmth.h"
 
 #include <cstring>
 #include <numbers>

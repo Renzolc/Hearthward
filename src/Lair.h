@@ -26,7 +26,8 @@ namespace HW::Lair
     void OnGameReady(bool a_newGame);  // kPostLoadGame / kNewGame: test powers, unlocks, retire the M0 power, clean up old test domes
     void InstallSerialization();
 
-    std::string_view StandingLair();  // id of the standing lair ("Restoration", ...), empty when none
+    std::string_view StandingLair();
+    void SetBubbleShelter(bool a_inside);  // 0.36.5: the player is inside a standing ward bubble (Slots.inl, every tick); keeps rain and snow out  // id of the standing lair ("Restoration", ...), empty when none
     RE::SpellItem*   PowerFor(std::string_view a_lairId, std::string* a_name = nullptr);
 
     // 0.7.0 (camp bundles): where the standing lair is, and taking back its blessing when a camp buff replaces it.
