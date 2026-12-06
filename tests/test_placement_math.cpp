@@ -85,22 +85,6 @@ int main()
         CHECK(d.PollAccept(0x34, 7000));          // other keys are independent
         CHECK(d.PollAccept(0x22, 9000));
     }
-    // kits
-    {
-        std::unordered_set<std::uint32_t> handled{ 0xFF000FD9 };
-        std::vector<KitRef> c{ { 0xFF000FD9, 30.0f }, { 0xFF00099E, 90.0f }, { 0xFF0025CD, 200.0f } };
-        const int pick = PickFreshKit(c, handled);
-        CHECK(pick == 1);                                          // the nearest kit not handled before
-        handled.insert(0xFF00099E);
-        handled.insert(0xFF0025CD);
-        CHECK(PickFreshKit(c, handled) == -1);                     // a second event: nothing new lies there
-        CHECK(PickFreshKit({ { 0xFF000001, 700.0f } }, {}) == -1); // an old kit far away is not a drop
-        CHECK(PickFreshKit({}, {}) == -1);
-        CHECK(KitsToHandBack(true, true, 1) == 1);
-        CHECK(KitsToHandBack(true, false, 1) == 0);                // a stale kit: no hand-back
-        CHECK(KitsToHandBack(false, true, 1) == 0);                // the camp took the kit
-        CHECK(KitsToHandBack(true, true, 3) == 3);
-    }
     if (fails == 0) std::printf("placement math: all checks passed\n");
     return fails ? 1 : 0;
 }

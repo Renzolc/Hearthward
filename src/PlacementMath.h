@@ -129,31 +129,4 @@ namespace PlacementMath
         std::int64_t                                    _window;
         std::unordered_map<std::uint32_t, std::int64_t> _sink, _poll;
     };
-
-    // ---- camp kits lying in the world ----
-    struct KitRef
-    {
-        std::uint32_t id{ 0 };
-        float         dist{ 0.0f };  // from the player
-    };
-    // The kit the player just dropped: the nearest kit ref not handled before, close to the player. -1 when there is none
-    // (a second event for the same drop, or only old kits lying around: nothing is set up and nothing handed back).
-    inline int PickFreshKit(const std::vector<KitRef>& a_refs, const std::unordered_set<std::uint32_t>& a_handled, float a_maxDist = 450.0f)
-    {
-        int best = -1;
-        for (std::size_t i = 0; i < a_refs.size(); ++i) {
-            if (a_handled.contains(a_refs[i].id) || a_refs[i].dist > a_maxDist) {
-                continue;
-            }
-            if (best < 0 || a_refs[i].dist < a_refs[static_cast<std::size_t>(best)].dist) {
-                best = static_cast<int>(i);
-            }
-        }
-        return best;
-    }
-    // A dropped kit goes back into the pack only for a camp that already stands AND a fresh kit that was dropped.
-    inline int KitsToHandBack(bool a_refused, bool a_freshDrop, int a_stackCount)
-    {
-        return a_refused && a_freshDrop ? std::max(1, a_stackCount) : 0;
-    }
 }

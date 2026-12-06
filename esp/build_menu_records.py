@@ -130,6 +130,9 @@ def records(B):
                 B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
                 B.sub('DATA', struct.pack('<If', value, weight))]
         out['MISC'].append(B.record('MISC', B.OWN | tok, subs))
+        if p['edid'] == 'HW_BuilderCamp':  # 0.36.2: the basic camp has its own builder bench; no recipe to craft another (the token stays: catalog indices are saved)
+            defs.append((tok, i, name, folder, rank, value, weight))
+            continue
         conds_rank = [B.ctda(B.OWN | g_rank, 3, rank)] if rank > 0 else []
         comps = [(m, n) for m, n in p['cost']]
         r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]

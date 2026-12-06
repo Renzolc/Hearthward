@@ -46,7 +46,7 @@ namespace HW
         float tomeDropChance{ 3.0f };        // percent per slain necromancer
         float tomeVendorSkill{ 50.0f };      // Conjuration needed before court wizards and Phinis stock the tome
         std::unordered_set<std::string> forceUnlock;  // lowercase lair ids from bForceUnlock<Lair>=1
-        bool  testMode{ true };              // skips the re-summon cooldown while testing
+        bool  testMode{ false };             // skips the lair re-summon cooldown and allows the retired lairs (the built-in test run sets it itself)
         bool  blockInSettlements{ false };   // 0.5.1: off by default ("There's no room to raise a lair here")
         bool  refuseUnevenGround{ false };   // 0.5.1: off by default; the ground is levelled, so lairs always place
         float resummonCooldownHours{ 1.0f }; // game hours after a dismiss
@@ -82,13 +82,11 @@ namespace HW
         bool  lairNavmesh{ true };           // 0.16.4: generate real navmesh for a summoned lair (SkyBuild runtime navmesh port)
         bool  lairFollowerAssist{ true };    // 0.16.3: bring followers stuck on the ground below a raised lair floor up to the top of its stairs           // keyframe every placed piece so nothing can be pushed, knocked over or picked up
 
-        // 0.7.0 [Bundles]: item camp bundles (crafted at any tanning rack, dropped to set up, packed up at the camp kit)
-        bool  bundlesEnabled{ true };        // 0 = dropped bundles stay ordinary items
+        // [Bundles]: the Camp Kit is crafted at any tanning rack; the Set up Camp power pitches and packs the camp (0.36.2: no dropping a bundle)
         float bundleRampUnits{ 192.0f };     // width of the blended ground ring around a camp
         int   followerBedrolls{ 2 };         // extra bedrolls for followers (0-2)
         float campRadiusMeters{ 8.0f };      // "in camp" radius for camp effects and the after-sleep buff
         float hunterSkinTimeMult{ 0.5f };    // legacy INI; 0.8.0 uses fHunterSkinTime0..5 on the rested buff instead
-        bool  bundleDropFlow{ false };       // 0.8.0: 1 = dropping a Hunter bundle still sets the camp up (legacy)
         bool  hunterQuests{ true };          // 0.9.0: the Hunter's Ledger quests (Q1-Q5); 0 = off (no new quest steps, rewards already earned stay)
         bool  wolfFollow{ false };           // 0.8.0: 1 = the Hunter's Camp wolf may be told to follow you (teammate); 0 = decorative, stays at its den
         bool  siteLedgers{ true };           // 0.10.0: Site Ledgers (boards, quests) at the lairs and camps; 0 = no boards or new steps (earned rewards stay)
@@ -174,8 +172,7 @@ namespace HW
         bool  arrangeWorkbenchMenu{ true };  // bArrangeWorkbenchMenu: activating (E) a Hearthward builder workbench opens the building menu (build, place, the bench's own recipes); G only picks pieces up
         bool  arrangeBuildPlace{ true };     // bArrangeBuildPlace: a piece built at the workbench goes straight into your hands to be placed
         bool  arrangeActivatePlace{ true };  // bArrangeActivatePlace: while holding, Activate (E) sets the piece down and Tab puts it back, as in Fallout 4
-        bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire, the Camp Kit and the hide floor (0.36.1); everything else is crafted (0 = the full layout as before 0.32.2)
-        bool  campFireMenu{ true };          // bCampFireMenu: activating the camp's fire (Campfire mod) asks: camp crafting or tend the fire
+        bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire, three hide floors and the builder bench (0.36.2); everything else is crafted (0 = the full layout as before 0.32.2)
         bool  campSounds{ true };            // 0.33.1 bCampSounds: play a short sound for camp actions (set up, pack, place, store, scrap, craft, menus, ranks)
         float campSoundVolume{ 0.80f };      // fCampSoundVolume: 0-1, multiplied by each cue's own level
         bool  legacySites{ false };          // 0.29.0 [CampToBase] bLegacySites: 1 = the old prebuilt lairs and styled camps (no camp-to-base migration)
@@ -203,7 +200,6 @@ namespace HW
         bool        autoTestFlatSite{ false };     // 0.31.3 bAutoTestFlatSite: before the base build check, move the test camp to a spot where a base may be founded
         float       autoTestFlatX{ 0.0f };         // fAutoTestFlatX/Y: that spot (world units, the player's worldspace); 0,0 = search around the camp
         float       autoTestFlatY{ 0.0f };
-        float campCooldownHours{ 1.0f };     // 0.8.0: game hours after packing up a camp before Set up Camp will place it again
         int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };
         float hunterSkinTime[6]{ 0.75f, 0.70f, 0.65f, 0.60f, 0.55f, 0.50f };
         float hunterExtraHide[6]{ 0.10f, 0.12f, 0.15f, 0.18f, 0.22f, 0.25f };

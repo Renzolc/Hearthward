@@ -6,18 +6,27 @@ Hearthward's building is simple, Hearthfire-style crafting. This replaces the Fa
 ## What the player does
 
 1. Craft a **Camp Kit** at any tanning rack (2 Leather, 2 Leather Strips, 2 Firewood). Carrying it teaches **Set up
-   Camp**. Cast it in open country to pitch the basic camp: the fire, the Camp Kit and a hide floor under the shelter
-   spot (0.36.1). More floors are Camp-tier recipes, open from the first night.
-2. Activate the **Builder Workbench** (or "Camp crafting" at the fire or the Camp Kit; with no workbench yet a
-   temporary one is laid out) to open the vanilla crafting list. One list, seven categories:
+   Camp**. Cast it in open country to pitch the basic camp (0.36.2): a normal campfire (no Hearthward menu on it),
+   three hide floors (under the shelter spot and either side of the fire) and the **Builder Workbench**, all placed
+   by the power. There is no Camp Kit bag, no temporary bench and no fire menu. More floors are Camp-tier recipes.
+2. Activate the **Builder Workbench** (E) to open the vanilla crafting list, exactly like a Hearthfire workbench. One
+   list, seven categories:
    Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons.
    Each recipe shows its materials and a description: what the piece does and where it will stand.
 3. Craft. When the list closes, each crafted piece appears in **its own preset spot** in the camp layout. Nothing
    is placed by hand; there are no build keys.
 
-Camp rank unlocks recipes in one linear progression (Camp, then ranks I-V). The workbench, bedroll, hide lean-to,
-chest and trophy board are rank-0 recipes. Packing the camp (Set up Camp at a standing camp) keeps everything built;
-pitching it again puts every piece back in its spot.
+Camp rank unlocks recipes in one linear progression (Camp, then ranks I-V). The bedroll, hide lean-to, chest and
+trophy board are rank-0 recipes (the workbench itself is part of the basic camp and has no recipe). To pack the camp,
+cast Set up Camp at it: one yes/no, "Break camp?". Everything built is kept; pitching it again puts every piece back in
+its spot. There is no wait between breaking camp and making it again. Camp options (founding a base, home defense)
+and the debug tools are in the MCM.
+
+**Basic camp layout** (camp frame, units; fire at (0,-60)): hides PeltFloor02 (0,185) under the shelter spot,
+PeltFloor01 (-150,-140), PeltFloor03 (150,-140), each about 145 wide, clear of the fire and the bench (235,20);
+three distinct hide bases because the camp keeps one of each piece. Crafted floors stand out at (-320,-90),
+(320,-90) and (0,-300), clear of the starter hides. Slopes: the camp site is levelled and each piece is lowered or
+raised to the highest ground under its footprint after set-up.
 
 ## How it works
 
@@ -40,10 +49,10 @@ materials go back. Under debug free crafting nothing is refunded.
 
 | Group | Where | Spots | Pieces |
 |---|---|---|---|
-| workbench | by the fire, on the right | 1 | Builder workbench |
+| workbench | by the fire, on the right (the basic camp's own bench; no recipe since 0.36.2) | 1 | Builder workbench |
 | shelter | behind the fire | 1 | Hide lean-to, Nordic tent, Imperial tent |
 | beds | under the shelter, then either side of it | 3 | Bedroll, Bed |
-| floors | by the fire, on either side, then in front of it (the basic camp's own hide lies under the shelter) | 3 | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor, Plank floor, worn |
+| floors | out on either side of the camp, then in front of the fire (the basic camp's three hides lie nearer the fire) | 3 | Small rug, Rug, Long runner, Round rug, Fur rug, Fur rug, dark, Fur rug, large, Plank floor, Plank floor, worn |
 | foundation | on the left of the camp | 1 | Wooden platform, Wooden platform, open, Stone platform |
 | storage | left of the fire, then by the workbench | 3 | Storage chest, Hunter's chest, Caravan trunk, Chest of drawers |
 | cooking | at the fire | 1 | Cooking pot |

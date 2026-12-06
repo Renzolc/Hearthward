@@ -655,7 +655,7 @@ namespace HW::Arrange
                     Sounds::Play(Sounds::Cue::Store);
                     Notify(std::format("The {} goes back into the stash.", label));
                     if (!g_kitPending.empty()) {  // 0.33.0: and the rest built with it stay there
-                        Notify(std::format("{} more built piece{} wait in the stash (Camp Kit > Building options > Place a piece).", g_kitPending.size(),
+                        Notify(std::format("{} more built piece{} wait in the stash.", g_kitPending.size(),
                             g_kitPending.size() == 1 ? "" : "s"));
                         g_kitPending.clear();
                     }
@@ -1259,8 +1259,31 @@ namespace HW::Arrange
         g_held.yawOff = kPi;  // facing you
         return true;
     }
+    // 0.36.2: the camp's builder bench is part of the basic camp; a bench crafted in 0.36.0/0.36.1 (stashed or standing) is retired
+    std::size_t RetireCraftedBenches()
+    {
+        const auto isBench = [](std::uint16_t a_piece) { return a_piece < Catalog::kPieces.size() && Catalog::kPieces[a_piece].id == 0x80000874u; };
+        std::size_t n = std::erase_if(g_stash, [&](const Stashed& st) { return st.piece != kFormPiece && isBench(st.piece); });
+        for (auto it = g_free.begin(); it != g_free.end();) {
+            if (it->second.piece != kFormPiece && isBench(it->second.piece)) {
+                if (auto* r = Ref(it->first)) {
+                    r->Disable();
+                    r->SetDelete(true);
+                }
+                it = g_free.erase(it);
+                ++n;
+            } else {
+                ++it;
+            }
+        }
+        if (n > 0) {
+            logger::info("Arrange: {} crafted builder bench(es) retired (the basic camp has its own)", n);
+        }
+        return n;
+    }
     std::int32_t PutBackRemembered()
     {
+        RetireCraftedBenches();
         Scan();
         const auto   now = clock::now();
         std::int32_t n = 0;
@@ -1357,10 +1380,6 @@ namespace HW::Arrange
         });
     }
 
-    bool OpenCampCrafting()
-    {
-        return OpenCampCraftingNow();
-    }
     bool HoldRef(RE::FormID a_ref)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();

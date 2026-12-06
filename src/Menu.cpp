@@ -124,9 +124,8 @@ namespace HW::Menu
         void __stdcall RenderBundles()
         {
             auto& s = Settings::Get();
-            ImGui::TextWrapped("Camp bundles are crafted at any tanning rack. Drop one from your inventory to set up its camp in front of you; the camp kit by the entrance packs it back up.");
+            ImGui::TextWrapped("The Camp Kit is crafted at any tanning rack. Carry it, then cast Set up Camp (Magic menu > Powers) outdoors to make camp; cast it again at your camp and answer Break camp to pack up. Your camp comes with a workbench: use it (E) to craft what the camp needs.");
             ImGui::SeparatorText("All camps");
-            Check("Camp bundles enabled", s.bundlesEnabled, "Off: a dropped bundle stays an ordinary item on the ground.");
             SliderI("Follower bedrolls", s.followerBedrolls, 0, 2, "Extra bedrolls set out for followers (next time a camp is set up).");
             SliderF("In-camp radius (m)", s.campRadiusMeters, 3.0f, 30.0f, "%.0f", "Camp effects and the after-sleep buff count within this distance of the camp's centre.");
             SliderF("Camp ground ramp (units)", s.bundleRampUnits, 64.0f, 768.0f, "%.0f", "Width of the blended ground ring around a camp (70 units = 1 m).");
@@ -162,8 +161,12 @@ namespace HW::Menu
             SliderF("Days between wanderers", s.wandererDays, 1.0f, 14.0f, "%.0f", "0.23.0: game days between wanderers at the same site.");
             Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
             ImGui::SeparatorText("Camp crafting (0.36.0)");
-            Check("Basic camp (fire, kit and floor)", s.campBasicOnly, "A new camp is only the fire, the Camp Kit and a hide floor; craft the rest at the workbench (each piece builds into its own spot).");
-            Check("Camp fire opens camp crafting", s.campFireMenu, "0.32.2: E on the camp's fire (Campfire mod) asks: camp crafting or tend the fire.");
+            Check("Basic camp (fire, hides, bench)", s.campBasicOnly, "A new camp is only a campfire, three hide floors and the builder bench; craft the rest at the bench (each piece builds into its own spot).");
+            if (ImGui::Button("Camp options: found a base, home defense")) {
+                if (auto* tasks = SKSE::GetTaskInterface()) {
+                    tasks->AddTask([] { Sites::OpenBuilding(0); });
+                }
+            }
             Check("Camp sounds", s.campSounds, "0.33.1: a short vanilla (or Campfire, if installed) sound for pitching, packing, placing, storing, scrapping, crafting, menus and ranks.");
             SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "0.33.1: overall volume of those cues (0 = silent, 1 = each cue's full level).");
             ImGui::SeparatorText("Hunter's Camp");
@@ -222,10 +225,6 @@ namespace HW::Menu
             };
             constexpr Entry kBundleItems[] = {
                 { "Hunter's Camp Field Manual", kHW, 0xE00, Kind::kBundle, 1, 0, "Crafted once: teaches Set up Camp (consumed)." },
-                { "War Camp Bundle", kHW, 0xE01, Kind::kBundle, 1, 1, "Drop it to set the camp up." },
-                { "Night Roost Bundle", kHW, 0xE02, Kind::kBundle, 1, 2, "Drop it to set the camp up." },
-                { "Nomad's Caravan Bundle", kHW, 0xE03, Kind::kBundle, 1, 3, "Drop it to set the camp up." },
-                { "Arcane Camp Bundle", kHW, 0xCCC, Kind::kBundle, 1, 5, "0.20.0: drop it to set the camp up." },
             };
             constexpr Entry kItems[] = {
                 { "Hunter's Jerky (x5)", kHW, 0xE16, Kind::kItem, 5, -1, "Hunter's Camp drying-rack food." },
@@ -536,8 +535,6 @@ namespace HW::Menu
                         Dbg::SetLast(std::format("DEBUG rank gates {}", fr ? "ignored" : "back on"));
                     });
                 }
-                ImGui::Checkbox("Test mode (no camp cooldown)", &s.testMode);
-                Help("Skips the wait after packing up before Set up Camp will pitch the camp again. Same as the setting on the Lairs page.");
                 if (ImGui::Button("Give Camp Kit")) {
                     Dbg::Run([] {
                         Bundles::DebugGiveCampKit();
@@ -555,10 +552,10 @@ namespace HW::Menu
                 if (ImGui::Button("Reset camp to basic")) {
                     Dbg::Run([] {
                         const bool ok = Bundles::DebugResetBasicCamp();
-                        Dbg::SetLast(ok ? "camp reset here: the fire, the Camp Kit and the floor (crafted pieces removed)" : "camp reset failed (see the log)");
+                        Dbg::SetLast(ok ? "camp reset here: the fire, the hides and the bench (crafted pieces removed)" : "camp reset failed (see the log)");
                     });
                 }
-                Help("Give Camp Kit puts the starter kit in your pack and grants the Set up Camp lesser power. Reset camp to basic breaks camp and makes it again where you stand: only the fire, the Camp Kit and the floor. Crafted pieces are removed without a refund (anything stored in them goes to your pack), and the wait after breaking camp is skipped.");
+                Help("Give Camp Kit puts the starter kit in your pack and grants the Set up Camp lesser power. Reset camp to basic breaks camp and makes it again where you stand: only the fire, the hides and the bench. Crafted pieces are removed without a refund (anything stored in them goes to your pack), and the wait after breaking camp is skipped.");
                 if (ImGui::Button("Unlock everything")) {
                     Dbg::Run([] {
                         Arrange::Debug().rank = 5;

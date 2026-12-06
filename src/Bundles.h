@@ -49,7 +49,6 @@ namespace HW::Bundles
     std::vector<TestPiece>                 TestCampPieces(std::int32_t a_kind);
     std::vector<std::array<std::string, 3>> TestPlacement(std::int32_t a_kind);  // main thread
     std::vector<std::array<std::string, 3>> TestReplaceCamp();  // 0.31.6, main thread: pack the neutral camp and pitch it again where you stand
-    std::vector<std::array<std::string, 3>> TestKitHandback();  // 0.31.6, main thread: camp standing, kit dropped twice, old kit near
     // 0.21.0 permanent bases: hand a standing camp's refs to a base (its kit bundle comes back to you) and forget them.
     bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out, bool a_allowNeutral = false);  // 0.30.0: the neutral camp too (camp-to-base founding)
     void GrantCampBuff(std::int32_t a_kind);  // the camp's after-sleep buff (one Hearthward sleep buff at a time)
@@ -79,14 +78,13 @@ namespace HW::Bundles
     void          DebugSetHuntPoints(std::int32_t a_points);
     void          DebugGivePelts(std::int32_t a_each);
     bool          DebugResetBasicCamp();                 // pack up the neutral camp and set it up again at the player (fire and kit)
-    bool          IsCampFire(RE::FormID a_ref);          // a standing camp's (Campfire mod) fire
     std::uint32_t DebugHunterMask();
 
     // 0.19.0 site instances (main thread). Kinds 0 Hunter, 1 War, 2 Roost, 3 Caravan, 4 the neutral camp, 5 Arcane (0.20.0).
     bool         CampStanding(std::int32_t a_kind);
     std::int32_t HunterPoints();
     bool         HunterLearned();
-    void         DedicateNeutral(std::int32_t a_kind);  // pack the standing neutral camp away (no Camp Kit back) and hand over a_kind's bundle
+    void         DedicateNeutral(std::int32_t a_kind);  // a style dedication: pack the neutral camp away (no Camp Kit back) and pitch a_kind's camp here
     void         PackUpNoReturn(std::int32_t a_kind);   // 0.20.0: pack a standing camp away without giving its bundle back (a lair conversion)
 
     void ForEachArrangeable(const Arrange::Visit& a_fn);  // 0.27.0 arrange mode (main thread)

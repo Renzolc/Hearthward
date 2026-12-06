@@ -19,7 +19,7 @@
 // Camp options (0.36.0; the 0.28.0 building menu before). Building itself is camp crafting at the Builder Workbench:
 // a crafted piece builds into its own spot (src/Slots.inl), so there is nothing to place, store or scrap by hand.
 // What is left here is the little that is not a piece: founding your camp as a base and home defense. Reached from the
-// camp fire and the Camp Kit ("Camp options") and a site's Site care. Included in Sites.cpp's private namespace after
+// MCM page ("Camp options" button) and a site's Site care (0.36.2: the camp fire has no menu). Included in Sites.cpp's private namespace after
 // Bench.inl.
 
 std::size_t g_buildCatPage{ 0 }, g_buildPiecePage{ 0 }, g_placePage{ 0 };
@@ -97,7 +97,6 @@ void OpenBuilding2()
         labels.push_back(std::move(a_label));
         g_acts.push_back(std::move(a_fn));
     };
-    add("Camp crafting", [] { Arrange::OpenCampCrafting(); });
     if (C2BFoundOffer()) {
         add("Found your camp as a permanent base", [] { OpenFound(); });
     }

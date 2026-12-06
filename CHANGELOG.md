@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.36.2
+- **The basic camp is a campfire, three hide floors and a builder workbench.** Set up Camp places a normal campfire (activating it is an ordinary campfire: no Hearthward popup, no "Tend the fire"), three hides (under the shelter spot and either side of the fire) and the Builder Workbench by the fire. Activating the bench opens the camp crafting list directly, like a Hearthfire workbench; each crafted piece appears in its preset spot. Crafted floors moved out to the camp's flanks and in front of the fire so they never lie on the starter hides.
+- **Removed: the Camp Kit bag, the temporary workbench and every popup in front of crafting.** The first workbench is no longer crafted (it has no recipe: it is part of the camp), so the chicken-and-egg trick is gone. A workbench crafted in 0.36.0 or 0.36.1 is retired when the camp is next pitched or loaded; its materials are not refunded.
+- **Break camp:** cast Set up Camp at your camp and answer one yes/no, "Break camp?". Camp options (founding a base, home defense) and the debug tools are in the MCM (Hearthward > Camp crafting; Debug).
+- **Removed: the wait before making camp again** (`fCampCooldownHours`, its messages, the test-mode skip). The save keeps its old float so 0.36.1 saves load.
+- **Removed: the drop-the-kit way of making camp** (code, `bBundlesEnabled`, `bBundleDropFlow`, the "Camp bundles enabled" option and every text about dropping a bundle). The Camp Kit is only carried: it teaches Set up Camp. Dropping a bundle does nothing now.
+- **Removed: `bCampFireMenu`.**
+- **`bTestMode=0` in the shipped INI** (and 0 by default). The built-in test run turns test mode on itself, in memory only.
+
 ## 0.36.1
 - **The basic camp is the fire, the Camp Kit and a floor.** Set up Camp now lays the hide floor under the shelter spot with the fire and the kit, as designed; everything else is crafted. Crafted floors moved to their own spots beside and in front of the fire so they never stack on that hide.
 - **No more extra Camp Kits.** Set up Camp pitches without taking the kit from your pack, and every pack-up handed one more back. You now carry one at most; extra kits from earlier pack-ups are removed on load (one is kept).

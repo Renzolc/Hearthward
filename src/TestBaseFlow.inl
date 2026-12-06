@@ -266,9 +266,6 @@ std::vector<TestLine> TestCampPlacement()
     for (const auto& l : Bundles::TestPlacement(4)) {
         out.push_back(Mk(l[0].c_str(), l[1], l[2]));
     }
-    for (const auto& l : Bundles::TestKitHandback()) {  // 0.31.6
-        out.push_back(Mk(l[0].c_str(), l[1], l[2]));
-    }
     {
         bool       ok = false;
         const auto detail = Arrange::TestKeyPoll(ok);

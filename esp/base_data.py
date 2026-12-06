@@ -92,8 +92,8 @@ CHAIN = [
 # steps come back with milestone 4 (bases grown piece by piece), appended after these.
 
 CAMP_ROAD = [
-    ('Pitch camp', 'At any tanning rack, bind leather, strips and firewood into a Camp Kit; carrying it teaches you to Set up Camp. Then, in open country, call upon Set up Camp: a fire, your kit and a hide to sleep on. What you raise from here is paid in materials and in the work of your hands, never in coin.'),
-    ('First piece', 'Kneel at the fire or open your Camp Kit and choose Camp crafting. Fashion a piece for your camp, a workbench, a bedroll or a lean-to, and it will stand in its place by the fire.'),
+    ('Pitch camp', 'At any tanning rack, bind leather, strips and firewood into a Camp Kit; carrying it teaches you to Set up Camp. Then, in open country, call upon Set up Camp: a fire, a few hides to sit on and a workbench. What you raise from here is paid in materials and in the work of your hands, never in coin.'),
+    ('First piece', 'Work at the bench by the fire and fashion your first piece, a bedroll, a lean-to or a chest, and it will stand in its place in the camp.'),
     ('First standing', 'Your deeds at camp are remembered. When your standing has grown, furniture, small comforts and the first camp add-ons open at the bench.'),
     ('A floor of your own', 'Lay a floor of your own making beside the fire: a rug, a hide, planks, or a platform of wood or stone.'),
     ('Second standing', 'As your standing grows, the bench will yield crafting stations, braziers, tents, and further add-ons for the hunt, the road, and the night.'),
@@ -104,7 +104,7 @@ CAMP_ROAD = [
     ('Fifth standing', 'The anvil, the smelter, and the finest pieces open at the bench.'),
     ('A camp of your own', 'Have five-and-twenty built pieces standing at your camp. Founding it as a lasting home comes next.'),
     # 0.30.0 milestone 4: the base steps (appended: quest stages only go forward)
-    ('Found a base', 'When your standing is sure (the third degree), found the camp as a lasting home at the workbench. A hall, walls and a keep may follow. Those dear to you may take up residence only when a proper house stands: a hall, walls on every side, a door, and a bed for each who would live there.'),
+    ('Found a base', 'When your standing is sure (the third degree), found the camp as a lasting home (Camp options, in the Hearthward menu). A hall, walls and a keep may follow. Those dear to you may take up residence only when a proper house stands: a hall, walls on every side, a door, and a bed for each who would live there.'),
     ('The Hall', 'Raise a hall at your home. Enclose it with walls and a door, and make beds within, before your family makes it their home.'),
     ('The Wings', 'Raise three buildings at your home: halls or tents.'),
     ('The Walls', 'At the fifth degree of standing, ring your home: eight wall or palisade sections and a gate.'),

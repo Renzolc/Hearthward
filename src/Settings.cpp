@@ -118,12 +118,10 @@ namespace HW
             else if (key == "bunlockdwemerwithoutdawnguard") unlockDwemerWithoutDawnguard = b;
             else if (key == "ftomedropchance") tomeDropChance = std::clamp(f, 0.0f, 100.0f);
             else if (key == "ftomevendorskill") tomeVendorSkill = std::clamp(f, 0.0f, 100.0f);
-            else if (key == "bbundlesenabled") bundlesEnabled = b;
             else if (key == "fbundlerampunits") bundleRampUnits = std::clamp(f, 64.0f, 768.0f);
             else if (key == "ifollowerbedrolls") followerBedrolls = std::clamp(static_cast<int>(f), 0, 2);
             else if (key == "fcampradiusmeters") campRadiusMeters = std::clamp(f, 3.0f, 30.0f);
             else if (key == "fhunterskintimemult") hunterSkinTimeMult = std::clamp(f, 0.1f, 1.0f);
-            else if (key == "bbundledropflow") bundleDropFlow = b;
             else if (key == "bwolffollow") wolfFollow = b;
             else if (key == "bhunterquests") hunterQuests = b;
             else if (key == "bsiteledgers") siteLedgers = b;
@@ -163,7 +161,6 @@ namespace HW
             else if (key == "isleepbuffstack") sleepBuffStack = std::clamp(static_cast<int>(f), 1, 6);
             else if (key == "bsnappieces") snapPieces = b;
             else if (key == "bcampbasiconly") campBasicOnly = b;
-            else if (key == "bcampfiremenu") campFireMenu = b;
             else if (key == "bcampsounds") campSounds = b;
             else if (key == "fcampsoundvolume") campSoundVolume = std::clamp(f, 0.0f, 1.0f);
             else if (key == "blegacysites") legacySites = b;
@@ -189,7 +186,6 @@ namespace HW
             else if (key == "bautotestflatsite") autoTestFlatSite = b;  // 0.31.3
             else if (key == "fautotestflatx") autoTestFlatX = f;
             else if (key == "fautotestflaty") autoTestFlatY = f;
-            else if (key == "fcampcooldownhours") campCooldownHours = std::clamp(f, 0.0f, 24.0f);
             else if (key.size() >= 15 && key.rfind("ihunterrank", 0) == 0 && key.back() >= '1' && key.back() <= '5')
                 hunterRankPoints[key.back() - '0'] = std::clamp(static_cast<int>(f), 1, 10000);
             else if (key.size() >= 16 && key.rfind("fhunterskintime", 0) == 0 && key.back() >= '0' && key.back() <= '5')
@@ -237,7 +233,7 @@ namespace HW
             tomeVendorSkill, forceUnlock.size(), unlockDwemerWithoutDawnguard);
         logger::info("Settings: clearLooseItems {} domeBlocksWeather {} gateShrinesByBlessing {}", clearLooseItems, domeBlocksWeather, gateShrinesByBlessing);
         logger::info("Settings: clearObjects {} margin {:.0f} max size {:.0f} prepareUninstall {} lairFollowerAssist {}", clearObjects, objectClearMarginUnits, maxClearObjectUnits, prepareUninstall, lairFollowerAssist);
-        logger::info("Settings: bundles {} ramp {:.0f} follower bedrolls {} camp radius {}m skin x{} jerky {}h rack {} camp buff {}h", bundlesEnabled, bundleRampUnits,
+        logger::info("Settings: bundle ramp {:.0f} follower bedrolls {} camp radius {}m skin x{} jerky {}h rack {} camp buff {}h", bundleRampUnits,
             followerBedrolls, campRadiusMeters, hunterSkinTimeMult, jerkyHours, dryingRackCapacity, bundleCampBuffHours);
         logger::info("Settings: lean-to turn {} war tent style {} turn {} rack display {} dummy xp {} max skill {} hits/hour {}", hunterLeanToYaw, warTentStyle, warTentYaw,
             warRackDisplay, dummyXP, dummyMaxSkill, dummyHitsPerHour);
@@ -286,12 +282,10 @@ namespace HW
             { "Survival", "bUpkeep", fb(upkeep) },
             { "Survival", "fUpkeepPercentPerHour", ff(upkeepPercentPerHour) },
             { "Survival", "fUpkeepFloorPercent", ff(upkeepFloorPercent) },
-            { "Bundles", "bBundlesEnabled", fb(bundlesEnabled) },
             { "Bundles", "fBundleRampUnits", ff(bundleRampUnits) },
             { "Bundles", "iFollowerBedrolls", fi(followerBedrolls) },
             { "Bundles", "fCampRadiusMeters", ff(campRadiusMeters) },
             { "Bundles", "fHunterSkinTimeMult", ff(hunterSkinTimeMult) },
-            { "Bundles", "bBundleDropFlow", fb(bundleDropFlow) },
             { "Bundles", "bWolfFollow", fb(wolfFollow) },
             { "Bundles", "bHunterQuests", fb(hunterQuests) },
             { "Bundles", "bSiteLedgers", fb(siteLedgers) },
@@ -331,7 +325,6 @@ namespace HW
             { "Bundles", "iSleepBuffStack", fi(sleepBuffStack) },
             { "Bundles", "bSnapPieces", fb(snapPieces) },
             { "Camp", "bCampBasicOnly", fb(campBasicOnly) },
-            { "Camp", "bCampFireMenu", fb(campFireMenu) },
             { "Camp", "bCampSounds", fb(campSounds) },
             { "Camp", "fCampSoundVolume", ff(campSoundVolume) },
             { "CampToBase", "bLegacySites", fb(legacySites) },
@@ -345,7 +338,6 @@ namespace HW
             { "HomeDefense", "iSpouseRaidMode", fi(spouseRaidMode) },
             { "HomeDefense", "bSpouseCanDie", fb(spouseCanDie) },
             { "Bundles", "sResidentIgnore", residentIgnore },
-            { "Bundles", "fCampCooldownHours", ff(campCooldownHours) },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },
             { "Bundles", "iHunterRank2", fi(hunterRankPoints[2]) },
             { "Bundles", "iHunterRank3", fi(hunterRankPoints[3]) },

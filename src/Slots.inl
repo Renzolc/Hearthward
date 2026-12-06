@@ -58,13 +58,14 @@ std::vector<SlotSpot> SlotRing(float a_r, int a_n, float a_offDeg, bool a_skipFr
 const std::vector<SlotGroup>& SlotGroups()
 {
     static const std::vector<SlotGroup> g{
-        // the camp (the fire at 0,-60; the Camp Kit's bag at -80,-280; the basic camp's hide at 0,185)
+        // the camp (the fire at 0,-60; the basic camp's bench at 235,20 and its hides at 0,185 / -150,-140 / 150,-140)
         { "workbench", "by the fire, on the right", { "Builder workbench" }, { { 235, 20, 270 } } },
         { "shelter", "behind the fire", { "Hide lean-to", "Nordic tent", "Imperial tent" }, { { 0, 190, 180 } } },
         { "beds", "under the shelter, then either side of it", { "Bedroll", "Bed" }, { { 0, 200, 180 }, { -300, 330 }, { 300, 330 } } },
-        // 0.36.1: the basic camp already has its hide under the shelter spot (0,185), so crafted floors go by the fire
-        { "floors", "by the fire, on either side, then in front of it", { "Small rug", "Rug", "Long runner", "Round rug", "Fur rug", "Fur rug, dark", "Fur rug, large", "Plank floor", "Plank floor, worn" },
-            { { -200, -160 }, { 200, -160 }, { 0, -430, 0 } } },
+        // 0.36.2: the basic camp lays three hides (under the shelter spot (0,185) and either side of the fire at (-150,-140) and
+        // (150,-140), about 145 wide), so crafted floors go farther out: the camp's flanks, then in front of the fire
+        { "floors", "out on either side of the camp, then in front of the fire", { "Small rug", "Rug", "Long runner", "Round rug", "Fur rug", "Fur rug, dark", "Fur rug, large", "Plank floor", "Plank floor, worn" },
+            { { -320, -90 }, { 320, -90 }, { 0, -300, 0 } } },
         { "foundation", "on the left of the camp", { "Wooden platform", "Wooden platform, open", "Stone platform" }, { { -520, 120, 90 } } },
         { "storage", "left of the fire, then by the workbench", { "Storage chest", "Hunter's chest", "Caravan trunk", "Chest of drawers" }, { { -190, 110, 90 }, { -230, -30, 90 }, { 330, 170, 270 } } },
         { "cooking", "at the fire", { "Cooking pot" }, { { 0, -98, 0 } } },

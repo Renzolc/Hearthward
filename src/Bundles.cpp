@@ -134,7 +134,6 @@ namespace HW::Bundles
         // 0.19.0 site instances: Sites' type number of a camp kind (0 Neutral, 1 Hunter, 2 War, 3 Roost, 4 Caravan, 11 Arcane)
         constexpr std::int32_t TypeOfKind(std::int32_t a_kind) { return a_kind == kNeutral ? 0 : a_kind == kArcane ? 11 : a_kind + 1; }
         bool g_claimed{ false };  // SetUp resumed after the site choice: don't ask again
-        bool g_resumed{ false };  //   and there is no dropped bundle to look for
         bool g_noReturn{ false }; // PackUp keeps the bundle (the neutral camp was dedicated)
 
         struct Camp
@@ -197,12 +196,11 @@ namespace HW::Bundles
             std::int32_t  wolfStage{ 0 };  // 0 none, 1 pup waiting, 2 den, 3 following growth, 4 grown
             RE::FormID    wolfRef{ 0 };
             std::uint8_t  wolfFollow{ 0 };  // 1 = follows the player
-            float         packedAt{ 0.0f };
+            float         retiredPackedAt{ 0.0f };  // 0.36.2: the pack-up wait is gone; the co-save still carries this float
             bool          learned{ false };
             bool          extraSuppress{ false };
         };
         HunterState g_hunter;
-        bool        g_fromPower{ false };
 
         constexpr RE::FormID kGold = 0x00000F;
         constexpr RE::FormID kHideKw = 0x0914EA;
@@ -269,14 +267,6 @@ namespace HW::Bundles
             { 17, 5, "Antler ridge", "antlers and a banner on the lodge", kCCrown, 2 },
         };
 
-        // Bundle removals we make ourselves (the pass 8 save migration): the container sink skips that many.
-        std::array<std::atomic<std::int32_t>, kKinds> g_suppress{};
-        bool                                          g_dropIgnored{ false };  // the last SetUp saw no dropped ref
-        // 0.31.6: kit refs already handled (set up from, refused, or swept as stale). A kit lying in the world that is not
-        // new is never taken for a drop, so a second event for one drop, or an old kit left near you, hands nothing back.
-        std::unordered_set<RE::FormID> g_handledKits;
-        bool                           g_kitSweepArmed{ false };
-        std::chrono::steady_clock::time_point g_kitSweepAt{};
         // Saves written by 0.7.0 pass 6/7 (co-save version 5, ALCH bundles) get a one-time bundle cleanup on load.
         bool g_migrateAlchBundles{ false };
 
@@ -432,8 +422,10 @@ namespace HW::Bundles
             return fm && fm->GetFormType() == RE::FormType::Furniture ? static_cast<RE::TESBoundObject*>(fm) : nullptr;
         }
         bool         IsHearth(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "Campfire01Off"; }
-        // 0.36.1: the basic camp's floor, the hide laid under the shelter spot (BundleLayouts::kNeutral)
-        bool IsStarterFloor(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "PeltFloor02"; }
+        // 0.36.2: the basic camp's floors, three hides (PeltFloor01-03) around the fire and under the shelter spot, and its
+        // simple builder bench (BundleLayouts::kNeutral)
+        bool IsStarterFloor(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID).starts_with("PeltFloor"); }
+        bool IsCampBench(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "HW_BuilderCamp"; }
         RE::VMHandle HandleOf(RE::TESObjectREFR* a_ref)
         {
             auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
@@ -649,10 +641,13 @@ namespace HW::Bundles
             if (a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap" && CampfireBase()) {
                 return false;  // Campfire's fire makes its own flames once lit
             }
-            // 0.32.2: the basic camp is the fire and the Camp Kit; everything else is crafted at the workbench.
-            // 0.36.1: and its floor (the hide under the shelter spot): the basic camp is the fire, the Camp Kit and the floor.
-            // The layout keeps its entries (saved camps index them).
-            if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && !IsStarterFloor(a_it) && a_it.role != Layouts::Role::kBuilder &&
+            // 0.32.2: the basic camp is only what the power pitches; everything else is crafted at the workbench.
+            // 0.36.2: a normal campfire, three hide floors and the simple builder bench (no Camp Kit bag: the Set up Camp
+            // power handles the camp). The layout keeps its entries (saved camps index them).
+            if (a_kind == kNeutral && a_it.role == Layouts::Role::kBuilder) {
+                return false;
+            }
+            if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && !IsStarterFloor(a_it) && !IsCampBench(a_it) &&
                 !(a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap")) {
                 return false;
             }
@@ -1067,6 +1062,7 @@ namespace HW::Bundles
                 return;
             }
             if (a_kind == kNeutral && c.tidyPass == 0) {
+                Arrange::RetireCraftedBenches();
                 const auto n = DedupeCamp(a_kind) + SeparateProps(a_kind);
                 if (n > 0) {
                     int again = 0;
@@ -1469,7 +1465,7 @@ namespace HW::Bundles
         void PackUp(std::int32_t a_kind, bool a_quiet = false);
         void StowTrunk(bool a_empty);
         void RebuildHunter();
-        void SetUpFromPower(std::int32_t a_kind);
+        void SetUp(std::int32_t a_kind);
         void EmptyHunterContainers();
         void TeachSetUpCamp(const char* a_why);
         void GiveBundle(std::int32_t a_kind)
@@ -1485,111 +1481,17 @@ namespace HW::Bundles
             }
         }
 
-        // 0.31.6: old camp kit refs lying near you (left by earlier duplicate hand-backs) are removed, not handed back
-        void CleanKits(const std::vector<RE::FormID>& a_ids, const char* a_why)
-        {
-            std::int32_t n = 0;
-            for (const auto id : a_ids) {
-                g_handledKits.insert(id);
-                if (auto* r = Ref(id); r && !r->IsDeleted() && !r->IsDisabled() && ClearGuard::IsRuntime(id)) {
-                    r->Disable();
-                    r->SetDelete(true);
-                    ++n;
-                }
-            }
-            if (n > 0) {
-                logger::info("{}: removed {} old camp kit ref(s) lying near the player", a_why, n);
-            }
-        }
-        // after a load: a kit ref lying near you while its camp stands is an old duplicate (once, a few seconds after the load)
-        void SweepStaleKits()
-        {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            auto* pc = player ? player->GetParentCell() : nullptr;
-            if (!pc) {
-                return;
-            }
-            std::vector<RE::FormID> ids;
-            for (std::int32_t k = 0; k < kKinds; ++k) {
-                if (!g_camps[k].active || !f.bundle[k]) {
-                    continue;
-                }
-                pc->ForEachReferenceInRange(player->GetPosition(), 2500.0f, [&](RE::TESObjectREFR* a_ref) {
-                    if (a_ref && a_ref->GetBaseObject() == f.bundle[k] && ClearGuard::IsRuntime(a_ref->GetFormID()) && !a_ref->IsDisabled() && !a_ref->IsDeleted()) {
-                        ids.push_back(a_ref->GetFormID());
-                    }
-                    return RE::BSContainer::ForEachResult::kContinue;
-                });
-            }
-            CleanKits(ids, "Camp kits");
-        }
-
-        void SetUp(std::int32_t a_kind, RE::ObjectRefHandle a_dropped)
+        // 0.36.2: the camp is pitched by the Set up Camp power only (the drop-the-kit path is gone); the kit stays in the pack
+        void SetUp(std::int32_t a_kind)
         {
             auto&       s = Settings::Get();
             auto*       player = RE::PlayerCharacter::GetSingleton();
             const auto& d = kDefs[a_kind];
             auto&       c = g_camps[a_kind];
-            auto        dropped = a_dropped.get();
             if (!player) {
                 return;
             }
-            if (g_fromPower) {
-                dropped.reset();
-            }
-            std::vector<RE::FormID> staleKits;  // other kits of this kind lying near you
-            if (dropped && g_handledKits.contains(dropped->GetFormID()) && !g_fromPower && !g_resumed) {
-                logger::info("{}: dropped bundle ref {:08X} was handled already (a second event for one drop); ignored", d.id, dropped->GetFormID());
-                g_dropIgnored = true;
-                return;
-            }
-            if (!dropped && !g_fromPower && !g_resumed) {
-                // No handle in the event: find the bundle that just landed near you (a run-time ref of its base). 0.31.6: the
-                // nearest kit not handled before, close to you; any other kit ref lying around is an old one.
-                std::vector<PlacementMath::KitRef> cands;
-                if (auto* pc = player->GetParentCell(); pc && f.bundle[a_kind]) {
-                    const auto here = player->GetPosition();
-                    pc->ForEachReferenceInRange(here, 700.0f, [&](RE::TESObjectREFR* a_ref) {
-                        if (a_ref && a_ref->GetBaseObject() == f.bundle[a_kind] && ClearGuard::IsRuntime(a_ref->GetFormID()) && !a_ref->IsDisabled() && !a_ref->IsDeleted()) {
-                            cands.push_back({ a_ref->GetFormID(), std::hypot(a_ref->GetPositionX() - here.x, a_ref->GetPositionY() - here.y) });
-                        }
-                        return RE::BSContainer::ForEachResult::kContinue;
-                    });
-                }
-                const int pick = PlacementMath::PickFreshKit(cands, g_handledKits);
-                for (std::size_t i = 0; i < cands.size(); ++i) {
-                    if (static_cast<int>(i) != pick) {
-                        staleKits.push_back(cands[i].id);
-                    }
-                }
-                if (pick >= 0) {
-                    dropped.reset(Ref(cands[static_cast<std::size_t>(pick)].id));
-                }
-                logger::info("{}: dropped bundle ref {} (found near the player; {} other kit ref(s) lie nearby)", d.id,
-                    dropped ? std::format("{:08X}", dropped->GetFormID()) : "not found", staleKits.size());
-                if (!dropped) {
-                    // It left your pack without landing in the world (eaten as an ALCH in 0.7.0 pass 6/7, a script or
-                    // console RemoveItem, ...), or this is a second event for a drop already handled, or only old kits
-                    // lie near you: not a drop. Don't set up and don't hand a bundle back - doing either here is what
-                    // duplicated bundles in pass 6/7, and again in 0.31.5 (one extra kit per repeated event).
-                    logger::info("{}: no new kit was dropped (already handled, or it left the pack without landing); ignored, nothing handed back", d.id);
-                    g_dropIgnored = true;
-                    CleanKits(staleKits, d.id);
-                    return;
-                }
-            }
-            if (dropped) {
-                g_handledKits.insert(dropped->GetFormID());
-            }
-            CleanKits(staleKits, d.id);
             auto refuse = [&](const std::string& a_msg) {
-                if (dropped) {
-                    dropped->Disable();
-                    dropped->SetDelete(true);
-                }
-                if (!g_fromPower && (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned)) {
-                    GiveBundle(a_kind);
-                }
                 Sounds::Play(Sounds::Cue::Fail);
                 Notify(a_msg);
             };
@@ -1601,17 +1503,11 @@ namespace HW::Bundles
                 return refuse("Hearthward is preparing to be uninstalled (bPrepareUninstall=1): no new camps.");
             }
             if (!s.legacySites && !s.testMode && a_kind != kNeutral) {  // 0.29.0 camp to base: one camp, built piece by piece (the test mode still spawns the old sites to check them)
-                return refuse(std::format("The {} is retired: pitch your Camp Kit and build its pieces at the workbench instead.", d.name));
+                return refuse(std::format("The {} is retired: make camp with Set up Camp and craft its pieces at the workbench instead.", d.name));
             }
             if (c.active) {
-                return refuse(a_kind == kNeutral ? std::string("Your camp already stands. Break camp first (its Camp Kit, or Set up Camp there).")
+                return refuse(a_kind == kNeutral ? std::string("Your camp already stands. Cast Set up Camp at it to break camp first.")
                                                  : std::format("Your {} is already standing. Pack it up at its camp kit first.", d.name));
-            }
-            if (g_fromPower && !Settings::Get().testMode && g_hunter.packedAt > 0.0f) {
-                const float left = Settings::Get().campCooldownHours - (HoursNow() - g_hunter.packedAt);
-                if (left > 0.05f) {
-                    return refuse(std::format("You broke camp only a short while ago. You can make camp again in about {:.0f} minutes (game time).", std::max(1.0f, left * 60.0f)));
-                }
             }
             if (player->IsInCombat() || HostileNear(player, 2000.0f)) {
                 return refuse("You can't make camp with enemies this close.");
@@ -1742,19 +1638,14 @@ namespace HW::Bundles
             }
             if (!g_claimed) {  // 0.19.0: which of your sites of this type stands here (slots, unlocks, the choice)
                 std::string msg;
-                const bool  fromPower = g_fromPower;
                 const auto  claim = Sites::ClaimHost(
                     TypeOfKind(a_kind),
-                    [a_kind, fromPower] {
-                        g_claimed = g_resumed = true;
-                        g_fromPower = fromPower;
-                        SetUp(a_kind, {});
-                        g_claimed = g_resumed = g_fromPower = false;
+                    [a_kind] {
+                        g_claimed = true;
+                        SetUp(a_kind);
+                        g_claimed = false;
                     },
-                    [a_kind, fromPower] {
-                        if (!fromPower && (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned)) {
-                            GiveBundle(a_kind);
-                        }
+                    [a_kind] {
                         Notify(std::format("You leave the {} packed.", kDefs[a_kind].name));
                     },
                     msg);
@@ -1762,16 +1653,8 @@ namespace HW::Bundles
                     return refuse(msg);
                 }
                 if (claim == Sites::Claim::kAsk) {
-                    if (dropped) {  // the choice hands the bundle back on Cancel
-                        dropped->Disable();
-                        dropped->SetDelete(true);
-                    }
                     return;
                 }
-            }
-            if (dropped) {
-                dropped->Disable();
-                dropped->SetDelete(true);
             }
             c = Camp{};
             c.active = true;
@@ -1851,7 +1734,7 @@ namespace HW::Bundles
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
                 d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
             Sounds::Play(Sounds::Cue::Setup);
-            Notify(a_kind == kNeutral ? std::string("You make camp: a fire, your Camp Kit and a hide to sleep on. Use the fire or the Camp Kit to craft for your camp.")
+            Notify(a_kind == kNeutral ? std::string("You make camp: a fire, a few hides to sit on and a workbench. Craft what your camp needs at the workbench.")
                                       : std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
         }
 
@@ -1872,7 +1755,6 @@ namespace HW::Bundles
                         w->Disable();
                     }
                 }
-                g_hunter.packedAt = HoursNow();
                 LedgerOnPackUp();
             }
             if (a_kind == kWar) {
@@ -1885,9 +1767,6 @@ namespace HW::Bundles
             }
             if (a_kind == kCaravan) {
                 StowTrunk(Settings::Get().prepareUninstall);
-            }
-            if (a_kind == kNeutral) {  // 0.33.1: the Set up Camp power uses the same cooldown as packing up
-                g_hunter.packedAt = HoursNow();
             }
             if (a_kind == kNeutral) {  // 0.19.0: the camp chest empties into your pack
                 if (auto* player = RE::PlayerCharacter::GetSingleton(); player && f.neutralChest) {
@@ -1912,7 +1791,7 @@ namespace HW::Bundles
                 c.stroke);
             c = Camp{};
             SetGlob(a_kind, 0.0f);
-            if (!g_noReturn && (a_kind != kHunter || Settings::Get().bundleDropFlow || !g_hunter.learned)) {
+            if (!g_noReturn && (a_kind != kHunter || !g_hunter.learned)) {
                 GiveBundle(a_kind);
             }
             if (!a_quiet) {
@@ -2033,12 +1912,6 @@ namespace HW::Bundles
                 prevResolved = resolved;
             }
             logger::info("Hunter camp rebuilt with mask {:08X} rank {} ({} pieces)", g_hunter.mask, HunterRank(), c.objects.size());
-        }
-        void SetUpFromPower(std::int32_t a_kind)
-        {
-            g_fromPower = true;
-            SetUp(a_kind, {});
-            g_fromPower = false;
         }
         void TeachSetUpCamp(const char* a_why)
         {
@@ -2172,31 +2045,18 @@ namespace HW::Bundles
                 return;
             }
             if (a_button == 0) {
-                QueueMain([] { Arrange::OpenCampCrafting(); });  // 0.33.0: the building menu (the game's crafting menu at a workbench)
-            } else if (a_button == 1) {
-                QueueMain([] { Sites::OpenBuilding(0); });  // 0.36.0 camp options: founding a base, home defense
-            } else if (a_button == 2) {
                 QueueMain([kind] { PackUp(kind); });
-            } else if (a_button == 3 && kind == kHunter) {
+            } else if (a_button == 1 && kind == kHunter) {
                 QueueMain([] { OpenUpgradeMenu(); });
             }
         }
+        // 0.36.2: the basic camp has no Camp Kit bag (the Set up Camp power pitches and breaks it); only the retired
+        // Hunter's Camp keeps a kit menu, and the other retired camps their pack-up question
         void UseKit(std::int32_t a_kind)
         {
-            if (Settings::Get().arrangeWorkbenchMenu) {  // 0.32.2: the Camp Kit opens camp crafting too
-                g_kitKind = a_kind;
-                const auto title = std::format("{} Kit", kDefs[a_kind].name);
-                Sounds::Play(Sounds::Cue::MenuOpen);
-                const bool ok = a_kind == kHunter ? RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Camp options", "Pack Up", "Upgrade Camp", "Cancel")
-                                                  : RE::MessageBoxMenu::Create(title.c_str(), OnKitChoice, 0, 4, 10, "Camp crafting", "Camp options", "Pack Up", "Cancel");
-                if (ok) {
-                    return;
-                }
-                g_kitKind = -1;
-            }
             if (a_kind == kHunter) {
                 g_kitKind = a_kind;
-                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Camp crafting", "Camp options", "Pack Up", "Upgrade Camp", "Cancel")) {
+                if (!RE::MessageBoxMenu::Create("Hunter's Camp Kit", OnKitChoice, 0, 4, 10, "Pack Up", "Upgrade Camp", "Cancel")) {
                     AskPackUp(a_kind);
                 }
                 return;
@@ -2228,15 +2088,15 @@ namespace HW::Bundles
                 auto* ws = player->GetWorldspace();
                 const bool here = ws && c.worldspace == ws->GetFormID() && Dist2D(player->GetPosition(), c.center) < kDefs[kNeutral].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
                 if (here) {
-                    if (!RE::MessageBoxMenu::Create("Your camp is standing here. Pack it up?", OnSetupCastChoice, 0, 4, 10, "Pack Up", "Cancel")) {
+                    if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
                         PackUp(kNeutral);
                     }
                     return;
                 }
-                Notify("Your camp still stands where you left it. Go back and break camp there (its Camp Kit, or Set up Camp) before making a new one.");
+                Notify("Your camp still stands where you left it. Go back and cast Set up Camp there to break camp before making a new one.");
                 return;
             }
-            SetUpFromPower(kNeutral);  // 0.33.1: the basic camp (fire and Camp Kit)
+            SetUp(kNeutral);  // 0.33.1: the basic camp (fire, hides, workbench)
         }
         void OfferPelts()
         {
@@ -3117,7 +2977,6 @@ namespace HW::Bundles
                             n += cnt;
                         }
                         if (n > 0) {
-                            g_suppress[kHunter] += n;
                             player->RemoveItem(f.bundle[kHunter], n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                         }
                     });
@@ -3145,29 +3004,7 @@ namespace HW::Bundles
                         LedgerOnSkinned(corpse);
                     });
                 }
-                if (a_event->oldContainer != 0x14 || a_event->newContainer != 0 || !Settings::Get().bundlesEnabled) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                const auto kind = KindOfBundle(a_event->baseObj);
-                if (kind == kHunter && !Settings::Get().bundleDropFlow) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                if (kind < 0) {
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                if (g_suppress[kind].load() > 0) {
-                    g_suppress[kind] -= std::min(g_suppress[kind].load(), a_event->itemCount);  // our own save migration
-                    return RE::BSEventNotifyControl::kContinue;
-                }
-                const auto dropped = a_event->reference;
-                const auto count = a_event->itemCount;
-                QueueMain([kind, dropped, count] {
-                    g_dropIgnored = false;
-                    SetUp(kind, dropped);
-                    for (std::int32_t i = 1; i < count && !g_dropIgnored; ++i) {
-                        GiveBundle(kind);  // dropped a stack: one camp, the rest back in the pack
-                    }
-                });
+                // 0.36.2: dropping a bundle does nothing (the drop-the-kit path to make camp is gone)
                 return RE::BSEventNotifyControl::kContinue;
             }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESActivateEvent* a_event, RE::BSTEventSource<RE::TESActivateEvent>*) override
@@ -3550,7 +3387,6 @@ namespace HW::Bundles
                 const std::int32_t keep = g_camps[k].active ? 0 : std::min(have, 1);
                 const std::int32_t extra = have - keep;
                 if (extra > 0) {
-                    g_suppress[k] += extra;
                     player->RemoveItem(obj, extra, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                     removedTotal += extra;
                 }
@@ -3612,14 +3448,12 @@ namespace HW::Bundles
                 // 0.36.1: one Camp Kit at most. Before 0.36.1 every pack-up after a Set up Camp pitch handed one more back.
                 if (player && f.bundle[kNeutral]) {
                     if (const auto n = DebugCount(kNeutral); n > 1) {
-                        g_suppress[kNeutral] += n - 1;  // not a drop: no camp is pitched for these
                         player->RemoveItem(f.bundle[kNeutral], n - 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                         logger::info("Camp Kit: {} extra kit(s) from earlier pack-ups removed; one kept", n - 1);
                     }
                 }
                 if (player && f.bundle[kHunter]) {
                     if (const auto n = DebugCount(kHunter); n > 0) {
-                        g_suppress[kHunter] += n;
                         player->RemoveItem(f.bundle[kHunter], n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                     }
                 }
@@ -3649,12 +3483,6 @@ namespace HW::Bundles
             return;
         }
         DrainQueue();
-        if (g_kitSweepArmed && clock::now() >= g_kitSweepAt) {
-            if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && pl->Is3DLoaded() && pl->GetParentCell()) {
-                g_kitSweepArmed = false;
-                SweepStaleKits();
-            }
-        }
         static clock::time_point last{};
         if (const auto now = clock::now(); now - last >= 1s) {
             last = now;
@@ -3723,7 +3551,7 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(g_hunter.wolfStage);
             a_intfc->WriteRecordData(g_hunter.wolfRef);
             a_intfc->WriteRecordData(g_hunter.wolfFollow);
-            a_intfc->WriteRecordData(g_hunter.packedAt);
+            a_intfc->WriteRecordData(g_hunter.retiredPackedAt);
             const std::uint8_t learned = g_hunter.learned ? 1 : 0;
             a_intfc->WriteRecordData(learned);
         }
@@ -3748,7 +3576,7 @@ namespace HW::Bundles
             a_intfc->ReadRecordData(g_hunter.wolfStage);
             a_intfc->ReadRecordData(g_hunter.wolfRef);
             a_intfc->ReadRecordData(g_hunter.wolfFollow);
-            a_intfc->ReadRecordData(g_hunter.packedAt);
+            a_intfc->ReadRecordData(g_hunter.retiredPackedAt);
             std::uint8_t learned = 0;
             a_intfc->ReadRecordData(learned);
             g_hunter.learned = learned != 0;
@@ -3901,9 +3729,6 @@ namespace HW::Bundles
         g_q = Ledger{};
         g_skinSet.clear();
         g_migrateAlchBundles = false;
-        g_handledKits.clear();
-        g_kitSweepArmed = true;
-        g_kitSweepAt = clock::now() + 8s;
         g_travel = Travel{};
         g_options.clear();
         std::scoped_lock l(g_queueLock);
@@ -4071,7 +3896,7 @@ namespace HW::Bundles
         if (a_kind == kNeutral) {
             TeachSetUpCamp("debug menu");
         }
-        logger::info("Debug menu: gave a {} bundle{}", kDefs[a_kind].id, g_camps[a_kind].active ? " (its camp is standing: pack it up before dropping this one)" : "");
+        logger::info("Debug menu: gave a {} bundle", kDefs[a_kind].id);
     }
 
     void DebugGiveCampKit()
@@ -4090,7 +3915,6 @@ namespace HW::Bundles
         if (!player || have <= 0) {
             return;
         }
-        g_suppress[a_kind] += have;  // not a drop: don't set a camp up
         player->RemoveItem(f.bundle[a_kind], have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
         logger::info("Debug menu: took {} {} bundle(s) out of the pack", have, kDefs[a_kind].id);
     }
@@ -4143,7 +3967,7 @@ namespace HW::Bundles
             return false;
         }
         if (!g_camps[a_kind].active) {
-            SetUpFromPower(a_kind);
+            SetUp(a_kind);
         }
         logger::info("Test: set up camp kind {} -> active {}", a_kind, g_camps[a_kind].active);
         return g_camps[a_kind].active;
@@ -4154,7 +3978,7 @@ namespace HW::Bundles
         if (g_camps[kHunter].active) {
             return true;
         }
-        SetUpFromPower(kHunter);
+        SetUp(kHunter);
         logger::info("Dev: Set up Camp -> active {}", g_camps[kHunter].active);
         return g_camps[kHunter].active;
     }
@@ -4221,11 +4045,7 @@ namespace HW::Bundles
         }
         logger::info("Debug: {} of each pelt added", a_each);
     }
-    bool IsCampFire(RE::FormID a_ref)
-    {
-        return a_ref && std::ranges::any_of(g_camps, [a_ref](const auto& c) { return c.active && c.campfireRef == a_ref; });
-    }
-    // pack the neutral camp up and set it up again where you stand: the fire, the Camp Kit and the floor. 0.36.1: the
+    // pack the neutral camp up and set it up again where you stand: the fire, the hides and the bench. 0.36.1: the
     // crafted pieces are forgotten (they came back 3 s after the pitch before) and the pack-up wait is skipped (it
     // refused the pitch for a game hour)
     bool DebugResetBasicCamp()
@@ -4234,7 +4054,6 @@ namespace HW::Bundles
             PackUpNoReturn(kNeutral);
         }
         const auto gone = Arrange::ForgetCampPieces();
-        g_hunter.packedAt = 0.0f;
         const bool ok = DebugSetUpKind(kNeutral);
         logger::info("Debug: reset camp to basic: {} crafted piece(s) dropped, camp standing {}", gone, ok);
         return ok;
@@ -4421,7 +4240,9 @@ namespace HW::Bundles
     }
     std::int32_t HunterPoints() { return g_hunter.points; }
     bool         HunterLearned() { return g_hunter.learned; }
-    void         DedicateNeutral(std::int32_t a_kind)
+    // a style dedication (legacy site ledgers): the neutral camp is packed away (no Camp Kit back) and the style's camp is
+    // pitched where you stand; 0.36.2: there is no dropping a bundle any more, and a retired style refuses as usual
+    void DedicateNeutral(std::int32_t a_kind)
     {
         if (a_kind < 0 || a_kind >= kKinds || a_kind == kNeutral) {
             return;
@@ -4432,15 +4253,10 @@ namespace HW::Bundles
             g_noReturn = false;
         }
         if (a_kind == kHunter) {
-            TeachSetUpCamp("dedication");  // the Hunter's Camp is set up with the power
-            if (Settings::Get().bundleDropFlow) {
-                GiveBundle(kHunter);
-            }
-        } else {
-            GiveBundle(a_kind);
+            TeachSetUpCamp("dedication");
         }
-        Notify(std::format("Your camp is now a {}. {}", kDefs[a_kind].name,
-            a_kind == kHunter && !Settings::Get().bundleDropFlow ? "Use the Set up Camp power to pitch it." : "Drop its bundle to pitch it."));
+        Notify(std::format("Your camp is now a {}.", kDefs[a_kind].name));
+        SetUp(a_kind);
     }
 
     // 0.27.0 arrange mode: every standing camp's placed pieces (not Campfire's interactive fire, the War Camp's display
@@ -4592,46 +4408,6 @@ namespace HW::Bundles
         }
         return out;
     }
-    // 0.31.6: a standing camp, a fresh kit dropped and a second event for the same drop: exactly one kit comes back; an old
-    // kit lying farther off is removed and nothing is handed back for it
-    std::vector<std::array<std::string, 3>> TestKitHandback()
-    {
-        std::vector<std::array<std::string, 3>> out;
-        auto*                                   player = RE::PlayerCharacter::GetSingleton();
-        constexpr std::int32_t                  k = kNeutral;
-        if (!player || !g_camps[k].active || !f.bundle[k] || !player->GetParentCell() || player->GetParentCell()->IsInteriorCell()) {
-            out.push_back({ "SKIP", "kit hand-back", "no neutral camp standing outdoors" });
-            return out;
-        }
-        const auto n0 = DebugCount(k);
-        auto       fresh = player->PlaceObjectAtMe(f.bundle[k], false);
-        auto       old = player->PlaceObjectAtMe(f.bundle[k], false);
-        if (!fresh || !old) {
-            out.push_back({ "FAIL", "kit hand-back", "could not place test kits" });
-            return out;
-        }
-        auto p = player->GetPosition();
-        fresh->SetPosition(RE::NiPoint3{ p.x + 80.0f, p.y, p.z + 20.0f });
-        old->SetPosition(RE::NiPoint3{ p.x - 600.0f, p.y, p.z + 20.0f });  // an old kit, farther than a drop lands
-        const auto freshId = fresh->GetFormID(), oldId = old->GetFormID();
-        g_dropIgnored = false;
-        SetUp(k, {});  // the first event: refused (the camp stands), the fresh kit goes back to the pack, the old one is removed
-        const auto n1 = DebugCount(k);
-        const bool freshGone = fresh->IsDisabled() || fresh->IsDeleted();
-        const bool oldGone = old->IsDisabled() || old->IsDeleted();
-        g_dropIgnored = false;
-        SetUp(k, {});  // the second event for the same drop: nothing fresh is left
-        const auto n2 = DebugCount(k);
-        out.push_back({ n1 == n0 + 1 && freshGone ? "PASS" : "FAIL", "a kit dropped while the camp stands comes back once",
-            std::format("kits {} -> {}, dropped ref {:08X} {}", n0, n1, freshId, freshGone ? "removed" : "STILL THERE") });
-        out.push_back({ n2 == n1 && g_dropIgnored ? "PASS" : "FAIL", "a second event for the same drop hands nothing back", std::format("kits {} -> {}, ignored {}", n1, n2, g_dropIgnored) });
-        out.push_back({ oldGone ? "PASS" : "FAIL", "an old kit ref near the player is cleaned up", std::format("{:08X} {}", oldId, oldGone ? "removed" : "STILL THERE") });
-        if (n2 > n0) {  // leave the pack as we found it
-            player->RemoveItem(f.bundle[k], n2 - n0, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-        }
-        return out;
-    }
-
     // 0.31.6 test mode: pack the standing camp away (no kit back) and pitch it again here, so the clearing and the ground
     // placement run on the real spot (the RockShelf under Alex's camp); TestPlacement then checks the result
     std::vector<std::array<std::string, 3>> TestReplaceCamp()
@@ -4646,7 +4422,7 @@ namespace HW::Bundles
         const auto n0 = DebugCount(k);
         PackUpNoReturn(k);
         const bool packed = !g_camps[k].active;
-        SetUpFromPower(k);
+        SetUp(k);
         const bool again = g_camps[k].active;
         const auto cleared = g_camps[k].flora.size();
         out.push_back({ packed && again ? "PASS" : "FAIL", "the camp packs up and is pitched again on the spot",

@@ -2108,7 +2108,7 @@ namespace HW::Sites
                 add("Home", [a_i] { OpenHome(a_i); });
             }
             if (Settings::Get().arrange && labels.size() < 5) {
-                add("Camp crafting and options", [] { OpenBuilding(0); });  // 0.36.0
+                add("Camp options", [] { OpenBuilding(0); });  // 0.36.2
             }
             add("Back", [a_i] { OpenBoard(a_i); });
             ShowButtons(std::format("{}: {} (comfort {:.0f}).", d.title, ComfortWord(s.comfort), s.comfort), labels);

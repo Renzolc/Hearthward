@@ -913,6 +913,7 @@ namespace HW::Test
             const bool  campRun = S.autoTestCamp && !spawn;  // 0.31.6
             const bool  quit = S.autoTestQuit || spawn || campRun;
             const bool  roundTrip = S.autoTestRoundTrip && !spawn && !campRun;
+            Settings::Get().testMode = true;  // 0.36.2: the shipped INI has bTestMode=0; this run turns it on itself (in memory only, never saved)
             Results     R;
             R.Open();
             std::error_code ec;

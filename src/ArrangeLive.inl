@@ -661,24 +661,11 @@ float MinRaise() { return Settings::Get().arrangeFreePlace ? -Settings::Get().ar
 // set down standing on the floor (a rebuild snaps it onto the floor again): not raised, not sunk, not floating
 bool OnFloorNow() { return std::abs(g_held.raise) < 1.0f && (!Settings::Get().arrangeLive || !g_live.fitKnown || g_live.rests); }
 
-// 0.32.2: activating a Hearthward builder workbench (E) opens the building menu (build a piece, place one, the bench's
+// 0.36.2: E on a builder workbench opens the camp crafting list directly. (0.32.2: activating a Hearthward builder workbench opened the building menu (build a piece, place one, the bench's
 // own recipes) instead of the game's crafting menu, whose list holds only the bench's style dedications, base upgrades
 // and lair upgrades and is empty at a plain camp. NPCs using the bench and the menu's "Workbench recipes" pass through.
 RE::FormID g_benchPass{ 0 };
 void       SyncKitGlobals();       // BuildKits.inl (0.33.0)
-bool       OpenCampCraftingNow();  // BuildKits.inl
-RE::FormID g_fireAsk{ 0 };
-void       OnFireChoice(std::uint8_t a_button)
-{
-    const auto id = std::exchange(g_fireAsk, 0);
-    if (a_button == 0) {
-        SKSE::GetTaskInterface()->AddTask([] { OpenCampCraftingNow(); });
-    } else if (a_button == 1) {
-        SKSE::GetTaskInterface()->AddTask([] { Sites::OpenBuilding(0); });
-    } else if (a_button == 2 && id) {
-        OpenBenchRecipes(id);  // the fire's own activation (Campfire: light it, add fuel, cook)
-    }
-}
 void PushAct(Act a_a);
 struct BenchActivate
 {
@@ -693,20 +680,7 @@ struct BenchActivate
             SyncKitGlobals();
             return func(a_this, a_target, a_activator, a_arg3, a_obj, a_count);
         }
-        // 0.32.2: the camp's fire (Campfire mod) is the camp's workshop too, as in Fallout 4
-        if (a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.campFireMenu && a_target->GetFormID() != g_benchPass &&
-            Bundles::IsCampFire(a_target->GetFormID()) && !g_holding) {
-            const auto id = a_target->GetFormID();
-            SKSE::GetTaskInterface()->AddTask([id] {
-                g_fireAsk = id;
-                Sounds::Play(Sounds::Cue::MenuOpen);
-                if (!RE::MessageBoxMenu::Create("The camp fire", OnFireChoice, 0, 4, 10, "Camp crafting", "Camp options", "Tend the fire", "Cancel")) {
-                    g_fireAsk = 0;
-                    OpenCampCraftingNow();
-                }
-            });
-            return true;
-        }
+        // 0.36.2: the camp's fire is a normal campfire (Campfire mod or vanilla): no Hearthward menu on it
         return func(a_this, a_target, a_activator, a_arg3, a_obj, a_count);
     }
     static inline REL::Relocation<decltype(Thunk)> func;

@@ -87,14 +87,14 @@ namespace HW::Arrange
     std::int32_t           PutBackRemembered();
     // 0.36.1 debug "Reset camp to basic": forget the camp's packed pieces (stash entries remembering a spot at the camp, and
     // those with no spot, which would be built into the camp),
-    // so pitching it again is only the fire, the Camp Kit and the floor. Returns how many were forgotten.
+    // so pitching it again is only the fire, the hides and the bench. Returns how many were forgotten.
     std::size_t            ForgetCampPieces();
+    std::size_t            RetireCraftedBenches();  // 0.36.2: a bench crafted in 0.36.0/0.36.1 (the basic camp has its own)
     // a camp packed up / a lair dismissed there; a_newOwner != 0 (0.29.0 migration): the remembered spots move to that
     // owner's frame (same local spot), so they come back at your camp
     void                   OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner = 0);
     std::int32_t           BenchRecipesReady();                      // 0.32.2: the builder workbench's own recipes you can make now
     void                   OpenBenchRecipes(RE::FormID a_bench);     // 0.32.2: the game's crafting menu at this workbench
-    bool                   OpenCampCrafting();  // 0.33.0: the building menu at the nearest workbench, or a temporary one (main thread)
     bool                   HoldRef(RE::FormID a_ref);                                // pick up this piece (the bench's "Move this workbench")
 
     // ---- 0.30.0 milestone 4: bases built piece by piece ----
