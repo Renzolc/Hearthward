@@ -101,7 +101,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x1083D7, "Banner post", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x06F993, 2 } }, {  }, 0 },  // FarmBannerPost01 (STAT) Architecture\Farmhouse\FarmBannerPost01.nif
     Piece{ 0x80000874, "Builder workbench", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_BuilderCamp (FURN, Renzo-Hearthward.esp) the camp builder workbench
     Piece{ 0x80000E64, "Trophy board", 0, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_TrophyBoard (ACTI, Renzo-Hearthward.esp) offer pelts here: Hunt Points and camp rank
-    Piece{ 0x00054623, "Hide lean-to", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // StockadeLeanTo01 (STAT, Skyrim.esm) Architecture\Stockade\StockadeLeanTo01.nif
+    Piece{ 0x00054623, "Hide lean-to", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // StockadeLeanTo01 (STAT, Skyrim.esm) Clutter\Stockade\StockadeLeanTo01.nif
     Piece{ 0x80000E14, "Drying rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_DryingRack (ACTI, Renzo-Hearthward.esp) Clutter\DeadAnimals\FishRack01.nif
     Piece{ 0x80000E67, "Fletching bench", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // HW_FletchingBench (ACTI, Renzo-Hearthward.esp) Clutter\Common\CommonTableSquare01.nif
     Piece{ 0x80000E1B, "Weapon rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // HW_WarRack (CONT, Renzo-Hearthward.esp) Clutter\WeaponRack\WRSingle01.nif

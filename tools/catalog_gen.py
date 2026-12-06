@@ -144,7 +144,7 @@ HW_FLAG = 0x80000000
 EXTRA_PIECES = [
     (0x000874, 'Renzo-Hearthward.esp', 'HW_BuilderCamp', 'Builder workbench', 'Camp basics', [(FW, 4), (IR, 1)], 'FURN', 'the camp builder workbench'),
     (0x000E64, 'Renzo-Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 2)], 'ACTI', 'offer pelts here: Hunt Points and camp rank'),
-    (0x054623, 'Skyrim.esm', 'StockadeLeanTo01', 'Hide lean-to', 'Camp basics', [(FW, 3), (LE, 2)], 'STAT', 'Architecture\\Stockade\\StockadeLeanTo01.nif'),
+    (0x054623, 'Skyrim.esm', 'StockadeLeanTo01', 'Hide lean-to', 'Camp basics', [(FW, 3), (LE, 2)], 'STAT', 'Clutter\\Stockade\\StockadeLeanTo01.nif'),
     # 0.33.1: old camp-style stations as add-on pieces at the one camp (effects apply where they stand)
     (0x000E14, 'Renzo-Hearthward.esp', 'HW_DryingRack', 'Drying rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'ACTI', 'Clutter\\DeadAnimals\\FishRack01.nif'),
     (0x000E67, 'Renzo-Hearthward.esp', 'HW_FletchingBench', 'Fletching bench', 'Crafting stations I', [(FW, 4), (LE, 2)], 'ACTI', 'Clutter\\Common\\CommonTableSquare01.nif'),
