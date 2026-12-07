@@ -458,19 +458,57 @@ namespace HW::Bundles
             auto*                                                    args = RE::MakeFunctionArguments();
             return vm->DispatchMethodCall(handle, "CampCampfire", "TakeDown", args, cb);
         }
-        // 0.37.1: Campfire's fire is lit by its CampCampfire.LightFire (the script calls it itself when fire damage hits an unlit
-        // fire, so it takes no arguments). The camp's fire is lit once after every placement, so a rebuilt, swapped or lifted
-        // fire is never left cold; a fire you put out yourself later stays out.
+        // 0.37.1: lighting Campfire's fire. Campfire's shipped source (Scripts/Source/CampCampfire.psc) declares
+        //   SetFuel(Activator akFuelLit, Activator akFuelUnlit, Light akLight, int aiBurnDuration, bool abFuelRefresh = false)
+        //   LightFire(bool abFuelRefresh = false)
+        // Papyrus fills a default only in compiled callers, so a call from here must pass every argument. LightFire alone on a
+        // fire nobody has fuelled would only enable absent refs and register a burn of 0 hours, so the fire is fuelled first
+        // with Campfire's own crackling firewood fuel (_Camp_Fuel_Crackling_FirewoodLit/Unlit, _Camp_Campfire_Light_3) for 30
+        // game days, then lit; campfire_size is set to 3 (crackling) so the cooking spot and menu treat it as a built fire.
+        RE::BSScript::Object* CampfireObject(RE::TESObjectREFR* a_ref)
+        {
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto handle = vm && a_ref ? HandleOf(a_ref) : 0;
+            RE::BSTSmartPointer<RE::BSScript::Object> obj;
+            if (!handle || !vm->FindBoundObject(handle, "CampCampfire", obj) || !obj) {
+                return nullptr;
+            }
+            return obj.get();  // the VM keeps the bound object alive while the ref exists
+        }
+        // Campfire's campfire_stage: 0 empty or ash, 1 embers, 2 burning, 3 unlit fuel, 4 fuel and tinder, 5 being lit; -1 unknown
+        std::int32_t CampfireStage(RE::TESObjectREFR* a_ref)
+        {
+            auto* obj = CampfireObject(a_ref);
+            auto* var = obj ? obj->GetVariable("::campfire_stage_var") : nullptr;
+            return var && var->IsInt() ? var->GetSInt() : -1;
+        }
         bool CampfireLight(RE::TESObjectREFR* a_ref)
         {
             auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
             const auto handle = vm ? HandleOf(a_ref) : 0;
-            if (!handle) {
+            auto*      dh = RE::TESDataHandler::GetSingleton();
+            if (!handle || !dh) {
                 return false;
             }
+            auto* lit = (dh->LookupForm(0x000A21, kCampfirePlugin) ? dh->LookupForm(0x000A21, kCampfirePlugin)->As<RE::TESObjectACTI>() : nullptr);
+            auto* unlit = (dh->LookupForm(0x000A22, kCampfirePlugin) ? dh->LookupForm(0x000A22, kCampfirePlugin)->As<RE::TESObjectACTI>() : nullptr);
+            auto* light = (dh->LookupForm(0x000841, kCampfirePlugin) ? dh->LookupForm(0x000841, kCampfirePlugin)->As<RE::TESObjectLIGH>() : nullptr);
+            if (!lit || !unlit || !light) {
+                logger::warn("Campfire: the crackling fuel or light forms were not found; the fire stays as Campfire left it");
+                return false;
+            }
+            if (auto* obj = CampfireObject(a_ref)) {
+                if (auto* sz = obj->GetVariable("::campfire_size_var"); sz && sz->IsInt()) {
+                    sz->SetSInt(3);
+                }
+            }
             RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
-            auto*                                                    args = RE::MakeFunctionArguments();
-            return vm->DispatchMethodCall(handle, "CampCampfire", "LightFire", args, cb);
+            auto* fuel = RE::MakeFunctionArguments(static_cast<RE::TESObjectACTI*>(lit), static_cast<RE::TESObjectACTI*>(unlit), static_cast<RE::TESObjectLIGH*>(light),
+                static_cast<std::int32_t>(24 * 30), false);
+            const bool a = vm->DispatchMethodCall(handle, "CampCampfire", "SetFuel", fuel, cb);  // stage 3: fuel laid; SetFuel lights it itself if it was already burning
+            auto*      args = RE::MakeFunctionArguments(false);
+            const bool b = a && vm->DispatchMethodCall(handle, "CampCampfire", "LightFire", args, cb);
+            return b;
         }
         std::unordered_map<RE::FormID, clock::time_point> g_fireSeen;  // fire ref -> when it was first seen (lit once, 2.5 s later)
         std::unordered_set<RE::FormID>                    g_fireLit;
@@ -2735,12 +2773,22 @@ namespace HW::Bundles
             }
             auto* ref = Ref(c.campfireRef);
             if (ref && !ref->IsDeleted() && !ref->IsDisabled()) {
-                if (!g_fireLit.contains(ref->GetFormID()) && ref->Is3DLoaded()) {
+                if (ref->Is3DLoaded()) {
                     const auto now = clock::now();
                     const auto seen = g_fireSeen.try_emplace(ref->GetFormID(), now).first->second;
                     if (now - seen > 2500ms) {
-                        g_fireLit.insert(ref->GetFormID());
-                        logger::info("{}: lighting the camp fire {:08X} ({})", kDefs[a_kind].id, ref->GetFormID(), CampfireLight(ref) ? "LightFire sent" : "script not found");
+                        // lit once after placement; later only if it burned out on its own (stage 0 ash or 1 embers). A fire you
+                        // put out yourself (stage 3, fuel kept) stays out.
+                        static std::unordered_map<RE::FormID, clock::time_point> s_relit;
+                        const bool first = !g_fireLit.contains(ref->GetFormID());
+                        const auto stage = first ? -1 : CampfireStage(ref);
+                        const bool burnt = !first && (stage == 0 || stage == 1) && now - s_relit[ref->GetFormID()] > 30s;
+                        if (first || burnt) {
+                            g_fireLit.insert(ref->GetFormID());
+                            s_relit[ref->GetFormID()] = now;
+                            logger::info("{}: lighting the camp fire {:08X} ({}{})", kDefs[a_kind].id, ref->GetFormID(), CampfireLight(ref) ? "SetFuel and LightFire sent" : "script or forms not found",
+                                first ? "" : ", it had burnt out");
+                        }
                     }
                 }
                 if (!c.ageOut && DisableCampfireAgeOut(ref)) {
