@@ -842,7 +842,7 @@ namespace HW::Ground
         constexpr std::array<std::uint8_t, 5> kPrologue{ 0x48, 0x8B, 0xC4, 0x56, 0x57 };
         if (std::memcmp(reinterpret_cast<const void*>(addr), kPrologue.data(), kPrologue.size()) != 0) {
             const auto* b = reinterpret_cast<const std::uint8_t*>(addr);
-            logger::error("Grass hook: AddGroup prologue is {:02X} {:02X} {:02X} {:02X} {:02X}, not the 1.7.104 one; grass under lairs cannot be removed",
+            logger::error("Grass hook: AddGroup prologue is {:02X} {:02X} {:02X} {:02X} {:02X}, not the expected one; grass under lairs cannot be removed",
                 b[0], b[1], b[2], b[3], b[4]);
             return false;
         }

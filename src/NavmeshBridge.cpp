@@ -19,6 +19,7 @@
 #include "NavmeshBridge.h"
 #include "Settings.h"
 #include "building/BuildingManager.h"         // shim: SkyBuild's placed objects = the lair's references
+#include "terrain/RuntimeSupport.h"            // 0.39.0: runtime family (SE / AE 1.6 / 1.7)
 #include "navmesh/runtime/RuntimeNavmesh.h"    // SkyBuild runtime navmesh (GPL-3.0-or-later)
 #include "navmesh/runtime/GenerationGameplayPause.h"
 #include "navmesh/runtime/NativeSynchronization.h"
@@ -356,6 +357,15 @@ namespace HW::Navmesh
         if (GetModuleHandleW(L"SkyBuild.dll")) {
             g_enabled = false;
             logger::warn("Navmesh: SkyBuild.dll is loaded; it already rebuilds navmesh. Hearthward's copy of its navmesh code stays off to avoid running it twice.");
+            return;
+        }
+        // 0.39.0: SkyBuild's native navmesh publication reads engine-internal navmesh structures at offsets taken from the
+        // AE executables (1.6.1170 / 1.7.104). They aren't verified on SE 1.5.97 or AE before 1.6.629, so there the lair
+        // navmesh stays off and followers use the follower assist (the same fallback as with bLairNavmesh=0).
+        if (SkyBuild::Terrain::TerrainRuntime() != SkyBuild::Terrain::RuntimeFamily::AE16 &&
+            SkyBuild::Terrain::TerrainRuntime() != SkyBuild::Terrain::RuntimeFamily::AE17) {
+            g_enabled = false;
+            logger::info("Navmesh: the runtime lair navmesh needs Skyrim AE 1.6.629+ or 1.7; this runtime uses the follower assist only");
             return;
         }
         if (!SkyBuild::Navmesh::NativeAuthoredBasis::Initialize()) {

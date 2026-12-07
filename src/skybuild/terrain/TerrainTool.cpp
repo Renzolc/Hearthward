@@ -25,6 +25,7 @@
 // grass) was added so Hearthward's lairs can drive the same native terrain
 // conversion. This file is distributed under GPL-3.0-or-later.
 #include "terrain/TerrainTool.h"
+#include "terrain/RuntimeSupport.h"
 #include "terrain/TerrainNavigation.h"
 #include "RE/C/CellMopp.h"
 #include "RE/E/ExtraHavok.h"
@@ -88,18 +89,15 @@ RecoveryHeightQuery(void *owner, const RE::NiPoint3 &position, float &height) {
   return result;
 }
 void InstallLoadRecoveryHook() {
-  const auto version = REL::Module::get().version();
   // Each site passes XYZ to TES::GetLandHeight before correcting player height.
+  // 0.39.0: by runtime family; the call below is verified (E8 to GetLandHeight) before it is patched.
   std::uintptr_t offset{};
-  if (version == REL::Version(1, 5, 97, 0))
-    offset = 0xB39;
-  else if (version == REL::Version(1, 6, 640, 0) ||
-           version == REL::Version(1, 6, 1170, 0))
-    offset = 0xCD9;
-  else if (version == REL::Version(1, 7, 104, 0))
-    offset = 0xCEA;
-  else
-    return;
+  switch (TerrainRuntime()) {
+  case RuntimeFamily::SE: offset = 0xB39; break;
+  case RuntimeFamily::AE16: offset = 0xCD9; break;
+  case RuntimeFamily::AE17: offset = 0xCEA; break;
+  default: return;
+  }
   const auto site = REL::RelocationID(36507, 37507).address() + offset;
   std::int32_t displacement{};
   std::memcpy(&displacement, reinterpret_cast<void *>(site + 1),

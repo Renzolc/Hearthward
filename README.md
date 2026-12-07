@@ -1,8 +1,10 @@
 # Renzo-Hearthward
 
-Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspired by Tentapalooza.
+Summoned shelters and camps for Skyrim SE/AE: one DLL for SE 1.5.97, AE 1.6.640+ (incl. 1.6.1170 and GOG 1.6.1179) and 1.7.x (1.7.104), Address Library. Inspired by Tentapalooza.
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
+
+**0.39.0: one build for SE, AE and 1.7.** The same DLL and plugin load on Skyrim SE 1.5.97, AE 1.6.640 and later (1.6.1170, GOG 1.6.1179) and 1.7.x. On SE 1.5.97 the runtime lair navmesh is off (followers use the follower assist). Not for VR. See CHANGELOG.md.
 
 **0.38.0: the Alchemy totem and garden planters.** An Alchemy totem at a camp makes every potion and poison brewed at that camp's alchemy lab worth twice as much; garden planters grow any crop or ingredient, ready 12 in-game hours after planting, kept per spot through pack-up and re-summon. See CHANGELOG.md.
 
@@ -341,11 +343,11 @@ Output, next to `Renzo-Hearthward.log`: `Renzo-Hearthward-Test.log` (one `PASS`,
 - Renzo-Hearthward (C) 2026 Renzo, GPL-3.0-or-later (`COPYRIGHT.md`). Source: https://github.com/Renzolc/Renzo-Hearthward
 
 ## Requirements
-SKSE 2.2+, Address Library for SKSE Plugins, Dawnguard and Dragonborn (both are in every SE/AE install). Nothing else is required; Hearthward has no master but Skyrim.esm. Optional: Tentapalooza (with its plugin loaded, sleeping in its Conjure Lair or Memory of Spring also gives Campfire Camping XP; the dome is Hearthward's own since 0.16.1), Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).
+SKSE64 for your game version (SE 1.5.97: 2.0.20; AE 1.6.640+ / 1.7: the matching build, GOG build on GOG), Address Library for SKSE Plugins (SE file on 1.5.97, AE / All in One on 1.6 and 1.7), Dawnguard and Dragonborn (both are in every SE/AE install). Nothing else is required; Hearthward has no master but Skyrim.esm. Optional: Tentapalooza (with its plugin loaded, sleeping in its Conjure Lair or Memory of Spring also gives Campfire Camping XP; the dome is Hearthward's own since 0.16.1), Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).
 
 ## Build
 1. `./build.sh` (Linux: clang-cl + lld-link + xwin sysroot + the vcpkg packages in `vcpkg.json`). In the source download, `external/CommonLibSSE-NG` is the exact CommonLibSSE-NG source used and is picked up automatically.
-2. `python3 tools/iddb_check.py build/Renzo-Hearthward.dll <versionlib-1-7-104-0.bin> <CommonLibSSE-NG>` (strict 1.7.104 Address Library check).
+2. `python3 tools/iddb_check.py build/Renzo-Hearthward.dll <versionlib-1-7-104-0.bin> <CommonLibSSE-NG>` (strict 1.7.104 Address Library check), and `python3 tools/iddb_multi.py <linker map> <CommonLibSSE-NG> version-1-5-97-0.bin versionlib-1-6-640-0.bin versionlib-1-6-1170-0.bin versionlib-1-6-1179-0.bin versionlib-1-7-104-0.bin` (every runtime; see BUILDING.txt).
 3. Layouts live in `tools/layouts.py`. It checks overlaps, floor levels and reachability, and writes:
    - `src/Layouts.h`;
    - `esp/generated.json`;

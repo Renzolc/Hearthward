@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+	<moduleName>HearthWard - Camping Lairs and Shelters @VERSION@</moduleName>
+	<requiredInstallFiles>
+		<file source="Renzo-Hearthward.esp" destination="Renzo-Hearthward.esp" />
+		<folder source="SKSE" destination="SKSE" />
+		<folder source="meshes" destination="meshes" />
+		<folder source="textures" destination="textures" />
+	</requiredInstallFiles>
+	<installSteps order="Explicit">
+		<installStep name="Game version">
+			<optionalFileGroups order="Explicit">
+				<group name="Supported game versions" type="SelectAll">
+					<plugins order="Explicit">
+						<plugin name="HearthWard (one build for every supported version)">
+							<description>The same DLL and plugin load on:
+- Skyrim Special Edition 1.5.97 (SKSE64 2.0.20, Address Library for SKSE Plugins - SE file)
+- Anniversary Edition 1.6.640 and later, including 1.6.1170 (Steam) and 1.6.1179 (GOG) (the matching SKSE64 build, GOG build on GOG; Address Library - AE file)
+- Skyrim 1.7.x, e.g. 1.7.104 (the matching SKSE64 build; Address Library - AE / All in One file)
+Not supported: Skyrim VR, Legendary Edition, and AE 1.6.317 to 1.6.353.
+On SE 1.5.97 the runtime lair navmesh is off (followers use the follower assist); everything else is the same.</description>
+							<files />
+							<typeDescriptor>
+								<type name="Required" />
+							</typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+	</installSteps>
+</config>

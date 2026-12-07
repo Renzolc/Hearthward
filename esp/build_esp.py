@@ -778,9 +778,28 @@ def hunter_090_records():
             npc_copy(0xF51, 'HW_WhiteStag', 'White Stag', ENCELK, 1.1, 0x20 | 0x10 | 0x800, 4, 0)]
     return qs, perks, mgefs, spels, globs, miscs, actis, npcs
 
+def esl_range_check(data):
+    """every record this plugin defines (master index 01) has an object id in 0x800-0xFFF, and every record is form version 44"""
+    o = struct.unpack_from('<I', data, 4)[0] + 24
+    bad = []
+    def walk(o, end):
+        while o < end:
+            t, sz = data[o:o + 4], struct.unpack_from('<I', data, o + 4)[0]
+            if t == b'GRUP':
+                walk(o + 24, o + sz); o += sz
+            else:
+                fid, fv = struct.unpack_from('<I', data, o + 12)[0], struct.unpack_from('<H', data, o + 20)[0]
+                if (fid >> 24 == 1 and not 0x800 <= fid & 0xFFFFFF <= 0xFFF) or fv != 44:
+                    bad.append((t, hex(fid), fv))
+                o += 24 + sz
+    walk(o, len(data))
+    assert not bad, f'outside the 1.70 ESL range or not form version 44: {bad[:10]}'
+
 def tes4(nrec):
+    # 0.39.0: header version 1.70, not 1.71. 1.71 (the extended ESL range) is only read by AE 1.6.1130 and later; SE 1.5.97 and older AE
+    # runtimes need 1.70. Every Hearthward form id is 0x800-0xFFF, the ESL range 1.70 allows (main() asserts it), so nothing else changes.
     return record('TES4', 0, [
-        sub('HEDR', struct.pack('<fiI', 1.71, nrec, 0x980)), sub('CNAM', z('Renzo')),
+        sub('HEDR', struct.pack('<fiI', 1.70, nrec, 0x980)), sub('CNAM', z('Renzo')),
         sub('SNAM', z('Hearthward: summoned lairs. Inspired by Tentapalooza.')),
         sub('MAST', z('Skyrim.esm')), sub('DATA', b'\0' * 8)], flags=0x200)
 
@@ -822,6 +841,7 @@ def main(out):
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + n_books + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
     nrec += len(br['PACK']) + len(br['LCTN']) + base_data_slots()  # 0.21.0: packages, locations, anchor refs
     data = tes4(nrec) + b''.join(groups)
+    esl_range_check(data)  # 0.39.0: HEDR 1.70 (SE 1.5.97 and every AE runtime) allows only 0x800-0xFFF in an ESL
     Path(out).write_bytes(data)
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')
 

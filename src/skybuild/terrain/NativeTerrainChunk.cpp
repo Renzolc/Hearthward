@@ -20,6 +20,7 @@
 // From SkyBuild (c) Sokco, GPL-3.0-or-later, https://github.com/Sokco/SkyBuild
 // (commit 802b7a1). Modified by Renzo for Renzo-Hearthward, 2026 (see
 // src/skybuild/README.md). Distributed under GPL-3.0-or-later.
+#include "terrain/RuntimeSupport.h"
 #include "terrain/NativeTerrainChunk.h"
 #include "RE/H/hkMemoryRouter.h"
 #include "RE/H/hkpMoppBvTreeShape.h"
@@ -264,11 +265,8 @@ RE::NiPointer<RE::bhkShape> CollisionShape(const Mesh &mesh, Vec origin) {
 void InitializeTerrainWeldingPolicy() {
   if (weldingPolicyInstalled)
     return;
-  const auto version = REL::Module::get().version();
-  if (version != REL::Version(1, 5, 97, 0) &&
-      version != REL::Version(1, 6, 640, 0) &&
-      version != REL::Version(1, 6, 1170, 0) &&
-      version != REL::Version(1, 7, 104, 0)) {
+  // 0.39.0: SE 1.5.97, AE 1.6.629+ and 1.7.x; the instructions are checked below before anything is hooked.
+  if (TerrainRuntime() == RuntimeFamily::Unsupported) {
     spdlog::warn("Terrain welding policy is not verified for this runtime.");
     return;
   }

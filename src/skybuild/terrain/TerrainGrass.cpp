@@ -17,6 +17,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "terrain/RuntimeSupport.h"
 #include "terrain/TerrainGrass.h"
 #include <format>
 #include "terrain/GrassRegistrationRefresh.h"
@@ -324,12 +325,9 @@ bool Rewrite(RE::BSMultiStreamInstanceTriShape *shape,
 void Initialize() {
   if (installed)
     return;
-  const auto version = REL::Module::get().version();
   // Upload call offsets differ between SE and AE; allocator slots are shared.
-  if (version != REL::Version(1, 5, 97, 0) &&
-      version != REL::Version(1, 6, 640, 0) &&
-      version != REL::Version(1, 6, 1170, 0) &&
-      version != REL::Version(1, 7, 104, 0)) {
+  // 0.39.0: SE 1.5.97, AE 1.6.629+ and 1.7.x; the instructions are checked below before anything is hooked.
+  if (TerrainRuntime() == RuntimeFamily::Unsupported) {
     spdlog::warn("Terrain grass buffers are not verified for this runtime.");
     return;
   }

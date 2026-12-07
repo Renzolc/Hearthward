@@ -1,6 +1,6 @@
 #!/bin/bash
 # 0.37.4: the two Nexus archives, built to pass Nexus's automated checks (help.nexusmods.com article 117):
-#   Renzo-Hearthward-<ver>.zip         game files + license documents only (no scripts, no nested archives, no source tree)
+#   Renzo-Hearthward-<ver>.zip         game files + license documents + fomod/ installer only (no scripts, no nested archives, no source tree)
 #   Renzo-Hearthward-<ver>-source.zip  text source only: no shell/batch/PowerShell scripts, no binaries, no archives, no pictures
 # usage: tools/package_nexus.sh <outdir>   (needs build/Renzo-Hearthward.dll, esp/Renzo-Hearthward.esp and a clean git HEAD)
 set -euo pipefail
@@ -21,6 +21,9 @@ cp "$ROOT/third_party/mc33/LICENSE.txt" "$L/LICENSE-MC33.txt"
 cp "$ROOT/third_party/minhook/LICENSE.txt" "$L/LICENSE-MinHook.txt"
 cp "$ROOT/third_party/recast/License.txt" "$L/LICENSE-Recast.txt"
 cp "$ROOT/third_party/skse-menu-framework/LICENSE" "$L/LICENSE-SKSEMenuFramework-header-LGPL-2.1.txt"
+# 0.39.0: a FOMOD (Vortex / MO2 installer: shows the supported game versions, installs the same files; manual installs are unchanged)
+mkdir -p "$G/fomod"
+for f in info.xml ModuleConfig.xml; do sed "s/@VERSION@/$VER/g" "$ROOT/tools/fomod/$f" > "$G/fomod/$f"; done
 # ---- source (text only)
 mkdir -p "$S/external"
 git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$S"

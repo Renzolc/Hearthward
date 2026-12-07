@@ -1,5 +1,5 @@
-Renzo-Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (1.7.104)
-Version 0.38.0
+Renzo-Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (SE 1.5.97, AE 1.6.640+, 1.7.x)
+Version 0.39.0
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify
@@ -32,12 +32,12 @@ USES
 
 SOURCE CODE
   The complete corresponding source of this release is available, free of charge:
-  - as the optional file "Hearthward 0.38.0 Source (GPL-3.0)" on the same Nexus page
-    (Renzo-Hearthward-0.38.0-source.zip: text source only, no binaries, no archives), and
-  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.37.4).
+  - as the optional file "Hearthward 0.39.0 Source (GPL-3.0)" on the same Nexus page
+    (Renzo-Hearthward-0.39.0-source.zip: text source only, no binaries, no archives), and
+  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.39.0).
   It contains the CMake project (CMakeLists.txt, vcpkg.json manifest), src/, tests/,
   third_party/, the plugin and layout build scripts (esp/build_esp.py, tools/layouts.py,
-  tools/iddb_check.py, tools/verify_ids.py) and the CommonLibSSE-NG source under external/.
+  tools/iddb_check.py, tools/iddb_multi.py, tools/verify_ids.py) and the CommonLibSSE-NG source under external/.
   This download itself holds only the game files and the license documents (to keep it free
   of anything but what the game loads); written offer: the same source is available on request
   from the author for at least three years, see SOURCE.txt.
@@ -46,8 +46,10 @@ BUILDING
   See BUILDING.txt (next to this file) for the exact commands.
 
 REQUIREMENTS
-  Skyrim Special Edition / Anniversary Edition 1.7.104, SKSE64, Address Library for SKSE
-  Plugins. Optional: Predator Vision (Cat's Eye toggle), Campfire, SKSE Menu Framework and
+  One DLL for Skyrim Special Edition 1.5.97, Anniversary Edition 1.6.640 and later (1.6.640, 1.6.659, 1.6.1130, 1.6.1170 and the GOG 1.6.1179) and 1.7.x (1.7.104).
+  SKSE64 built for your game version (SE 1.5.97: SKSE64 2.0.20; AE and 1.7: the matching SKSE64 build,
+  the GOG build on GOG) and Address Library for SKSE Plugins (the SE file on 1.5.97, the AE / All in One
+  file on 1.6 and 1.7). Not for Skyrim VR or Legendary Edition. Optional: Predator Vision (Cat's Eye toggle), Campfire, SKSE Menu Framework and
   the other integrations listed on the mod page. Tentapalooza is NOT needed.
 
 INSTALLING
