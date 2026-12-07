@@ -41,8 +41,8 @@ inline constexpr std::array kCats{
 };
 inline constexpr std::array kPieces{
     Piece{ 0x036ED3, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // Bedroll01 (FURN) Furniture\Bedroll\Bedroll01.nif
-    Piece{ 0x068ADB, "Cooking pot", 0, { Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingCookingFireSpit (FURN) Furniture\FireSpitCooking.nif
-    Piece{ 0x0F3923, "Storage chest", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // PlayerHouseChest (CONT) Clutter\Upperclass\UpperChest01.nif
+    Piece{ 0x068ADB, "Cooking pot", 0, { Cost{ 0x06F993, 1 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // CraftingCookingFireSpit (FURN) Furniture\FireSpitCooking.nif
+    Piece{ 0x0F3923, "Storage chest", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PlayerHouseChest (CONT) Clutter\Upperclass\UpperChest01.nif
     Piece{ 0x0185B6, "Firewood pile", 0, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // FirewoodPileSmall01 (STAT) Clutter\Firewood\FirewoodPileSmall01.nif
     Piece{ 0x09151C, "Lantern", 1, { Cost{ 0x05ACE4, 1 } }, { Extra{ 0x05C677, -8 } }, 0 },  // Lantern (STAT) Clutter\Common\CandleLantern01.nif
     Piece{ 0x01F249, "Candle stand", 1, { Cost{ 0x06F993, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x05C677, -12 } }, 0 },  // CandleHornFloor01 (STAT) Clutter\Candles\CandleHornFloor01.nif
@@ -60,7 +60,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x05D17C, "Plank floor", 3, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // WRIntFloorMid01 (STAT) Architecture\WhiteRun\WRInteriors\WRIntFloorMid01.nif
     Piece{ 0x0DAE80, "Crate", 4, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // CommonCrate01 (STAT) Clutter\Common\CommonCrate01.nif
     Piece{ 0x02FD82, "Planter", 4, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // HHBigPlanter01 (STAT) Furniture\HighHrothgar\HHBigPlanter01.nif
-    Piece{ 0x0727A1, "Tanning rack", 5, { Cost{ 0x06F993, 3 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // CraftingTanningRackMarker (FURN) Furniture\TanningRackMarker.nif
+    Piece{ 0x0727A1, "Tanning rack", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // CraftingTanningRackMarker (FURN) Furniture\TanningRackMarker.nif
     Piece{ 0x06E9C2, "Grindstone", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingBlacksmithSharpeningWheel (FURN) Furniture\Clutter\BlacksmithSharpeningWheelAnimating.nif
     Piece{ 0x0D932F, "Workbench", 5, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingBlacksmithArmorWorkbench (FURN) Furniture\BlacksmithWorkbench01.nif
     Piece{ 0x0BAD0C, "Alchemy lab", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x05ACE5, 1 } }, {  }, 0 },  // CraftingAlchemyWorkbench (FURN) Furniture\AlchemyWorkbench.nif
@@ -100,14 +100,14 @@ inline constexpr std::array kPieces{
     Piece{ 0x060165, "Stormcloak banner", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 }, Cost{ 0x06F993, 1 } }, {  }, 0 },  // CivilWarBanner02 (STAT) Clutter\CivilWar\CivilWarBanner02.nif
     Piece{ 0x1083D7, "Banner post", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x06F993, 2 } }, {  }, 0 },  // FarmBannerPost01 (STAT) Architecture\Farmhouse\FarmBannerPost01.nif
     Piece{ 0x80000874, "Builder workbench", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_BuilderCamp (FURN, Renzo-Hearthward.esp) the camp builder workbench
-    Piece{ 0x80000E64, "Trophy board", 0, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_TrophyBoard (ACTI, Renzo-Hearthward.esp) offer pelts here: Hunt Points and camp rank
+    Piece{ 0x80000E64, "Trophy board", 0, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_TrophyBoard (ACTI, Renzo-Hearthward.esp) offer pelts here: Hunt Points and camp rank
     Piece{ 0x00054623, "Hide lean-to", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // StockadeLeanTo01 (STAT, Skyrim.esm) Clutter\Stockade\StockadeLeanTo01.nif
     Piece{ 0x80000E14, "Drying rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_DryingRack (ACTI, Renzo-Hearthward.esp) Clutter\DeadAnimals\FishRack01.nif
     Piece{ 0x80000E67, "Fletching bench", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // HW_FletchingBench (ACTI, Renzo-Hearthward.esp) Clutter\Common\CommonTableSquare01.nif
     Piece{ 0x80000E1B, "Weapon rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // HW_WarRack (CONT, Renzo-Hearthward.esp) Clutter\WeaponRack\WRSingle01.nif
     Piece{ 0x000DB894, "Training dummy", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // CombatDummy01 (ACTI, Skyrim.esm) Clutter\PracticeDummy\PracticeDummy01.nif
     Piece{ 0x80000E15, "Blood chalice", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_BloodChalice (ACTI, Renzo-Hearthward.esp) DLC01\Clutter\DLC01ChaliceBlood.nif
-    Piece{ 0x80000E1C, "Hitching post", 2, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_HitchPost (ACTI, Renzo-Hearthward.esp) Dungeons\Nordic\Clutter\NorHitchPost01.nif
+    Piece{ 0x80000E1C, "Hitching post", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_HitchPost (ACTI, Renzo-Hearthward.esp) Dungeons\Nordic\Clutter\NorHitchPost01.nif
     Piece{ 0x0008E5E1, "Cat's Eye totem", 4, { Cost{ 0x0DB5D2, 2 }, Cost{ 0x03AD74, 1 } }, {  }, 0 },  // FalmerTotem01 (STAT, Skyrim.esm) Clutter\FalmerTotems\falmertotem.nif
     Piece{ 0x80000E66, "Hunter's chest", 2, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // HW_HunterChest (CONT, Renzo-Hearthward.esp) Clutter\Containers\Chest01\Chest01.nif
     Piece{ 0x80000E69, "Bow rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_HunterBowRack (CONT, Renzo-Hearthward.esp) Clutter\WeaponRack\WRSingle01.nif

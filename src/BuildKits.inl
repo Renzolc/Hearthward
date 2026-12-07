@@ -89,6 +89,9 @@ void GateTick()
             }
             opened += std::format("{}You {}: the Builder Workbench can now make {}.", opened.empty() ? "" : "\n", g.did, names);
             logger::info("Gate opened: {} ({} stage {}): {}", g.edid, g.plugin, g.stage, names);
+            if (g.quest != 0) {
+                Sites::CampGateOpened(static_cast<std::uint16_t>(i), g.did);  // 0.37.2: +5 camp points, once per gate
+            }
         }
         s_open[i] = now;
     }

@@ -957,6 +957,9 @@ namespace HW::Arrange
             f.form = IsCat(a_piece) ? 0 : a_form;
             EnsureExtras(f, ref.get());
             g_free[ref->GetFormID()] = f;
+            if (IsCat(a_piece) && a_piece < Catalog::kPieces.size()) {
+                Sites::CampPieceBuilt(a_piece, Catalog::kPieces[a_piece].label);  // 0.37.2: +2 camp points the first time this kind of piece is built
+            }
             return ref.get();
         }
 

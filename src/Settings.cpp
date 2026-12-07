@@ -234,6 +234,12 @@ namespace HW
                 if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
             }
         }
+        if (kShelved) {
+            sitePets = siteRaids = homeRaids = siteBounties = siteStaff = siteCompanionLife = siteWanderers = portalStones = siteUpkeep = permanentBases = false;
+            progressionGates = false;  // ranks follow points alone; no kill, place or night objectives
+            linearProgression = false;
+            logger::info("Settings: shelved for now (Settings.h kShelved): pets, site and home raids, bounties, staff, companions, wanderers, portal stones, site upkeep, bases, objectives, the Road");
+        }
         for (auto& [id, l] : lairs) {
             logger::info("Lair '{}': dome {}m footprint {}m + {}m", id, l.domeRadiusMeters, l.footprintRadiusMeters, l.footprintMarginMeters);
         }

@@ -60,8 +60,8 @@ FW, LE, LS, IR, ST, WP, LN, GL, GC, GG, EC, VS, QS, MS, GO = MATS
 # (EDID, label, category, [(material, n)...])
 PIECES = [
     ('Bedroll01', 'Bedroll', 'Camp basics', [(LE, 1), (LS, 2)]),  # 0.36.1: leather strips, not linen (rare early on)
-    ('CraftingCookingFireSpit', 'Cooking pot', 'Camp basics', [(IR, 2)]),  # 0.37.1: the vanilla cooking spit with its two pots on a rack (the small pot was a floating texture)
-    ('PlayerHouseChest', 'Storage chest', 'Camp basics', [(FW, 4), (IR, 1)]),
+    ('CraftingCookingFireSpit', 'Cooking pot', 'Camp basics', [(FW, 1), (IR, 1)]),  # 0.37.1: the vanilla cooking spit with its two pots on a rack (the small pot was a floating texture)
+    ('PlayerHouseChest', 'Storage chest', 'Camp basics', [(FW, 4), (LS, 1)]),
     ('FirewoodPileSmall01', 'Firewood pile', 'Camp basics', [(FW, 4)]),
     ('Lantern', 'Lantern', 'Lights I', [(IR, 1)]),
     ('CandleHornFloor01', 'Candle stand', 'Lights I', [(FW, 1), (LS, 1)]),
@@ -79,7 +79,7 @@ PIECES = [
     ('WRIntFloorMid01', 'Plank floor', 'Floors I', [(FW, 4)]),
     ('CommonCrate01', 'Crate', 'Decor I', [(FW, 2)]),
     ('HHBigPlanter01', 'Planter', 'Decor I', [(FW, 2)]),
-    ('CraftingTanningRackMarker', 'Tanning rack', 'Crafting stations I', [(FW, 3), (LS, 2)]),
+    ('CraftingTanningRackMarker', 'Tanning rack', 'Camp basics', [(FW, 3), (LS, 2)]),  # 0.37.2: a camp basic (was Crafting stations I, rank 2)
     ('CraftingBlacksmithSharpeningWheel', 'Grindstone', 'Crafting stations I', [(FW, 2), (IR, 2)]),
     ('CraftingBlacksmithArmorWorkbench', 'Workbench', 'Crafting stations I', [(FW, 3), (IR, 2)]),
     ('CraftingAlchemyWorkbench', 'Alchemy lab', 'Crafting stations I', [(FW, 2), (IR, 2), (ST, 1)]),
@@ -145,7 +145,7 @@ PLACEABLE = {'STAT', 'FURN', 'CONT', 'MSTT', 'ACTI', 'LIGH', 'MISC'}
 HW_FLAG = 0x80000000
 EXTRA_PIECES = [
     (0x000874, 'Renzo-Hearthward.esp', 'HW_BuilderCamp', 'Builder workbench', 'Camp basics', [(FW, 4), (IR, 1)], 'FURN', 'the camp builder workbench'),
-    (0x000E64, 'Renzo-Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 2)], 'ACTI', 'offer pelts here: Hunt Points and camp rank'),
+    (0x000E64, 'Renzo-Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 1)], 'ACTI', 'offer pelts here: Hunt Points and camp rank'),
     (0x054623, 'Skyrim.esm', 'StockadeLeanTo01', 'Hide lean-to', 'Camp basics', [(FW, 3), (LE, 2)], 'STAT', 'Clutter\\Stockade\\StockadeLeanTo01.nif'),
     # 0.33.1: old camp-style stations as add-on pieces at the one camp (effects apply where they stand)
     (0x000E14, 'Renzo-Hearthward.esp', 'HW_DryingRack', 'Drying rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'ACTI', 'Clutter\\DeadAnimals\\FishRack01.nif'),
@@ -153,7 +153,7 @@ EXTRA_PIECES = [
     (0x000E1B, 'Renzo-Hearthward.esp', 'HW_WarRack', 'Weapon rack', 'Crafting stations I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
     (0x0DB894, 'Skyrim.esm', 'CombatDummy01', 'Training dummy', 'Crafting stations I', [(FW, 6), (LE, 2)], 'ACTI', 'Clutter\\PracticeDummy\\PracticeDummy01.nif'),
     (0x000E15, 'Renzo-Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif'),
-    (0x000E1C, 'Renzo-Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Furniture I', [(FW, 3), (IR, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
+    (0x000E1C, 'Renzo-Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Camp basics', [(FW, 3), (LS, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
     (0x08E5E1, 'Skyrim.esm', 'FalmerTotem01', "Cat's Eye totem", 'Decor I', [(LE, 2), (WP, 1)], 'STAT', 'Clutter\\FalmerTotems\\falmertotem.nif'),  # 0.37.1: a carved totem standing on the ground, not a floating sabre-cat head
     (0x000E66, 'Renzo-Hearthward.esp', 'HW_HunterChest', "Hunter's chest", 'Furniture I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\Containers\\Chest01\\Chest01.nif'),
     (0x000E69, 'Renzo-Hearthward.esp', 'HW_HunterBowRack', 'Bow rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),

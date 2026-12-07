@@ -23,8 +23,8 @@
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
 constexpr std::array<std::uint32_t, 96> kKitTokens{ {
     0x910,  // 0: Bedroll (FurnRough, rank 0, value 16, weight 2.2)
-    0x913,  // 1: Cooking pot (Crafting, rank 0, value 14, weight 2.0)
-    0x916,  // 2: Storage chest (Storage, rank 0, value 27, weight 21.0)
+    0x913,  // 1: Cooking pot (Crafting, rank 0, value 12, weight 6.0)
+    0x916,  // 2: Storage chest (Storage, rank 0, value 23, weight 20.1)
     0x919,  // 3: Firewood pile (Decor, rank 0, value 20, weight 20.0)
     0x91C,  // 4: Lantern (Lighting, rank 0, value 7, weight 1.0)
     0x91F,  // 5: Candle stand (Lighting, rank 0, value 8, weight 5.1)
@@ -42,7 +42,7 @@ constexpr std::array<std::uint32_t, 96> kKitTokens{ {
     0x9D3,  // 17: Plank floor (Structures, rank 0, value 20, weight 20.0)
     0x9D6,  // 18: Crate (Decor, rank 1, value 10, weight 10.0)
     0x9D9,  // 19: Planter (Decor, rank 1, value 10, weight 10.0)
-    0x9DC,  // 20: Tanning rack (Crafting, rank 2, value 21, weight 15.2)
+    0x9DC,  // 20: Tanning rack (Furniture, rank 0, value 21, weight 15.2)
     0x9DF,  // 21: Grindstone (Crafting, rank 2, value 24, weight 12.0)
     0x9E2,  // 22: Workbench (Crafting, rank 2, value 29, weight 17.0)
     0x9E5,  // 23: Alchemy lab (Crafting, rank 2, value 44, weight 13.0)
@@ -82,14 +82,14 @@ constexpr std::array<std::uint32_t, 96> kKitTokens{ {
     0xBD5,  // 57: Stormcloak banner (Decor, rank 5, value 10, weight 6.1)
     0xBD8,  // 58: Banner post (Decor, rank 5, value 12, weight 11.0)
     0xBDB,  // 59: Builder workbench (Crafting, rank 0, value 27, weight 21.0)
-    0xBDE,  // 60: Trophy board (Decor, rank 0, value 16, weight 10.2)
+    0xBDE,  // 60: Trophy board (Decor, rank 0, value 13, weight 10.1)
     0xBE1,  // 61: Hide lean-to (Structures, rank 0, value 35, weight 19.0)
     0xBE4,  // 62: Drying rack (Crafting, rank 2, value 27, weight 21.0)
     0xBE7,  // 63: Fletching bench (Crafting, rank 2, value 40, weight 24.0)
     0xBEA,  // 64: Weapon rack (Storage, rank 2, value 34, weight 22.0)
     0xBED,  // 65: Training dummy (Crafting, rank 2, value 50, weight 34.0)
     0xBF0,  // 66: Blood chalice (Crafting, rank 2, value 17, weight 11.0)
-    0xBF3,  // 67: Hitching post (Decor, rank 1, value 22, weight 16.0)
+    0xBF3,  // 67: Hitching post (Decor, rank 0, value 18, weight 15.1)
     0xBF6,  // 68: Cat's Eye totem (Decor, rank 1, value 35, weight 6.0)
     0xBF9,  // 69: Hunter's chest (Storage, rank 1, value 34, weight 22.0)
     0xBFC,  // 70: Bow rack (Storage, rank 2, value 27, weight 21.0)
@@ -187,5 +187,5 @@ constexpr std::array<FoundDef, 3> kFoundDefs{ {
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 
 constexpr std::array<const char*, 15> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Hall Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons", "Camper's Guide", "Take down" } };
-constexpr std::array<std::uint8_t, 96> kKitFolderOf{ { 3, 9, 8, 10, 11, 11, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 9, 9, 9, 9, 9, 11, 11, 0, 0, 0, 0, 0, 0, 4, 6, 5, 8, 9, 9, 7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 9, 10, 0, 9, 9, 8, 9, 9, 10, 10, 8, 8, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6 } };
+constexpr std::array<std::uint8_t, 96> kKitFolderOf{ { 3, 9, 8, 10, 11, 11, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 7, 9, 9, 9, 9, 11, 11, 0, 0, 0, 0, 0, 0, 4, 6, 5, 8, 9, 9, 7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 9, 10, 0, 9, 9, 8, 9, 9, 10, 10, 8, 8, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6 } };
 constexpr std::array<std::uint16_t, 96> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };

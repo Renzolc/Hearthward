@@ -151,6 +151,10 @@ namespace HW::Sites
         std::string   name;
     };
     bool CraftHomeAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, CraftHome& a_out);
+    void         CampPieceBuilt(std::uint16_t a_piece, const char* a_label);  // 0.37.2: +2 the first time each kind of piece is built at camp
+    void         CampSlept(float a_hoursSlept, float a_gameHours);          // +1 for a sleep of 6+ hours at camp, once a game day
+    void         CampGateOpened(std::uint16_t a_gate, const char* a_what);  // +5 once per quest gate opened
+    std::string  CampPointsLine();
     std::int32_t CampRankNow();  // 0.32.2: the camp rank the building menu uses (the debug override included)
     std::string  RoadNow();           // 0.33.1: the current Hearthward Road step (debug menu)
     std::string  DebugAdvanceRoad();  // 0.33.1: mark the current road step done (this save only)

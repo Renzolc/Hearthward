@@ -29,6 +29,11 @@ namespace HW
         float footprintMarginMeters{ 0.5f };  // extra clearing around the footprint
     };
 
+    // 0.37.2: what is shelved for now. The camp, its building, its buffs and perks are the core; these systems stay in the code and in the
+    // co-save (old saves load and nothing is lost) but are switched off whatever the INI says, and hidden from the menus. Set this to false and
+    // rebuild to bring them back: pets, raids on sites and at home, the War Camp bounty board, hired staff, companions, wanderers, portal stones,
+    // site upkeep, permanent bases (founding and stages), the kill/place/night objectives that gate site ranks, and the Hearthward Road.
+    inline constexpr bool kShelved = true;
     // Settings from Data/SKSE/Plugins/Renzo-Hearthward.ini. 1 metre is about 70 game units.
     struct Settings
     {
@@ -201,7 +206,7 @@ namespace HW
         bool        autoTestFlatSite{ false };     // 0.31.3 bAutoTestFlatSite: before the base build check, move the test camp to a spot where a base may be founded
         float       autoTestFlatX{ 0.0f };         // fAutoTestFlatX/Y: that spot (world units, the player's worldspace); 0,0 = search around the camp
         float       autoTestFlatY{ 0.0f };
-        int   hunterRankPoints[6]{ 0, 10, 35, 80, 150, 260 };
+        int   hunterRankPoints[6]{ 0, 5, 15, 30, 50, 80 };
         float hunterSkinTime[6]{ 0.75f, 0.70f, 0.65f, 0.60f, 0.55f, 0.50f };
         float hunterExtraHide[6]{ 0.10f, 0.12f, 0.15f, 0.18f, 0.22f, 0.25f };
         float hunterBowDmg[6]{ 0.f, 5.f, 8.f, 12.f, 15.f, 20.f };

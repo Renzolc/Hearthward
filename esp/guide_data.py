@@ -65,7 +65,7 @@ def pages(ctx):
         u.append(f"After you {did}: " + ', '.join(byk.get(k, [])) + ".")
     P.append('\n'.join(u))
     P.append("Cat's Eye totem\n\nBuild it from Decor and Trophies. It gives night sight for good, once it is built: packing up your camp does not take it back, and it stands again when you pitch. Only taking it down at the Builder Workbench withdraws it.\n\nWith the Predator Vision mod it grants exactly what the mod's own cheats give, Night Vision and Predator Vision, and you use the mod's own keys and settings. Without the mod you get plain night vision only: the Night Eye power in your Powers menu. A cheat you ticked yourself in the mod's menu is never touched.")
-    P.append("Raids\n\nA camp of rank III or more, and a base where your family lives, can be raided. A runner warns you; the quest Defend Your Home shows the way home. Children hide and are never harmed. A lost raid wrecks a few placed pieces, which you repair at the workbench for half their materials. Never gold, never your items.")
+    P.append("Camp rank and points\n\nYour camp ranks up as it earns points: rank I at 5, II at 15, III at 30, IV at 50, V at 80. A higher rank opens more at the Builder Workbench. Rank is never lost.\n\nPoints come from:\nBuilding a kind of piece for the first time: 2 each.\nSleeping at camp 6 hours or more: 1 a day.\nFinishing a quest that opens a piece: 5.\nOffering pelts at the Trophy Board: wolf or fox 2, ice wolf 3, bear 4, snow bear or sabre cat 6, snowy sabre cat 8. Greymantle and White Stag pelts 25.\n\nThe basics cost almost nothing and need no rank: the Trophy Board, bedroll, lean-to, chest, hitching post, cooking pot and tanning rack.")
     out = []
     for p in P:
         assert len(p) <= PAGE_LIMIT + 380, (len(p), p[:40])

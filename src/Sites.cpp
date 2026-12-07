@@ -52,8 +52,8 @@ namespace HW::Sites
 
         constexpr const char* kPlugin = "Renzo-Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
-        constexpr std::uint32_t kVersion = 14;  // 0.31.0: + home defense  // 0.30.0: + bases built piece by piece  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
-        constexpr std::int32_t  kRankPoints[5] = { 10, 35, 80, 150, 260 };
+        constexpr std::uint32_t kVersion = 15;  // 0.37.2: + camp points earned at the camp  // 0.31.0: + home defense  // 0.30.0: + bases built piece by piece  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
+        constexpr std::int32_t  kRankPoints[5] = { 5, 15, 30, 50, 80 };  // 0.37.2: was 10, 35, 80, 150, 260
         constexpr RE::FormID    kLairStorageRef = 0x805, kCaravanTrunkRef = 0xE19;
         constexpr RE::FormID    kOffChest = 0x01, kOffChestRef = 0x2F, kHoldingMarker = 0x806;
         constexpr RE::FormID    kOffMarker = 0x02, kOffStation = 0x06, kOffQuest = 0x09, kOffRank = 0x0E;
@@ -3701,6 +3701,7 @@ namespace HW::Sites
         MigrationSave(a_intfc);                           // v12 (0.29.0)
         BaseBuildSave(a_intfc);                           // v13 (0.30.0)
         HomeRaidSave(a_intfc);                            // v14 (0.31.0)
+        CampPointsSave(a_intfc);                          // v15 (0.37.2)
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -3817,6 +3818,9 @@ namespace HW::Sites
         }
         if (a_version >= 14) {  // 0.31.0 (older saves: no raid yet, the first roll a full interval away)
             HomeRaidLoad(a_intfc);
+        }
+        if (a_version >= 15) {  // 0.37.2
+            CampPointsLoad(a_intfc);
         }
         ObjMigrate(a_version);  // v9 and older: ranks and pets you had are kept
         return true;
@@ -4080,6 +4084,39 @@ namespace HW::Sites
     // workbench) and, at a permanent base, the founding camp's furniture, the beds and the base chest. Since 0.30.0 the
     // base's palisade and stage buildings move too (see ForEachArrangeable below and BaseBuild.inl).
     std::int32_t CampRankNow() { return CampRank(); }
+    // 0.37.2 camp points earned at the camp itself (Migration.inl CampEarn): +2 the first time each kind of piece is built, +1 for a sleep of 6 or
+    // more game hours (once per game day), +5 when a quest opens a gate (once per gate). They add to the best ledger's points and rank the camp.
+    void CampPieceBuilt(std::uint16_t a_piece, const char* a_label)
+    {
+        if (std::ranges::find(g_camp.builtTypes, a_piece) != g_camp.builtTypes.end()) {
+            return;
+        }
+        g_camp.builtTypes.push_back(a_piece);
+        CampEarn(2, std::format("first {} built", a_label ? a_label : "piece"));
+    }
+    void CampSlept(float a_hoursSlept, float a_gameHours)
+    {
+        const auto day = static_cast<std::int32_t>(a_gameHours / 24.0f);
+        if (a_hoursSlept + 0.05f < 6.0f || day <= g_camp.lastSleepDay) {
+            return;
+        }
+        g_camp.lastSleepDay = day;
+        CampEarn(1, "a night's sleep at camp");
+    }
+    void CampGateOpened(std::uint16_t a_gate, const char* a_what)
+    {
+        if (std::ranges::find(g_camp.gatesPaid, a_gate) != g_camp.gatesPaid.end()) {
+            return;
+        }
+        g_camp.gatesPaid.push_back(a_gate);
+        CampEarn(5, std::format("you {}", a_what ? a_what : "completed a quest"));
+    }
+    std::string CampPointsLine()  // the Status page
+    {
+        const auto r = std::clamp(g_camp.rank, 0, 5);
+        return std::format("Camp rank {}: {} points{}. Earned by: first {}, sleeping 6+ hours at camp (1 a day), quests that open pieces (5), offering pelts at the Trophy Board and your other ledgers.",
+            Roman(r), g_camp.points, r >= 5 ? "" : std::format(" (next rank at {})", kRankPoints[r]), "build of each piece (2)");
+    }
     bool CraftHomeAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, CraftHome& a_out)
     {
         for (const auto& b : g_bases) {

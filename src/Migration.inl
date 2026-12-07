@@ -36,8 +36,13 @@
 
 struct CampLedger
 {
-    std::int32_t points{ 0 };  // the best ledger's points (never lowered)
+    std::int32_t points{ 0 };  // the best ledger's points plus what the camp itself earned (never lowered)
     std::int32_t rank{ 0 };    // the best ledger rank reached (never lowered)
+    // 0.37.2 camp points earned at the camp itself (co-save HWS1 v15): a plain camp ranks up without a lair
+    std::int32_t               own{ 0 };           // points from new pieces, sleeping and unlocked gates
+    std::int32_t               lastSleepDay{ -1 };  // the game day of the last sleep that paid a point
+    std::vector<std::uint16_t> builtTypes;         // catalog pieces built at least once (each pays once)
+    std::vector<std::uint16_t> gatesPaid;          // quest gates that paid once
 };
 struct MigReport
 {
@@ -83,8 +88,22 @@ void CampLedgerTick()
         c.points = std::max(c.points, pts);
         c.rank = std::max(c.rank, si >= 0 ? std::min(RankOf(pts), TierCapOf(static_cast<std::size_t>(si))) : 0);
     }
-    c.points = std::max(c.points, Bundles::HunterPoints());
+    c.points = std::max(c.points, Bundles::HunterPoints() + c.own);
     c.rank = std::clamp(std::max(c.rank, Bundles::DebugHunterRank()), 0, 5);
+    c.rank = std::max(c.rank, std::min(RankOf(c.points), 5));  // 0.37.2: the camp's own points rank it up too
+}
+// 0.37.2: points earned at the camp (Sites.h: CampPieceBuilt, CampSlept, CampGateOpened)
+void CampEarn(std::int32_t a_pts, const std::string& a_why)
+{
+    auto&       c = g_camp;
+    const auto  before = std::min(RankOf(c.points), 5);
+    c.own += a_pts;
+    c.points += a_pts;
+    CampLedgerTick();
+    Notify(std::format("Camp points +{}: {}. {} of {} for rank {}.", a_pts, a_why, c.points, c.rank >= 5 ? kRankPoints[4] : kRankPoints[std::clamp(c.rank, 0, 4)], Roman(std::min(c.rank + 1, 5))));
+    if (std::min(RankOf(c.points), 5) > before) {
+        Notify(std::format("Your camp is now rank {}.", Roman(g_camp.rank)));
+    }
 }
 
 RE::TESObjectREFR* MigDest(bool* a_chest = nullptr)
@@ -445,6 +464,31 @@ void MigrationSave(SKSE::SerializationInterface* a_intfc)  // HWS1 v12
     W(a_intfc, g_mig.done), W(a_intfc, g_mig.items), W(a_intfc, g_mig.pieces), W(a_intfc, g_mig.powers), W(a_intfc, g_mig.bundles), W(a_intfc, g_mig.retired),
         W(a_intfc, g_mig.fromVersion);
     W(a_intfc, g_camp.points), W(a_intfc, g_camp.rank);
+}
+void CampPointsSave(SKSE::SerializationInterface* a_intfc)  // HWS1 v15 (0.37.2)
+{
+    W(a_intfc, g_camp.own), W(a_intfc, g_camp.lastSleepDay);
+    for (const auto* v : { &g_camp.builtTypes, &g_camp.gatesPaid }) {
+        W(a_intfc, static_cast<std::uint32_t>(v->size()));
+        for (const auto t : *v) {
+            W(a_intfc, t);
+        }
+    }
+}
+void CampPointsLoad(SKSE::SerializationInterface* a_intfc)
+{
+    R(a_intfc, g_camp.own), R(a_intfc, g_camp.lastSleepDay);
+    for (auto* v : { &g_camp.builtTypes, &g_camp.gatesPaid }) {
+        std::uint32_t n = 0;
+        R(a_intfc, n);
+        v->clear();
+        for (std::uint32_t i = 0; i < std::min<std::uint32_t>(n, 4096); ++i) {
+            std::uint16_t t = 0;
+            R(a_intfc, t);
+            v->push_back(t);
+        }
+    }
+    logger::info("Co-save: HWS1 v15: camp points earned at the camp {} ({} piece types, {} gates)", g_camp.own, g_camp.builtTypes.size(), g_camp.gatesPaid.size());
 }
 void MigrationLoad(SKSE::SerializationInterface* a_intfc)
 {

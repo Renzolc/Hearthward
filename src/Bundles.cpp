@@ -214,9 +214,9 @@ namespace HW::Bundles
 
         struct PeltDef { RE::FormID id; std::int32_t points; };
         constexpr PeltDef kPelts[] = {
-            { kWolfPelt, 1 }, { kIceWolfPelt, 2 }, { kFoxPelt, 1 }, { kSnowFoxPelt, 1 },
-            { kBearPelt, 3 }, { kCaveBearPelt, 3 }, { kSnowBearPelt, 4 },
-            { kSabrePelt, 4 }, { kSnowySabrePelt, 5 },
+            { kWolfPelt, 2 }, { kIceWolfPelt, 3 }, { kFoxPelt, 2 }, { kSnowFoxPelt, 2 },
+            { kBearPelt, 4 }, { kCaveBearPelt, 4 }, { kSnowBearPelt, 6 },
+            { kSabrePelt, 6 }, { kSnowySabrePelt, 8 },
         };
 
         struct Cost { RE::FormID id; std::int32_t n; };
@@ -229,7 +229,7 @@ namespace HW::Bundles
             const Cost*  costs;
             std::int32_t nCosts;
         };
-        constexpr Cost kCBoard[] = { { kFirewood, 6 }, { kStrips, 6 }, { kIron, 1 }, { kWolfPelt, 2 } };
+        constexpr Cost kCBoard[] = { { kFirewood, 2 }, { kStrips, 1 } };  // 0.37.2: two firewood and a leather strip
         constexpr Cost kCChest[] = { { kFirewood, 8 }, { kIron, 2 }, { kLeather, 2 } };
         constexpr Cost kCArrows[] = { { kFirewood, 4 }, { kStrips, 2 } };
         constexpr Cost kCLights[] = { { kIron, 1 }, { kFirewood, 2 } };
@@ -248,7 +248,7 @@ namespace HW::Bundles
         constexpr Cost kCCot[] = { { kLeather, 8 }, { kFirewood, 6 } };  // 0.25.0: the 200 gold is now the rank V kill objective
         constexpr Cost kCCrown[] = { { kFirewood, 4 }, { kStrips, 6 } };
         constexpr UpgradeDef kUpgrades[] = {
-            { 0, 0, "Trophy Board", "the board that starts the pelt progression", kCBoard, 4 },
+            { 0, 0, "Trophy Board", "the board that starts the pelt progression", kCBoard, 2 },
             { 1, 1, "Hunter's Chest", "persistent camp storage", kCChest, 3 },
             { 2, 1, "Arrow barrel", "a barrel and crate by the entrance", kCArrows, 2 },
             { 3, 1, "Lanterns", "two hanging lanterns", kCLights, 2 },
@@ -3366,6 +3366,7 @@ namespace HW::Bundles
                     }
                     if (player && slept + 0.05f >= need) {
                         ApplyBedRest(player, bedTier);  // 0.37.2: the tier of the bed you slept in
+                        Sites::CampSlept(slept, HoursNow());  // 0.37.2: +1 camp point for a night at camp (once a game day)
                     }
                     if (!player || !spell) {
                         return;

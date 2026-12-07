@@ -229,12 +229,6 @@ namespace HW::Menu
                 }
             }
             Help("Forgets where you moved your camp's pieces: crafted pieces and the fire's hides and bench go back to their own spots now (stand at your camp), and future camps use the default layout.");
-            if (ImGui::Button("Camp options: found a base, home defense")) {
-                if (auto* tasks = SKSE::GetTaskInterface()) {
-                    tasks->AddTask([] { Sites::OpenBuilding(0); });
-                }
-            }
-            Help("Opens the camp's own option menu in the game (standing at your camp): found a permanent base, set up home defense.");
             ImGui::SeparatorText("Sounds");
             Check("Camp sounds", s.campSounds, "A short vanilla (or Campfire, if installed) sound for pitching, packing up, placing, storing, crafting, menus and ranks. Default: on.");
             SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "Overall volume of those sounds: 0 is silent, 1 is each sound's full level. Default: 0.80.");
@@ -252,9 +246,6 @@ namespace HW::Menu
             SliderF("Ward recovery after the peace is broken (seconds, real time)", s.brokenCooldownSeconds, 0.0f, 3600.0f, "%.0f s", "After the peace is broken the ward is down, and you cannot pitch a new one, for this many real-time seconds (not in-game time). Default: 180.0 (3 minutes).");
             Check("Hide rain and snow inside the dome", s.domeBlocksWeather, "A visual touch only: while you stand inside a lair's dome, rain and snow are not drawn. Default: on.");
             SliderF("Camp effects radius (meters)", s.campRadiusMeters, 3.0f, 30.0f, "%.0f m", "How close to your camp's centre you must be for its effects and its after-sleep buff to count. Default: 8.0 meters.");
-            ImGui::SeparatorText("Raids");
-            Check("Raids on your sites", s.siteRaids, "Themed attackers sometimes come to an established site while you are there. At the lairs they meet the dome first. Nothing is ever destroyed. Default: on.");
-            SliderF("Raid chance per visit", s.siteRaidChance, 0.0f, 1.0f, "%.2f", "The chance of a raid each time you arrive: 0 never, 1 always. At most one raid per site every 5 in-game days. Default: 0.25.");
             SaveButtons();
         }
 
@@ -280,7 +271,7 @@ namespace HW::Menu
         void __stdcall RenderLairs()
         {
             auto& s = Settings::Get();
-            Note("Lairs are the big magical shelters raised with a lair power. The ward options are on the Ward and Defense page, the rest effects on Rest and Buffs.");
+            Note("Lair options: the ward and its Lair Hearts. The ward options are on the Ward and Defense page, the rest effects on Rest and Buffs.");
             ImGui::SeparatorText("Raising a lair");
             SliderF("Wait before raising another (in-game hours)", s.resummonCooldownHours, 0.0f, 48.0f, "%.1f h", "After packing up a lair you wait this many in-game hours before raising one again. Test mode (Advanced and Debug) skips the wait. Default: 1.0.");
             Check("Not inside towns and cities", s.blockInSettlements, "Refuses lairs and camps inside cities, towns and homes. Interiors are always refused. Default: off.");
@@ -294,7 +285,6 @@ namespace HW::Menu
             Check("Standing lair drains magicka while you are away", s.upkeep, "While you are away from a standing lair it costs a little magicka per in-game hour, never below the floor below. Default: on.");
             SliderF("Drain per in-game hour (% of magicka)", s.upkeepPercentPerHour, 0.0f, 50.0f, "%.1f %%", "Percent of your magicka taken per in-game hour while away. Default: 2.0.");
             SliderF("Never drain below (% of magicka)", s.upkeepFloorPercent, 0.0f, 100.0f, "%.0f %%", "The drain stops at this share of your magicka. Default: 25.0.");
-            Check("A pet at each lair", s.sitePets, "A pet idles at each lair, the Night Roost and the Arcane Camp, and comes to greet you. Default: on.");
             SaveButtons();
         }
 
@@ -328,10 +318,11 @@ namespace HW::Menu
             SaveButtons();
         }
 
-        void __stdcall RenderSites()
+        // Shelved for now (Settings.h kShelved): the site ledger options. Not registered; the code is kept.
+        [[maybe_unused]] void __stdcall RenderSites()
         {
             auto& s = Settings::Get();
-            Note("Every camp and lair you own is a site with its own ledger. These options shape how sites grow and what they offer. Raids are on the Ward and Defense page.");
+            Note("Every camp and lair you own is a site with its own ledger. These options shape how sites grow and what they offer.");
             ImGui::SeparatorText("Sites and slots");
             Check("Every camp and lair is a site", s.siteInstances, "Every camp and lair you own is a site with its own ledger. Slots open with Renown, and every site starts as a neutral camp. Off: camps and lairs work as in version 0.18. Default: on.");
             SliderI("Most sites at once", s.maxSites, 1, 20, "The most site slots Renown can open (1, 2, 3, 5 and 7 at Renown 0, 100, 300, 700 and 1300). Default: 7.");
@@ -845,9 +836,14 @@ namespace HW::Menu
             const auto camps = Bundles::CachedStatus();
             ImGui::TextWrapped("Camps: %s", camps.empty() ? "(load a save)" : camps.c_str());
             ImGui::TextDisabled("Renzo-Hearthward " HW_VERSION_STRING);
-            ImGui::SeparatorText("Your sites");
-            Note("Each site's ledger: rank, comfort, what it has and what it needs. Read-only; refreshed every second.");
-            RenderLedgers();
+            ImGui::SeparatorText("Camp rank and points");
+            ImGui::TextWrapped("%s", Sites::CampPointsLine().c_str());
+            Note("Rank I at 5 points, II at 15, III at 30, IV at 50, V at 80. Points: 2 for the first time you build each kind of piece, 1 for sleeping at camp 6 hours or more (once a day), 5 for finishing a quest that opens a piece, and pelts at the Trophy Board (wolf or fox 2, ice wolf 3, bear 4, snow bear or sabre cat 6, snowy sabre cat 8; Greymantle and White Stag 25). The Trophy Board, bedroll, lean-to, chest, hitching post, cooking pot and tanning rack need no rank.");
+            if (!kShelved) {
+                ImGui::SeparatorText("Your sites");
+                Note("Each site's ledger: rank, comfort, what it has and what it needs. Read-only; refreshed every second.");
+                RenderLedgers();
+            }
         }
 
         // Test mode, free mode, raw timers and the debug tools. Nothing here is needed for normal play.
@@ -872,7 +868,6 @@ namespace HW::Menu
             ImGui::SeparatorText("Ground shaping");
             SliderM("Lair ground slope width", s.terrainRampUnits, 1.8f, 14.6f, "How wide the blended ring of levelled ground around a lair is. Default: 5.5 m.");
             SliderM("Camp ground slope width", s.bundleRampUnits, 0.9f, 11.0f, "How wide the blended ring of levelled ground around a camp is. Default: see the INI (about 3 m).");
-            SliderF("Base checks only within (meters)", s.baseTickMeters, 100.0f, 1000.0f, "%.0f m", "Only the permanent base you are this close to runs its checks; the others only keep their books. Default: see the INI.");
             ImGui::SeparatorText("Maintenance");
             Check("Detailed log", s.verboseLog, "Writes diagnostics to Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log. Turn it on when you report a problem. Default: off.");
             Check("Prepare uninstall", s.prepareUninstall, "Save to INI, then load your save: the standing lair and every camp are packed up and the world is put back. Then save and uninstall. Default: off.");
@@ -957,11 +952,10 @@ namespace HW::Menu
         SKSEMenuFramework::AddSectionItem("Rest and Buffs", RenderRest);
         SKSEMenuFramework::AddSectionItem("Lairs", RenderLairs);
         SKSEMenuFramework::AddSectionItem("Camp Styles", RenderTypes);
-        SKSEMenuFramework::AddSectionItem("Sites and Bases", RenderSites);
         SKSEMenuFramework::AddSectionItem("Status", RenderStatus);
         SKSEMenuFramework::AddSectionItem("Advanced and Debug", RenderAdvanced);
         static auto* s_craftDesc = SKSEMenuFramework::AddHudElement(&RenderCraftDesc);
         (void)s_craftDesc;
-        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Camp and Building, Ward and Defense, Rest and Buffs, Lairs, Camp Styles, Sites and Bases, Status, Advanced and Debug)");
+        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Camp and Building, Ward and Defense, Rest and Buffs, Lairs, Camp Styles, Status, Advanced and Debug)");
     }
 }
