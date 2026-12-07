@@ -203,6 +203,20 @@ namespace HW::Bundles
         };
         HunterState g_hunter;
 
+        // 0.37.2 hanging pelts on the trophy board: what was offered, by kind, and the hides hanging on the boards
+        struct PeltRef
+        {
+            RE::FormID   board{ 0 };
+            std::uint8_t slot{ 0 };
+            std::uint8_t kind{ 0 };
+            RE::FormID   ref{ 0 };
+        };
+        struct PeltState
+        {
+            std::array<std::int32_t, 9> n{};  // offered, by kind (kPelts order)
+            std::vector<PeltRef>        refs;
+        } g_peltS;
+
         constexpr RE::FormID kGold = 0x00000F;
         constexpr RE::FormID kHideKw = 0x0914EA;
         constexpr RE::FormID kEncWolf = 0x023ABE;
@@ -2249,12 +2263,14 @@ namespace HW::Bundles
             for (const auto& pelt : kPelts) {
                 auto* obj = BoundID(pelt.id);
                 const auto keep = HoldBack(pelt.id);
+                const auto pidx = static_cast<std::size_t>(&pelt - kPelts);
                 const auto inPack = CountItem(player, obj);
                 const auto have = inPack - std::min(inPack, keep);
                 kept += std::min(inPack, keep);
                 if (have <= 0 || !obj) {
                     continue;
                 }
+                g_peltS.n[pidx] = std::min(g_peltS.n[pidx] + have, 999);  // 0.37.2: the board shows it
                 sabre += pelt.id == kSabrePelt ? have : 0;
                 snowy += pelt.id == kSnowySabrePelt ? have : 0;
                 player->RemoveItem(obj, have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
@@ -3097,6 +3113,169 @@ namespace HW::Bundles
             auto* dh = RE::TESDataHandler::GetSingleton();
             return dh ? AsBound(dh->LookupForm(a_id, "Skyrim.esm"sv)) : nullptr;
         }
+
+        // ---- 0.37.2 hanging pelts on the trophy board ----
+        // The board shows what you have offered: a hide for each kind, in rows on its face. The meshes are vanilla statics by path (Skyrim.esm
+        // PeltHanging01-03 and PeltFarmWall01-03: Clutter\Pelts\*.nif), scaled to hang on the board; nothing is copied. They are plain static refs
+        // with no activation, so the board keeps "Offer Pelts". They follow the board when it is moved and go when it is packed up or taken down.
+        struct PeltLook
+        {
+            RE::FormID form;
+            float      scale;
+        };
+        constexpr PeltLook kPeltLooks[9] = {  // kPelts order: wolf, ice wolf, fox, snow fox, bear, cave bear, snow bear, sabre, snowy sabre
+            { 0x05C035, 0.17f }, { 0x05C035, 0.17f }, { 0x05C036, 0.15f }, { 0x05C036, 0.15f }, { 0x05C037, 0.19f },
+            { 0x05C037, 0.19f }, { 0x05C037, 0.21f }, { 0x05C01C, 0.19f }, { 0x05C01F, 0.19f },
+        };
+        constexpr PeltLook kPeltUnique[2] = { { 0x05C020, 0.23f }, { 0x05C036, 0.23f } };  // Greymantle, White Stag: the centre column
+        constexpr PeltLook kPeltDecor = { 0x05C037, 0.15f };                               // a plain hide
+        constexpr std::int8_t kPeltKindUnique = 20, kPeltKindDecor = 30;
+        constexpr float       kPeltSlotX[6] = { -30.0f, 0.0f, 30.0f, -30.0f, 0.0f, 30.0f };
+        constexpr float       kPeltSlotZ[6] = { 58.0f, 58.0f, 58.0f, 22.0f, 22.0f, 22.0f };
+        constexpr float       kPeltFace = -18.0f;  // in front of the board
+        struct PeltWant
+        {
+            std::uint8_t slot;
+            std::uint8_t kind;
+        };
+        // which hide goes where: the quest trophies in the centre column, then one of each kind offered (best first), more of the same once
+        // the kinds run out, up to the rank's slots (3, 3, 4, 5, 6, 6); the top row is never empty (a plain hide fills it)
+        std::vector<PeltWant> PeltPlan(const std::array<std::int32_t, 9>& a_n, std::int32_t a_rank, bool a_greymantle, bool a_stag)
+        {
+            constexpr std::size_t kLimit[6] = { 3, 3, 4, 5, 6, 6 };
+            const auto            limit = kLimit[std::clamp(a_rank, 0, 5)];
+            std::array<int, 6>    taken{};
+            std::vector<PeltWant> out;
+            std::size_t           centre = 1;
+            for (const auto [has, kind] : { std::pair{ a_greymantle, 0 }, std::pair{ a_stag, 1 } }) {
+                if (has && centre < 6) {
+                    out.push_back({ static_cast<std::uint8_t>(centre), static_cast<std::uint8_t>(kPeltKindUnique + kind) });
+                    taken[centre] = 1;
+                    centre += 3;
+                }
+            }
+            std::vector<std::uint8_t> kinds(9);
+            for (std::size_t i = 0; i < 9; ++i) {
+                kinds[i] = static_cast<std::uint8_t>(i);
+            }
+            std::ranges::stable_sort(kinds, [](std::uint8_t a, std::uint8_t b) { return kPelts[a].points > kPelts[b].points; });
+            std::vector<std::uint8_t> real;
+            for (std::int32_t round = 1; real.size() < limit && round <= 40; ++round) {
+                for (const auto k : kinds) {
+                    if (a_n[k] >= round && real.size() < limit) {
+                        real.push_back(k);
+                    }
+                }
+                if (real.empty()) {
+                    break;
+                }
+            }
+            constexpr std::uint8_t order[6] = { 0, 2, 1, 3, 5, 4 };
+            std::size_t            r = 0, placed = 0;
+            for (const auto sl : order) {
+                if (taken[sl]) {
+                    continue;
+                }
+                if (r < real.size()) {
+                    out.push_back({ sl, real[r++] });
+                } else if (placed < 3 && (sl == 0 || sl == 2 || sl == 1)) {
+                    out.push_back({ sl, static_cast<std::uint8_t>(kPeltKindDecor) });
+                }
+                ++placed;
+            }
+            return out;
+        }
+        void PeltDelete(RE::FormID a_ref)
+        {
+            if (auto* r = Ref(a_ref)) {
+                r->Disable();
+                r->SetDelete(true);
+            }
+        }
+        void PeltTick(RE::PlayerCharacter* a_player)
+        {
+            if (!f.trophyBoard) {
+                return;
+            }
+            // the boards standing near a camp (loaded)
+            std::vector<RE::TESObjectREFR*> boards;
+            const float                     r = Settings::Units(Settings::Get().campRadiusMeters);
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                if (!g_camps[k].active) {
+                    continue;
+                }
+                for (const auto id : Arrange::FreeRefsWithin(g_camps[k].center, r)) {
+                    auto* ref = Ref(id);
+                    if (ref && !ref->IsDisabled() && !ref->IsDeleted() && ref->GetBaseObject() == f.trophyBoard && std::ranges::find(boards, ref) == boards.end()) {
+                        boards.push_back(ref);
+                    }
+                }
+            }
+            // hides of boards that are gone
+            std::erase_if(g_peltS.refs, [&](const PeltRef& p) {
+                const bool alive = std::ranges::any_of(boards, [&](auto* b) { return b->GetFormID() == p.board; });
+                if (!alive) {
+                    auto* b = Ref(p.board);
+                    if (b && !b->IsDeleted() && !b->IsDisabled()) {
+                        return false;  // the board is there but not in a camp's reach now (unloaded): keep its hides
+                    }
+                    PeltDelete(p.ref);
+                    return true;
+                }
+                return false;
+            });
+            const auto plan = PeltPlan(g_peltS.n, HunterRank(), HunterBit(18), HunterBit(19));
+            for (auto* board : boards) {
+                if (!board->Is3DLoaded() || Dist2D(board->GetPosition(), a_player->GetPosition()) > 6000.0f) {
+                    continue;
+                }
+                const auto  bid = board->GetFormID();
+                const float h = board->GetAngleZ();
+                // slots no longer wanted
+                std::erase_if(g_peltS.refs, [&](const PeltRef& p) {
+                    if (p.board != bid) {
+                        return false;
+                    }
+                    if (std::ranges::none_of(plan, [&](const PeltWant& w) { return w.slot == p.slot && w.kind == p.kind; })) {
+                        PeltDelete(p.ref);
+                        return true;
+                    }
+                    return false;
+                });
+                for (const auto& w : plan) {
+                    const PeltLook& look = w.kind < 9 ? kPeltLooks[w.kind] : w.kind == kPeltKindDecor ? kPeltDecor : kPeltUnique[w.kind - kPeltKindUnique];
+                    const auto      at = Local({ board->GetPositionX(), board->GetPositionY(), board->GetPositionZ() + kPeltSlotZ[w.slot] }, h, kPeltSlotX[w.slot], kPeltFace);
+                    auto            it = std::ranges::find_if(g_peltS.refs, [&](const PeltRef& p) { return p.board == bid && p.slot == w.slot; });
+                    RE::TESObjectREFR* ref = it != g_peltS.refs.end() ? Ref(it->ref) : nullptr;
+                    if (ref && (ref->IsDeleted() || ref->IsDisabled())) {
+                        ref = nullptr;
+                    }
+                    if (!ref) {
+                        if (it != g_peltS.refs.end()) {
+                            g_peltS.refs.erase(it);
+                        }
+                        auto* base = SkyrimBound(look.form);
+                        if (!base) {
+                            continue;
+                        }
+                        auto placed = a_player->PlaceObjectAtMe(base, false);
+                        if (!placed) {
+                            continue;
+                        }
+                        placed->SetScale(look.scale);
+                        placed->SetPosition(at);
+                        placed->SetAngle({ 0.0f, 0.0f, h });
+                        g_peltS.refs.push_back({ bid, w.slot, w.kind, placed->GetFormID() });
+                        continue;
+                    }
+                    const auto cur = ref->GetPosition();
+                    if (std::abs(cur.x - at.x) + std::abs(cur.y - at.y) + std::abs(cur.z - at.z) > 1.0f || std::abs(ref->GetAngleZ() - h) > 0.01f) {
+                        ref->SetPosition(at);
+                        ref->SetAngle({ 0.0f, 0.0f, h });
+                    }
+                }
+            }
+        }
         bool HunterAddonOn()
         {
             return AddonStandingOf(f.trophyBoard) || AddonStandingOf(f.hunterChest) || AddonStandingOf(f.fletch) || AddonStandingOf(f.rack) ||
@@ -3208,6 +3387,10 @@ namespace HW::Bundles
             if (static auto s_hitchAt = clock::now(); clock::now() - s_hitchAt >= 1s) {
                 s_hitchAt = clock::now();
                 HitchTick(player);  // 0.37.2
+            }
+            if (static auto s_peltAt = clock::now(); clock::now() - s_peltAt >= 500ms) {
+                s_peltAt = clock::now();
+                PeltTick(player);  // 0.37.2: the hanging pelts
             }
             if (g_camps[kWar].active && at == kWar) {
                 RefreshDisplay();
@@ -3899,6 +4082,19 @@ namespace HW::Bundles
         }
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
         SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWP1')
+        if (a_intfc->OpenRecord('HWT1', 1)) {  // 0.37.2: pelts offered, by kind, and the hides hanging on the boards
+            for (const auto n : g_peltS.n) {
+                a_intfc->WriteRecordData(n);
+            }
+            const auto cnt = static_cast<std::uint32_t>(g_peltS.refs.size());
+            a_intfc->WriteRecordData(cnt);
+            for (const auto& p : g_peltS.refs) {
+                a_intfc->WriteRecordData(p.board);
+                a_intfc->WriteRecordData(p.slot);
+                a_intfc->WriteRecordData(p.kind);
+                a_intfc->WriteRecordData(p.ref);
+            }
+        }
         if (g_hitch.horse && a_intfc->OpenRecord('HWH1', 1)) {  // 0.37.2: the horse hitched at a post
             a_intfc->WriteRecordData(g_hitch.horse);
             a_intfc->WriteRecordData(g_hitch.post);
@@ -3911,6 +4107,27 @@ namespace HW::Bundles
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == 'HWT1') {
+            g_peltS = PeltState{};
+            if (a_version == 1) {
+                for (auto& n : g_peltS.n) {
+                    a_intfc->ReadRecordData(n);
+                }
+                std::uint32_t cnt{};
+                a_intfc->ReadRecordData(cnt);
+                for (std::uint32_t i = 0; i < cnt && i < 64; ++i) {
+                    PeltRef p;
+                    a_intfc->ReadRecordData(p.board);
+                    a_intfc->ReadRecordData(p.slot);
+                    a_intfc->ReadRecordData(p.kind);
+                    a_intfc->ReadRecordData(p.ref);
+                    if (a_intfc->ResolveFormID(p.board, p.board) && a_intfc->ResolveFormID(p.ref, p.ref)) {
+                        g_peltS.refs.push_back(p);
+                    }
+                }
+            }
+            return true;
+        }
         if (a_type == 'HWH1') {
             g_hitch = HitchState{};
             if (a_version == 1) {
@@ -4108,6 +4325,7 @@ namespace HW::Bundles
         g_catsEye = CatsEyeState{};
         g_bedRest = BedRestState{};
         g_hitch = HitchState{};
+        g_peltS = PeltState{};
         g_q = Ledger{};
         g_skinSet.clear();
         g_migrateAlchBundles = false;
