@@ -647,6 +647,7 @@ namespace HW::Arrange
             return best;
         }
         bool PinnedPiece(RE::FormID a_id, std::string& a_why);  // 0.37.0 Foundation.inl
+        bool FoundIsPart(RE::FormID a_id);                      // 0.37.1 Foundation.inl
         void PickUp(RE::PlayerCharacter* a_player)
         {
             Scan();
@@ -669,6 +670,10 @@ namespace HW::Arrange
             const bool ours = g_reg.contains(r->GetFormID()) || g_free.contains(r->GetFormID());
             logger::info("Arrange: key pressed on {:08X} ({}): ours {}, via {}", r->GetFormID(), r->GetBaseObject() ? r->GetBaseObject()->GetName() : "?", ours,
                 crosshair ? "the crosshair" : "your line of sight");
+            if (!ours && !r->IsDisabled() && FoundIsPart(r->GetFormID())) {  // 0.37.1: foundations are fixed under the camp
+                Notify("The foundation is fixed under your camp. Swap or take it down at the Builder Workbench.");
+                return;
+            }
             if (!ours || r->IsDisabled()) {
                 return;  // not one of Hearthward's pieces: leave the key alone
             }

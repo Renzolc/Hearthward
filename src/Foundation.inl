@@ -177,6 +177,15 @@ float FoundFloorFor(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_grou
 }
 
 // the move key leaves these where they are
+bool FoundIsPart(RE::FormID a_id)
+{
+    for (const auto& [owner, s] : g_found) {
+        if (std::find(s.parts.begin(), s.parts.end(), a_id) != s.parts.end()) {
+            return true;
+        }
+    }
+    return false;
+}
 bool PinnedPiece(RE::FormID a_id, std::string& a_why)
 {
     const auto it = g_free.find(a_id);
