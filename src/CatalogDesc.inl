@@ -314,6 +314,16 @@
         if (a_label == "Stone fire pit"sv) {
             return "A ring of Windhelm stone laid round your campfire. The fire inside is the same campfire: it still lights, cooks, warms and keeps its blessings. Packs up and comes back with the camp; take it down at the bench for its materials back. Camp rank I."sv;
         }
+        // 0.38.0 the Alchemy totem and the garden planters (Garden.inl)
+        if (a_label == "Alchemy totem"sv) {
+            return "A hagraven's pole hung with charms. While it stands at this site, every potion and poison you brew at this camp's alchemy lab is worth twice its value. Brews made elsewhere, and those you already carry, are unchanged. Packing up keeps it; only taking it down withdraws it. Camp rank II."sv;
+        }
+        if (a_label == "Garden planter"sv) {
+            return "A stone planter with one plot. Activate it to plant a crop or an ingredient from your pack. It is ready 12 in-game hours later, 3 to a harvest, even while the camp is packed up. Activate it again to harvest; the plant grows back. Camp rank I."sv;
+        }
+        if (a_label == "Large garden planter"sv) {
+            return "A long greenhouse bed with three plots, each planted on its own. Each plot is ready 12 in-game hours after planting, 3 to a harvest, even while the camp is packed up. Activate it to harvest, plant or empty it. Taking it down gives back what was planted. Camp rank II."sv;
+        }
         return "A piece for your camp or home."sv;
     }
 

@@ -274,6 +274,7 @@ namespace HW::Test
             R.AddAll(Checked("add-ons", OnMain([] { return Sites::TestAddons(); })), a_phase);
             R.AddAll(Checked("lair hearts", OnMain([] { return Sites::TestLairHearts(); })), a_phase);
             R.AddAll(Checked("camp crafting spots", OnMain([] { return Sites::TestSlots(); })), a_phase);  // 0.36.0
+            R.AddAll(Checked("Alchemy totem and planters", OnMain([] { return Sites::TestGarden(); })), a_phase);  // 0.38.0
             R.AddAll(Checked("Customize", OnMain([a_reapply] { return Sites::TestCustomize(a_reapply); })), a_phase);
             R.AddAll(Checked("refs", OnMain([] { return Sites::TestRefs(); })), a_phase);
             R.AddAll(Checked("dome", OnMain([] { return Sites::TestDome(); })), a_phase);

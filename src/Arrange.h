@@ -165,6 +165,9 @@ namespace HW::Arrange
 
     // ---- 0.36.0 camp crafting, Hearthfire style (src/Slots.inl, docs/plans/camp-crafting.md) ----
     std::vector<std::array<std::string, 3>> TestSlots();  // test mode, main thread: status, name, detail
+    // ---- 0.38.0 the Alchemy totem and the garden planters (src/Garden.inl) ----
+    std::vector<std::array<std::string, 3>> TestGarden();    // test mode, main thread: status, name, detail
+    std::vector<std::string>                GardenStatus();  // the Status page's lines (any thread; refreshed every 2 s on the main thread)
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);

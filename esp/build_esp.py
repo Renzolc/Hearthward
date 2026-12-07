@@ -465,7 +465,11 @@ def bundle_records():
              acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Clutter\\DeadAnimals\\FishRack01.nif', (-87, -144, 16, 87, 144, 194), 'Hang Meat'),
              acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Clutter\\Common\\CommonCounterHanger01.nif', (-40, -16, 0, 40, 16, 80), 'Offer Pelts'),
-             acti(0xE67, 'HW_FletchingBench', 'Fletching Bench', 'Clutter\\Common\\CommonTableSquare01.nif', (-42, -42, 0, 42, 42, 44), 'Use')]
+             acti(0xE67, 'HW_FletchingBench', 'Fletching Bench', 'Clutter\\Common\\CommonTableSquare01.nif', (-42, -42, 0, 42, 42, 44), 'Use'),
+             # 0.38.0 garden planters (vanilla meshes by path: the Solitude dirt planter, the Hearthfire greenhouse planter; the DLL
+             # shows the planted flora on the dirt and keeps what is planted per planter spot in the co-save, HWN1)
+             acti(0xE6B, 'HW_GardenPlanter', 'Garden Planter', 'Architecture\\Solitude\\Clutter\\SBigPlanter02.nif', (-44, -44, 0, 44, 44, 97), 'Tend'),
+             acti(0xE6C, 'HW_GardenPlanterLarge', 'Large Garden Planter', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', (-126, -55, -2, 126, 55, 47), 'Tend')]
     mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
     mgefs += [buff_mgef(f, e, n, av, d, detrimental=True) for f, e, n, av, _, d in ROAD_WEARY_EFFECTS]
     mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS + ROAD_WEARY_EFFECTS}
@@ -488,6 +492,13 @@ def bundle_records():
     mgefs.append(record('MGEF', OWN | 0xE77, [sub('EDID', z('HW_SkinnersRest_Mark')), sub('FULL', z("Skinner's Rest")),
                                               sub('DATA', mgef_data(flags_mark, 1, -1, 0, 0)),
                                               sub('DNAM', z("A hunter's eye for hides. Skinning is faster (with Simple Hunting Overhaul) and you may take an extra pelt."))]))
+    # 0.38.0 the Alchemy totem's mark: a hidden, costless effect added to a potion or poison brewed at a camp alchemy lab while the
+    # totem stands there. It makes the camp brew a separate created potion (the engine shares one created form per effect list), so
+    # its value can be doubled without touching potions brewed anywhere else (src/Garden.inl). Script archetype, no script: it does nothing.
+    flags_brew = 0x8000 | 0x200 | 0x400 | 0x800 | 0x04000000  # hide in UI, no duration, no magnitude, no area, painless
+    mgefs.append(record('MGEF', OWN | 0xE6D, [sub('EDID', z('HW_CampBrewMark')), sub('FULL', z('Camp-brewed')),
+                                              sub('DATA', mgef_data(flags_brew, 1, -1, 1, 0)),
+                                              sub('DNAM', z('Brewed at a camp under an Alchemy totem: worth twice as much.'))]))
     # 0.9.0: the rank buffs. Draw speed moved off BowSpeedBonus (AV 78 is Steady Hand's zoom time scale, not draw
     # speed) onto WeaponSpeedMult (AV 85), the actor value vanilla Quick Shot uses; see draw_entries(). Rank 3+ adds
     # the sneak-bow perk entries (HW_Perk_HunterSneakBow, gated on HW_HunterRank and the Skinner's Rest mark),

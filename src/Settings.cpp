@@ -163,6 +163,10 @@ namespace HW
             else if (key == "bcampbasiconly") campBasicOnly = b;
             else if (key == "bcampstorage") campStorage = b;
             else if (key == "bcraftfromstorage") craftFromStorage = b;
+            else if (key == "balchemytotem") alchemyTotem = b;
+            else if (key == "falchemytotembonus") alchemyTotemBonus = std::clamp(f, 0.0f, 4.0f);
+            else if (key == "fplanterhours") planterHours = std::clamp(f, 1.0f, 240.0f);
+            else if (key == "iplanteryield") planterYield = std::clamp(static_cast<int>(f), 1, 20);
             else if (key == "imovekey") arrangeKey = std::clamp(static_cast<int>(f), 0, 0xFF);
             else if (key == "imovecancelkey") arrangeCancel = std::clamp(static_cast<int>(f), 0, 0xFF);
             else if (key == "imoveownspotkey") arrangeReset = std::clamp(static_cast<int>(f), 0, 0xFF);
@@ -349,6 +353,10 @@ namespace HW
             { "Camp", "bCampBasicOnly", fb(campBasicOnly) },
             { "Camp", "bCampStorage", fb(campStorage) },
             { "Camp", "bCraftFromStorage", fb(craftFromStorage) },
+            { "Camp", "bAlchemyTotem", fb(alchemyTotem) },
+            { "Camp", "fAlchemyTotemBonus", ff(alchemyTotemBonus) },
+            { "Camp", "fPlanterHours", ff(planterHours) },
+            { "Camp", "iPlanterYield", fi(planterYield) },
             { "Camp", "iMoveKey", fi(arrangeKey) },
             { "Camp", "iMoveCancelKey", fi(arrangeCancel) },
             { "Camp", "iMoveOwnSpotKey", fi(arrangeReset) },

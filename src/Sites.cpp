@@ -4244,6 +4244,15 @@ namespace HW::Sites
         }
         return out;
     }
+    // 0.38.0: the Alchemy totem and the garden planters (Arrange Garden.inl)
+    std::vector<TestLine> TestGarden()
+    {
+        std::vector<TestLine> out;
+        for (const auto& l : Arrange::TestGarden()) {
+            out.push_back(Mk(l[0] == "PASS" ? "PASS" : l[0] == "SKIP" ? "SKIP" : l[0] == "INFO" ? "INFO" : "FAIL", l[1], l[2]));
+        }
+        return out;
+    }
     std::vector<TestLine> TestLairHearts()
     {
         std::vector<TestLine> out;

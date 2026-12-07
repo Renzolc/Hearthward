@@ -150,6 +150,10 @@ const std::vector<SlotGroup>& SlotGroups()
         // 0.37.3 (appended)
         { "fire pit", "around the campfire", { "Stone fire pit" }, { { 0, -60, 0 } } },  // snapped to the campfire itself (Slots.inl SlotBuild), fixed
         { "chopping block", "in front of the camp, on the right", { "Wood chopping block" }, { { 250, -590, 200 } } },  // 300 from every other spot
+        // 0.38.0 (appended): the Alchemy totem beside the alchemy lab, and the garden planters in a row down the right of the camp (a small
+        // and a large planter share the row: three spots, either kind in each; the large one lies along the row)
+        { "alchemy totem", "beside the alchemy lab", { "Alchemy totem" }, { { -400, 690, 0 } } },
+        { "planters", "down the right of the camp", { "Garden planter", "Large garden planter" }, { { 860, -280, 90 }, { 860, 40, 90 }, { 860, 360, 90 } } },
     };
     return g;
 }
@@ -233,6 +237,7 @@ std::string SlotRefund(std::uint16_t a_piece)
 float         FoundFloorFor(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_groundZ);  // 0.37.0 Foundation.inl
 std::uint16_t GroupIndex(const SlotGroup* a_g);
 void          FoundTick(bool a_campUp, clock::time_point a_now);
+void          PieceTakenDown(RE::FormID a_ref, std::uint16_t a_piece, std::uint32_t a_owner, std::uint16_t a_group, std::uint16_t a_spot);  // 0.38.0 Garden.inl
 // the built pieces standing in a group's spots at this home (0: empty). 0.37.0: a piece that knows its spot (g_slotOf: built
 // into it, or moved from it with the move key) holds it wherever it stands; others are found by where they stand.
 std::vector<RE::FormID> SlotOccupants(const SlotGroup& a_g, std::uint32_t a_owner)
@@ -383,6 +388,7 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
         const auto it = g_free.find(old);
         const auto oldPiece = it != g_free.end() ? it->second.piece : kFormPiece;
         swapped = LabelOf(oldPiece, it != g_free.end() ? it->second.form : 0);
+        PieceTakenDown(old, oldPiece, h.owner, GroupIndex(g), static_cast<std::uint16_t>(k));  // 0.38.0: a planter's plants, the Alchemy totem
         ToStash(old, nullptr, false);  // its contents into your pack
         if (IsCat(oldPiece) && TakeFromStash(oldPiece)) {
             const auto back = SlotRefund(oldPiece);
@@ -446,6 +452,7 @@ bool SlotRemoveAt(const SlotGroup& a_g, std::size_t a_k, RE::FormID a_id, std::s
     if (!Ref(a_id)) {
         return false;
     }
+    PieceTakenDown(a_id, piece, it != g_free.end() ? it->second.spot.owner : 0, GroupIndex(&a_g), static_cast<std::uint16_t>(a_k));  // 0.38.0
     ToStash(a_id, nullptr, false);  // its contents into your pack (0.37.3: a storage chest's into the site's storage)
     g_slotOf.erase(a_id);
     if (IsCat(piece) && TakeFromStash(piece)) {

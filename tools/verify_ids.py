@@ -69,6 +69,8 @@ EXTRA['Skyrim.esm'].update({0x08780F: (b'STAT', 'WRIntCastleFloorWoodMid01'), 0x
     0x061737: (b'STAT', 'WRIntFloorSTMid01'), 0x026F78: (b'STAT', 'NorTmpExtPlatMid02'), 0x05C015: (b'STAT', 'PeltFloor01'),
     0x05C016: (b'STAT', 'PeltFloor02'), 0x05C017: (b'STAT', 'PeltFloor03'), 0x07022E: (b'FURN', 'WoodChoppingBlock'),
     0x0C3D36: (b'STAT', 'Whfirepit01'), 0x06F993: (b'MISC', 'Firewood01'), 0x05ADA0: (b'MISC', 'IngotQuicksilver'), 0x03AD74: (b'MISC', 'WolfPelt')})
+# 0.38.0: the Alchemy totem (a vanilla static)
+EXTRA['Skyrim.esm'].update({0x0ACAFF: (b'STAT', 'HagravenDeadSkeeverPole01')})
 for i in (0x108D8D, 0x0B09FF, 0x0B0EF6, 0x0B09FE, 0x017760, 0x0177B0, 0x01773A, 0x0177EF):  # carriage stops (DialogueCarriageSystem)
     EXTRA['Skyrim.esm'][i] = (b'REFR', None)
 EXTRA['Dawnguard.esm'][0x00283A] = (b'RACE', 'DLC1VampireBeastRace')

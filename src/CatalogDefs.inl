@@ -138,4 +138,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x000D4A2C, "Noble table", 10, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 3 }, Cost{ 0x034CD6, 2 } }, {  }, 0 },  // NobleTableSquare01 (STAT, Skyrim.esm) Furniture\Noble\NobleTableSquare01.nif
     Piece{ 0x0007022E, "Wood chopping block", 0, { Cost{ 0x06F993, 1 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // WoodChoppingBlock (FURN, Skyrim.esm) Furniture\Clutter\WoodChoppingBlock.nif
     Piece{ 0x000C3D36, "Stone fire pit", 4, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // Whfirepit01 (STAT, Skyrim.esm) Architecture\Windhelm\Whfirepit01.nif
+    Piece{ 0x000ACAFF, "Alchemy totem", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 2 }, Cost{ 0x03AD63, 1 } }, {  }, 0 },  // HagravenDeadSkeeverPole01 (STAT, Skyrim.esm) Clutter\Hagraven\HagravenDeadSkeeverPole01.nif
+    Piece{ 0x80000E6B, "Garden planter", 4, { Cost{ 0x06F993, 4 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_GardenPlanter (ACTI, Renzo-Hearthward.esp) Architecture\Solitude\Clutter\SBigPlanter02.nif
+    Piece{ 0x80000E6C, "Large garden planter", 5, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_GardenPlanterLarge (ACTI, Renzo-Hearthward.esp) _BYOH\Architecture\BYOHHouse\BYOHBYOHGreenhsPlanter01.nif
 };

@@ -668,6 +668,7 @@ RE::FormID g_benchPass{ 0 };
 void       SyncKitGlobals();       // BuildKits.inl (0.33.0)
 void PushAct(Act a_a);
 void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);  // 0.37.3 Storage.inl
+void BrewStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);  // 0.38.0 Garden.inl
 struct BenchActivate
 {
     static bool Thunk(RE::TESFurniture* a_this, RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_activator, std::uint8_t a_arg3, RE::TESBoundObject* a_obj, std::int32_t a_count)
@@ -675,6 +676,7 @@ struct BenchActivate
         const auto& st = Settings::Get();
         if (a_this && a_target && a_activator && a_activator->IsPlayerRef()) {
             StorageBorrowFor(a_this, a_target);  // 0.37.3: a crafting station at a camp or lair lends its storage (no-op elsewhere)
+            BrewStart(a_this, a_target);  // 0.38.0: an alchemy lab at a site with an Alchemy totem: camp brews are worth more
         }
         if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.arrangeWorkbenchMenu && a_target->GetFormID() != g_benchPass &&
             std::ranges::find(g_benches, a_this->GetFormID()) != g_benches.end()) {

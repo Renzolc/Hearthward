@@ -508,3 +508,21 @@ TESObjectCELL::GetWaterHeight
 Actor::EvaluatePackage
 BGSListForm::HasForm
 Actor::IsBeingRidden
+# 0.38.0 (Alchemy totem, garden planters; src/Garden.inl)
+ItemCrafted::GetEventSource
+BGSCreatedObjectManager::GetSingleton
+BGSCreatedObjectManager::AddPotion
+BGSCreatedObjectManager::AddPoison
+BGSCreatedObjectManager::IncrementRef
+BGSCreatedObjectManager::DecrementRef
+TESForm::GetGoldValue
+AlchemyItem::IsFood
+AlchemyItem::IsPoison
+TESObjectREFR::GetScale
+TESObjectREFR::SetScale
+TESObjectREFR::IsDisabled
+TESObjectREFR::GetWorldspace
+TESObjectREFR::GetInventory
+TESModel::GetModel
+ScriptEventSourceHolder::GetSingleton
+Calendar::GetSingleton

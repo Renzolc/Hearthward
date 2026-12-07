@@ -181,6 +181,10 @@ namespace HW
         bool  campBasicOnly{ true };         // bCampBasicOnly: a new neutral camp is only the fire, three hide floors and the builder bench (0.36.2); everything else is crafted (0 = the full layout as before 0.32.2)
         bool  campStorage{ true };           // bCampStorage (0.37.3): a camp's or lair's storage chests keep their contents in a hidden holding container through pack-up, take-down and re-summon (0 = into your pack, as before)
         bool  craftFromStorage{ true };      // bCraftFromStorage (0.37.3): crafting at a camp or lair borrows materials from its storage while the menu is open and puts back what is left (0 = off: the kill switch)
+        bool  alchemyTotem{ true };          // bAlchemyTotem (0.38.0): potions and poisons brewed at a camp's alchemy lab while an Alchemy totem stands there are worth more (0 = off: the kill switch)
+        float alchemyTotemBonus{ 1.0f };     // fAlchemyTotemBonus (0.38.0): the extra value of a camp brew, 1.0 = +100% (twice the value), 0-4
+        float planterHours{ 12.0f };         // fPlanterHours (0.38.0): game hours a planted ingredient takes to give a yield (and to grow again after a harvest), 1-240
+        int   planterYield{ 3 };             // iPlanterYield (0.38.0): how many of the planted ingredient one plot gives at each harvest, 1-20
         bool  campSounds{ true };            // 0.33.1 bCampSounds: play a short sound for camp actions (set up, pack, place, store, scrap, craft, menus, ranks)
         float campSoundVolume{ 0.80f };      // fCampSoundVolume: 0-1, multiplied by each cue's own level
         bool  legacySites{ false };          // 0.29.0 [CampToBase] bLegacySites: 1 = the old prebuilt lairs and styled camps (no camp-to-base migration)

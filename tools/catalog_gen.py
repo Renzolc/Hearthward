@@ -192,6 +192,11 @@ EXTRA_PIECES = [
     # and a stone fire pit laid round the basic camp's campfire (rank I; the campfire itself is untouched)
     (0x07022E, 'Skyrim.esm', 'WoodChoppingBlock', 'Wood chopping block', 'Camp basics', [(FW, 1), (IR, 1)], 'FURN', 'Furniture\\Clutter\\WoodChoppingBlock.nif'),
     (0x0C3D36, 'Skyrim.esm', 'Whfirepit01', 'Stone fire pit', 'Decor I', [(FW, 4), (IR, 2)], 'STAT', 'Architecture\\Windhelm\\Whfirepit01.nif'),
+    # 0.38.0: the Alchemy totem (a hagraven's pole: potions and poisons brewed at this camp's alchemy lab while it stands are worth
+    # twice as much), and two garden planters (plant an ingredient or crop; a yield every 12 game hours, kept per spot in the co-save)
+    (0x0ACAFF, 'Skyrim.esm', 'HagravenDeadSkeeverPole01', 'Alchemy totem', 'Crafting stations I', [(FW, 2), (LS, 2), (EC, 1)], 'STAT', 'Clutter\\Hagraven\\HagravenDeadSkeeverPole01.nif'),
+    (0x000E6B, 'Renzo-Hearthward.esp', 'HW_GardenPlanter', 'Garden planter', 'Decor I', [(FW, 4), (LS, 1)], 'ACTI', 'Architecture\\Solitude\\Clutter\\SBigPlanter02.nif'),
+    (0x000E6C, 'Renzo-Hearthward.esp', 'HW_GardenPlanterLarge', 'Large garden planter', 'Crafting stations I', [(FW, 8), (IR, 2), (LS, 2)], 'ACTI', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif'),
 ]
 
 

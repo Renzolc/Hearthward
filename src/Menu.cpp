@@ -839,6 +839,18 @@ namespace HW::Menu
             ImGui::SeparatorText("Camp rank and points");
             ImGui::TextWrapped("%s", Sites::CampPointsLine().c_str());
             Note("Rank I at 5 points, II at 15, III at 30, IV at 50, V at 80. Points: 2 for the first time you build each kind of piece, 1 for sleeping at camp 6 hours or more (once a day), 5 for finishing a quest that opens a piece, and pelts at the Trophy Board (wolf or fox 2, ice wolf 3, bear 4, snow bear or sabre cat 6, snowy sabre cat 8; Greymantle and White Stag 25). The Trophy Board, bedroll, lean-to, chest, hitching post, cooking pot and tanning rack need no rank.");
+            {
+                // 0.38.0: Alchemy totems (camp brews worth double) and the garden planters' plots
+                const auto garden = Arrange::GardenStatus();
+                ImGui::SeparatorText("Alchemy totem and planters");
+                if (garden.empty()) {
+                    ImGui::TextDisabled("No Alchemy totem or garden planter built yet.");
+                }
+                for (const auto& l : garden) {
+                    ImGui::TextWrapped("%s", l.c_str());
+                }
+                Note("An Alchemy totem at a site doubles the value of every potion and poison brewed at that site's camp alchemy lab. A planted plot is ready 12 in-game hours after planting, even while the camp is packed up; activate the planter to harvest.");
+            }
             if (!kShelved) {
                 ImGui::SeparatorText("Your sites");
                 Note("Each site's ledger: rank, comfort, what it has and what it needs. Read-only; refreshed every second.");

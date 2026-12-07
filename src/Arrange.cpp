@@ -34,6 +34,7 @@
 
 #include <cstring>
 #include <map>
+#include <set>
 #include <unordered_set>
 #include <tuple>
 #include <numbers>
@@ -965,6 +966,9 @@ namespace HW::Arrange
             if (base->GetFormID() == kFirePitBase) {
                 ref->SetScale(kFirePitScale);
             }
+            if (IsCat(a_piece) && std::string_view(Catalog::kPieces[a_piece].label) == "Garden planter") {
+                ref->SetScale(0.75f);  // 0.38.0: the Solitude planter (97 tall) at waist height (Garden.inl kSmallPlanterScale)
+            }
             Sync3D(ref.get());
             if (base->Is(RE::FormType::Container)) {
                 auto inv = ref->GetInventory();
@@ -1067,6 +1071,7 @@ namespace HW::Arrange
 #include "Slots.inl"
 #include "Foundation.inl"
 #include "Storage.inl"
+#include "Garden.inl"  // 0.38.0 the Alchemy totem and the garden planters
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
@@ -1265,6 +1270,7 @@ namespace HW::Arrange
         InstallKits();          // the camp crafting list's recipes
         SlotsInstall();
         StorageInstall();  // 0.37.3
+        GardenInstall();   // 0.38.0
         std::thread(PollThread).detach();
     }
 
@@ -1281,6 +1287,8 @@ namespace HW::Arrange
         KitTick(a_player);    // crafted kit tokens become pieces in their spots
         SlotsTick(a_player);  // 0.36.0: redeploy after a pitch, old saves' stashed pieces, the retired workbench storage
         StorageTick(a_player);  // 0.37.3: storage chests' fronts, a crafting loan to settle
+        BrewTick(a_player, now);    // 0.38.0: Alchemy totems built, camp brews
+        GardenTick(a_player, now);  // 0.38.0: the planters' plants
         if (!g_snapQueue.empty()) {
             SnapQueue();
         }
@@ -1723,6 +1731,12 @@ namespace HW::Arrange
         return KitDescText(a_kit);
     }
     std::vector<std::array<std::string, 3>> TestSlots() { return SlotTests(); }
+    std::vector<std::array<std::string, 3>> TestGarden() { return GardenTests(); }  // 0.38.0
+    std::vector<std::string>                GardenStatus()
+    {
+        std::scoped_lock lk(g_gardenLineLock);
+        return g_gardenLines;
+    }
     void RenameOwner(std::uint32_t a_from, std::uint32_t a_to)
     {
         std::size_t n = 0;
@@ -1741,6 +1755,7 @@ namespace HW::Arrange
         if (const auto it = g_frames.find(a_from); it != g_frames.end()) {
             g_frames[a_to] = it->second;
         }
+        GardenRenameOwner(a_from, a_to);  // 0.38.0: the planters' plots and the Alchemy totem follow
         logger::info("Arrange: {} piece(s) now belong to owner {:08X} (was {:08X})", n, a_to, a_from);
     }
     RE::FormID PlaceFreeAt(std::uint16_t a_piece, RE::FormID a_form, const RE::NiPoint3& a_pos, float a_yaw)
@@ -1991,6 +2006,7 @@ namespace HW::Arrange
         }
         FoundSave(a_intfc);  // 0.37.0 HWF1
         StorageSave(a_intfc);  // 0.37.3 HWQ1
+        GardenSave(a_intfc);   // 0.38.0 HWN1 (planted plots), HWX1 (Alchemy totems, camp brews)
     }
     DebugCamp& Debug() { return g_debug; }
     float FoundationLift(std::uint32_t a_owner)
@@ -2027,6 +2043,18 @@ namespace HW::Arrange
     std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == kGardenRecord) {  // 0.38.0 (absent in older saves: no planters yet)
+            if (!GardenLoad(a_intfc, a_version)) {
+                logger::warn("Co-save: HWN1 version {} not understood; planters skipped", a_version);
+            }
+            return true;
+        }
+        if (a_type == kBrewRecord) {  // 0.38.0 (absent in older saves: a standing Alchemy totem is picked up on the next tick)
+            if (!BrewLoad(a_intfc, a_version)) {
+                logger::warn("Co-save: HWX1 version {} not understood; Alchemy totems skipped", a_version);
+            }
+            return true;
+        }
         if (a_type == kStorageRecord) {  // 0.37.3
             if (!StorageLoad(a_intfc, a_version)) {
                 logger::warn("Co-save: HWQ1 version {} not understood; storage skipped", a_version);
@@ -2196,6 +2224,7 @@ namespace HW::Arrange
         SlotsRevert();  // 0.36.0
         FoundRevert();  // 0.37.0
         StorageRevert();  // 0.37.3
+        GardenRevert();   // 0.38.0
         {
             std::scoped_lock la(g_actLock);
             g_acts.clear();
