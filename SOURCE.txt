@@ -1,13 +1,21 @@
 Renzo-Hearthward (C) 2026 Renzo - GPL-3.0-or-later.
 
-Complete corresponding source for this release:
-- the Source/ folder at the root of the main download (Renzo-Hearthward-<version>.zip), and
-- the source repository: https://github.com/Renzolc/Renzo-Hearthward
-  (tag <version>, with the same zip attached to the GitHub release).
-The zip copy includes the CommonLibSSE-NG source the plugin was built against (external/CommonLibSSE-NG),
-without that project's Windows maintenance scripts (.ps1/.cmd/.bat) and binary test fixtures
-(tests/REL/*.bin), which are not used to build;
-they are in CommonLibSSE-NG's own repository: https://github.com/alandtse/CommonLibSSE-NG
+Complete corresponding source for this release (0.37.4):
+- the optional file "Hearthward 0.37.4 Source (GPL-3.0)" (Renzo-Hearthward-0.37.4-source.zip) on the same
+  Nexus Mods page as this download: text source only (C++, CMake, the Python build scripts and the
+  CommonLibSSE-NG source the plugin was built against, under external/CommonLibSSE-NG), and
+- the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.37.4).
+Build instructions: BUILDING.txt (next to this file, and in the source file).
+
+This game download contains only the compiled plugin, the plugin (.esp), the INI, the dome mesh and textures
+and the license documents. The source file leaves out what the game and the build do not read as source: shell,
+batch and PowerShell scripts (their commands are written out in BUILDING.txt), pictures, meshes, textures and
+compressed files (tools/piece_geometry.json.gz is shipped unpacked as piece_geometry.json), and CommonLibSSE-NG's
+Windows maintenance scripts and binary test fixtures (tests/REL/*.bin), none of which are used to build the plugin.
+They are in the repository, and CommonLibSSE-NG's are in its own: https://github.com/alandtse/CommonLibSSE-NG
+
+Written offer: if you received this plugin without the source file, the author will provide the complete
+corresponding source on request for at least three years (open an issue at the repository above).
 
 Includes SkyBuild's terrain and runtime navmesh code by Sokco (GPL-3.0-or-later):
 https://github.com/Sokco/SkyBuild

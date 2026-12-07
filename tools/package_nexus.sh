@@ -1,0 +1,51 @@
+#!/bin/bash
+# 0.37.4: the two Nexus archives, built to pass Nexus's automated checks (help.nexusmods.com article 117):
+#   Renzo-Hearthward-<ver>.zip         game files + license documents only (no scripts, no nested archives, no source tree)
+#   Renzo-Hearthward-<ver>-source.zip  text source only: no shell/batch/PowerShell scripts, no binaries, no archives, no pictures
+# usage: tools/package_nexus.sh <outdir>   (needs build/Renzo-Hearthward.dll, esp/Renzo-Hearthward.esp and a clean git HEAD)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:?outdir}"; mkdir -p "$OUT"
+VER="$(sed -n 's/^project([^)]*VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt" | head -n1)"
+W="$(mktemp -d)"; G="$W/game"; S="$W/Source"
+CL="${COMMONLIB_PATH:-${AW_TOOLCHAIN:-/workspace/autowheel-tc}/external/CommonLibSSE-NG}"
+# ---- game files
+mkdir -p "$G/SKSE/Plugins/Renzo-Hearthward-licenses"
+cp "$ROOT/build/Renzo-Hearthward.dll" "$ROOT/Renzo-Hearthward.ini" "$G/SKSE/Plugins/"
+cp "$ROOT/esp/Renzo-Hearthward.esp" "$G/"
+cp -r "$ROOT/assets/." "$G/"
+L="$G/SKSE/Plugins/Renzo-Hearthward-licenses"
+cp "$ROOT/LICENSE" "$L/LICENSE-GPL-3.0.txt"
+cp "$ROOT/COPYRIGHT.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/CREDITS.md" "$ROOT/SOURCE.txt" "$ROOT/README.txt" "$ROOT/BUILDING.txt" "$L/"
+cp "$ROOT/third_party/mc33/LICENSE.txt" "$L/LICENSE-MC33.txt"
+cp "$ROOT/third_party/minhook/LICENSE.txt" "$L/LICENSE-MinHook.txt"
+cp "$ROOT/third_party/recast/License.txt" "$L/LICENSE-Recast.txt"
+cp "$ROOT/third_party/skse-menu-framework/LICENSE" "$L/LICENSE-SKSEMenuFramework-header-LGPL-2.1.txt"
+# ---- source (text only)
+mkdir -p "$S/external"
+git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$S"
+tar -C "$(dirname "$CL")" -cf - --exclude='.git' --exclude='.claude' --exclude='.factory' --exclude='AGENTS.md' --exclude='CLAUDE.md' --exclude='COPILOT.md' \
+  --exclude='build' --exclude='__pycache__' --exclude='Flash' --exclude='.github' "$(basename "$CL")" | tar -x -C "$S/external"
+[ "$(basename "$CL")" = CommonLibSSE-NG ] || mv "$S/external/$(basename "$CL")" "$S/external/CommonLibSSE-NG"
+[ -f "$S/tools/piece_geometry.json.gz" ] && gunzip "$S/tools/piece_geometry.json.gz"
+find "$S" -type f \( -iname '*.sh' -o -iname '*.ps1' -o -iname '*.cmd' -o -iname '*.bat' -o -iname '*.bin' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.lib' \
+  -o -iname '*.so' -o -iname '*.a' -o -iname '*.gz' -o -iname '*.zip' -o -iname '*.7z' -o -iname '*.rar' -o -iname '*.tar' -o -iname '*.png' -o -iname '*.jpg' \
+  -o -iname '*.jpeg' -o -iname '*.dds' -o -iname '*.nif' -o -iname '*.lua' -o -iname '*.yml' -o -iname '*.yaml' -o -iname '*.patch' -o -iname '*.pyc' \) -delete
+rm -rf "$S/assets" "$S/dist" "$S/build"   # the dome mesh and textures are in the game download; the generators are in tools/art
+find "$S" -type d -empty -delete
+cp "$ROOT/BUILDING.txt" "$S/"
+mk() { python3 - "$1" "$2" <<'PY'
+import sys, zipfile, os
+src, dst = sys.argv[1], sys.argv[2]
+if os.path.exists(dst): os.remove(dst)
+with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for dp, ds, fs in os.walk(src):
+        ds.sort()
+        for f in sorted(fs):
+            p = os.path.join(dp, f); z.write(p, os.path.relpath(p, src))
+PY
+}
+mk "$G" "$OUT/Renzo-Hearthward-$VER.zip"
+( cd "$W" && mkdir -p srcpkg && rm -rf srcpkg/* && mv Source srcpkg/Source && mk "$W/srcpkg" "$OUT/Renzo-Hearthward-$VER-source.zip" )
+rm -rf "$W"
+sha256sum "$OUT"/Renzo-Hearthward-"$VER"*.zip

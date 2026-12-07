@@ -1,0 +1,35 @@
+Building Renzo-Hearthward 0.37.4 (SKSE plugin for Skyrim SE/AE 1.7.104)
+=====================================================================
+
+You need: the source (the optional "Source" file on the Nexus page, or https://github.com/Renzolc/Renzo-Hearthward at tag 0.37.4),
+CMake 3.21+, Ninja, a C++23 compiler for Windows x64 (MSVC or clang-cl), and the packages in vcpkg.json (vcpkg). The plugin
+is built against CommonLibSSE-NG 16.7.0, whose exact source is under external/CommonLibSSE-NG (upstream:
+https://github.com/alandtse/CommonLibSSE-NG). Python 3 is needed only for the .esp and the checks below.
+
+1. The DLL (the way the published file was built: Linux, clang-cl + lld-link + an xwin MSVC sysroot; the commands are those of build.sh)
+     export COMMONLIB_PATH=$PWD/external/CommonLibSSE-NG
+     cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release \
+       -DCOMMONLIB_PATH="$COMMONLIB_PATH" \
+       -DCMAKE_TOOLCHAIN_FILE="$COMMONLIB_PATH/cmake/toolchain-linux-clangcl.cmake" \
+       -DXWIN_SYSROOT=<xwin sysroot> -DCMAKE_PREFIX_PATH="<vcpkg installed>/x64-windows-clangcl;<vcpkg installed>/x64-windows-clangcl/share" \
+       -DBUILD_TESTS=OFF -DCOMMONLIB_ENABLE_IPO=OFF
+     cmake --build build --parallel
+   The result is build/Renzo-Hearthward.dll.
+   On Windows with MSVC or clang-cl and vcpkg, configure the same CMakeLists.txt with -DCOMMONLIB_PATH=external/CommonLibSSE-NG
+   and the vcpkg toolchain file (this route is the standard CommonLibSSE-NG one; the published file was not built that way).
+
+2. The plugin (.esp, ESL-flagged, master Skyrim.esm only)
+     python3 tools/catalog_gen.py
+     cd esp && python3 build_menu_records.py && python3 build_esp.py && cd ..
+   The result is esp/Renzo-Hearthward.esp.
+
+3. Checks (optional)
+     bash tests/run_tests.sh                       (host unit tests; any C++ compiler)
+     python3 tools/verify_ids.py "<Skyrim>/Data"    (every vanilla record the plugin names exists)
+     python3 tools/assetcheck.py "<Skyrim>/Data"    (every mesh and texture it names resolves)
+     python3 tools/iddb_check.py build/Renzo-Hearthward.dll versionlib-1-7-104-0.bin external/CommonLibSSE-NG   (strict 1.7.104 Address Library check)
+
+4. Installing a build: copy build/Renzo-Hearthward.dll and Renzo-Hearthward.ini to Data/SKSE/Plugins, the .esp to Data,
+   and the contents of assets/ (meshes, textures, SKSE/Plugins/CraftingCategories) to Data.
+
+tools/package.sh (and tools/package_nexus.sh) assemble the release archives; their commands are only file copies.

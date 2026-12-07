@@ -1,5 +1,5 @@
 Renzo-Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (1.7.104)
-Version 0.33.1
+Version 0.37.4
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify
@@ -31,20 +31,19 @@ USES
   - The SKSE Menu Framework 3 API header (LGPL-2.1, third_party/skse-menu-framework).
 
 SOURCE CODE
-  The complete corresponding source of this release is included:
-  - in the Source/ folder of the main download,
-  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag <version>)
-  It contains the CMake project (CMakeLists.txt, vcpkg.json manifest, build.sh), src/,
-  tests/, third_party/, the plugin and layout build scripts (esp/build_esp.py,
-  tools/layouts.py, tools/package.sh, tools/iddb_check.py, tools/verify_ids.py) and the
-  CommonLibSSE-NG source under external/.
+  The complete corresponding source of this release is available, free of charge:
+  - as the optional file "Hearthward 0.37.4 Source (GPL-3.0)" on the same Nexus page
+    (Renzo-Hearthward-0.37.4-source.zip: text source only, no binaries, no archives), and
+  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.37.4).
+  It contains the CMake project (CMakeLists.txt, vcpkg.json manifest), src/, tests/,
+  third_party/, the plugin and layout build scripts (esp/build_esp.py, tools/layouts.py,
+  tools/iddb_check.py, tools/verify_ids.py) and the CommonLibSSE-NG source under external/.
+  This download itself holds only the game files and the license documents (to keep it free
+  of anything but what the game loads); written offer: the same source is available on request
+  from the author for at least three years, see SOURCE.txt.
 
 BUILDING
-  ./build.sh  (clang-cl + lld-link with an xwin MSVC sysroot and the vcpkg packages listed
-  in vcpkg.json; set COMMONLIB_PATH, XWIN_SYSROOT and VCPKG_INSTALLED_DIR as needed - the
-  bundled external/CommonLibSSE-NG is used automatically). On Windows, configure the same
-  CMakeLists.txt with MSVC or clang-cl and -DCOMMONLIB_PATH=external/CommonLibSSE-NG.
-  See README.md, section "Build", for the plugin (.esp) and layout scripts.
+  See BUILDING.txt (next to this file) for the exact commands.
 
 REQUIREMENTS
   Skyrim Special Edition / Anniversary Edition 1.7.104, SKSE64, Address Library for SKSE
@@ -54,7 +53,7 @@ REQUIREMENTS
 INSTALLING
   Install the main file with Vortex or Mod Organizer 2 as usual. The game uses
   Renzo-Hearthward.esp, SKSE/Plugins/Renzo-Hearthward.dll + .ini, meshes/ and textures/.
-  LICENSE.txt, README.txt and Source/ are documentation only; the game ignores them.
+  Everything under SKSE/Plugins/Renzo-Hearthward-licenses/ is documentation only; the game ignores it.
 
 UNINSTALLING
   Empty Lair Storage and any site chests, set bPrepareUninstall=1 in SKSE/Plugins/Renzo-Hearthward.ini and load
