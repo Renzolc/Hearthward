@@ -29,6 +29,8 @@
 #include "DayNight.h"
 #include "Warmth.h"
 #include "FoundationMath.h"
+#include "BorrowLedger.h"
+#include <filesystem>
 
 #include <cstring>
 #include <map>
@@ -894,12 +896,14 @@ namespace HW::Arrange
             }
             return moved;
         }
+        RE::TESObjectREFR* StashContentsTo(std::uint16_t a_piece, std::uint32_t a_owner);  // 0.37.3 Storage.inl
         void ToStash(RE::FormID a_ref, const Spot* a_spot, bool a_quiet)
         {
             const auto it = g_free.find(a_ref);
             if (it == g_free.end()) {
                 return;
             }
+            const auto owner = (a_spot && a_spot->owner) ? a_spot->owner : it->second.spot.owner;
             Stashed st;
             st.piece = it->second.piece;
             st.form = it->second.form;
@@ -914,8 +918,14 @@ namespace HW::Arrange
                 if (wasPlaced) {
                     Changed(r);
                 }
-                if (const auto n = EmptyInto(r, RE::PlayerCharacter::GetSingleton()); n > 0 && !a_quiet) {
-                    Notify(std::format("You take {} item{} out of the {}.", n, n == 1 ? "" : "s", LabelOf(st.piece, st.form)));
+                auto* to = StashContentsTo(st.piece, owner);  // 0.37.3: a storage chest's things stay with the site
+                const bool kept = to && !to->IsPlayerRef();
+                if (const auto n = EmptyInto(r, to); n > 0) {
+                    logger::info("Storage: {} item(s) from the {} {:08X} into {} {:08X}", n, LabelOf(st.piece, st.form), a_ref, kept ? "site storage" : "your pack", to->GetFormID());
+                    if (!a_quiet) {
+                        Notify(kept ? std::format("The {}'s {} item{} stay in this site's storage.", LabelOf(st.piece, st.form), n, n == 1 ? "" : "s")
+                                    : std::format("You take {} item{} out of the {}.", n, n == 1 ? "" : "s", LabelOf(st.piece, st.form)));
+                    }
                 }
                 r->Disable();
                 r->SetDelete(true);
@@ -1048,6 +1058,7 @@ namespace HW::Arrange
 #include "BuildKits.inl"
 #include "Slots.inl"
 #include "Foundation.inl"
+#include "Storage.inl"
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
@@ -1245,6 +1256,7 @@ namespace HW::Arrange
         InstallBenchHook();     // activating a builder workbench opens camp crafting
         InstallKits();          // the camp crafting list's recipes
         SlotsInstall();
+        StorageInstall();  // 0.37.3
         std::thread(PollThread).detach();
     }
 
@@ -1260,6 +1272,7 @@ namespace HW::Arrange
         }
         KitTick(a_player);    // crafted kit tokens become pieces in their spots
         SlotsTick(a_player);  // 0.36.0: redeploy after a pitch, old saves' stashed pieces, the retired workbench storage
+        StorageTick(a_player);  // 0.37.3: storage chests' fronts, a crafting loan to settle
         if (!g_snapQueue.empty()) {
             SnapQueue();
         }
@@ -1969,6 +1982,7 @@ namespace HW::Arrange
             logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}, road steps forced {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank, g_debug.road);
         }
         FoundSave(a_intfc);  // 0.37.0 HWF1
+        StorageSave(a_intfc);  // 0.37.3 HWB1
     }
     DebugCamp& Debug() { return g_debug; }
     float FoundationLift(std::uint32_t a_owner)
@@ -1993,6 +2007,12 @@ namespace HW::Arrange
     std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == kStorageRecord) {  // 0.37.3
+            if (!StorageLoad(a_intfc, a_version)) {
+                logger::warn("Co-save: HWB1 version {} not understood; storage skipped", a_version);
+            }
+            return true;
+        }
         if (a_type == kFoundRecord) {  // 0.37.0
             if (!FoundLoad(a_intfc, a_version)) {
                 logger::warn("Co-save: HWF1 version {} not understood; foundations and layouts skipped", a_version);
@@ -2155,6 +2175,7 @@ namespace HW::Arrange
         g_live = {};
         SlotsRevert();  // 0.36.0
         FoundRevert();  // 0.37.0
+        StorageRevert();  // 0.37.3
         {
             std::scoped_lock la(g_actLock);
             g_acts.clear();

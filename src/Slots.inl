@@ -436,7 +436,7 @@ bool SlotRemoveAt(const SlotGroup& a_g, std::size_t a_k, RE::FormID a_id, std::s
     if (!Ref(a_id)) {
         return false;
     }
-    ToStash(a_id, nullptr, false);  // its contents into your pack
+    ToStash(a_id, nullptr, false);  // its contents into your pack (0.37.3: a storage chest's into the site's storage)
     g_slotOf.erase(a_id);
     if (IsCat(piece) && TakeFromStash(piece)) {
         a_back = SlotRefund(piece);

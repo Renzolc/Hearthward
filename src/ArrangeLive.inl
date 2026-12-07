@@ -667,11 +667,15 @@ bool OnFloorNow() { return std::abs(g_held.raise) < 1.0f && (!Settings::Get().ar
 RE::FormID g_benchPass{ 0 };
 void       SyncKitGlobals();       // BuildKits.inl (0.33.0)
 void PushAct(Act a_a);
+void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);  // 0.37.3 Storage.inl
 struct BenchActivate
 {
     static bool Thunk(RE::TESFurniture* a_this, RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_activator, std::uint8_t a_arg3, RE::TESBoundObject* a_obj, std::int32_t a_count)
     {
         const auto& st = Settings::Get();
+        if (a_this && a_target && a_activator && a_activator->IsPlayerRef()) {
+            StorageBorrowFor(a_this, a_target);  // 0.37.3: a crafting station at a camp or lair lends its storage (no-op elsewhere)
+        }
         if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && st.arrange && st.arrangeWorkbenchMenu && a_target->GetFormID() != g_benchPass &&
             std::ranges::find(g_benches, a_this->GetFormID()) != g_benches.end()) {
             // 0.36.0: E on the workbench opens the camp crafting list (the game's crafting menu, Hearthfire style); a

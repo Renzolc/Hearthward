@@ -34,6 +34,8 @@ namespace HW::Arrange
     constexpr std::uint32_t kDebugRecord = 'HWD1';  // 0.32.2: the debug menu's camp options, per save
     constexpr std::uint32_t kFoundRecord = 'HWF1';  // 0.37.0: camp foundations, saved layouts, the bench's ward colour
     constexpr std::uint32_t kFoundVersion = 1;
+    constexpr std::uint32_t kStorageRecord = 'HWB1';  // 0.37.3: each site's holding container, an open crafting loan
+    constexpr std::uint32_t kStorageVersion = 1;
     struct DebugCamp
     {
         bool         freeCost{ false };  // pieces cost nothing

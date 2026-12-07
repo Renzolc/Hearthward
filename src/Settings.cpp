@@ -161,6 +161,8 @@ namespace HW
             else if (key == "isleepbuffstack") sleepBuffStack = std::clamp(static_cast<int>(f), 1, 6);
             else if (key == "bsnappieces") snapPieces = b;
             else if (key == "bcampbasiconly") campBasicOnly = b;
+            else if (key == "bcampstorage") campStorage = b;
+            else if (key == "bcraftfromstorage") craftFromStorage = b;
             else if (key == "imovekey") arrangeKey = std::clamp(static_cast<int>(f), 0, 0xFF);
             else if (key == "imovecancelkey") arrangeCancel = std::clamp(static_cast<int>(f), 0, 0xFF);
             else if (key == "imoveownspotkey") arrangeReset = std::clamp(static_cast<int>(f), 0, 0xFF);
@@ -344,6 +346,8 @@ namespace HW
             { "Bundles", "iSleepBuffStack", fi(sleepBuffStack) },
             { "Bundles", "bSnapPieces", fb(snapPieces) },
             { "Camp", "bCampBasicOnly", fb(campBasicOnly) },
+            { "Camp", "bCampStorage", fb(campStorage) },
+            { "Camp", "bCraftFromStorage", fb(craftFromStorage) },
             { "Camp", "iMoveKey", fi(arrangeKey) },
             { "Camp", "iMoveCancelKey", fi(arrangeCancel) },
             { "Camp", "iMoveOwnSpotKey", fi(arrangeReset) },
