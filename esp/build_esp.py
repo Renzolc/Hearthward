@@ -461,7 +461,7 @@ def bundle_records():
              acti(0xE11, 'HW_CampKit_War', 'War Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE12, 'HW_CampKit_Roost', 'Night Roost Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE13, 'HW_CampKit_Caravan', "Nomad's Caravan Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
-             acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', (-18, -16, -16, 16, 16, 98), 'Travel'),
+             acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', (-18, -16, -16, 16, 16, 98), 'Hitch horse'),
              acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Clutter\\DeadAnimals\\FishRack01.nif', (-87, -144, 16, 87, 144, 194), 'Hang Meat'),
              acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Clutter\\Common\\CommonCounterHanger01.nif', (-40, -16, 0, 40, 16, 80), 'Offer Pelts'),

@@ -2658,6 +2658,99 @@ namespace HW::Bundles
             }
         }
 
+        // ---- 0.37.2 the hitching post: it hitches your horse. ----
+        // Activate it: your last-ridden horse (or the one you came on) is brought to the post and waits there; activate again to let it go. It stays
+        // until you take it (get on it, or walk off with it) or the post goes (taken down, packed up). A horse that is hitched is held at the
+        // post: if it drifts more than 6 m away and you are not with it, it is put back by the post. No packages and no new records: only the
+        // horse's position. The hitched horse and post are kept in the co-save ('HWH1') so a reload keeps it.
+        struct HitchState
+        {
+            RE::FormID horse{ 0 };
+            RE::FormID post{ 0 };
+        } g_hitch;
+        constexpr float kHitchHold = 420.0f;  // 6 m
+        void            UsePost();
+        void            HitchRelease(const char* a_why)
+        {
+            if (g_hitch.horse) {
+                logger::info("Hitching post: horse {:08X} released ({})", g_hitch.horse, a_why);
+            }
+            g_hitch = HitchState{};
+        }
+        void UseHitch(RE::FormID a_post)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* post = Ref(a_post);
+            if (!player || !post) {
+                return;
+            }
+            const bool caravanPost = std::ranges::find(g_camps[kCaravan].objects, a_post) != g_camps[kCaravan].objects.end();
+            if (g_hitch.horse && g_hitch.post == a_post) {
+                if (caravanPost) {
+                    UsePost();  // the Nomad's Caravan camp's own post: a hitched horse can set out for a stop
+                    return;
+                }
+                HitchRelease("you let it go");
+                Notify("You untie your horse. It is free to go; mount it when you are ready.");
+                return;
+            }
+            auto* horse = OwnedHorse(player);
+            if (!horse) {
+                Notify("You have no horse to hitch. Ride one first: the post hitches the horse you rode last.");
+                return;
+            }
+            const bool sameWs = horse->GetWorldspace() == player->GetWorldspace();
+            const float d = sameWs ? Dist2D(horse->GetPosition(), post->GetPosition()) : 1e9f;
+            if (d > kCallReach) {
+                Notify("Your horse is too far away to hear you. Bring it closer to the post.");
+                return;
+            }
+            if (d > kHitchHold) {  // call it over
+                horse->MoveTo(post);
+            }
+            auto p = post->GetPosition();
+            const float yaw = post->GetAngleZ();
+            p.x += 110.0f * std::cos(yaw);
+            p.y -= 110.0f * std::sin(yaw);
+            horse->SetPosition(p, true);
+            g_hitch = { horse->GetFormID(), a_post };
+            logger::info("Hitching post {:08X}: horse {:08X} hitched", a_post, g_hitch.horse);
+            Notify("Your horse is hitched to the post. It waits here until you mount it.");
+        }
+        // held at the post; let go when you take it or the post is gone (called about once a second)
+        void HitchTick(RE::PlayerCharacter* a_player)
+        {
+            if (!g_hitch.horse) {
+                return;
+            }
+            auto* horse = Ref(g_hitch.horse);
+            auto* post = Ref(g_hitch.post);
+            if (!horse || horse->IsDeleted() || (horse->As<RE::Actor>() && horse->As<RE::Actor>()->IsDead())) {
+                HitchRelease("the horse is gone");
+                return;
+            }
+            if (!post || post->IsDeleted() || post->IsDisabled()) {
+                HitchRelease("the post is gone");  // taken down or the camp packed up: it is free again
+                return;
+            }
+            if (!horse->Is3DLoaded() || !post->Is3DLoaded() || horse->GetWorldspace() != post->GetWorldspace()) {
+                return;
+            }
+            const float away = Dist2D(horse->GetPosition(), post->GetPosition());
+            if (away <= kHitchHold) {
+                return;
+            }
+            if (Dist2D(a_player->GetPosition(), horse->GetPosition()) < 350.0f) {
+                HitchRelease("you took it");  // you got on it, or are leading it
+                return;
+            }
+            auto p = post->GetPosition();
+            p.x += 110.0f;
+            if (auto* h = horse->As<RE::Actor>()) {
+                h->SetPosition(p, true);
+            }
+            logger::info("Hitching post: horse {:08X} put back by the post ({:.0f} away)", g_hitch.horse, away);
+        }
         void UsePost()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -3112,6 +3205,10 @@ namespace HW::Bundles
                 std::ranges::any_of(f.hunterBuff, [&](RE::SpellItem* sp) { return sp && sp->GetFormID() == gp.buffSpell; });
             SkinSpeed(hunterBuffOn || (home && HunterAddonOn()) || at == kHunter);
             LedgerTick(player);
+            if (static auto s_hitchAt = clock::now(); clock::now() - s_hitchAt >= 1s) {
+                s_hitchAt = clock::now();
+                HitchTick(player);  // 0.37.2
+            }
             if (g_camps[kWar].active && at == kWar) {
                 RefreshDisplay();
             }
@@ -3274,7 +3371,7 @@ namespace HW::Bundles
                 } else if (base && base == f.chalice && (Arrange::IsFree(id) || std::ranges::find(g_camps[kRoost].objects, id) != g_camps[kRoost].objects.end())) {
                     QueueMain([] { UseChalice(); });
                 } else if (base && base == f.hitch && (Arrange::IsFree(id) || std::ranges::find(g_camps[kCaravan].objects, id) != g_camps[kCaravan].objects.end())) {
-                    QueueMain([] { UsePost(); });
+                    QueueMain([id] { UseHitch(id); });  // 0.37.2: hitches your horse (the caravan camp's post also lists its stops once hitched)
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -3802,6 +3899,10 @@ namespace HW::Bundles
         }
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
         SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWP1')
+        if (g_hitch.horse && a_intfc->OpenRecord('HWH1', 1)) {  // 0.37.2: the horse hitched at a post
+            a_intfc->WriteRecordData(g_hitch.horse);
+            a_intfc->WriteRecordData(g_hitch.post);
+        }
         if (g_bedRest.spell && a_intfc->OpenRecord('HWR1', 1)) {  // 0.37.2: a bed's rest that is still running
             a_intfc->WriteRecordData(g_bedRest.spell);
             a_intfc->WriteRecordData(g_bedRest.expires);
@@ -3810,6 +3911,18 @@ namespace HW::Bundles
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == 'HWH1') {
+            g_hitch = HitchState{};
+            if (a_version == 1) {
+                RE::FormID h{}, p{};
+                a_intfc->ReadRecordData(h);
+                a_intfc->ReadRecordData(p);
+                if (a_intfc->ResolveFormID(h, h) && a_intfc->ResolveFormID(p, p)) {
+                    g_hitch = { h, p };
+                }
+            }
+            return true;
+        }
         if (a_type == 'HWR1') {
             g_bedRest = BedRestState{};
             if (a_version == 1) {
@@ -3994,6 +4107,7 @@ namespace HW::Bundles
         g_hunter = HunterState{};
         g_catsEye = CatsEyeState{};
         g_bedRest = BedRestState{};
+        g_hitch = HitchState{};
         g_q = Ledger{};
         g_skinSet.clear();
         g_migrateAlchBundles = false;

@@ -266,7 +266,7 @@
             return "A filled chalice. Drink from it at camp; while it stands, a tent at camp can keep the sun off a vampire, and sleep nearby grants the night's rest blessing."sv;
         }
         if (a_label == "Hitching post"sv) {
-            return "A post to hitch a pack horse. Use it at camp to travel with your caravan; sleep nearby grants the road's rest blessing."sv;
+            return "A post to hitch your horse. Activate it: your last-ridden horse comes to the post and waits there until you mount it; activate again to let it go."sv;
         }
         if (a_label == "Cat's Eye totem"sv) {
             return "A carved totem of bone and sinew. Once built, its night sight stays with you even when the camp is packed up; only taking it down withdraws it. With the Predator Vision mod it gives what the mod's cheats give (Night Vision and Predator Vision, on the mod's own keys). Without the mod: plain night vision, the Night Eye power."sv;
