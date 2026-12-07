@@ -126,8 +126,8 @@ std::size_t ChainStep()
 std::string NextStepText()
 {
     const auto k = ChainStep();
-    return k >= RoadLen() ? std::string("The Hearthward Road is walked.") :
-                            std::format("Next on The Hearthward Road, \"{}\": {}", RoadTitle(k), RoadText(k));
+    return k >= RoadLen() ? std::string("Every step is done.") :
+                            std::format("Next step, \"{}\": {}", RoadTitle(k), RoadText(k));
 }
 bool g_oldRoadStopped{ false };
 
@@ -170,20 +170,10 @@ void ChainTick(RE::PlayerCharacter* a_player)
     if (first) {
         Native(q, "Quest", "Start");
     }
-    for (std::size_t j = 0; j < k && j < road; ++j) {
-        Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>((j + 1) * 10), true, true);
-        Native(q, "Quest", "SetObjectiveCompleted", static_cast<std::int32_t>((j + 1) * 10), true);
-    }
+    // 0.37.2: the quest is hidden from the player (esp: no name, no log text, empty objectives). Nothing is displayed, completed or announced
+    // here any more; only the stage is kept, so saves, the debug menu and the tests keep working. The next step is told by NextStepText().
     Native(q, "Quest", "SetCurrentStageID", want);
-    if (k < road) {
-        Native(q, "Quest", "SetObjectiveDisplayed", want, true, false);
-        if (newStep && (g_chainShown != 999 || first)) {  // only when the step really changes
-            Sounds::Play(Sounds::Cue::Ledger);
-            Notify(std::format("The Hearthward Road: {}", RoadTitle(k)));
-        }
-    } else if (newStep && g_chainShown != 999) {
-        Notify("The Hearthward Road is walked.");
-    }
+    (void)newStep;
     logger::info("Chain: {} step {} of {} ({}), stage {} -> {}", C2B() ? "camp road" : "road", k, road, k < road ? RoadTitle(k) : "done", stageNow, want);
     g_chainShown = k;
     g_chainTried = want;

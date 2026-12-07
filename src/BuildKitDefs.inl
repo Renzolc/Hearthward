@@ -21,17 +21,17 @@
 // Do not edit; change src/CatalogDefs.inl and rebuild the esp.
 #pragma once
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
-constexpr std::array<std::uint32_t, 83> kKitTokens{ {
-    0x910,  // 0: Bedroll (Furniture, rank 0, value 16, weight 2.2)
+constexpr std::array<std::uint32_t, 96> kKitTokens{ {
+    0x910,  // 0: Bedroll (FurnRough, rank 0, value 16, weight 2.2)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 14, weight 2.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 27, weight 21.0)
     0x919,  // 3: Firewood pile (Decor, rank 0, value 20, weight 20.0)
     0x91C,  // 4: Lantern (Lighting, rank 0, value 7, weight 1.0)
     0x91F,  // 5: Candle stand (Lighting, rank 0, value 8, weight 5.1)
-    0x922,  // 6: Chair (Furniture, rank 1, value 10, weight 10.0)
-    0x925,  // 7: Bench (Furniture, rank 1, value 15, weight 15.0)
-    0x928,  // 8: Square table (Furniture, rank 1, value 22, weight 16.0)
-    0x92B,  // 9: Round table (Furniture, rank 1, value 22, weight 16.0)
+    0x922,  // 6: Chair (FurnCommon, rank 1, value 10, weight 10.0)
+    0x925,  // 7: Bench (FurnCommon, rank 1, value 15, weight 15.0)
+    0x928,  // 8: Square table (FurnCommon, rank 1, value 22, weight 16.0)
+    0x92B,  // 9: Round table (FurnCommon, rank 1, value 22, weight 16.0)
     0x92E,  // 10: Small rug (Structures, rank 0, value 2, weight 1.0)
     0x931,  // 11: Rug (Structures, rank 0, value 5, weight 1.1)
     0x934,  // 12: Long runner (Structures, rank 0, value 6, weight 1.6)
@@ -55,9 +55,9 @@ constexpr std::array<std::uint32_t, 83> kKitTokens{ {
     0x9FA,  // 30: Wooden platform, open (Structures, rank 0, value 44, weight 32.0)
     0x9FD,  // 31: Stone platform (Structures, rank 0, value 100, weight 24.0)
     0xAC5,  // 32: Plank floor, worn (Structures, rank 0, value 20, weight 20.0)
-    0xAC8,  // 33: Bed (Furniture, rank 4, value 41, weight 24.5)
-    0xACB,  // 34: Tall shelf (Furniture, rank 4, value 27, weight 21.0)
-    0xACE,  // 35: Fine table (Furniture, rank 4, value 40, weight 21.0)
+    0xAC8,  // 33: Bed (FurnCommon, rank 4, value 41, weight 24.5)
+    0xACB,  // 34: Noble shelf (FurnNoble, rank 4, value 80, weight 34.0)
+    0xACE,  // 35: Fine table (FurnFine, rank 4, value 40, weight 21.0)
     0xAD1,  // 36: Chest of drawers (Storage, rank 4, value 27, weight 21.0)
     0xAD4,  // 37: Anvil (Crafting, rank 5, value 68, weight 6.0)
     0xAD7,  // 38: Smelter (Crafting, rank 5, value 62, weight 26.0)
@@ -105,17 +105,31 @@ constexpr std::array<std::uint32_t, 83> kKitTokens{ {
     0xD35,  // 80: Lesser ward bubble (Lair, rank 2, value 200, weight 1.9)
     0xD38,  // 81: Ward bubble (Lair, rank 2, value 430, weight 2.9)
     0xD3B,  // 82: Greater ward bubble (Lair, rank 2, value 840, weight 3.3)
+    0xA36,  // 83: Stool (FurnRough, rank 1, value 5, weight 5.0)
+    0xA39,  // 84: Rough bench (FurnRough, rank 1, value 10, weight 10.0)
+    0xA3C,  // 85: Rough table (FurnRough, rank 1, value 10, weight 10.0)
+    0xA3F,  // 86: Rough shelf (FurnRough, rank 1, value 10, weight 10.0)
+    0xB33,  // 87: Common shelf (FurnCommon, rank 1, value 22, weight 16.0)
+    0xB36,  // 88: Fine bed (FurnFine, rank 4, value 73, weight 39.5)
+    0xB39,  // 89: Fine chair (FurnFine, rank 4, value 25, weight 17.0)
+    0xB3C,  // 90: Fine bench (FurnFine, rank 4, value 35, weight 27.0)
+    0xB3F,  // 91: Fine shelf (FurnFine, rank 4, value 52, weight 27.0)
+    0xE33,  // 92: Noble bed (FurnNoble, rank 4, value 106, weight 46.0)
+    0xE36,  // 93: Noble chair (FurnNoble, rank 4, value 60, weight 25.0)
+    0xE39,  // 94: Noble bench (FurnNoble, rank 4, value 90, weight 36.0)
+    0xE3C,  // 95: Noble table (FurnNoble, rank 4, value 92, weight 34.0)
 } };
 
 struct GateDef { std::uint32_t glob; const char* plugin; std::uint32_t quest; std::uint16_t stage; const char* edid; const char* did; };
-constexpr std::array<GateDef, 3> kGates{ {
+constexpr std::array<GateDef, 4> kGates{ {
     GateDef{ 0xE5C, "Skyrim.esm", 0x0D517A, 200, "CW01A", "joined the Imperial Legion" },
     GateDef{ 0xE5D, "Skyrim.esm", 0x0E2D29, 200, "CW01B", "joined the Stormcloaks" },
     GateDef{ 0xE5F, "Dawnguard.esm", 0x00594C, 200, "DLC1VampireBaseIntro", "finished The Bloodstone Chalice" },
+    GateDef{ 0xA35, "Skyrim.esm", 0x000000, 0, "HouseKey", "own a house" },
 } };
-constexpr std::array<std::int8_t, 83> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 } };
+constexpr std::array<std::int8_t, 96> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 3, 3, 3, 3 } };
 
-constexpr std::array<std::uint32_t, 39> kTakeTokens{ {
+constexpr std::array<std::uint32_t, 40> kTakeTokens{ {
     0xD3E,  // Take down: shelter
     0xEE0,  // Take down: beds
     0xEE2,  // Take down: floors
@@ -155,9 +169,10 @@ constexpr std::array<std::uint32_t, 39> kTakeTokens{ {
     0xFC4,  // Take down: gate
     0xFC6,  // Take down: towers
     0xFC8,  // Take down: keep
+    0xE47,  // Take down: long bench
 } };
-constexpr std::array<const char*, 39> kTakeGroups{ { "shelter", "beds", "floors", "platform", "storage", "cooking", "woodpile", "trophy board", "totem", "lights", "seats", "table", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep" } };
-constexpr std::array<std::uint32_t, 39> kTakeVisGlobs{ { 0xFEB, 0xFEC, 0xFED, 0xFEE, 0xFEF, 0xFF0, 0xFF1, 0xFF2, 0xFF3, 0xFF4, 0xFF5, 0xFF6, 0xFF7, 0xFF8, 0xFF9, 0xFFA, 0xFFB, 0xFFC, 0xFFD, 0xFFE, 0xFFF, 0xC35, 0xC36, 0xC37, 0xC38, 0xC39, 0xC3A, 0xC3B, 0xC3C, 0xC3D, 0xC3E, 0xC3F, 0xE53, 0xE54, 0xE55, 0xE56, 0xE57, 0xE58, 0xE59 } };
+constexpr std::array<const char*, 40> kTakeGroups{ { "shelter", "beds", "floors", "platform", "storage", "cooking", "woodpile", "trophy board", "totem", "lights", "seats", "table", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep", "long bench" } };
+constexpr std::array<std::uint32_t, 40> kTakeVisGlobs{ { 0xFEB, 0xFEC, 0xFED, 0xFEE, 0xFEF, 0xFF0, 0xFF1, 0xFF2, 0xFF3, 0xFF4, 0xFF5, 0xFF6, 0xFF7, 0xFF8, 0xFF9, 0xFFA, 0xFFB, 0xFFC, 0xFFD, 0xFFE, 0xFFF, 0xC35, 0xC36, 0xC37, 0xC38, 0xC39, 0xC3A, 0xC3B, 0xC3C, 0xC3D, 0xC3E, 0xC3F, 0xE53, 0xE54, 0xE55, 0xE56, 0xE57, 0xE58, 0xE59, 0xE49 } };
 
 constexpr std::uint32_t kFoundTierGlob = 0xFCA, kTakeAnyGlob = 0xFCB, kWardBuiltGlob = 0xFCC, kWardColourGlob = 0xFCD;
 constexpr std::uint32_t kTakeEverythingToken = 0xFE7, kTakeFoundationToken = 0xFE9;
@@ -169,6 +184,8 @@ constexpr std::array<FoundDef, 3> kFoundDefs{ {
     FoundDef{ 0xFD4, 3, "Raised stone foundation, great", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x05ACE5, 16 }, Catalog::Cost{ 0x05AD93, 4 } } },
 } };
 
-constexpr std::array<const char*, 10> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons", "Take down" } };
-constexpr std::array<std::uint8_t, 83> kKitFolderOf{ { 3, 5, 4, 6, 7, 7, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 6, 6, 5, 5, 5, 5, 5, 7, 7, 0, 0, 0, 0, 0, 0, 3, 3, 3, 4, 5, 5, 3, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 6, 6, 6, 5, 6, 0, 5, 5, 4, 5, 5, 6, 6, 4, 4, 4, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 } };
-constexpr std::array<std::uint16_t, 83> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000 } };
+constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
+
+constexpr std::array<const char*, 15> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Hall Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons", "Camper's Guide", "Take down" } };
+constexpr std::array<std::uint8_t, 96> kKitFolderOf{ { 3, 9, 8, 10, 11, 11, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 9, 9, 9, 9, 9, 11, 11, 0, 0, 0, 0, 0, 0, 4, 6, 5, 8, 9, 9, 7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 9, 10, 0, 9, 9, 8, 9, 9, 10, 10, 8, 8, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6 } };
+constexpr std::array<std::uint16_t, 96> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };

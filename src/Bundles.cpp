@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include "BundleLayouts.h"
 #include "CampingXP.h"
+#include "FurnTiers.h"
 #include "ClearGuard.h"
 #include "PlacementMath.h"
 #include "Ground.h"
@@ -349,6 +350,79 @@ namespace HW::Bundles
         {
             auto* cal = RE::Calendar::GetSingleton();
             return cal ? cal->GetHoursPassed() : 0.0f;
+        }
+
+        // 0.37.2 furniture tiers: sleeping in a Hearthward bed at camp or base gives the vanilla Rested or Well Rested ability for a while (FurnTiers.h
+        // RestFor: Rough none, Common Rested 8 h, Fine Well Rested 8 h, Noble Well Rested 12 h and a full restore). The expiry is saved ('HWR1'); a new
+        // sleep refreshes it. Only a rest this mod added is ever removed here; a Rested the game gave is left to the game.
+        struct BedRestState
+        {
+            RE::FormID spell{ 0 };       // the ability this mod added (0: none)
+            float      expires{ 0.0f };  // game hours
+        } g_bedRest;
+        int g_sleepBedTier{ -1 };  // the bed the player lay down in (FurnTiers::kBeds), -1 none
+        int BedTierUnder(RE::PlayerCharacter* a_p)
+        {
+            if (!a_p) {
+                return -1;
+            }
+            auto ref = a_p->GetOccupiedFurniture().get();
+            auto* base = ref ? ref->GetBaseObject() : nullptr;
+            return base ? FurnTiers::BedTier(base->GetFormID()) : -1;
+        }
+        void ClearBedRest(RE::PlayerCharacter* a_p)
+        {
+            if (g_bedRest.spell) {
+                if (a_p) {
+                    if (auto* sp = RE::TESForm::LookupByID<RE::SpellItem>(g_bedRest.spell); sp && a_p->HasSpell(sp)) {
+                        a_p->RemoveSpell(sp);
+                    }
+                }
+                logger::info("Bed rest {:08X} ended", g_bedRest.spell);
+            }
+            g_bedRest = BedRestState{};
+        }
+        void ApplyBedRest(RE::PlayerCharacter* a_p, int a_tier)
+        {
+            const auto rest = FurnTiers::RestFor(a_tier);
+            if (!a_p || !rest.any) {
+                return;
+            }
+            auto* want = RE::TESForm::LookupByID<RE::SpellItem>(rest.well ? FurnTiers::kWellRested : FurnTiers::kRested);
+            auto* rested = RE::TESForm::LookupByID<RE::SpellItem>(FurnTiers::kRested);
+            auto* well = RE::TESForm::LookupByID<RE::SpellItem>(FurnTiers::kWellRested);
+            if (!want || !rested || !well) {
+                return;
+            }
+            if (g_bedRest.spell && g_bedRest.spell != want->GetFormID()) {
+                ClearBedRest(a_p);  // our earlier rest was the other kind
+            }
+            if (!g_bedRest.spell) {
+                if (a_p->HasSpell(well)) {
+                    return;  // the game's own Well Rested is as good; it is not ours to time
+                }
+                if (a_p->HasSpell(rested)) {
+                    if (!rest.well) {
+                        return;  // the game's own Rested: leave it to the game
+                    }
+                    a_p->RemoveSpell(rested);  // this bed gives Well Rested: swap it
+                }
+            }
+            if (!a_p->HasSpell(want)) {
+                a_p->AddSpell(want);
+            }
+            g_bedRest.spell = want->GetFormID();
+            g_bedRest.expires = HoursNow() + rest.hours;
+            std::string msg = std::format("{} for {} hours.", rest.well ? "Well Rested" : "Rested", static_cast<int>(rest.hours));
+            if (rest.restore) {
+                auto* av = a_p->AsActorValueOwner();
+                for (const auto bar : { RE::ActorValue::kHealth, RE::ActorValue::kMagicka, RE::ActorValue::kStamina }) {
+                    av->RestoreActorValue(bar, 100000.0f);
+                }
+                msg += " Health, magicka and stamina restored.";
+            }
+            Notify(msg);
+            logger::info("Bed rest: tier {} {:08X} until {:.1f}", a_tier, g_bedRest.spell, g_bedRest.expires);
         }
         RE::TESObjectREFR* Ref(RE::FormID a_id) { return a_id ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_id) : nullptr; }
         float              Dist2D(const RE::NiPoint3& a, const RE::NiPoint3& b)
@@ -1991,6 +2065,7 @@ namespace HW::Bundles
                 player->AddSpell(f.setupPower);
             }
             PublishHunter();
+            Arrange::GiveGuideOnce();  // 0.37.2: the Camper's Guide, once, with the first kit (and for a camp that already stands)
             if (!had) {
                 Sounds::Play(Sounds::Cue::Unlock);
                 Notify("You've learned how to Set up Camp. Cast it from the Magic menu (Powers) to pitch your camp.");
@@ -3054,6 +3129,9 @@ namespace HW::Bundles
             if (gp.buffSpell && HoursNow() >= gp.buffExpires) {
                 ClearSleepBuff();
             }
+            if (g_bedRest.spell && HoursNow() >= g_bedRest.expires) {
+                ClearBedRest(player);
+            }
             TravelUpkeep(player);
             if (f.horseGlob) {
                 f.horseGlob->value = OwnedHorse(player) ? 1.0f : 0.0f;  // the caravan recipe's condition
@@ -3252,6 +3330,7 @@ namespace HW::Bundles
                     gp.sleepKind = -1;  // a kind whose after-sleep buff record is missing
                 }
                 gp.sleepStart = HoursNow();
+                g_sleepBedTier = BedTierUnder(player);
                 return RE::BSEventNotifyControl::kContinue;
             }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStopEvent*, RE::BSTEventSource<RE::TESSleepStopEvent>*) override
@@ -3259,6 +3338,10 @@ namespace HW::Bundles
                 const auto  kind = gp.sleepKind;
                 const float slept = HoursNow() - gp.sleepStart;
                 gp.sleepKind = -1;
+                int bedTier = std::exchange(g_sleepBedTier, -1);
+                if (bedTier < 0) {
+                    bedTier = BedTierUnder(RE::PlayerCharacter::GetSingleton());  // the furniture was not set yet when sleep began
+                }
                 if (const auto xp = std::exchange(g_sleepXpCamp, -1); xp >= 0) {
                     CampingXP::OnShelterSleepStop(kDefs[xp].name);
                 }
@@ -3267,7 +3350,7 @@ namespace HW::Bundles
                 }
                 const float need = Settings::Get().sleepMinHours;
                 logger::info("Sleep in the {}: {:.2f} h (need {:.1f})", kDefs[kind].id, slept, need);
-                QueueMain([kind, slept, need] {
+                QueueMain([kind, slept, need, bedTier] {
                     auto* player = RE::PlayerCharacter::GetSingleton();
                     const char* bname = "";
                     float hours = Settings::Get().bundleCampBuffHours;
@@ -3280,6 +3363,9 @@ namespace HW::Bundles
                     }
                     if (kind == kNeutral || !spell) {
                         spell = SleepAddonSpell(bname, hours);
+                    }
+                    if (player && slept + 0.05f >= need) {
+                        ApplyBedRest(player, bedTier);  // 0.37.2: the tier of the bed you slept in
                     }
                     if (!player || !spell) {
                         return;
@@ -3714,10 +3800,31 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(learned);
         }
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
+        SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWP1')
+        if (g_bedRest.spell && a_intfc->OpenRecord('HWR1', 1)) {  // 0.37.2: a bed's rest that is still running
+            a_intfc->WriteRecordData(g_bedRest.spell);
+            a_intfc->WriteRecordData(g_bedRest.expires);
+        }
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
+        if (a_type == 'HWR1') {
+            g_bedRest = BedRestState{};
+            if (a_version == 1) {
+                std::uint32_t sp{};
+                float         ex{};
+                a_intfc->ReadRecordData(sp);
+                a_intfc->ReadRecordData(ex);
+                g_bedRest.spell = sp;
+                g_bedRest.expires = ex;
+            }
+            return true;
+        }
+        if (a_type == 'HWP1') {
+            LoadCatsEye(a_intfc, a_version);
+            return true;
+        }
         if (a_type == 'HWK2') {
             LoadLedger(a_intfc, a_version);
             QueueMain([] { PublishLedger(); });
@@ -3884,6 +3991,8 @@ namespace HW::Bundles
         // Globals revert with the save; just forget our copy.
         gp = Persist{};
         g_hunter = HunterState{};
+        g_catsEye = CatsEyeState{};
+        g_bedRest = BedRestState{};
         g_q = Ledger{};
         g_skinSet.clear();
         g_migrateAlchBundles = false;
@@ -4218,6 +4327,7 @@ namespace HW::Bundles
     }
     std::uint32_t DebugHunterMask() { return g_hunter.mask; }
 
+    void CatsEyeTotemTakenDown() { CatsEyeTakenDown(); }
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
     std::int32_t LiftCamp(float a_delta) { return LiftNeutral(a_delta); }
     bool AtYourCamp(RE::PlayerCharacter* a_player) { return AtHome(a_player); }

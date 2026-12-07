@@ -58,6 +58,9 @@ const std::vector<SlotSpecial>& SlotSpecials()
 {
     static const std::vector<SlotSpecial> g{
         { "shelter", "Hide lean-to", nullptr, 0, { 0, 205, 270 } },
+        // 0.37.2: the Fine and Noble beds are too wide for the shelter, so their first spot is beside it
+        { "beds", "Fine bed", nullptr, 0, { 200, 170, 180 } },
+        { "beds", "Noble bed", nullptr, 0, { 200, 170, 180 } },
         { "beds", nullptr, "Hide lean-to", 0, { 0, 120, 90 } },
     };
     return g;
@@ -96,7 +99,7 @@ const std::vector<SlotGroup>& SlotGroups()
         // the camp (the fire at 0,-60; the basic camp's bench at 235,20 and its hides at 0,185 / -150,-140 / 150,-140)
         { "workbench", "by the fire, on the right", { "Builder workbench" }, { { 235, 20, 270 } } },
         { "shelter", "behind the fire", { "Hide lean-to", "Nordic tent", "Imperial tent" }, { { 0, 205, 180 } } },
-        { "beds", "under the shelter, then either side of it", { "Bedroll", "Bed" }, { { 0, 155, 180 }, { -300, 330 }, { 300, 330 } } },
+        { "beds", "under the shelter, then either side of it", { "Bedroll", "Bed", "Fine bed", "Noble bed" }, { { 0, 155, 180 }, { -300, 330 }, { 300, 330 } } },
         // 0.36.2: the basic camp lays three hides (under the shelter spot (0,185) and either side of the fire at (-150,-140) and
         // (150,-140), about 145 wide), so crafted floors go farther out. 0.36.3: the biggest floor (a plank floor, 256 square) and
         // the long runner clear those hides: the camp's flanks (squared up, not turned to the fire), then in front of the fire
@@ -109,9 +112,9 @@ const std::vector<SlotGroup>& SlotGroups()
         { "trophy board", "by the workbench", { "Trophy board" }, { { 330, -120 } } },
         { "totem", "beside the trophy board", { "Cat's Eye totem" }, { { 390, -20, 0 } } },  // 0.37.1: a carved totem on the ground (was a wall trophy)
         { "lights", "at the corners of the camp", { "Lantern", "Candle stand", "Brazier", "Standing brazier" }, { { -330, -300, 0 }, { 330, -300, 0 }, { -380, 300, 0 }, { 380, 300, 0 } } },
-        { "seats", "around the fire", { "Chair", "Bench", "Jarl's chair" }, { { 150, -150 }, { -150, -150 }, { 0, -240 } } },
-        { "table", "on the left, by the storage", { "Square table", "Round table", "Fine table", "Long hall table" }, { { -420, -120, 90 } } },
-        { "shelf", "behind the storage", { "Tall shelf" }, { { -330, 240, 90 } } },
+        { "seats", "around the fire", { "Stool", "Chair", "Bench", "Rough bench", "Fine chair", "Fine bench", "Noble chair", "Jarl's chair" }, { { 150, -150 }, { -150, -150 }, { 0, -240 } } },
+        { "table", "on the left, by the storage", { "Rough table", "Square table", "Round table", "Fine table", "Noble table", "Long hall table" }, { { -420, -120, 90 } } },
+        { "shelf", "behind the storage", { "Rough shelf", "Common shelf", "Fine shelf", "Noble shelf" }, { { -330, 240, 90 } } },
         { "decor", "around the camp", { "Crate", "Planter", "Banner post", "Imperial banner", "Stormcloak banner" }, { { -480, -330 }, { 480, -330 }, { -150, 480 } } },
         { "hitching post", "at the edge of the camp", { "Hitching post" }, { { -560, -500, 45 } } },
         // the crafting stations, each its own spot in a ring around the camp
@@ -142,6 +145,8 @@ const std::vector<SlotGroup>& SlotGroups()
         { "gate", "the front of the outer ring", { "Plank fence gate", "Imperial wall gate" }, { { 0, -2600, 270 } } },
         { "towers", "the corners of the outer ring", { "Stockade tower", "Imperial gate tower" }, SlotRing(2700.0f, 4, 45.0f, false) },
         { "keep", "at the back of the base", { "Imperial keep tower" }, { { 0, 1900, 180 } } },
+        // 0.37.2: appended last (spot groups are saved by their index)
+        { "long bench", "in front of the fire", { "Noble bench" }, { { 0, -420, 0 } } },  // 0.37.2: 238 wide, so on its own spot (a bench of any other tier fits the seats)
     };
     return g;
 }
@@ -435,6 +440,9 @@ bool SlotRemoveAt(const SlotGroup& a_g, std::size_t a_k, RE::FormID a_id, std::s
     g_slotOf.erase(a_id);
     if (IsCat(piece) && TakeFromStash(piece)) {
         a_back = SlotRefund(piece);
+    }
+    if (label == "Cat's Eye totem") {
+        Bundles::CatsEyeTotemTakenDown();  // 0.37.2: an explicit take-down withdraws the power; a pack-up never does
     }
     logger::info("Camp crafting: {} taken down from {} spot {} of {}; refunded {}", label, a_g.name, a_k + 1, a_g.spots.size(), a_back.empty() ? "nothing" : a_back);
     return true;

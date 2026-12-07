@@ -24,6 +24,7 @@
 // or base layout (Slots.inl). The basic camp has its own builder bench (0.36.2: no Camp Kit bag, no temporary bench, no fire menu).
 // Included in Arrange.cpp's private namespace after ArrangeLive.inl.
 #include "BuildKitDefs.inl"
+#include "FurnTiers.h"
 static_assert(kKitTokens.size() == Catalog::kPieces.size(), "rebuild the esp: esp/build_menu_records.py makes a kit per catalog piece");
 
 std::unordered_map<RE::FormID, std::uint16_t> g_kitOf;  // kit token -> catalog piece
@@ -55,6 +56,18 @@ bool QuestStageDone(const char* a_plugin, std::uint32_t a_quest, std::uint16_t a
     }
     return false;
 }
+// 0.37.2 the Noble tier's gate (a GateDef with quest 0): the player owns a house once a house key is in the pack. Latched in the gate's own GLOB
+// (saved with the game), so selling or losing a key never takes the Noble tier back.
+bool OwnsAHouse()
+{
+    auto* p = RE::PlayerCharacter::GetSingleton();
+    if (!p) {
+        return false;
+    }
+    auto inv = p->GetInventory([](RE::TESBoundObject& a_o) { return std::ranges::find(FurnTiers::kHouseKeys, a_o.GetFormID()) != FurnTiers::kHouseKeys.end(); });
+    return !inv.empty();
+}
+std::atomic<bool> g_guideWanted{ false };
 void GateTick()
 {
     static std::array<bool, kGates.size()> s_open{};
@@ -62,7 +75,8 @@ void GateTick()
     std::string                            opened;
     for (std::size_t i = 0; i < kGates.size(); ++i) {
         const auto& g = kGates[i];
-        const bool  now = QuestStageDone(g.plugin, g.quest, g.stage);
+        auto*       latch = KitGlob(g.glob);
+        const bool  now = g.quest == 0 ? ((latch && latch->value >= 1.0f) || OwnsAHouse()) : QuestStageDone(g.plugin, g.quest, g.stage);
         if (auto* gl = KitGlob(g.glob)) {
             gl->value = now ? 1.0f : 0.0f;
         }
@@ -281,6 +295,28 @@ void TakeKits(RE::PlayerCharacter* a_p)
         }
     }
 }
+// 0.37.2 the Camper's Guide: given once (HW_GuideGiven keeps it, saved with the game). Bundles::TeachSetUpCamp asks for it the moment the first
+// Camp Kit teaches Set up Camp, and on load for a camp that already stands; the book itself is free at the bench (Camper's Guide category).
+void GuideTick(RE::PlayerCharacter* a_p)
+{
+    if (!g_guideWanted.load()) {
+        return;
+    }
+    auto* dh = RE::TESDataHandler::GetSingleton();
+    auto* gl = KitGlob(kGuideGlob);
+    auto* book = dh ? dh->LookupForm<RE::TESObjectBOOK>(kGuideBook, "Renzo-Hearthward.esp") : nullptr;
+    if (!a_p || !gl || !book) {
+        return;  // not ready yet: stays wanted
+    }
+    g_guideWanted = false;
+    if (gl->value >= 1.0f) {
+        return;
+    }
+    gl->value = 1.0f;
+    a_p->AddObjectToContainer(book, nullptr, 1, nullptr);
+    Notify("Hearthward: A Camper's Guide was added to your pack. You can make another at the Builder Workbench.");
+    logger::info("Camper's Guide given");
+}
 void KitTick(RE::PlayerCharacter* a_p)
 {
     const auto now = clock::now();
@@ -292,6 +328,7 @@ void KitTick(RE::PlayerCharacter* a_p)
         g_kitGlobsAt = now;
         SyncKitGlobals();
     }
+    GuideTick(a_p);
     if (g_holdAfterCraft) {
         if (now > g_holdBy || Holding()) {
             g_holdAfterCraft = 0;

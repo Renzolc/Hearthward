@@ -1,0 +1,77 @@
+"""0.37.2: the data tables the Camper's Guide book is written from (esp/build_menu_records.py builds the BOOK record).
+One place for the facts the guide states, so the book never drifts from the code's tables:
+  TIERS      furniture tiers: family -> (Rough, Common, Fine, Noble) piece labels (src/CatalogDefs.inl labels)
+  SLEEP      what sleeping on a Hearthward bed of each tier does (src/Bundles.cpp BedRest, same numbers)
+  CONTROLS   the move key and the craft-then-place hold (src/Arrange.cpp)
+The guide's other tables (gates, foundations, categories, ward colors) are read from build_menu_records.py itself."""
+
+TIER_NAMES = ['Rough', 'Common', 'Fine', 'Noble']
+TIERS = {
+    'beds': ['Bedroll', 'Bed', 'Fine bed', 'Noble bed'],
+    'chairs': ['Stool', 'Chair', 'Fine chair', 'Noble chair'],
+    'benches': ['Rough bench', 'Bench', 'Fine bench', 'Noble bench'],
+    'tables': ['Rough table', 'Square table', 'Fine table', 'Noble table'],
+    'shelves': ['Rough shelf', 'Common shelf', 'Fine shelf', 'Noble shelf'],
+}
+# Also Common tier: Round table. Not tiered: Jarl's chair, Long hall table, Chest of drawers, Crate.
+EXTRA_COMMON = ['Round table']
+# tier -> (vanilla ability the bed gives (editor ID, Skyrim.esm id), game hours, extra); None: nothing
+SLEEP = {
+    0: None,
+    1: ('Rested', 0x0FB981, 8.0, None),
+    2: ('WellRested', 0x0FB984, 8.0, None),
+    3: ('WellRested', 0x0FB984, 12.0, 'restore'),
+}
+CONTROLS = [
+    ('K', 'pick up the piece you are looking at (the move key; MCM and INI can change it)'),
+    ('Mouse wheel, or Z / X', 'turn it'),
+    ('Alt + wheel, or Page Up / Down', 'raise or lower it'),
+    ('Ctrl + wheel, or Home / End', 'bring it nearer or push it away'),
+    ('Click, E or K', 'set it down'),
+    ('Backspace, Tab or Esc', 'put it back where it was'),
+    ('Delete', 'send it back to its own spot'),
+]
+PAGE_LIMIT = 760  # characters a book page holds comfortably
+
+
+def pages(ctx):
+    """ctx: folder_names [(key, name)], foundations [(tier, label, cost)], gates {key: (plugin, quest, stage, edid, did)},
+    gate_of {label: key}, ward_colours [names], noble_did, found_sizes [m]. Returns the list of page strings."""
+    P = []
+    P.append("Hearthward: A Camper's Guide\n\nEverything your camp can do, in a few pages.\n\nThe first Camp Kit in your pack teaches the lesser power Set up Camp (Magic menu, Powers); a Camp Kit is crafted at any tanning rack. Cast it outdoors to pitch a camp: a campfire, a builder workbench and a dirt pad under both. Cast it at your camp again and it asks whether to break camp.")
+    P.append("The Builder Workbench\n\nWalk up to the workbench and use it. Its crafting list is your camp: every piece is a recipe. A piece you craft goes into your hands; set it down where you like, or press Backspace and it stands at its own spot.\n\nTake down entries in the same list give the materials back. 'Take down: (everything)' clears every piece you built; the fire, bench and foundation stay.")
+    names = [n for _, n in ctx['folder_names'] if n not in ("Take down",)]
+    P.append("Bench categories\n\n" + ', '.join(names) + ".\n\nThe Guide category holds this book, free, if you ever lose it. Ward Colors changes the color of your ward bubble, free, once one stands. Take down lists one entry per spot group.")
+    c = "Placing and moving pieces\n\n" + '\n'.join(f"{k}: {v}." for k, v in CONTROLS)
+    P.append(c)
+    f = ctx['foundations']
+    sz = ctx['found_sizes']
+    P.append("Foundations\n\nYour camp starts on a dirt pad, free. In Foundations you can raise a stone foundation instead, one at a time:\n" + '\n'.join(f"{lab}: {s} m square." for (t, lab, cost), s in zip(f, sz)) + "\n\nA foundation is fixed under your camp and cannot be moved. Everything you built moves up onto it. Swap it for another tier, or take it down to go back to the dirt pad.")
+    ward = "Ward and colors\n\nA ward bubble holds hostiles at the edge of your camp. The soul gem you craft it with sets its size. Its color is chosen under Ward Colors at the bench: " + ', '.join(ctx['ward_colours']) + "."
+    P.append(ward)
+    t = ["Furniture tiers\n\nBeds, chairs, benches, tables and shelves come in four tiers, listed under Furniture: Rough, Common, Fine and Noble. Higher tiers cost more."]
+    for fam, labs in TIERS.items():
+        t.append(f"{fam.capitalize()}: " + ', '.join(labs) + ".")
+    t.append("Round table is Common. The Noble tier is made only after you " + ctx['noble_did'] + ".")
+    P.append('\n'.join(t))
+    P.append("Sleeping\n\nSleep in any Hearthward bed and wake rested. The bed's tier decides:\nRough (Bedroll): no bonus.\nCommon (Bed): Rested, 8 hours.\nFine bed: Well Rested, 8 hours.\nNoble bed: Well Rested for 12 hours, and you wake with health, magicka and stamina full.\n\nSleeping again at camp refreshes the timer. Only Hearthward beds at your camp or base give these.")
+    P.append("Take down and layouts\n\nWhere you set a piece down is remembered for your camp. Crafting that piece again puts it back there, and so does pitching camp somewhere new. 'Reset camp layout' (MCM, Camp crafting) forgets every saved place. Taking pieces down keeps your layout.")
+    # unlockables: what a recipe waits for
+    byk = {}
+    for lab, k in ctx['gate_of'].items():
+        byk.setdefault(k, []).append(lab)
+    u = ["Unlockables\n\nSome pieces stay hidden at the workbench until you have done something. A message tells you when one opens."]
+    for k, (pl, q, st, ed, did) in ctx['gates'].items():
+        u.append(f"After you {did}: " + ', '.join(byk.get(k, [])) + ".")
+    P.append('\n'.join(u))
+    P.append("Cat's Eye totem\n\nBuild it from Decor and Trophies. It gives night sight for good, once it is built: packing up your camp does not take it back, and it stands again when you pitch. Only taking it down at the Builder Workbench withdraws it.\n\nWith the Predator Vision mod it grants exactly what the mod's own cheats give, Night Vision and Predator Vision, and you use the mod's own keys and settings. Without the mod you get plain night vision only: the Night Eye power in your Powers menu. A cheat you ticked yourself in the mod's menu is never touched.")
+    P.append("Raids\n\nA camp of rank III or more, and a base where your family lives, can be raided. A runner warns you; the quest Defend Your Home shows the way home. Children hide and are never harmed. A lost raid wrecks a few placed pieces, which you repair at the workbench for half their materials. Never gold, never your items.")
+    out = []
+    for p in P:
+        assert len(p) <= PAGE_LIMIT + 380, (len(p), p[:40])
+        out.append(p)
+    return out
+
+
+def book_text(ctx):
+    return '\n[pagebreak]\n'.join(pages(ctx))

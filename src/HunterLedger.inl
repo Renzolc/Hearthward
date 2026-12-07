@@ -872,10 +872,28 @@
             }
             return false;
         }
-        // Cat's Eye: if Predator Vision is loaded, grant its human toggle power while the reward is earned
-        // and the 24 h rested buff is up. Drop it again when the buff ends (or on uninstall). The power itself
-        // is the toggle (Favorites / Powers, or the mod's MCM hotkey once SetPowers sees it). If the plugin is
-        // missing, the quest-buff ability still applies vanilla Night Eye as a fallback (no sneak gate).
+        // ---- Cat's Eye (0.37.2) ----
+        // The Cat's Eye totem grants night sight for good once it has been built at your camp: packing the camp up does not take it back
+        // (the totem stands again when you pitch), only taking the totem down at the Builder Workbench does. 'built' is kept in the co-save
+        // ('HWP1'), it is not read from whether the totem's reference stands right now. A save from before this version that has the totem
+        // standing is picked up the first time it is seen.
+        //   Predator Vision (Gopher, "Predator Vision.esp") present: the totem does what the mod's MCM cheats "Give character Night Vision" and
+        //   "Give character Predator Vision" do. Read from the plugin: the MCM script (HuntersVisionSkyUIConfigMenuScript) holds the globals
+        //   HunterCheatNV 0x01FA1D and HunterCheatThermal 0x01FA1E as HuntersNightvisionAlways / HuntersThermalVisionAlways, and the mod's
+        //   maintenance script (HuntersVisionMaintainanceScript) holds the same two globals beside the spells HuntersNightvision 0x019927 and
+        //   HuntersThermalVision 0x019928. The totem sets the two globals to 1 (what the checkboxes store) and puts the two spells in the
+        //   spell book (the state the maintenance script keeps them in), so the mod's own hotkeys, image spaces and brightness settings work.
+        //   A cheat the player had ticked already is never touched. Taking the totem down sets back only what the totem set.
+        //   Absent: only plain night vision, the vanilla Night Eye lesser power (PowerKhajiitNightEye 0x0AA01D, Night Eye for 60 s).
+        constexpr std::string_view kPVPlugin = "Predator Vision.esp"sv;
+        constexpr RE::FormID       kPVCheatNV = 0x01FA1D, kPVCheatThermal = 0x01FA1E, kNightEyePower = 0x0AA01D;
+        struct CatsEyeState
+        {
+            bool built{ false };        // the totem has been built and not taken down
+            bool setNV{ false };        // the totem set HunterCheatNV (it was 0)
+            bool setThermal{ false };   // the totem set HunterCheatThermal (it was 0)
+            bool addedNightEye{ false };  // the totem gave the vanilla Night Eye power
+        } g_catsEye;
         RE::SpellItem* PredatorToggle()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
@@ -886,42 +904,126 @@
             auto* dh = RE::TESDataHandler::GetSingleton();
             return dh ? dh->LookupForm<RE::SpellItem>(kPVNightToggle, kPredatorVisionPlugin) : nullptr;
         }
+        RE::TESGlobal* PVGlobal(RE::FormID a_id)
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? dh->LookupForm<RE::TESGlobal>(a_id, kPVPlugin) : nullptr;
+        }
+        bool TotemStanding()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (!dh) {
+                return false;
+            }
+            // the piece is a carved Falmer totem (0x08E5E1); a sabre-cat plaque raised by an older version (0x0D928D) still counts. Both
+            // lookups go through AsBound: TESDataHandler::LookupForm<TESBoundObject> never matches (its FORMTYPE is kNONE).
+            return AddonStandingOf(AsBound(dh->LookupForm(0x08E5E1, "Skyrim.esm"sv))) || AddonStandingOf(AsBound(dh->LookupForm(0x0D928D, "Skyrim.esm"sv)));
+        }
         bool CatsEyeOn()
         {
             if (Settings::Get().prepareUninstall) {
                 return false;
             }
+            if (g_catsEye.built) {
+                return true;
+            }
             // Earned from the old hunter's ledger: the power is kept (nothing earned is lost).
             if (auto* g = Own<RE::TESGlobal>(kRewardCatsEye); g && g->value >= 1.0f) {
                 return true;
             }
-            // 0.33.1: the Cat's Eye piece standing at your camp grants the powers. 0.37.1: the piece is a carved Falmer totem
-            // (0x08E5E1); a sabre-cat plaque raised by an older version (0x0D928D) still counts. Both lookups go through
-            // AsBound: TESDataHandler::LookupForm<TESBoundObject> never matches (its FORMTYPE is kNONE), which is why the powers
-            // were never granted before.
-            auto* dh = RE::TESDataHandler::GetSingleton();
-            if (!dh) {
-                return false;
-            }
-            return AddonStandingOf(AsBound(dh->LookupForm(0x08E5E1, "Skyrim.esm"sv))) || AddonStandingOf(AsBound(dh->LookupForm(0x0D928D, "Skyrim.esm"sv)));
+            return false;
         }
         void SyncCatsEyePower(RE::PlayerCharacter* a_player)
         {
             if (!a_player) {
                 return;
             }
+            if (!g_catsEye.built && TotemStanding() && !Settings::Get().prepareUninstall) {
+                g_catsEye.built = true;  // built (or standing in a save from before 0.37.2): from now on it stays until it is taken down
+                logger::info("Cat's Eye: the totem is built; its power stays until it is taken down");
+            }
             const bool want = CatsEyeOn();
-            for (auto* power : { PredatorToggle(), NightToggle() }) {  // Predator Vision's thermal toggle and its Night Eye toggle
-                if (!power) {
-                    continue;
+            auto*      gNV = PVGlobal(kPVCheatNV);
+            auto*      gTh = PVGlobal(kPVCheatThermal);
+            auto*      sNV = NightToggle();
+            auto*      sTh = PredatorToggle();
+            const bool mod = gNV && gTh && sNV && sTh;
+            auto* eye = RE::TESForm::LookupByID<RE::SpellItem>(kNightEyePower);
+            if (mod) {
+                // the mod is here: exactly what its two cheat checkboxes give
+                struct Cheat
+                {
+                    RE::TESGlobal* glob;
+                    RE::SpellItem* spell;
+                    bool&          set;
+                };
+                for (auto& c : { Cheat{ gNV, sNV, g_catsEye.setNV }, Cheat{ gTh, sTh, g_catsEye.setThermal } }) {
+                    if (want) {
+                        if (c.glob->value < 1.0f) {
+                            c.glob->value = 1.0f;
+                            c.set = true;
+                        }
+                        if (c.set && !a_player->HasSpell(c.spell)) {
+                            a_player->AddSpell(c.spell);  // the checkbox's end state; the mod's own upkeep keeps it from here
+                        }
+                    } else if (c.set) {
+                        c.set = false;
+                        c.glob->value = 0.0f;
+                        if (a_player->HasSpell(c.spell)) {
+                            a_player->RemoveSpell(c.spell);
+                        }
+                    }
                 }
-                const bool has = a_player->HasSpell(power);
-                if (want && !has) {
-                    a_player->AddSpell(power);
-                } else if (!want && has) {
-                    a_player->RemoveSpell(power);
+                if (g_catsEye.addedNightEye) {  // a plain Night Eye power from before the mod was installed: the mod's own does the job now
+                    g_catsEye.addedNightEye = false;
+                    if (eye && a_player->HasSpell(eye)) {
+                        a_player->RemoveSpell(eye);
+                    }
+                }
+            } else {
+                // the mod is absent: plain night vision only (no thermal). Nothing of the mod's is touched.
+                g_catsEye.setNV = g_catsEye.setThermal = false;
+                if (eye) {
+                    const bool has = a_player->HasSpell(eye);
+                    if (want && !has) {
+                        a_player->AddSpell(eye);
+                        g_catsEye.addedNightEye = true;
+                    } else if (!want && has && g_catsEye.addedNightEye) {
+                        a_player->RemoveSpell(eye);  // only the one the totem gave
+                    }
+                    if (!want) {
+                        g_catsEye.addedNightEye = false;
+                    }
                 }
             }
+        }
+        // the totem was taken down at the bench (not packed up): its power goes
+        void CatsEyeTakenDown()
+        {
+            g_catsEye.built = false;
+            logger::info("Cat's Eye: the totem was taken down; its power is withdrawn");
+            QueueMain([] { SyncCatsEyePower(RE::PlayerCharacter::GetSingleton()); });
+        }
+        void SaveCatsEye(SKSE::SerializationInterface* a_intfc)
+        {
+            if (!a_intfc->OpenRecord('HWP1', 1)) {
+                return;
+            }
+            const std::uint8_t v[4] = { g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye };
+            for (const auto b : v) {
+                a_intfc->WriteRecordData(b);
+            }
+        }
+        void LoadCatsEye(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
+        {
+            std::uint8_t v[4]{};
+            if (a_version == 1) {
+                for (auto& b : v) {
+                    a_intfc->ReadRecordData(b);
+                }
+                g_catsEye = { v[0] != 0, v[1] != 0, v[2] != 0, v[3] != 0 };
+            }
+            logger::info("Co-save: HWP1 totem built {} (set NV {}, thermal {}; Night Eye power {})", g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye);
         }
         void LedgerTick(RE::PlayerCharacter* a_player)
         {

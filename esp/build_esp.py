@@ -653,19 +653,23 @@ def quest_buffs():
          (0xF14, 15, 0, [rested, ctda(REWARD['Stag'], 0, 1), ctda_fn(FN_INTERIOR, 0, 0, 0)]),
          (0xF15, 0, 0, [rested, ctda(REWARD['CatsEye'], 0, 1)])])  # Night Eye fallback; Predator Vision's toggle is granted from the DLL
 
-def qust(fid, edid, name, stages, objectives, aliases):
-    """stages: (index, log text or None, complete?); objectives: (index, text, target alias or None); aliases: names (ids 0..)."""
-    subs = [sub('EDID', z(edid)), sub('FULL', z(name)),
+def qust(fid, edid, name, stages, objectives, aliases, hidden=False):
+    """stages: (index, log text or None, complete?); objectives: (index, text, target alias or None); aliases: names (ids 0..).
+    hidden (0.37.2, the Hearthward Road): the record stays (saves and the DLL's stage wiring keep working) but the player never sees it:
+    no name, so no journal entry or start message; no stage log text; objective text empty (the DLL no longer displays them either)."""
+    subs = [sub('EDID', z(edid))] + ([] if hidden else [sub('FULL', z(name))]) + [
             sub('DNAM', struct.pack('<HBBII', 0, 50, 0, 0, 8)),  # flags 0 (not start-game enabled), priority 50, side quest
             sub('NEXT', b'')]
     for idx, log, done in stages:
         subs += [sub('INDX', struct.pack('<HBB', idx, 0, 0))]
-        if log is not None:
+        if log is not None and not hidden:
             subs += [sub('QSDT', bytes([1 if done else 0])), sub('CNAM', z(log))]
+        elif hidden:
+            subs += [sub('QSDT', bytes([1 if done else 0]))]
         else:
             subs += [sub('QSDT', b'\x00')]
     for idx, text, target in objectives:
-        subs += [sub('QOBJ', struct.pack('<H', idx)), sub('FNAM', struct.pack('<I', 0)), sub('NNAM', z(text))]
+        subs += [sub('QOBJ', struct.pack('<H', idx)), sub('FNAM', struct.pack('<I', 0)), sub('NNAM', z('' if hidden else text))]
         if target is not None:
             subs += [sub('QSTA', struct.pack('<iI', target, 0))]
     subs += [sub('ANAM', struct.pack('<I', len(aliases)))]
@@ -801,10 +805,10 @@ def main(out):
     mgefs += br['MGEF']; spels += br['SPEL']  # 0.23.0 Horse's Rest
     import build_menu_records  # 0.33.0 the building menu: a kit recipe per catalog piece at the Builder Workbench
     bm = build_menu_records.records(sys.modules[__name__])
-    kws += bm['KYWD']; globs += bm['GLOB']; toks += bm['MISC']; cobjs += bm['COBJ']
-    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()]), grup('LVLI', [tome_list()]), grup('CONT', [cont(), workshop_cont()] + b_cont),
+    kws += bm['KYWD']; globs += bm['GLOB']; toks += bm['MISC']; cobjs += bm['COBJ']; n_books = 1 + len(bm['BOOK'])
+    groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()] + bm['BOOK']), grup('LVLI', [tome_list()]), grup('CONT', [cont(), workshop_cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]
-    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + 1 + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
+    nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + n_books + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
     nrec += len(br['PACK']) + len(br['LCTN']) + base_data_slots()  # 0.21.0: packages, locations, anchor refs
     data = tes4(nrec) + b''.join(groups)
     Path(out).write_bytes(data)

@@ -78,14 +78,14 @@ def main_quest(B):
     stages = [((i + 1) * 10, f'{t}: {x}', False) for i, (t, x) in enumerate(BD.CHAIN)]
     stages.append(((len(BD.CHAIN) + 1) * 10, 'The road is walked: every site of mine stands and my staff keep it.', True))
     objs = [((i + 1) * 10, x, None) for i, (t, x) in enumerate(BD.CHAIN)]
-    return B.qust(BD.MAIN_QUEST, 'HW_MainQuest', 'The Hearthward Road', stages, objs, [])
+    return B.qust(BD.MAIN_QUEST, 'HW_MainQuest', 'The Hearthward Road', stages, objs, [], hidden=True)
 
 
 def camp_road(B):  # 0.29.0
     stages = [((i + 1) * 10, f'{t}: {x}', False) for i, (t, x) in enumerate(BD.CAMP_ROAD)]
     stages.append(((len(BD.CAMP_ROAD) + 1) * 10, 'My base stands as I built it, piece by piece.', True))
     objs = [((i + 1) * 10, x, None) for i, (t, x) in enumerate(BD.CAMP_ROAD)]
-    return B.qust(BD.CAMP_QUEST, 'HW_CampRoad', 'The Hearthward Road', stages, objs, [])
+    return B.qust(BD.CAMP_QUEST, 'HW_CampRoad', 'The Hearthward Road', stages, objs, [], hidden=True)
 
 
 def home_quest(B):  # 0.31.0

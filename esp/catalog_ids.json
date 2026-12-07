@@ -1076,5 +1076,187 @@
    80,
    5
   ]
+ },
+ "WoodenBarStool": {
+  "p": "Skyrim.esm",
+  "id": 478918,
+  "t": "FURN",
+  "m": "Furniture\\WoodenBarStool.nif",
+  "b": [
+   -32,
+   -33,
+   0,
+   32,
+   68,
+   114
+  ]
+ },
+ "FarmBench01F": {
+  "p": "Skyrim.esm",
+  "id": 674518,
+  "t": "FURN",
+  "m": "Furniture\\Farm\\FarmBench01.nif",
+  "b": [
+   -62,
+   -73,
+   0,
+   61,
+   16,
+   98
+  ]
+ },
+ "CommonTableLow01": {
+  "p": "Skyrim.esm",
+  "id": 927195,
+  "t": "STAT",
+  "m": "Clutter\\Common\\CommonTableLow01.nif",
+  "b": [
+   -55,
+   -38,
+   0,
+   60,
+   37,
+   29
+  ]
+ },
+ "CommonShelf04Open": {
+  "p": "Skyrim.esm",
+  "id": 914555,
+  "t": "STAT",
+  "m": "Clutter\\Common\\CommonShelf04Open.nif",
+  "b": [
+   -67,
+   -27,
+   0,
+   67,
+   27,
+   63
+  ]
+ },
+ "CommonShelf01": {
+  "p": "Skyrim.esm",
+  "id": 190157,
+  "t": "STAT",
+  "m": "Clutter\\Common\\CommonShelf01.nif",
+  "b": [
+   -67,
+   -27,
+   0,
+   67,
+   27,
+   153
+  ]
+ },
+ "UpperBedSingle01": {
+  "p": "Skyrim.esm",
+  "id": 136055,
+  "t": "FURN",
+  "m": "Clutter\\Upperclass\\UpperBedSingle01.nif",
+  "b": [
+   -85,
+   -92,
+   0,
+   86,
+   92,
+   93
+  ]
+ },
+ "UpperChair01": {
+  "p": "Skyrim.esm",
+  "id": 136053,
+  "t": "FURN",
+  "m": "Clutter\\Upperclass\\UpperChair01.nif",
+  "b": [
+   -60,
+   -21,
+   0,
+   63,
+   74,
+   98
+  ]
+ },
+ "UpperBench01": {
+  "p": "Skyrim.esm",
+  "id": 136052,
+  "t": "FURN",
+  "m": "Clutter\\Upperclass\\UpperBench01.nif",
+  "b": [
+   -86,
+   -17,
+   0,
+   87,
+   71,
+   98
+  ]
+ },
+ "UpperShelf01": {
+  "p": "Skyrim.esm",
+  "id": 136046,
+  "t": "STAT",
+  "m": "Clutter\\Upperclass\\UpperShelf01.nif",
+  "b": [
+   -67,
+   -27,
+   0,
+   67,
+   27,
+   167
+  ]
+ },
+ "NobleBedSingle01": {
+  "p": "Skyrim.esm",
+  "id": 439147,
+  "t": "FURN",
+  "m": "Furniture\\Noble\\NobleBedSingle01.nif",
+  "b": [
+   -84,
+   -101,
+   0,
+   87,
+   101,
+   109
+  ]
+ },
+ "NobleChair01": {
+  "p": "Skyrim.esm",
+  "id": 439953,
+  "t": "FURN",
+  "m": "Furniture\\Noble\\NobleChair01.nif",
+  "b": [
+   -31,
+   -32,
+   0,
+   33,
+   71,
+   98
+  ]
+ },
+ "NobleBench01": {
+  "p": "Skyrim.esm",
+  "id": 439675,
+  "t": "FURN",
+  "m": "Furniture\\Noble\\NobleBench01.nif",
+  "b": [
+   -119,
+   -10,
+   -1,
+   119,
+   73,
+   98
+  ]
+ },
+ "NobleTableSquare01": {
+  "p": "Skyrim.esm",
+  "id": 870956,
+  "t": "STAT",
+  "m": "Furniture\\Noble\\NobleTableSquare01.nif",
+  "b": [
+   -47,
+   -47,
+   0,
+   47,
+   47,
+   63
+  ]
  }
 }

@@ -2020,7 +2020,7 @@ namespace HW::Sites
                 g_acts.push_back([a_i] { g_furnPage = 0; OpenFurniture(a_i); });
             }
             ShowPaged(std::format("Customize the {} (cosmetic only, saved with this site). Each choice cycles to the next style you have unlocked.{}", d.shortName,
-                          Linear() ? " More options open as you walk The Hearthward Road." : ""),
+                          Linear() ? " More options open as your camp grows." : ""),
                 labels, g_acts, g_custPage, [a_i] { OpenCustomize(a_i); }, [a_i] { OpenCare(a_i); });
         }
         void SyncDome(std::size_t a_i)

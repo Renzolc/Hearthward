@@ -1341,6 +1341,10 @@ namespace HW::Arrange
         }
     }
 
+    void GiveGuideOnce()
+    {
+        g_guideWanted = true;
+    }
     bool IsArranged(RE::FormID a_ref)
     {
         if (a_ref == g_held.ref && g_holding) {

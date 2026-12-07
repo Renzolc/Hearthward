@@ -93,7 +93,7 @@ PIECES = [
     ('NorTmpExtPlatFloorRaised01CutStone', 'Stone platform', 'Foundations', [(FW, 4), (ST, 4)]),
     ('WRIntFloorMid02', 'Plank floor, worn', 'Floors II', [(FW, 4)]),
     ('CommonBed01', 'Bed', 'Furniture II', [(FW, 4), (LE, 2), (LN, 1)]),
-    ('NobleShelf01', 'Tall shelf', 'Furniture II', [(FW, 4), (IR, 1)]),
+    ('NobleShelf01', 'Noble shelf', 'Furniture II', [(FW, 6), (ST, 2), (LE, 1)]),  # 0.37.2: was "Tall shelf" (FW 4, IR 1); now the Noble tier
     ('UpperTableSquare01', 'Fine table', 'Furniture II', [(FW, 4), (ST, 1)]),
     ('NobleChestDrawers01', 'Chest of drawers', 'Furniture II', [(FW, 4), (IR, 1)]),
     ('CraftingBlacksmithAnvil', 'Anvil', 'Crafting stations II', [(IR, 4), (ST, 2)]),
@@ -172,6 +172,22 @@ EXTRA_PIECES = [
     (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubbleLesser', 'Lesser ward bubble', 'Lair ward', [(GL, 1), (EC, 2), (QS, 1)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
     (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubble', 'Ward bubble', 'Lair ward', [(GC, 1), (VS, 2), (MS, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
     (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubbleGreater', 'Greater ward bubble', 'Lair ward', [(GG, 1), (VS, 4), (GO, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
+    # 0.37.2 furniture tiers (Rough / Common / Fine / Noble). Existing pieces fill their tier: Bedroll (Rough bed), Bed (Common),
+    # Chair, Bench, Square and Round table (Common), Fine table, Noble shelf (was Tall shelf). These are appended; every form is a
+    # vanilla Skyrim.esm record (checked against the master: FURN with the real sleep or sit markers, STAT tables and shelves).
+    (0x074EC6, 'Skyrim.esm', 'WoodenBarStool', 'Stool', 'Furniture I', [(FW, 1)], 'FURN', 'Furniture\\WoodenBarStool.nif'),
+    (0x0A4AD6, 'Skyrim.esm', 'FarmBench01F', 'Rough bench', 'Furniture I', [(FW, 2)], 'FURN', 'Furniture\\Farm\\FarmBench01.nif'),
+    (0x0E25DB, 'Skyrim.esm', 'CommonTableLow01', 'Rough table', 'Furniture I', [(FW, 2)], 'STAT', 'Clutter\\Common\\CommonTableLow01.nif'),
+    (0x0DF47B, 'Skyrim.esm', 'CommonShelf04Open', 'Rough shelf', 'Furniture I', [(FW, 2)], 'STAT', 'Clutter\\Common\\CommonShelf04Open.nif'),
+    (0x02E6CD, 'Skyrim.esm', 'CommonShelf01', 'Common shelf', 'Furniture I', [(FW, 3), (IR, 1)], 'STAT', 'Clutter\\Common\\CommonShelf01.nif'),
+    (0x021377, 'Skyrim.esm', 'UpperBedSingle01', 'Fine bed', 'Furniture II', [(FW, 6), (LE, 4), (LN, 3)], 'FURN', 'Clutter\\Upperclass\\UpperBedSingle01.nif'),
+    (0x021375, 'Skyrim.esm', 'UpperChair01', 'Fine chair', 'Furniture II', [(FW, 3), (LE, 1)], 'FURN', 'Clutter\\Upperclass\\UpperChair01.nif'),
+    (0x021374, 'Skyrim.esm', 'UpperBench01', 'Fine bench', 'Furniture II', [(FW, 5), (LE, 1)], 'FURN', 'Clutter\\Upperclass\\UpperBench01.nif'),
+    (0x02136E, 'Skyrim.esm', 'UpperShelf01', 'Fine shelf', 'Furniture II', [(FW, 5), (IR, 1), (ST, 1)], 'STAT', 'Clutter\\Upperclass\\UpperShelf01.nif'),
+    (0x06B36B, 'Skyrim.esm', 'NobleBedSingle01', 'Noble bed', 'Furniture II', [(FW, 8), (ST, 3), (LN, 6)], 'FURN', 'Furniture\\Noble\\NobleBedSingle01.nif'),
+    (0x06B691, 'Skyrim.esm', 'NobleChair01', 'Noble chair', 'Furniture II', [(FW, 4), (ST, 1), (LE, 2)], 'FURN', 'Furniture\\Noble\\NobleChair01.nif'),
+    (0x06B57B, 'Skyrim.esm', 'NobleBench01', 'Noble bench', 'Furniture II', [(FW, 6), (ST, 2), (LE, 2)], 'FURN', 'Furniture\\Noble\\NobleBench01.nif'),
+    (0x0D4A2C, 'Skyrim.esm', 'NobleTableSquare01', 'Noble table', 'Furniture II', [(FW, 6), (ST, 3), (LN, 2)], 'STAT', 'Furniture\\Noble\\NobleTableSquare01.nif'),
 ]
 
 

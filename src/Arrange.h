@@ -53,6 +53,7 @@ namespace HW::Arrange
 
     void Install();                          // kDataLoaded: the input sink
     void Tick(RE::PlayerCharacter* a_player);  // main thread, every PlayerCharacter::Update
+    void GiveGuideOnce();                      // 0.37.2: ask for the Camper's Guide (given once, on the next tick)
     bool IsArranged(RE::FormID a_ref);         // moved by the player (the snap pass leaves it alone)
     bool Holding();
     std::int32_t ResetWithin(const RE::NiPoint3& a_center, float a_radius);  // put every arranged piece there back; returns how many

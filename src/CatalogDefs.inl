@@ -74,7 +74,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x1044CB, "Stone platform", 8, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 4 } }, {  }, 0 },  // NorTmpExtPlatFloorRaised01CutStone (STAT) Dungeons\Nordic\Exterior\NorTmpExtPlatFloorRaised01Stone.nif
     Piece{ 0x05D17D, "Plank floor, worn", 9, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // WRIntFloorMid02 (STAT) Architecture\WhiteRun\WRInteriors\WRIntFloorMid02.nif
     Piece{ 0x030091, "Bed", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 }, Cost{ 0x034CD6, 1 } }, {  }, 0 },  // CommonBed01 (FURN) Furniture\Common\CommonBed01.nif
-    Piece{ 0x06B2AF, "Tall shelf", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // NobleShelf01 (STAT) Furniture\Noble\NobleShelf01.nif
+    Piece{ 0x06B2AF, "Noble shelf", 10, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 2 }, Cost{ 0x0DB5D2, 1 } }, {  }, 0 },  // NobleShelf01 (STAT) Furniture\Noble\NobleShelf01.nif
     Piece{ 0x02136C, "Fine table", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 1 } }, {  }, 0 },  // UpperTableSquare01 (STAT) Clutter\Upperclass\UpperTableSquare01.nif
     Piece{ 0x0C2A05, "Chest of drawers", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // NobleChestDrawers01 (CONT) Furniture\Noble\NobleChestDrawers01.nif
     Piece{ 0x01A2AD, "Anvil", 11, { Cost{ 0x05ACE4, 4 }, Cost{ 0x05ACE5, 2 } }, {  }, 0 },  // CraftingBlacksmithAnvil (FURN) Furniture\Clutter\BlacksmithAnvil.nif
@@ -123,4 +123,17 @@ inline constexpr std::array kPieces{
     Piece{ 0x80000850, "Lesser ward bubble", 17, { Cost{ 0x02E4E5, 1 }, Cost{ 0x03AD63, 2 }, Cost{ 0x05ADA0, 1 } }, {  }, 0 },  // HW_WardBubbleLesser (STAT, Renzo-Hearthward.esp) Renzo\Hearthward\HearthwardDome.nif
     Piece{ 0x80000850, "Ward bubble", 17, { Cost{ 0x02E4F3, 1 }, Cost{ 0x03AD60, 2 }, Cost{ 0x05AD9F, 2 } }, {  }, 0 },  // HW_WardBubble (STAT, Renzo-Hearthward.esp) Renzo\Hearthward\HearthwardDome.nif
     Piece{ 0x80000850, "Greater ward bubble", 17, { Cost{ 0x02E4FB, 1 }, Cost{ 0x03AD60, 4 }, Cost{ 0x05AD9E, 2 } }, {  }, 0 },  // HW_WardBubbleGreater (STAT, Renzo-Hearthward.esp) Renzo\Hearthward\HearthwardDome.nif
+    Piece{ 0x00074EC6, "Stool", 2, { Cost{ 0x06F993, 1 } }, {  }, 0 },  // WoodenBarStool (FURN, Skyrim.esm) Furniture\WoodenBarStool.nif
+    Piece{ 0x000A4AD6, "Rough bench", 2, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // FarmBench01F (FURN, Skyrim.esm) Furniture\Farm\FarmBench01.nif
+    Piece{ 0x000E25DB, "Rough table", 2, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // CommonTableLow01 (STAT, Skyrim.esm) Clutter\Common\CommonTableLow01.nif
+    Piece{ 0x000DF47B, "Rough shelf", 2, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // CommonShelf04Open (STAT, Skyrim.esm) Clutter\Common\CommonShelf04Open.nif
+    Piece{ 0x0002E6CD, "Common shelf", 2, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // CommonShelf01 (STAT, Skyrim.esm) Clutter\Common\CommonShelf01.nif
+    Piece{ 0x00021377, "Fine bed", 10, { Cost{ 0x06F993, 6 }, Cost{ 0x0DB5D2, 4 }, Cost{ 0x034CD6, 3 } }, {  }, 0 },  // UpperBedSingle01 (FURN, Skyrim.esm) Clutter\Upperclass\UpperBedSingle01.nif
+    Piece{ 0x00021375, "Fine chair", 10, { Cost{ 0x06F993, 3 }, Cost{ 0x0DB5D2, 1 } }, {  }, 0 },  // UpperChair01 (FURN, Skyrim.esm) Clutter\Upperclass\UpperChair01.nif
+    Piece{ 0x00021374, "Fine bench", 10, { Cost{ 0x06F993, 5 }, Cost{ 0x0DB5D2, 1 } }, {  }, 0 },  // UpperBench01 (FURN, Skyrim.esm) Clutter\Upperclass\UpperBench01.nif
+    Piece{ 0x0002136E, "Fine shelf", 10, { Cost{ 0x06F993, 5 }, Cost{ 0x05ACE4, 1 }, Cost{ 0x05ACE5, 1 } }, {  }, 0 },  // UpperShelf01 (STAT, Skyrim.esm) Clutter\Upperclass\UpperShelf01.nif
+    Piece{ 0x0006B36B, "Noble bed", 10, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE5, 3 }, Cost{ 0x034CD6, 6 } }, {  }, 0 },  // NobleBedSingle01 (FURN, Skyrim.esm) Furniture\Noble\NobleBedSingle01.nif
+    Piece{ 0x0006B691, "Noble chair", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 1 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // NobleChair01 (FURN, Skyrim.esm) Furniture\Noble\NobleChair01.nif
+    Piece{ 0x0006B57B, "Noble bench", 10, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 2 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // NobleBench01 (FURN, Skyrim.esm) Furniture\Noble\NobleBench01.nif
+    Piece{ 0x000D4A2C, "Noble table", 10, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 3 }, Cost{ 0x034CD6, 2 } }, {  }, 0 },  // NobleTableSquare01 (STAT, Skyrim.esm) Furniture\Noble\NobleTableSquare01.nif
 };

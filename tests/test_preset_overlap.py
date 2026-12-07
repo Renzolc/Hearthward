@@ -268,6 +268,8 @@ def check_lean_to():
     if cosang < 0.9:
         errs.append(f'the lean-to\'s open side does not face the fire (cos {cosang:.2f})')
     for bed in bg[1]:
+        if any(g == 'beds' and k == 0 and l == bed and sh is None for g, l, sh, k, a in specials):
+            continue  # 0.37.2: the Fine and Noble beds are too wide for the shelter; they stand beside it (their own spot 0), checked as every other spot
         bed_at = next((a for g, l, sh, k, a in specials if g == 'beds' and k == 0 and (l is None or l == bed) and sh == 'Hide lean-to'), bg[2][0])
         edb, mb = cat[bed]
         B = crafted(bed, edb, mb, bed_at, floorz)

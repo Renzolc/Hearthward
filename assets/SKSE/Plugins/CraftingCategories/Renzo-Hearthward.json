@@ -31,7 +31,31 @@
         "HW_BuildCat_WardColor"
       ]
     },
-    "Furniture": {
+    "Furniture: Rough": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_FurnRough"
+      ]
+    },
+    "Furniture: Common": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_FurnCommon"
+      ]
+    },
+    "Furniture: Fine": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_FurnFine"
+      ]
+    },
+    "Furniture: Noble": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_FurnNoble"
+      ]
+    },
+    "Hall Furniture": {
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Furniture"
@@ -65,6 +89,12 @@
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Lair"
+      ]
+    },
+    "Camper's Guide": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Guide"
       ]
     },
     "Take down": {

@@ -24,7 +24,7 @@
         using namespace std::string_view_literals;
         // camp basics and early furniture
         if (a_label == "Bedroll"sv) {
-            return "A traveller's roll of hide and straps. Sleep here to rest at your camp, and to take a blessing if an add-on that grants one stands nearby."sv;
+            return "A traveller's roll of hide and straps. Rough tier: no sleep bonus of its own. Sleep here to rest at your camp, and to take a blessing if an add-on that grants one stands nearby."sv;
         }
         if (a_label == "Cooking pot"sv) {
             return "A cooking spit with two pots and a roast, set over the fire. Cook food at camp."sv;
@@ -42,16 +42,16 @@
             return "A standing candle, a small light for a table or bedside."sv;
         }
         if (a_label == "Chair"sv) {
-            return "A simple chair you can sit on at camp."sv;
+            return "A simple chair you can sit on at camp. Common tier."sv;
         }
         if (a_label == "Bench"sv) {
-            return "A wooden bench, enough for two to sit."sv;
+            return "A wooden bench, enough for two to sit. Common tier."sv;
         }
         if (a_label == "Square table"sv) {
-            return "A square wooden table for meals or work."sv;
+            return "A square wooden table for meals or work. Common tier."sv;
         }
         if (a_label == "Round table"sv) {
-            return "A round wooden table for meals or work."sv;
+            return "A round wooden table for meals or work. Common tier."sv;
         }
         if (a_label == "Small rug"sv) {
             return "A small rug to soften the ground underfoot."sv;
@@ -123,10 +123,50 @@
             return "Worn wooden planks, a second floor or a weathered path."sv;
         }
         if (a_label == "Bed"sv) {
-            return "A proper bed. A double bed is needed before a spouse will live here; children's beds for the children."sv;
+            return "A proper bed. Sleep here and wake Rested for 8 hours. Common tier. A double bed is needed before a spouse will live here; children's beds for the children."sv;
         }
-        if (a_label == "Tall shelf"sv) {
-            return "A tall shelf for books, pots and clutter."sv;
+        // 0.37.2 furniture tiers: Rough, Common, Fine, Noble (higher tiers cost more; the Noble tier opens once you own a house)
+        if (a_label == "Stool"sv) {
+            return "A rough wooden stool. Rough furniture is cheap and gives no sleep bonus."sv;
+        }
+        if (a_label == "Rough bench"sv) {
+            return "A plain farm bench, enough for two. Rough tier."sv;
+        }
+        if (a_label == "Rough table"sv) {
+            return "A low, rough table. Rough tier."sv;
+        }
+        if (a_label == "Rough shelf"sv) {
+            return "An open rough shelf for pots and clutter. Rough tier."sv;
+        }
+        if (a_label == "Common shelf"sv) {
+            return "A common wooden shelf for books, pots and clutter. Common tier."sv;
+        }
+        if (a_label == "Fine bed"sv) {
+            return "A well-made bed. Sleep here and wake Well Rested for 8 hours. Fine tier."sv;
+        }
+        if (a_label == "Fine chair"sv) {
+            return "A finer chair with a padded seat. Fine tier."sv;
+        }
+        if (a_label == "Fine bench"sv) {
+            return "A finer bench with a padded seat. Fine tier."sv;
+        }
+        if (a_label == "Fine shelf"sv) {
+            return "A fine shelf for books and keepsakes. Fine tier."sv;
+        }
+        if (a_label == "Noble bed"sv) {
+            return "A noble's bed. Sleep here and wake Well Rested for 12 hours, with health, magicka and stamina restored. Noble tier: made once you own a house."sv;
+        }
+        if (a_label == "Noble chair"sv) {
+            return "A carved noble chair. Noble tier: made once you own a house."sv;
+        }
+        if (a_label == "Noble bench"sv) {
+            return "A carved noble bench. Noble tier: made once you own a house."sv;
+        }
+        if (a_label == "Noble table"sv) {
+            return "A noble's table of dark wood. Noble tier: made once you own a house."sv;
+        }
+        if (a_label == "Noble shelf"sv) {
+            return "A tall noble shelf for books, pots and clutter. Noble tier: made once you own a house."sv;
         }
         if (a_label == "Fine table"sv) {
             return "A finer table, fit for a hall."sv;
@@ -229,7 +269,7 @@
             return "A post to hitch a pack horse. Use it at camp to travel with your caravan; sleep nearby grants the road's rest blessing."sv;
         }
         if (a_label == "Cat's Eye totem"sv) {
-            return "A carved totem of bone and sinew, standing on the ground. While it stands at your camp you can use Predator Vision and Night Eye as powers (Predator Vision mod; without it you see in the dark while rested at camp)."sv;
+            return "A carved totem of bone and sinew. Once built, its night sight stays with you even when the camp is packed up; only taking it down withdraws it. With the Predator Vision mod it gives what the mod's cheats give (Night Vision and Predator Vision, on the mod's own keys). Without the mod: plain night vision, the Night Eye power."sv;
         }
         if (a_label == "Hunter's chest"sv) {
             return "A hunter's chest for pelts, arrows and tools. When you break camp, what it holds goes into your pack."sv;

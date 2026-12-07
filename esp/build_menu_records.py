@@ -13,6 +13,9 @@ import json
 import re
 import struct
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guide_data as G
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -32,14 +35,19 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
 # a notification when it opens. key: (plugin, quest form id, stage that finishes it, quest editor ID, what the player did)
 GATES = {'legion': ('Skyrim.esm', 0x0D517A, 200, 'CW01A', 'joined the Imperial Legion'),
          'stormcloak': ('Skyrim.esm', 0x0E2D29, 200, 'CW01B', 'joined the Stormcloaks'),
-         'chalice': ('Dawnguard.esm', 0x00594C, 200, 'DLC1VampireBaseIntro', 'finished The Bloodstone Chalice')}
+         'chalice': ('Dawnguard.esm', 0x00594C, 200, 'DLC1VampireBaseIntro', 'finished The Bloodstone Chalice'),
+         # 0.37.2: the Noble furniture tier. Not a quest: quest 0 means "owns a house", read from the house keys in the pack (src/BuildKits.inl
+         # HouseKeys), latched. Thane could not be verified in the masters, so it is not a gate.
+         'noble': ('Skyrim.esm', 0, 0, 'HouseKey', 'own a house')}
 GATE_OF = {'Imperial tent': 'legion', 'Large Imperial tent (hall)': 'legion', 'Imperial wall': 'legion', 'Imperial wall gate': 'legion',
            'Imperial gate tower': 'legion', 'Imperial keep tower': 'legion', 'Imperial banner': 'legion',
-           'Stormcloak banner': 'stormcloak', 'Blood chalice': 'chalice'}
+           'Stormcloak banner': 'stormcloak', 'Blood chalice': 'chalice',
+           'Noble bed': 'noble', 'Noble chair': 'noble', 'Noble bench': 'noble', 'Noble table': 'noble', 'Noble shelf': 'noble'}
 # 0.36.0: the camp crafting list's categories, Hearthfire style: (keyword suffix, the category name the list shows)
-FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Foundation', 'Foundations'), ('WardColor', 'Ward Colors'), ('Furniture', 'Furniture'), ('Storage', 'Storage'),
+FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Foundation', 'Foundations'), ('WardColor', 'Ward Colors'), ('FurnRough', 'Furniture: Rough'), ('FurnCommon', 'Furniture: Common'),
+                ('FurnFine', 'Furniture: Fine'), ('FurnNoble', 'Furniture: Noble'), ('Furniture', 'Hall Furniture'), ('Storage', 'Storage'),
                 ('Crafting', 'Crafting Stations'), ('Decor', 'Decor and Trophies'), ('Lighting', 'Lighting'), ('Lair', 'Add-ons'),
-                ('TakeDown', 'Take down')]  # 0.36.3: one "Take down" recipe per spot group removes what stands there
+                ('Guide', 'Camper\'s Guide'), ('TakeDown', 'Take down')]  # 0.36.3: one "Take down" recipe per spot group removes what stands there
 FOLDERS = [k for k, _ in FOLDER_NAMES]
 # material: (value, weight) of one, for the kit's VAL and WGT columns
 MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (10, 2.0), 0x0800E4: (3, 0.1), 0x034CD6: (1, 0.5),
@@ -57,6 +65,10 @@ FOUNDATIONS = [(1, 'Raised stone foundation, small', [(0x06F993, 12), (0x05ACE4,
 FOUND_MODEL = ('Dungeons\\Nordic\\Platforms\\NorPlatBgCorOut01.nif', [-185, -185, -64, 512, 512, 0])
 # 0.37.0 the ward bubble's colour is picked at the bench (src/Slots.inl kWardColours, same order)
 WARD_COLOURS = ['Azure', 'Sun gold', 'Emerald', 'Crimson', 'Violet', 'Frost', 'Ember', 'Dusk']
+# 0.37.2 furniture tiers (esp/guide_data.py TIERS): a piece of a tier lists under that tier's category
+TIER_FOLDER = ['FurnRough', 'FurnCommon', 'FurnFine', 'FurnNoble']
+TIER_OF = {lab: t for labs in G.TIERS.values() for t, lab in enumerate(labs)}
+TIER_OF.update({lab: 1 for lab in G.EXTRA_COMMON})
 FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
              'Trophy board': 'Decor', "Cat's Eye totem": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
@@ -165,6 +177,8 @@ def records(B):
         frec = get(f'COBJ:free:{key}')
         catname, rank = cats[p['cat']]
         folder = 'Storage' if p['type'] == 'CONT' else FOLDER_OF.get(p['label'], CAT_FOLDER.get(catname, 'Decor'))
+        if p['label'] in TIER_OF:
+            folder = TIER_FOLDER[TIER_OF[p['label']]]
         value = sum(MATS.get(m, (5, 1.0))[0] * n for m, n in p['cost'])
         weight = round(sum(MATS.get(m, (5, 1.0))[1] * n for m, n in p['cost']), 1)
         b = bounds_by_edid.get(p['edid']) or [-24, -24, 0, 24, 24, 48]
@@ -276,6 +290,21 @@ def records(B):
              B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
         takes.append((tok, gname, gvis))
+    # 0.37.2 the Camper's Guide: a readable book, made at the bench for free (Guide category) and given once by the DLL (HW_GuideGiven,
+    # src/BuildKits.inl GiveGuideOnce). Its text is written from esp/guide_data.py and the tables in this file.
+    ctx = {'folder_names': FOLDER_NAMES, 'foundations': FOUNDATIONS, 'gates': GATES, 'gate_of': GATE_OF, 'ward_colours': WARD_COLOURS,
+           'noble_did': GATES['noble'][4], 'found_sizes': [20, 28, 40]}
+    gtext = G.book_text(ctx)
+    g_book, g_grec, g_gglob = get('BOOK:HW_Guide'), get('COBJ:HW_Guide'), get('GLOB:HW_GuideGiven')
+    kws = [B.OWN | kw_kit, B.OWN | kw_folder['Guide']]
+    out['BOOK'] = [B.record('BOOK', B.OWN | g_book, [
+        B.sub('EDID', B.z('HW_CampersGuide')), B.sub('OBND', struct.pack('<6h', -9, -11, -1, 9, 11, 2)), B.sub('FULL', B.z("Hearthward: A Camper's Guide")),
+        B.sub('MODL', B.z('Clutter\\Books\\SpellTomeConjurationLowPoly.nif')), B.sub('DESC', B.z(gtext)),
+        B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
+        B.sub('DATA', struct.pack('<BBHIIf', 0, 0, 0, 0, 0, 1.0)), B.sub('INAM', struct.pack('<I', 0x0002FBB6)), B.sub('CNAM', struct.pack('<I', 0))])]
+    out['GLOB'].append(B.glob(g_gglob, 'HW_GuideGiven'))
+    out['COBJ'].append(B.record('COBJ', B.OWN | g_grec, [B.sub('EDID', B.z('HW_BuildGuide')), B.sub('CNAM', struct.pack('<I', B.OWN | g_book)),
+                                                         B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]))
     idf.write_text(json.dumps(ids, indent=1, sort_keys=True) + '\n')
     lines = ['// Generated by esp/build_menu_records.py (0.33.0): the building menu\'s kit tokens (Renzo-Hearthward.esp MISC), by catalog piece.',
              '// Do not edit; change src/CatalogDefs.inl and rebuild the esp.', '#pragma once',
@@ -298,6 +327,7 @@ def records(B):
               f'constexpr std::array<FoundDef, {len(founds)}> kFoundDefs{{ {{']
     lines += [f'    FoundDef{{ 0x{tok:03X}, {tier}, "{label}", {{ ' + ', '.join(f'Catalog::Cost{{ 0x{m:06X}, {n} }}' for m, n in cost) + ' } },' for tok, tier, label, cost in founds]
     lines += ['} };', '']
+    lines += [f'constexpr std::uint32_t kGuideBook = 0x{g_book:03X}, kGuideGlob = 0x{g_gglob:03X};  // 0.37.2 the Camper\'s Guide', '']
     # the crafting list's categories, and each piece's category and attunement GLOB
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',
               f'constexpr std::array<std::uint8_t, {len(defs)}> kKitFolderOf{{ {{ ' + ', '.join(str(FOLDERS.index(folder)) for _, _, _, folder, *_ in defs) + ' } };',

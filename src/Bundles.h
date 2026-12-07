@@ -82,6 +82,7 @@ namespace HW::Bundles
 
     // 0.19.0 site instances (main thread). Kinds 0 Hunter, 1 War, 2 Roost, 3 Caravan, 4 the neutral camp, 5 Arcane (0.20.0).
     bool         CampStanding(std::int32_t a_kind);
+    void         CatsEyeTotemTakenDown();  // 0.37.2: the Cat's Eye totem was taken down at the bench (not packed up): its power goes
     std::int32_t LiftCamp(float a_delta);  // 0.37.0: the basic camp's pieces up or down onto a new foundation top (the fire laid again); how many moved
     std::int32_t HunterPoints();
     bool         HunterLearned();
