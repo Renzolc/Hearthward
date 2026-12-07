@@ -1018,6 +1018,7 @@ bool LoadRecord(SKSE::SerializationInterface *serialization, std::uint32_t type,
     return false;
   return true;
 }
+std::string GrassStatus() { return Grass::Status(); }
 bool Busy() {
   return busy.load() || CollisionPending() || !requests.empty();
 }

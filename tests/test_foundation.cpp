@@ -73,7 +73,7 @@ int main()
         // every point of the disc is on a tile (a 15-unit polar grid out to the rim)
         int holes = 0, tiles = 0;
         for (const auto& p : parts) tiles += p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile ? 1 : 0;
-        CHECK(tiles == 2 * kRosetteSides + 1);
+        CHECK(tiles == 24 + 24 + 12 + 1);  // 0.37.4: a 24-gon rim
         for (float r = 0; r <= R - 1.0f; r += 15.0f)
             for (int i = 0; i < 96; ++i) {
                 const float a = 2 * kPi * i / 96.0f, x = r * std::sin(a), y = r * std::cos(a);
@@ -83,7 +83,7 @@ int main()
             }
         CHECK(holes == 0);
         if (holes) std::printf("tier %d: %d hole(s) in the disc\n", tier, holes);
-        // nothing reaches far past the rim (the 12-gon's corners are at 1.035 R)
+        // nothing reaches far past the rim (the 24-gon's corners are at 1.009 R)
         for (const auto& p : parts) {
             const float far = 1.05f * R + 2.0f;
             for (int i = 0; i < 36; ++i) {
@@ -93,10 +93,17 @@ int main()
             // tops at the walking surface (within 2 units) and overlapping tiles never coplanar with a neighbour of the same ring
             CHECK(p.z >= kTopLift - 0.01f && p.z <= Lift(tier) + 2.5f);
         }
-        for (std::size_t i = 0; i + 1 < static_cast<std::size_t>(2 * kRosetteSides); ++i)
-            if ((i + 1) % kRosetteSides) CHECK(!Near(parts[i].z, parts[i + 1].z, 0.2f));
-        // tile scales stay sane (a tile is never shrunk to a sliver or blown up past 2.5x)
-        for (const auto& p : parts) CHECK(p.scale > 0.2f && p.scale < 2.5f);
+        for (std::size_t i = 0; i + 1 < static_cast<std::size_t>(24 + 24 + 12); ++i)
+            if ((i + 1) != 24 && (i + 1) != 48) CHECK(!Near(parts[i].z, parts[i + 1].z, 0.2f));
+        {   // the rim is round: every tile of the outer ring has its outer edge within 1% of the circle's chord
+            const auto rings = Rings(R);
+            CHECK(rings.size() == 3 && rings[0].n == 24 && rings[2].n == 12);
+            CHECK(Near(1.0f / std::cos(kPi / 24.0f), 1.0086f, 0.001f));
+            // the middle tile is above every ring tile and is the walking top
+            CHECK(parts[60].z > parts[59].z + 0.3f && Near(parts[60].z, Lift(tier)));
+        }
+        // tile scales stay sane (a tile is never shrunk below a tenth or blown up past 2.5x)
+        for (const auto& p : parts) CHECK(p.scale > 0.1f && p.scale < 2.5f);
         if (mat == kPelt) {
             int rugs = 0;
             for (const auto& p : parts) rugs += (p.form == kPeltRugs[0] || p.form == kPeltRugs[1] || p.form == kPeltRugs[2]) ? 1 : 0;

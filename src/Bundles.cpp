@@ -26,6 +26,7 @@
 #include "ClearGuard.h"
 #include "PlacementMath.h"
 #include "Ground.h"
+#include "HorseMath.h"
 #include "Lair.h"
 #include "Settings.h"
 #include "Sites.h"
@@ -1612,8 +1613,10 @@ namespace HW::Bundles
         // ---- set up / pack up ----
         void PackUp(std::int32_t a_kind, bool a_quiet = false);
         float FlatR(std::int32_t a_kind);   // 0.37.3 (below)
-        constexpr float kClearRMax = 1044.0f + 100.0f;  // the large foundation's cleared disk (a pack-up restores at least this far)
+        constexpr float kClearRMax = 1044.0f + 100.0f;  // + the clearing margin (below)  // the large foundation's cleared disk (a pack-up restores at least this far)
         float ClearR(std::int32_t a_kind);
+        float             g_clearedR = 0.0f;  // 0.37.4: what the basic camp has cleared so far (a disk radius incl. the margin; 0 = not known, as after a load)
+        clock::time_point g_keepUntil{}, g_keepNext{};  // GroundKeep (below RefitCamp)
         void StowTrunk(bool a_empty);
         void RebuildHunter();
         void SetUp(std::int32_t a_kind);
@@ -1837,8 +1840,12 @@ namespace HW::Bundles
                     }
                 }
                 if (s.clearGrass) {
-                    grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, ClearR(a_kind), c.stroke, false);
+                    grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, ClearR(a_kind) + s.objectClearMarginUnits, c.stroke, false);  // 0.37.4: the same disk as the objects
                 }
+            }
+            if (a_kind == kNeutral) {
+                g_clearedR = ClearR(a_kind) + s.objectClearMarginUnits;
+                g_keepUntil = clock::now() + 150s, g_keepNext = clock::now() + 4s;
             }
             if (a_kind == kNeutral) {  // 0.37.0: its foundation (the dirt pad, or the raised one you built) goes down first
                 Arrange::FoundationPitched(Arrange::OwnerId('C', "4"), c.center, c.heading, ws);
@@ -1942,7 +1949,7 @@ namespace HW::Bundles
             bool grass = false;
             if (c.stroke) {
                 SkyBuild::Terrain::QueueRestore(c.stroke);
-                grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, a_kind == kNeutral ? std::max(d.clearRadius, kClearRMax) : d.clearRadius, c.stroke, true);
+                grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, a_kind == kNeutral ? std::max(d.clearRadius, kClearRMax + Settings::Get().objectClearMarginUnits) : d.clearRadius, c.stroke, true);
             }
             logger::info("Pack up {}: removed {} pieces, restored {} cleared refs, grass {}, ground restore queued for stroke {}", d.id, c.objects.size(), c.flora.size(), grass,
                 c.stroke);
@@ -2482,13 +2489,245 @@ namespace HW::Bundles
 
         bool SurvivalOn() { return f.survOn && f.survExh && f.survOn->value >= 1.0f; }
 
-        RE::Actor* OwnedHorse(RE::PlayerCharacter* a_player)
+
+        // ---- 0.37.4: finding the player's horse (see HorseMath.h for the order) ----
+        struct HorseMods
         {
-            auto horse = a_player->GetInfoRuntimeData().lastRiddenMount.get();
-            if (!horse || horse->IsDead() || (f.horseFaction && !horse->IsInFaction(f.horseFaction))) {
+            bool                          done{ false };
+            std::vector<RE::TESFaction*>  own;    // a horse in one is the player's
+            std::vector<RE::TESFaction*>  wild;   // a horse in one is wild or for sale, never taken
+            std::vector<RE::BGSListForm*> lists;  // a horse in one is the player's
+            std::string                   seen;
+        } g_hm;
+        RE::FormID                         g_lastHorse{ 0 };  // the horse Hearthward saw you mount (HWV1)
+        RE::FormID                         g_mountCand{ 0 };  // a horse just activated; confirmed once you are on it
+        clock::time_point                  g_mountCandAt{};
+        std::string                        g_horseWhy;        // where the last look stopped (for the log)
+
+        void ResolveHorseMods()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (g_hm.done || !dh) {
+                return;
+            }
+            g_hm.done = true;
+            struct Known { const char* plugin; RE::FormID id; int kind; const char* what; };
+            // A Horse's Life (AHorsesLife.esl). Local ids were read from the plugin's own records.
+            static constexpr Known kKnown[] = {
+                { "AHorsesLife.esl", 0x007, 0, "AHLCurrentHorsesFaction" },
+                { "AHorsesLife.esl", 0x1E6, 0, "AHLHorseOwnerFaction" },
+                { "AHorsesLife.esl", 0x072, 1, "AHLWildHorseFaction" },
+                { "AHorsesLife.esl", 0x008, 1, "AHLPotentialHorsesFaction" },
+                { "AHorsesLife.esl", 0x00C, 2, "AHLCurrentHorses list" },
+            };
+            for (const auto& k : kKnown) {
+                if (!dh->LookupModByName(k.plugin)) {
+                    continue;
+                }
+                bool ok = false;
+                if (k.kind == 2) {
+                    if (auto* l = dh->LookupForm<RE::BGSListForm>(k.id, k.plugin)) {
+                        g_hm.lists.push_back(l);
+                        ok = true;
+                    }
+                } else if (auto* fa = dh->LookupForm<RE::TESFaction>(k.id, k.plugin)) {
+                    (k.kind == 0 ? g_hm.own : g_hm.wild).push_back(fa);
+                    ok = true;
+                }
+                g_hm.seen += std::format("{}{}{}", g_hm.seen.empty() ? "" : ", ", k.what, ok ? "" : " (missing)");
+            }
+            for (const auto& e : HorseMath::ParseList(Settings::Get().horseFactions)) {
+                if (!dh->LookupModByName(e.plugin)) {
+                    logger::info("Horses: sHorseFactions entry {}|{:X}: that plugin is not installed, skipped", e.plugin, e.id);
+                    continue;
+                }
+                if (auto* fa = dh->LookupForm<RE::TESFaction>(e.id, e.plugin)) {
+                    g_hm.own.push_back(fa);
+                    g_hm.seen += std::format("{}{}|{:X}", g_hm.seen.empty() ? "" : ", ", e.plugin, e.id);
+                }
+            }
+            logger::info("Horses: player-horse sources: PlayerHorseFaction{}{}; A Horse's Life {}", g_hm.seen.empty() ? "" : ", ", g_hm.seen, dh->LookupModByName("AHorsesLife.esl") ? "installed" : "not installed");
+        }
+
+        bool HorseLike(RE::Actor* a_actor)
+        {
+            if (!a_actor) {
+                return false;
+            }
+            if (a_actor->IsAMount()) {
+                return true;
+            }
+            auto* race = a_actor->GetRace();
+            if (!race) {
+                return false;
+            }
+            const auto low = [](const char* s) {
+                std::string t = s ? s : "";
+                std::ranges::transform(t, t.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                return t;
+            };
+            for (int sex = 0; sex < 2; ++sex) {  // the horse skeleton / behaviour graph is what makes a race mountable
+                if (low(race->skeletonModels[sex].GetModel()).find("horse") != std::string::npos || low(race->behaviorGraphs[sex].GetModel()).find("horse") != std::string::npos) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool InAny(RE::Actor* a_actor, const std::vector<RE::TESFaction*>& a_list)
+        {
+            return std::ranges::any_of(a_list, [&](auto* fa) { return fa && a_actor->IsInFaction(fa); });
+        }
+
+        bool PlayerHorse(RE::Actor* a_actor, RE::PlayerCharacter* a_player)
+        {
+            if (f.horseFaction && a_actor->IsInFaction(f.horseFaction)) {
+                return true;
+            }
+            auto* owner = a_actor->GetOwner();
+            if (owner && (owner == a_player || owner == a_player->GetActorBase())) {
+                return true;
+            }
+            if (InAny(a_actor, g_hm.own)) {
+                return true;
+            }
+            auto* base = a_actor->GetActorBase();
+            return std::ranges::any_of(g_hm.lists, [&](auto* l) { return l && (l->HasForm(a_actor) || (base && l->HasForm(base))); });
+        }
+
+        HorseMath::Cand MakeCand(RE::Actor* a_actor, RE::PlayerCharacter* a_player)
+        {
+            HorseMath::Cand c;
+            c.id = a_actor->GetFormID();
+            c.dist = a_actor->GetWorldspace() == a_player->GetWorldspace() ? Dist2D(a_actor->GetPosition(), a_player->GetPosition()) : 1e9f;
+            c.alive = !a_actor->IsDead() && !a_actor->IsDeleted() && !a_actor->IsDisabled();
+            c.mountable = HorseLike(a_actor);
+            c.hostile = a_actor->IsHostileToActor(a_player);
+            auto* owner = a_actor->GetOwner();
+            c.ownedByOther = owner && owner != a_player && owner != a_player->GetActorBase() && !(owner->Is(RE::FormType::Faction) && std::ranges::find(g_hm.own, static_cast<RE::TESFaction*>(owner)) != g_hm.own.end());
+            c.wild = InAny(a_actor, g_hm.wild);
+            c.playerOwned = PlayerHorse(a_actor, a_player);
+            c.beingRidden = a_actor->IsBeingRidden();
+            return c;
+        }
+
+        void HorseDump(RE::PlayerCharacter* a_player)
+        {
+            logger::info("Horses: none found ({}). On mount {}, engine last-ridden {:08X}, remembered {:08X}", g_horseWhy, a_player->IsOnMount(),
+                a_player->GetInfoRuntimeData().lastRiddenMount.get() ? a_player->GetInfoRuntimeData().lastRiddenMount.get()->GetFormID() : 0u, g_lastHorse);
+            auto* pl = RE::ProcessLists::GetSingleton();
+            int   n = 0;
+            if (!pl) {
+                return;
+            }
+            for (auto* list : { &pl->highActorHandles, &pl->middleHighActorHandles }) {
+                for (auto& h : *list) {
+                    auto a = h.get();
+                    if (!a || a.get() == a_player || !HorseLike(a.get()) || n >= 8) {
+                        continue;
+                    }
+                    const auto c = MakeCand(a.get(), a_player);
+                    if (c.dist > 3500.0f) {
+                        continue;
+                    }
+                    ++n;
+                    std::string fac;
+                    if (auto* b = a->GetActorBase()) {
+                        for (auto& fr : b->factions) {
+                            if (fr.faction && fr.rank >= 0) {
+                                fac += std::format(" {:08X}", fr.faction->GetFormID());
+                            }
+                        }
+                    }
+                    auto* ob = a->GetBaseObject();
+                    auto* file = ob ? ob->GetFile(0) : nullptr;
+                    logger::info("Horses:   {:08X} '{}' base {:08X} ({}) at {:.0f}: alive {} hostile {} owner {:08X} wild {} yours {} ridden {} factions{}", a->GetFormID(), a->GetName(),
+                        ob ? ob->GetFormID() : 0u, file ? file->GetFilename() : "?", c.dist, c.alive, c.hostile, a->GetOwner() ? a->GetOwner()->GetFormID() : 0u, c.wild, c.playerOwned,
+                        c.beingRidden, fac.empty() ? " none" : fac);
+                }
+            }
+            if (!n) {
+                logger::info("Horses:   no loaded horse within 3500 units");
+            }
+        }
+
+        RE::Actor* FindHorse(RE::PlayerCharacter* a_player, HorseMath::Source* a_src = nullptr)
+        {
+            ResolveHorseMods();
+            if (a_src) {
+                *a_src = HorseMath::Source::None;
+            }
+            RE::NiPointer<RE::Actor> mount;
+            if (a_player->IsOnMount() && a_player->GetMount(mount) && mount && g_lastHorse != mount->GetFormID()) {
+                g_lastHorse = mount->GetFormID();  // you are on it right now: that is the one
+                logger::info("Horses: remembered {:08X} '{}' (you are riding it)", g_lastHorse, mount->GetName());
+            }
+            std::optional<HorseMath::Cand> engine, remembered;
+            RE::Actor*                     engineA = a_player->GetInfoRuntimeData().lastRiddenMount.get().get();
+            if (engineA) {
+                engine = MakeCand(engineA, a_player);
+            }
+            RE::Actor* remA = g_lastHorse ? RE::TESForm::LookupByID<RE::Actor>(g_lastHorse) : nullptr;
+            if (remA) {
+                remembered = MakeCand(remA, a_player);
+            }
+            std::vector<HorseMath::Cand> scan;
+            if (auto* pl = RE::ProcessLists::GetSingleton()) {
+                for (auto* list : { &pl->highActorHandles, &pl->middleHighActorHandles }) {
+                    for (auto& h : *list) {
+                        auto a = h.get();
+                        if (a && a.get() != a_player && HorseLike(a.get())) {
+                            scan.push_back(MakeCand(a.get(), a_player));
+                        }
+                    }
+                }
+            }
+            const auto r = HorseMath::Pick(engine, remembered, scan);
+            if (r.source == HorseMath::Source::None) {
+                g_horseWhy = std::format("engine {}, remembered {}, {} loaded horse(s) scanned", engineA ? "unusable" : "empty", remA ? "unusable" : g_lastHorse ? "not loaded" : "none", scan.size());
                 return nullptr;
             }
-            return horse.get();
+            RE::Actor* out = r.source == HorseMath::Source::Engine ? engineA : r.source == HorseMath::Source::Remembered ? remA : RE::TESForm::LookupByID<RE::Actor>(r.id);
+            if (a_src) {
+                *a_src = r.source;
+            }
+            if (out && r.id != g_lastHorse && r.source != HorseMath::Source::Nearest) {
+                g_lastHorse = r.id;
+            }
+            return out;
+        }
+
+        // the mount event: a horse you activate is confirmed once you are on it (a second or two later), then remembered in the co-save
+        void MountCandidate(RE::FormID a_id)
+        {
+            g_mountCand = a_id;
+            g_mountCandAt = clock::now();
+        }
+        void MountWatch(RE::PlayerCharacter* a_player)
+        {
+            if (!g_mountCand) {
+                return;
+            }
+            if (clock::now() - g_mountCandAt > std::chrono::seconds(8)) {
+                g_mountCand = 0;
+                return;
+            }
+            RE::NiPointer<RE::Actor> mount;
+            if (a_player->IsOnMount() && a_player->GetMount(mount) && mount) {
+                if (g_lastHorse != mount->GetFormID()) {
+                    logger::info("Horses: you mounted {:08X} '{}': remembered", mount->GetFormID(), mount->GetName());
+                }
+                g_lastHorse = mount->GetFormID();
+                g_mountCand = 0;
+            }
+        }
+
+        // the caravan's horse must be yours: the "nearest tame horse" fallback is for the hitching post only
+        RE::Actor* OwnedHorse(RE::PlayerCharacter* a_player)
+        {
+            HorseMath::Source src{};
+            auto*             h = FindHorse(a_player, &src);
+            return src == HorseMath::Source::Nearest ? nullptr : h;
         }
 
         bool IsFeed(RE::TESBoundObject* a_obj)
@@ -2686,6 +2925,8 @@ namespace HW::Bundles
         {
             RE::FormID horse{ 0 };
             RE::FormID post{ 0 };
+            std::uint8_t      putBacks{ 0 };  // 0.37.4: put-backs in the current window; a horse mod keeps walking it off if this climbs
+            clock::time_point windowFrom{};
         } g_hitch;
         constexpr float kHitchHold = 420.0f;  // 6 m
         void            UsePost();
@@ -2693,6 +2934,9 @@ namespace HW::Bundles
         {
             if (g_hitch.horse) {
                 logger::info("Hitching post: horse {:08X} released ({})", g_hitch.horse, a_why);
+                if (auto* h = Ref(g_hitch.horse) ? Ref(g_hitch.horse)->As<RE::Actor>() : nullptr; h && !h->IsDead()) {
+                    h->EvaluatePackage();  // 0.37.4: back to whatever the horse's own mod has it doing (follow, wait, graze, stable)
+                }
             }
             g_hitch = HitchState{};
         }
@@ -2713,14 +2957,22 @@ namespace HW::Bundles
                 Notify("You untie your horse. It is free to go; mount it when you are ready.");
                 return;
             }
-            auto* horse = OwnedHorse(player);
-            if (!horse) {
-                Notify("You have no horse to hitch. Ride one first: the post hitches the horse you rode last.");
+            if (player->IsOnMount()) {
+                Notify("Get down first, then tie your horse to the post.");
                 return;
             }
+            HorseMath::Source src{};
+            auto*             horse = FindHorse(player, &src);
+            if (!horse) {
+                HorseDump(player);  // 0.37.4: what it saw, for the log
+                Notify("No horse of yours is close enough to hitch. Bring it near the post, or ride it once.");
+                return;
+            }
+            logger::info("Hitching post {:08X}: horse {:08X} '{}' chosen: {}", a_post, horse->GetFormID(), horse->GetName(), HorseMath::Name(src));
             const bool sameWs = horse->GetWorldspace() == player->GetWorldspace();
             const float d = sameWs ? Dist2D(horse->GetPosition(), post->GetPosition()) : 1e9f;
             if (d > kCallReach) {
+                logger::info("Hitching post: horse {:08X} is {:.0f} away (over {:.0f})", horse->GetFormID(), d, kCallReach);
                 Notify("Your horse is too far away to hear you. Bring it closer to the post.");
                 return;
             }
@@ -2759,8 +3011,18 @@ namespace HW::Bundles
             if (away <= kHitchHold) {
                 return;
             }
-            if (Dist2D(a_player->GetPosition(), horse->GetPosition()) < 350.0f) {
+            if (Dist2D(a_player->GetPosition(), horse->GetPosition()) < 350.0f || (horse->As<RE::Actor>() && horse->As<RE::Actor>()->IsBeingRidden())) {
                 HitchRelease("you took it");  // you got on it, or are leading it
+                return;
+            }
+            // 0.37.4: a horse mod's follow / wait package walks it off again and again: do not fight it, give it back
+            if (clock::now() - g_hitch.windowFrom > std::chrono::seconds(90)) {
+                g_hitch.windowFrom = clock::now();
+                g_hitch.putBacks = 0;
+            }
+            if (++g_hitch.putBacks > 3) {
+                HitchRelease("another mod keeps moving this horse (a follow or wait package): left to it");
+                Notify("Your horse will not stay tied: another mod is moving it. It is free.");
                 return;
             }
             auto p = post->GetPosition();
@@ -3406,7 +3668,10 @@ namespace HW::Bundles
             LedgerTick(player);
             if (static auto s_hitchAt = clock::now(); clock::now() - s_hitchAt >= 1s) {
                 s_hitchAt = clock::now();
+                MountWatch(player);
                 HitchTick(player);  // 0.37.2
+                GroundKeep();       // 0.37.4
+                CampStones(Arrange::FirePitStanding());  // 0.37.4
             }
             if (static auto s_peltAt = clock::now(); clock::now() - s_peltAt >= 500ms) {
                 s_peltAt = clock::now();
@@ -3554,6 +3819,9 @@ namespace HW::Bundles
                 if (auto* a = a_event->objectActivated->As<RE::Actor>(); a && a->IsDead() && IsAnimal(a)) {
                     g_q.lastCorpse = id;  // 0.9.0: for SHO's skinning (see the container sink)
                     g_q.lastCorpseAt = clock::now();
+                }
+                if (auto* mt = a_event->objectActivated->As<RE::Actor>(); mt && !mt->IsDead() && HorseLike(mt)) {
+                    QueueMain([id] { MountCandidate(id); });  // 0.37.4: you activated a horse: remembered once you are on it
                 }
                 if (LedgerOnActivate(a_event->objectActivated.get())) {
                     return RE::BSEventNotifyControl::kContinue;
@@ -4101,7 +4369,7 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(learned);
         }
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
-        SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWP1')
+        SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWY1'; 0.37.2 wrote it as 'HWP1', which the lairs' own record also uses)
         if (a_intfc->OpenRecord('HWT1', 1)) {  // 0.37.2: pelts offered, by kind, and the hides hanging on the boards
             for (const auto n : g_peltS.n) {
                 a_intfc->WriteRecordData(n);
@@ -4119,10 +4387,20 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(g_hitch.horse);
             a_intfc->WriteRecordData(g_hitch.post);
         }
+        if (g_lastHorse && a_intfc->OpenRecord('HWV1', 1)) {  // 0.37.4: the horse you were seen to mount
+            a_intfc->WriteRecordData(g_lastHorse);
+        }
         if (g_bedRest.spell && a_intfc->OpenRecord('HWR1', 1)) {  // 0.37.2: a bed's rest that is still running
             a_intfc->WriteRecordData(g_bedRest.spell);
             a_intfc->WriteRecordData(g_bedRest.expires);
         }
+    }
+
+    RE::Actor* FindPlayerHorse(RE::PlayerCharacter* a_player) { return FindHorse(a_player); }  // 0.37.4: Horse's Rest uses the same look
+
+    void LoadCatsEyeLegacy(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
+    {
+        LoadCatsEye(a_intfc, a_version);
     }
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
@@ -4160,6 +4438,18 @@ namespace HW::Bundles
             }
             return true;
         }
+        if (a_type == 'HWV1') {
+            g_lastHorse = 0;
+            if (a_version == 1) {
+                RE::FormID h{};
+                a_intfc->ReadRecordData(h);
+                if (!a_intfc->ResolveFormID(h, h)) {
+                    h = 0;
+                }
+                g_lastHorse = h;
+            }
+            return true;
+        }
         if (a_type == 'HWR1') {
             g_bedRest = BedRestState{};
             if (a_version == 1) {
@@ -4172,7 +4462,7 @@ namespace HW::Bundles
             }
             return true;
         }
-        if (a_type == 'HWP1') {
+        if (a_type == 'HWY1') {
             LoadCatsEye(a_intfc, a_version);
             return true;
         }
@@ -4345,6 +4635,9 @@ namespace HW::Bundles
         g_catsEye = CatsEyeState{};
         g_bedRest = BedRestState{};
         g_hitch = HitchState{};
+        g_lastHorse = 0;
+        g_mountCand = 0;
+        g_hm = HorseMods{};
         g_peltS = PeltState{};
         g_q = Ledger{};
         g_skinSet.clear();
@@ -4693,6 +4986,35 @@ namespace HW::Bundles
         a_pos = r->GetPosition();
         return true;
     }
+    // 0.37.4: the base campfire's round ring of stones (the only visible shape of _camp_campfirebase.nif, 'L1_RocksBottomLogsDirt01': 292
+    // vertices, 17 rocks 40..110 units out, one texture, MountainSlab02) is hidden while the stone fire pit stands round it. Its logs, flames, embers
+    // and light are other meshes (the Campfire mod's fuel nifs) and its collision, activator, scripts and furniture markers are untouched: the shape
+    // is only culled (a flag on the node), so taking the pit down brings it back at once, and it is re-applied whenever the fire's 3D is rebuilt.
+    void         CampStones(bool a_hide)
+    {
+        auto&       c = g_camps[kNeutral];
+        auto*       ref = c.active && c.campfireRef ? Ref(c.campfireRef) : nullptr;
+        auto* root = ref && !ref->IsDeleted() ? ref->Get3D() : nullptr;
+        if (!root) {
+            return;
+        }
+        int changed = 0, seen = 0;
+        RE::BSVisit::TraverseScenegraphGeometries(root, [&](RE::BSGeometry* a_geo) {
+            std::string n = a_geo->name.c_str() ? a_geo->name.c_str() : "";
+            std::ranges::transform(n, n.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            if (n.starts_with("l1_rocks")) {
+                ++seen;
+                if (a_geo->GetAppCulled() != a_hide) {
+                    a_geo->SetAppCulled(a_hide);
+                    ++changed;
+                }
+            }
+            return RE::BSVisit::BSVisitControl::kContinue;
+        });
+        if (changed) {
+            logger::info("Campfire: its round stones {} ({} shape(s)); the stone fire pit's blocks {}", a_hide ? "hidden" : "shown again", seen, a_hide ? "stay" : "are gone");
+        }
+    }
     void         RefitCamp()
     {
         auto&       c = g_camps[kNeutral];
@@ -4700,10 +5022,17 @@ namespace HW::Bundles
         if (!c.active) {
             return;
         }
-        std::size_t cleared = 0;
+        const float newR = ClearR(kNeutral) + s.objectClearMarginUnits;
+        const float oldR = g_clearedR > 0.0f ? g_clearedR : kClearRMax + s.objectClearMarginUnits;
+        const bool  shrink = newR < oldR - 1.0f;  // a smaller foundation: what lay past it comes back
+        std::size_t cleared = 0, back = 0;
         if (s.clearObjects) {
-            const auto more = Ground::ClearObjects(c.center, ClearR(kNeutral) + s.objectClearMarginUnits, c.groundZ - 512.0f, c.groundZ + 700.0f, s.maxClearObjectUnits,
-                s.clearLooseItems, nullptr);
+            if (shrink) {
+                const auto n = c.flora.size();
+                c.flora = Ground::RestoreFlora(c.flora, true);  // every ref we hid is shown again; those under the new disk are hidden again below
+                back = n - c.flora.size();
+            }
+            const auto more = Ground::ClearObjects(c.center, newR, c.groundZ - 512.0f, c.groundZ + 700.0f, s.maxClearObjectUnits, s.clearLooseItems, nullptr);
             for (const auto id : more) {
                 if (std::find(c.flora.begin(), c.flora.end(), id) == c.flora.end()) {
                     c.flora.push_back(id);
@@ -4728,9 +5057,59 @@ namespace HW::Bundles
             }
         }
         if (c.stroke && s.clearGrass) {
-            grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, ClearR(kNeutral), c.stroke, false);
+            if (shrink) {
+                SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, oldR, c.stroke, true);  // the grass past the new rim grows back
+            }
+            grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, newR, c.stroke, false);
         }
-        logger::info("Camp refit: levelled to {:.0f} ({}), cleared to {:.0f} ({} more object(s), grass {})", FlatR(kNeutral), leveled, ClearR(kNeutral), cleared, grass);
+        g_clearedR = newR;
+        g_keepUntil = clock::now() + 150s, g_keepNext = clock::now() + 4s;
+        logger::info("Camp refit: levelled to {:.0f} ({}), cleared to {:.0f} ({} more object(s), {} shown again, grass {}{}); {}", FlatR(kNeutral), leveled, newR, cleared, back, grass,
+            shrink ? ", the ring past the new rim restored" : "", SkyBuild::Terrain::GrassStatus());
+    }
+    // a camp's ground keeps its clearing for a couple of minutes after it is set up or refitted: cells and refs that stream in late
+    // (the disk is up to 2.4 km across) are hidden when they arrive, the level is asked for again (it is idempotent) and the grass hider's
+    // state is logged, so a patch of grass that shows says what the hider was doing
+    void         GroundKeep()
+    {
+        auto& c = g_camps[kNeutral];
+        if (!c.active) {
+            g_clearedR = 0.0f;
+            return;
+        }
+        const auto now = clock::now();
+        if (g_clearedR <= 0.0f) {  // after a load: the first keep also re-asserts the clearing
+            g_clearedR = ClearR(kNeutral) + Settings::Get().objectClearMarginUnits;
+            g_keepUntil = now + 90s, g_keepNext = now;
+        }
+        if (now > g_keepUntil || now < g_keepNext) {
+            return;
+        }
+        g_keepNext = now + 8s;
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || player->GetWorldspace() == nullptr || player->GetWorldspace()->GetFormID() != c.worldspace ||
+            std::hypot(player->GetPosition().x - c.center.x, player->GetPosition().y - c.center.y) > 3200.0f) {
+            return;
+        }
+        const auto& s = Settings::Get();
+        std::size_t cleared = 0;
+        if (s.clearObjects) {
+            for (const auto id : Ground::ClearObjects(c.center, g_clearedR, c.groundZ - 512.0f, c.groundZ + 700.0f, s.maxClearObjectUnits, s.clearLooseItems, nullptr)) {
+                if (std::find(c.flora.begin(), c.flora.end(), id) == c.flora.end()) {
+                    c.flora.push_back(id);
+                    ++cleared;
+                }
+            }
+        }
+        bool level = false;
+        if (c.stroke && s.shapeTerrain && !SkyBuild::Terrain::Busy()) {
+            SkyBuild::Terrain::FootprintRequest r;
+            r.world = c.worldspace, r.x = c.center.x, r.y = c.center.y, r.flatRadius = FlatR(kNeutral), r.height = c.groundZ, r.ramp = s.bundleRampUnits, r.stroke = c.stroke;
+            std::string err;
+            level = SkyBuild::Terrain::QueueLevel(r, err);
+        }
+        const bool grass = c.stroke && s.clearGrass && SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, g_clearedR, c.stroke, false);
+        logger::info("Camp ground keep: radius {:.0f}, {} late object(s) hidden, level asked {}, grass newly painted {}; {}", g_clearedR, cleared, level, grass, SkyBuild::Terrain::GrassStatus());
     }
     bool AtYourCamp(RE::PlayerCharacter* a_player) { return AtHome(a_player); }
     bool AddonStanding(RE::TESBoundObject* a_base) { return AddonStandingOf(a_base); }

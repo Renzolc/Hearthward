@@ -1990,7 +1990,7 @@ namespace HW::Arrange
             logger::info("Co-save: HWD1 debug: free cost {}, no rank gates {}, camp rank override {}, road steps forced {}", g_debug.freeCost, g_debug.freeRank, g_debug.rank, g_debug.road);
         }
         FoundSave(a_intfc);  // 0.37.0 HWF1
-        StorageSave(a_intfc);  // 0.37.3 HWB1
+        StorageSave(a_intfc);  // 0.37.3 HWQ1
     }
     DebugCamp& Debug() { return g_debug; }
     float FoundationLift(std::uint32_t a_owner)
@@ -2001,6 +2001,18 @@ namespace HW::Arrange
     void FoundationPitched(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws) { FoundPitchedImpl(a_owner, a_center, a_heading, a_ws); }
     void FoundationPacked(std::uint32_t a_owner) { FoundPackedImpl(a_owner); }
     bool FoundationTopAt(float a_x, float a_y, float& a_z) { return FoundTopAt(a_x, a_y, a_z); }
+    // 0.37.4: a stone fire pit stands (a built piece of its base that is up and enabled)
+    bool FirePitStanding()
+    {
+        for (const auto& [id, f] : g_free) {
+            auto* r = f.placed ? Ref(id) : nullptr;
+            auto* b = r ? r->GetBaseObject() : nullptr;
+            if (b && b->GetFormID() == kFirePitBase && !r->IsDeleted() && !r->IsDisabled()) {
+                return true;
+            }
+        }
+        return false;
+    }
     void FoundationFit(std::uint32_t a_owner, float& a_flat, float& a_clear)
     {
         const auto it = g_found.find(a_owner);
@@ -2017,7 +2029,7 @@ namespace HW::Arrange
     {
         if (a_type == kStorageRecord) {  // 0.37.3
             if (!StorageLoad(a_intfc, a_version)) {
-                logger::warn("Co-save: HWB1 version {} not understood; storage skipped", a_version);
+                logger::warn("Co-save: HWQ1 version {} not understood; storage skipped", a_version);
             }
             return true;
         }

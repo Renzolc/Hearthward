@@ -31,6 +31,8 @@ namespace HW::Bundles
 
     void Save(SKSE::SerializationInterface* a_intfc);
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version);
+    // 0.37.2 wrote the Cat's Eye flag as a 4-byte 'HWP1' (the lairs' own persist record is 12 bytes): the dispatcher passes that one here
+    void LoadCatsEyeLegacy(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version);
     void Revert();
 
     // 0.14.0 Site Ledgers: the standing camp of a kind (1 War, 2 Roost, 3 Caravan) as a frame for the site's own pieces.
@@ -84,6 +86,9 @@ namespace HW::Bundles
     bool         CampStanding(std::int32_t a_kind);
     void         CatsEyeTotemTakenDown();  // 0.37.2: the Cat's Eye totem was taken down at the bench (not packed up): its power goes
     void         RefitCamp();
+    void         CampStones(bool a_hide);  // 0.37.4: hide / show the base campfire's round stones (the stone fire pit stands round it)
+    RE::Actor*   FindPlayerHorse(RE::PlayerCharacter* a_player);  // 0.37.4: your horse (last ridden, remembered, owned, or the nearest tame one)
+    void         GroundKeep();  // 0.37.4: a camp's clearing and levelling are kept for a while (late cells, late refs); logged
     bool         CampfireAt(RE::NiPoint3& a_pos);  // 0.37.3: where the basic camp's campfire stands (false: none)  // 0.37.3: the foundation changed size: level and clear the ground to its new radius
     std::int32_t LiftCamp(float a_delta);  // 0.37.0: the basic camp's pieces up or down onto a new foundation top (the fire laid again); how many moved
     std::int32_t HunterPoints();

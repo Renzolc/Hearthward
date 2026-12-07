@@ -51,6 +51,6 @@ namespace HW::Terrain
     void Save(SKSE::SerializationInterface* a_intfc);
     void Load(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version);
     void Revert();
-    inline constexpr std::uint32_t kRecord = 'HWT1';
+    inline constexpr std::uint32_t kRecord = 'HWZ0';
     inline constexpr std::uint32_t kVersion = 1;
 }

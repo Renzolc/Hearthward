@@ -52,9 +52,9 @@ namespace FoundationMath
     constexpr int                    kSizes = 3;
     constexpr std::array<float, 3>   kRadius{ { 435.0f, 696.0f, 1044.0f } };  // 6.2, 9.9, 14.9 m
     constexpr float                  kTopLift = 3.0f;                         // the tiles' top above the levelled ground
+    constexpr float                  kCentreLift = kTopLift + 0.35f * 6.0f;   // 0.37.4: the middle tile, above every ring tile (the rings stay within 1.75)
     constexpr int                    kTierBase = 16;                          // 0.37.3 tiers: kTierBase + material * 3 + size
     constexpr int                    kTierMax = kTierBase + kMaterials * kSizes;
-    constexpr int                    kRosetteSides = 12;
 
     // vanilla Skyrim.esm statics; OBND in the comments
     constexpr std::uint32_t kDirtPad = 0x07F631;    // RoadStraight01FallForestDirt01 (-486,-512,-37 .. 485,512,15) Landscape\Roads\RoadStraight01.nif
@@ -121,7 +121,7 @@ namespace FoundationMath
     inline int   MaterialOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? m : 0; }
     inline int   SizeOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? z : 0; }
     inline float Radius(int a_tier) { return kRadius[static_cast<std::size_t>(SizeOf(a_tier))]; }
-    inline float Lift(int a_tier) { return MaterialOf(a_tier) == kDirt ? 0.0f : kTopLift + 0.35f * 5.0f; }  // the walking top (the middle tile; the rest within 1.75)
+    inline float Lift(int a_tier) { return MaterialOf(a_tier) == kDirt ? 0.0f : kCentreLift; }  // the walking top (the middle tile; the rest within 2.1)
     inline std::string Label(int a_tier)
     {
         const int m = MaterialOf(a_tier), z = SizeOf(a_tier);
@@ -140,25 +140,30 @@ namespace FoundationMath
         return v;
     }
 
-    // one rosette ring: twelve square tiles of side 2 o tan(15), their outer edge on the 12-gon of apothem o
+    // 0.37.4: the rim is a 24-gon (0.37.3's 12-gon read as straight sides): two outer rings of 24 square tiles, then one of 12, then
+    // the middle tile. A ring's tiles have side 2 o tan(180/n), their outer edge on the n-gon of apothem o.
     struct RingDef
     {
         float outer, inner, side;
+        int   n;
     };
+    constexpr int kRingSides[3] = { 24, 24, 12 };
     inline std::vector<RingDef> Rings(float a_r)
     {
-        const float          t = std::tan(3.14159265f / kRosetteSides);
         std::vector<RingDef> v;
         float                o = a_r;
-        for (int k = 0; k < 2; ++k) {
-            const float side = 2.0f * o * t;
-            v.push_back({ o, o - side, side });
+        for (const int n : kRingSides) {
+            const float side = 2.0f * o * std::tan(3.14159265f / static_cast<float>(n));
+            v.push_back({ o, o - side, side, n });
             o -= side;
         }
         return v;
     }
-    inline float CentreSide(float a_r) { return 2.0f * Rings(a_r).back().inner / std::cos(3.14159265f / kRosetteSides); }
-
+    inline float CentreSide(float a_r)
+    {
+        const auto last = Rings(a_r).back();
+        return 2.0f * last.inner / std::cos(3.14159265f / static_cast<float>(last.n));
+    }
     // the pieces of a tier, in the camp's frame (z: the piece's origin above the camp's ground)
     inline std::vector<Part> Parts(int a_tier)
     {
@@ -178,14 +183,14 @@ namespace FoundationMath
         const auto  rings = Rings(R);
         for (std::size_t k = 0; k < rings.size(); ++k) {
             const float rc = rings[k].outer - rings[k].side / 2.0f;
-            for (int i = 0; i < kRosetteSides; ++i) {
-                const float deg = 360.0f * static_cast<float>(i) / kRosetteSides;
+            for (int i = 0; i < rings[k].n; ++i) {
+                const float deg = 360.0f * static_cast<float>(i) / static_cast<float>(rings[k].n);
                 const float a = deg * 3.14159265f / 180.0f;
                 const float z = kTopLift + 0.35f * static_cast<float>(2 * k + (i & 1));
                 v.push_back({ md.tile, rc * std::sin(a), rc * std::cos(a), z, deg, rings[k].side / md.size });
             }
         }
-        v.push_back({ md.tile, 0.0f, 0.0f, kTopLift + 0.35f * 5.0f, 0.0f, CentreSide(R) / md.size });
+        v.push_back({ md.tile, 0.0f, 0.0f, kCentreLift, 0.0f, CentreSide(R) / md.size });
         if (mat == kPelt) {  // hides laid on the planks, away from the fire: 3, 5 or 7 round the middle
             const int   n = 3 + 2 * SizeOf(tier);
             const float rr = 0.62f * R, rs = 0.34f * R / 192.0f;  // a hide a third of the radius across

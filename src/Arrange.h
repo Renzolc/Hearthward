@@ -34,7 +34,7 @@ namespace HW::Arrange
     constexpr std::uint32_t kDebugRecord = 'HWD1';  // 0.32.2: the debug menu's camp options, per save
     constexpr std::uint32_t kFoundRecord = 'HWF1';  // 0.37.0: camp foundations, saved layouts, the bench's ward colour
     constexpr std::uint32_t kFoundVersion = 1;
-    constexpr std::uint32_t kStorageRecord = 'HWB1';  // 0.37.3: each site's holding container, an open crafting loan
+    constexpr std::uint32_t kStorageRecord = 'HWQ1';  // 0.37.3: each site's holding container, an open crafting loan (0.37.4: was 'HWB1', which is the blessings record)
     constexpr std::uint32_t kStorageVersion = 1;
     struct DebugCamp
     {
@@ -67,6 +67,7 @@ namespace HW::Arrange
     void        FoundationPitched(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws);  // Bundles: a camp was set up (its foundation is placed)
     void        FoundationPacked(std::uint32_t a_owner);   // Bundles: a camp was packed up (its foundation goes; the tier is kept)
     bool        FoundationTopAt(float a_x, float a_y, float& a_z);  // the top of a standing raised foundation under (x, y)
+    bool FirePitStanding();  // 0.37.4: the stone fire pit stands round the campfire (the campfire's own round stones are hidden then)
     void        FoundationFit(std::uint32_t a_owner, float& a_flat, float& a_clear);  // 0.37.3: the levelled and the cleared radius its foundation needs (0: none)
     std::size_t ResetCampLayout();  // MCM: forget where you put the camp's pieces; they go back to their own spots
 

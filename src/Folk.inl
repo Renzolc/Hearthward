@@ -744,11 +744,8 @@ void FolkTend(std::size_t a_i, std::vector<std::string>& a_labels)
 // ---- #13 Horse's Rest ----
 RE::Actor* OwnHorseNear(RE::PlayerCharacter* a_player)
 {
-    auto  h = a_player->GetInfoRuntimeData().lastRiddenMount.get();
-    auto* horse = h.get();
-    auto* fac = RE::TESForm::LookupByID<RE::TESFaction>(kPlayerHorseFaction);
-    if (!horse || horse->IsDead() || (fac && !horse->IsInFaction(fac)) || horse->GetWorldspace() != a_player->GetWorldspace() ||
-        Dist2D(horse->GetPosition(), a_player->GetPosition()) > kHorseReach) {
+    auto* horse = Bundles::FindPlayerHorse(a_player);  // 0.37.4: last ridden, remembered, a horse mod's owned horse, or the nearest tame one
+    if (!horse || horse->IsDead() || horse->GetWorldspace() != a_player->GetWorldspace() || Dist2D(horse->GetPosition(), a_player->GetPosition()) > kHorseReach) {
         return nullptr;
     }
     return horse;

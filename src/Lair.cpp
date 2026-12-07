@@ -2026,6 +2026,10 @@ namespace HW::Lair
         {
             std::uint32_t type, version, length;
             while (a_intfc->GetNextRecordInfo(type, version, length)) {
+                if (type == 'HWP1' && length == 4) {  // 0.37.2's Cat's Eye flag (4 bytes); the lairs' own 'HWP1' is 12 bytes
+                    Bundles::LoadCatsEyeLegacy(a_intfc, version);
+                    continue;
+                }
                 if (Bundles::LoadRecord(a_intfc, type, version) || Sites::LoadRecord(a_intfc, type, version) || Arrange::LoadRecord(a_intfc, type, version)) {
                     continue;
                 }

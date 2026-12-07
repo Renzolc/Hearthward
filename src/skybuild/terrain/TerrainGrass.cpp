@@ -18,6 +18,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "terrain/TerrainGrass.h"
+#include <format>
 #include "terrain/GrassRegistrationRefresh.h"
 #include "terrain/LegacyGrassCapture.h"
 #include <MinHook.h>
@@ -557,6 +558,16 @@ std::shared_ptr<const HeightSnapshot> CaptureHeights() {
   return heightSnapshot.load();
 }
 
+std::string Status() {
+  std::size_t tracked{};
+  {
+    std::lock_guard guard(buffersMutex);
+    tracked = buffers.size();
+  }
+  return std::format("hooks {}, GPU in-place {}, {} cleared tile(s) in {} world(s), {} grass buffer(s) tracked, revision {}",
+                     installed ? "on" : "OFF", RendererCapture::UsesInPlace() ? "on" : "off",
+                     persistent.Count(), persistent.worlds.size(), tracked, revision);
+}
 void Update() {
   if (!installed || std::chrono::steady_clock::now() < nextUpdate)
     return;

@@ -20,6 +20,7 @@
 #pragma once
 #include "terrain/GrassHeightSnapshot.h"
 #include <memory>
+#include <string>
 namespace SkyBuild::Terrain::Grass {
 std::shared_ptr<const HeightSnapshot> CaptureHeights();
 inline constexpr std::uint32_t ClearSaveRecord = 0x524C4347; // GCLR
@@ -42,4 +43,6 @@ void Remove(RE::FormID cell);
 void Clear();
 
 void Update();
+// Hearthward 0.37.4: what the grass hider is doing, for the log (hooks, GPU path, cleared tiles, tracked buffers)
+std::string Status();
 } // namespace SkyBuild::Terrain::Grass

@@ -428,7 +428,7 @@ void StorageTick(RE::PlayerCharacter* a_p)
     }
     ChopTick(a_p, now);
 }
-// ---- co-save HWB1: the holding containers and an open loan ----
+// ---- co-save HWQ1: the holding containers and an open loan ----
 void StorageSave(SKSE::SerializationInterface* a_intfc)
 {
     if (!a_intfc->OpenRecord(kStorageRecord, kStorageVersion)) {
@@ -443,7 +443,7 @@ void StorageSave(SKSE::SerializationInterface* a_intfc)
     for (const auto v : w) {
         a_intfc->WriteRecordData(v);
     }
-    logger::info("Co-save: HWB1 v{}: {} holding container(s), loan {}", kStorageVersion, g_hold.size(), g_borrow.Open() ? std::format("open ({} line(s))", g_borrow.loans.size()) : "none");
+    logger::info("Co-save: HWQ1 v{}: {} holding container(s), loan {}", kStorageVersion, g_hold.size(), g_borrow.Open() ? std::format("open ({} line(s))", g_borrow.loans.size()) : "none");
 }
 bool StorageLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
 {
@@ -493,7 +493,7 @@ bool StorageLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
     }
     g_borrow.loans = std::move(loans), g_borrow.own = std::move(own);
     g_borrowLoaded = g_borrow.Open();
-    logger::info("Co-save: HWB1 v{}: {} holding container(s), loan {}", a_version, g_hold.size(), g_borrowLoaded ? "open: it is settled when the game runs" : "none");
+    logger::info("Co-save: HWQ1 v{}: {} holding container(s), loan {}", a_version, g_hold.size(), g_borrowLoaded ? "open: it is settled when the game runs" : "none");
     return true;
 }
 void StorageRevert()

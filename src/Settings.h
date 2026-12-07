@@ -225,6 +225,7 @@ namespace HW
         float caravanTentYaw{ 0.0f };        // extra turn (degrees) for the Nomad's Caravan lean-to (and the bedroll in it)
         float cellsPerFeed{ 6.0f };          // caravan: one horse feed per this many exterior cells travelled
         bool  anyFoodAsFeed{ false };        // caravan: any raw vegetable/fruit counts as feed (not just wheat, carrots, apples)
+        std::string horseFactions;           // 0.37.4 sHorseFactions: "Plugin.esp|0xFormID, ..." extra player-horse factions of a horse mod (looked up softly)
         bool  summonHorseToPost{ false };    // caravan: your horse comes to the hitching post if it's loaded but out of reach
         float travelFatigue{ 0.5f };         // caravan: Survival exhaustion per hour on the road (Road-Weary instead without Survival)
         float horseCooldownHours{ 24.0f };   // caravan: rest a horse this many game hours between trips

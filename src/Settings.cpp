@@ -189,6 +189,7 @@ namespace HW
             else if (key == "ispouseraidmode") spouseRaidMode = std::clamp(static_cast<int>(f), 0, 1);
             else if (key == "bspousecandie") spouseCanDie = b;
             else if (key == "sresidentignore") residentIgnore = val;
+            else if (key == "shorsefactions") horseFactions = val;
             else if (key == "bdevautoshots") devAutoShots = b;
             else if (key == "bautotest") autoTest = b;
             else if (key == "sautotestsave") autoTestSave = val;
@@ -374,6 +375,7 @@ namespace HW
             { "HomeDefense", "iSpouseRaidMode", fi(spouseRaidMode) },
             { "HomeDefense", "bSpouseCanDie", fb(spouseCanDie) },
             { "Bundles", "sResidentIgnore", residentIgnore },
+            { "Bundles", "sHorseFactions", horseFactions },
             { "Bundles", "iHunterRank1", fi(hunterRankPoints[1]) },
             { "Bundles", "iHunterRank2", fi(hunterRankPoints[2]) },
             { "Bundles", "iHunterRank3", fi(hunterRankPoints[3]) },

@@ -1006,7 +1006,7 @@
         }
         void SaveCatsEye(SKSE::SerializationInterface* a_intfc)
         {
-            if (!a_intfc->OpenRecord('HWP1', 1)) {
+            if (!a_intfc->OpenRecord('HWY1', 1)) {
                 return;
             }
             const std::uint8_t v[4] = { g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye };
@@ -1023,7 +1023,7 @@
                 }
                 g_catsEye = { v[0] != 0, v[1] != 0, v[2] != 0, v[3] != 0 };
             }
-            logger::info("Co-save: HWP1 totem built {} (set NV {}, thermal {}; Night Eye power {})", g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye);
+            logger::info("Co-save: HWY1 totem built {} (set NV {}, thermal {}; Night Eye power {})", g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye);
         }
         void LedgerTick(RE::PlayerCharacter* a_player)
         {

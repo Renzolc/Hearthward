@@ -59,6 +59,8 @@ bool PaintGrass(RE::FormID world, float x, float y, float radius,
 void SaveAll(SKSE::SerializationInterface *serialization);
 bool LoadRecord(SKSE::SerializationInterface *serialization, std::uint32_t type,
                 std::uint32_t version, std::uint32_t length);
+// Hearthward 0.37.4: the grass hider's state as one log line
+std::string GrassStatus();
 bool Busy();
 // True if the stroke is in an edited cell or still queued.
 bool HasStroke(std::uint64_t stroke);
