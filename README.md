@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE: one DLL for SE 1.5.97, AE 1.6.640+
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.40.0: the Route Planning Table, and the Alchemy totem fixed.** A new camp piece, the Route Planning Table (Crafting Stations, rank II): with your horse nearby it opens the world map for a horse trip, fast travel in Survival Mode included, for horse feed and the travel time. The Alchemy totem now really boosts camp brews: +200-500 gold and as much Alchemy experience on each, 5 brews then a 30-minute real-time rest. The training dummy gives 5 skill level-ups, then rests 30 real minutes. See CHANGELOG.md.
+
 **0.39.0: one build for SE, AE and 1.7.** The same DLL and plugin load on Skyrim SE 1.5.97, AE 1.6.640 and later (1.6.1170, GOG 1.6.1179) and 1.7.x. On SE 1.5.97 the runtime lair navmesh is off (followers use the follower assist). Not for VR. See CHANGELOG.md.
 
 **0.38.0: the Alchemy totem and garden planters.** An Alchemy totem at a camp makes every potion and poison brewed at that camp's alchemy lab worth twice as much; garden planters grow any crop or ingredient, ready 12 in-game hours after planting, kept per spot through pack-up and re-summon. See CHANGELOG.md.

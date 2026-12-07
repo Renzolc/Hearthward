@@ -165,6 +165,11 @@ namespace HW
             else if (key == "bcraftfromstorage") craftFromStorage = b;
             else if (key == "balchemytotem") alchemyTotem = b;
             else if (key == "falchemytotembonus") alchemyTotemBonus = std::clamp(f, 0.0f, 4.0f);
+            else if (key == "ialchemytotemgoldmin") alchemyTotemGoldMin = std::clamp(static_cast<int>(f), 0, 5000);
+            else if (key == "ialchemytotemgoldmax") alchemyTotemGoldMax = std::clamp(static_cast<int>(f), 0, 5000);
+            else if (key == "falchemytotemxpmult") alchemyTotemXPMult = std::clamp(f, 0.0f, 5.0f);
+            else if (key == "ialchemytotempotions") alchemyTotemPotions = std::clamp(static_cast<int>(f), 0, 100);
+            else if (key == "falchemytotemcooldownminutes") alchemyTotemCooldownMinutes = std::clamp(f, 0.0f, 1440.0f);
             else if (key == "fplanterhours") planterHours = std::clamp(f, 1.0f, 240.0f);
             else if (key == "iplanteryield") planterYield = std::clamp(static_cast<int>(f), 1, 20);
             else if (key == "imovekey") arrangeKey = std::clamp(static_cast<int>(f), 0, 0xFF);
@@ -237,6 +242,10 @@ namespace HW
             else if (key == "fdummyxp") dummyXP = std::clamp(f, 0.0f, 20.0f);
             else if (key == "idummymaxskill") dummyMaxSkill = std::clamp(static_cast<int>(f), 15, 100);
             else if (key == "idummyhitsperhour") dummyHitsPerHour = std::clamp(static_cast<int>(f), 0, 500);
+            else if (key == "idummylevelups") dummyLevelUps = std::clamp(static_cast<int>(f), 0, 100);
+            else if (key == "fdummycooldownminutes") dummyCooldownMinutes = std::clamp(f, 0.0f, 1440.0f);
+            else if (key == "broutetable") routeTable = b;
+            else if (key == "froutecellsperfeed") routeCellsPerFeed = std::clamp(f, 1.0f, 100.0f);
             else if (key.rfind("bforceunlock", 0) == 0 && key.size() > 12) {
                 if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
             }
@@ -355,6 +364,11 @@ namespace HW
             { "Camp", "bCraftFromStorage", fb(craftFromStorage) },
             { "Camp", "bAlchemyTotem", fb(alchemyTotem) },
             { "Camp", "fAlchemyTotemBonus", ff(alchemyTotemBonus) },
+            { "Camp", "iAlchemyTotemGoldMin", fi(alchemyTotemGoldMin) },
+            { "Camp", "iAlchemyTotemGoldMax", fi(alchemyTotemGoldMax) },
+            { "Camp", "fAlchemyTotemXPMult", ff(alchemyTotemXPMult) },
+            { "Camp", "iAlchemyTotemPotions", fi(alchemyTotemPotions) },
+            { "Camp", "fAlchemyTotemCooldownMinutes", ff(alchemyTotemCooldownMinutes) },
             { "Camp", "fPlanterHours", ff(planterHours) },
             { "Camp", "iPlanterYield", fi(planterYield) },
             { "Camp", "iMoveKey", fi(arrangeKey) },
@@ -434,6 +448,10 @@ namespace HW
             { "Bundles", "fDummyXP", ff(dummyXP) },
             { "Bundles", "iDummyMaxSkill", fi(dummyMaxSkill) },
             { "Bundles", "iDummyHitsPerHour", fi(dummyHitsPerHour) },
+            { "Bundles", "iDummyLevelUps", fi(dummyLevelUps) },
+            { "Bundles", "fDummyCooldownMinutes", ff(dummyCooldownMinutes) },
+            { "Bundles", "bRouteTable", fb(routeTable) },
+            { "Bundles", "fRouteCellsPerFeed", ff(routeCellsPerFeed) },
         };
         auto lower = [](std::string s) {
             std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });

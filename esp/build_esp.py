@@ -469,7 +469,10 @@ def bundle_records():
              # 0.38.0 garden planters (vanilla meshes by path: the Solitude dirt planter, the Hearthfire greenhouse planter; the DLL
              # shows the planted flora on the dirt and keeps what is planted per planter spot in the co-save, HWN1)
              acti(0xE6B, 'HW_GardenPlanter', 'Garden Planter', 'Architecture\\Solitude\\Clutter\\SBigPlanter02.nif', (-44, -44, 0, 44, 44, 97), 'Tend'),
-             acti(0xE6C, 'HW_GardenPlanterLarge', 'Large Garden Planter', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', (-126, -55, -2, 126, 55, 47), 'Tend')]
+             acti(0xE6C, 'HW_GardenPlanterLarge', 'Large Garden Planter', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', (-126, -55, -2, 126, 55, 47), 'Tend'),
+             # 0.40.0 the Route Planning Table (vanilla meshes by path: Skyrim.esm CivilWarTable01's table, CWMapActivator01's campaign map)
+             acti(0xE6E, 'HW_RouteTable', 'Route Planning Table', 'Clutter\\CivilWar\\CivilWarTable01.nif', (-80, -64, 0, 84, 60, 63), 'Plan route'),
+             acti(0xE6F, 'HW_RouteTableMap', 'Route Planning Table', 'Clutter\\CivilWar\\CWMapMarkers01.nif', (-68, -50, 0, 68, 50, 5), 'Plan route')]
     mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
     mgefs += [buff_mgef(f, e, n, av, d, detrimental=True) for f, e, n, av, _, d in ROAD_WEARY_EFFECTS]
     mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS + ROAD_WEARY_EFFECTS}
@@ -498,7 +501,7 @@ def bundle_records():
     flags_brew = 0x8000 | 0x200 | 0x400 | 0x800 | 0x04000000  # hide in UI, no duration, no magnitude, no area, painless
     mgefs.append(record('MGEF', OWN | 0xE6D, [sub('EDID', z('HW_CampBrewMark')), sub('FULL', z('Camp-brewed')),
                                               sub('DATA', mgef_data(flags_brew, 1, -1, 1, 0)),
-                                              sub('DNAM', z('Brewed at a camp under an Alchemy totem: worth twice as much.'))]))
+                                              sub('DNAM', z('Brewed at a camp under an Alchemy totem: worth more gold.'))]))
     # 0.9.0: the rank buffs. Draw speed moved off BowSpeedBonus (AV 78 is Steady Hand's zoom time scale, not draw
     # speed) onto WeaponSpeedMult (AV 85), the actor value vanilla Quick Shot uses; see draw_entries(). Rank 3+ adds
     # the sneak-bow perk entries (HW_Perk_HunterSneakBow, gated on HW_HunterRank and the Skinner's Rest mark),

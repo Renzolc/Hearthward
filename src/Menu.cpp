@@ -25,6 +25,7 @@
 #include "Settings.h"
 #include "Sites.h"
 #include "Unlocks.h"
+#include "Quota.h"
 #include "RE/C/CraftingMenu.h"
 #include "RE/C/ConstructibleObjectMenu.h"
 #include "SKSEMenuFramework.h"  // SKSE Menu Framework 3 API header (LGPL-2.1; third_party/skse-menu-framework)
@@ -229,6 +230,19 @@ namespace HW::Menu
                 }
             }
             Help("Forgets where you moved your camp's pieces: crafted pieces and the fire's hides and bench go back to their own spots now (stand at your camp), and future camps use the default layout.");
+            // 0.40.0
+            ImGui::SeparatorText("Alchemy totem");
+            Check("Alchemy totem", s.alchemyTotem, "Potions and poisons you brew at a camp's alchemy lab while an Alchemy totem stands at that camp gain gold value and Alchemy experience. Default: on.");
+            SliderI("Gold bonus per brew, at least", s.alchemyTotemGoldMin, 0, 5000, "Each boosted brew gains a random amount of gold between this and the most (in steps of 10). Default: 200.");
+            SliderI("Gold bonus per brew, at most", s.alchemyTotemGoldMax, 0, 5000, "Default: 500.");
+            SliderF("Alchemy experience for the bonus", s.alchemyTotemXPMult, 0.0f, 5.0f, "%.2f", "1.0 = the experience the potion would give if it had been worth that much more; 0 = none. Default: 1.0.");
+            SliderI("Boosted brews before it rests", s.alchemyTotemPotions, 0, 100, "How many brews the totem boosts before it rests (0 = no limit). Brews while it rests are ordinary. Default: 5.");
+            SliderF("Totem rest (real minutes)", s.alchemyTotemCooldownMinutes, 0.0f, 1440.0f, "%.0f min", "Real-time minutes the totem rests after its last boosted brew. Kept in your save; the clock runs even with the game closed. Default: 30.");
+            ImGui::TextWrapped("Now: %s.", Quota::StatusLine(Quota::Kind::kBrew).c_str());
+            ImGui::SeparatorText("Route Planning Table");
+            Check("Route Planning Table", s.routeTable, "Activating the table with your own horse nearby opens the world map with fast travel allowed, also in Survival Mode. Default: on.");
+            SliderF("Cells per horse feed (route table)", s.routeCellsPerFeed, 1.0f, 30.0f, "%.0f", "One horse feed (wheat, carrot or apple) per this many cells of a route-table trip, at least one. Default: 6.");
+            Help("The horse's rest between trips, road fatigue and Road-Weary are the Nomad's Caravan settings (Camp Styles page).");
             ImGui::SeparatorText("Sounds");
             Check("Camp sounds", s.campSounds, "A short vanilla (or Campfire, if installed) sound for pitching, packing up, placing, storing, crafting, menus and ranks. Default: on.");
             SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "Overall volume of those sounds: 0 is silent, 1 is each sound's full level. Default: 0.80.");
@@ -303,7 +317,10 @@ namespace HW::Menu
             Check("Show weapons from the rack", s.warRackDisplay, "The first three weapons you put in the weapon rack are laid out on the arms crate beside it. Default: on.");
             SliderF("Training dummy XP per hit", s.dummyXP, 0.0f, 20.0f, "%.1f", "Skill experience for each rewarded hit on the training dummy (a real combat hit gives about 6 to 8). Default: 1.5.");
             SliderI("Training dummy skill limit", s.dummyMaxSkill, 15, 100, "The dummy teaches nothing above this skill level. Default: 50.");
-            SliderI("Training dummy hits per in-game hour", s.dummyHitsPerHour, 0, 500, "Rewarded hits per in-game hour; further hits give nothing until the next hour. Default: 40.");
+            SliderI("Training dummy hits per in-game hour", s.dummyHitsPerHour, 0, 500, "Rewarded hits per in-game hour; further hits give nothing until the next hour (0 = no hourly limit). Default: 40.");
+            SliderI("Training dummy level-ups before it rests", s.dummyLevelUps, 0, 100, "Skill level-ups the dummy can give before it rests (0 = no limit). Default: 5.");
+            SliderF("Training dummy rest (real minutes)", s.dummyCooldownMinutes, 0.0f, 1440.0f, "%.0f min", "Real-time minutes the dummy teaches nothing after its last level-up. Kept in your save; the clock runs even with the game closed. Default: 30.");
+            ImGui::TextWrapped("Training dummy now: %s.", Quota::StatusLine(Quota::Kind::kDummy).c_str());
             ImGui::SeparatorText("Night Roost");
             Check("Sun shelter for vampires", s.roostSunShelter, "Inside the Night Roost tent the sun cannot hurt a vampire (vanilla and Better Vampires sun effects are held off; they return when you step out). Default: on.");
             SliderF("Tent rotation fix (degrees)", s.roostTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent and everything in it if the mouth faces away from the camp kit. Default: 0.0.");
@@ -849,7 +866,7 @@ namespace HW::Menu
                 for (const auto& l : garden) {
                     ImGui::TextWrapped("%s", l.c_str());
                 }
-                Note("An Alchemy totem at a site doubles the value of every potion and poison brewed at that site's camp alchemy lab. A planted plot is ready 12 in-game hours after planting, even while the camp is packed up; activate the planter to harvest.");
+                Note("An Alchemy totem at a site adds 200-500 gold (and as much Alchemy experience) to each potion and poison brewed at that site's camp alchemy lab, 5 brews per 30 real minutes. A planted plot is ready 12 in-game hours after planting, even while the camp is packed up; activate the planter to harvest.");
             }
             if (!kShelved) {
                 ImGui::SeparatorText("Your sites");

@@ -21,7 +21,9 @@
 #include "Sounds.h"
 #include <cstdlib>
 #include "BundleLayouts.h"
+#include <map>
 #include "CampingXP.h"
+#include "Quota.h"
 #include "FurnTiers.h"
 #include "ClearGuard.h"
 #include "PlacementMath.h"
@@ -176,6 +178,8 @@ namespace HW::Bundles
             std::int32_t      dummyHour{ -1 };
             std::int32_t      dummyHits{ 0 };
             bool              dummyCapTold{ false };
+            clock::time_point dummyRestToldAt{};                                        // 0.40.0
+            std::map<RE::ActorValue, std::pair<float, std::int32_t>> dummyLevelSeen;  // 0.40.0 level-ups counted
             RE::ActorValue    dummyLastSkill{ RE::ActorValue::kNone };
             clock::time_point dummyLastHit{};
             bool              inTent{ false };
@@ -333,6 +337,8 @@ namespace HW::Bundles
             RE::TESNPC*                             encWolf{ nullptr };
             RE::TESBoundObject*                     archeryTarget{ nullptr };
             RE::TESBoundObject*                     neutralChest{ nullptr };  // 0.19.0
+            RE::TESBoundObject*                     routeTable{ nullptr };    // 0.40.0 HW_RouteTable
+            RE::TESBoundObject*                     routeMap{ nullptr };      // 0.40.0 HW_RouteTableMap (the map on the table)
         };
         Forms f;
         bool  g_ok = false;
@@ -1428,6 +1434,40 @@ namespace HW::Bundles
             logger::info("War Camp: {} item(s) from the weapon rack back to the player", moved);
         }
 
+        // 0.40.0: a skill level the dummy's experience brought: counted against iDummyLevelUps once per level
+        void DummyLevelCheck(RE::ActorValue a_av, float a_before)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return;
+            }
+            const float now = player->AsActorValueOwner()->GetBaseActorValue(a_av);
+            auto&       seen = gp.dummyLevelSeen[a_av];  // the last hit counted: its level before, and the level counted up to
+            const auto  lvl = static_cast<std::int32_t>(now);
+            const auto  from = seen.first == a_before ? seen.second : static_cast<std::int32_t>(a_before);
+            if (now <= a_before || lvl <= from) {
+                return;
+            }
+            const auto ups = lvl - from;
+            seen = { a_before, lvl };
+            for (std::int32_t i = 0; i < ups; ++i) {
+                Quota::Use(Quota::Kind::kDummy);
+            }
+            const char* skill = a_av == RE::ActorValue::kBlock ? "Block" : a_av == RE::ActorValue::kOneHanded ? "One-Handed" : "Two-Handed";
+            const auto  cap = Quota::Cap(Quota::Kind::kDummy);
+            const auto  left = Quota::Remaining(Quota::Kind::kDummy);
+            logger::info("Training dummy: {} rose to {} ({} level-up(s)); dummy {}", skill, lvl, ups, Quota::StatusLine(Quota::Kind::kDummy));
+            if (cap <= 0) {
+                return;
+            }
+            if (left > 0) {
+                Notify(std::format("Training dummy: {} level-up{} left before it rests.", left, left == 1 ? "" : "s"));
+            } else {
+                Notify(std::format("The training dummy has taught you all it can for now. Come back in {} of real time.",
+                    QuotaMath::LeftText(Quota::SecondsLeft(Quota::Kind::kDummy))));
+            }
+        }
+
         void DummyHit(RE::FormID a_source, bool a_bash)
         {
             auto&      s = Settings::Get();
@@ -1467,15 +1507,25 @@ namespace HW::Bundles
                 }
                 return;
             }
-            if (gp.dummyHits >= s.dummyHitsPerHour) {
+            if (s.dummyHitsPerHour > 0 && gp.dummyHits >= s.dummyHitsPerHour) {
                 if (!gp.dummyCapTold) {
                     gp.dummyCapTold = true;
                     Notify("You've drilled enough for this hour. Rest your arms and come back later.");
                 }
                 return;
             }
+            // 0.40.0: iDummyLevelUps skill level-ups, then the dummy rests fDummyCooldownMinutes of real time (Quota.cpp, co-save HWJ1)
+            if (Quota::Remaining(Quota::Kind::kDummy) <= 0) {
+                if (now >= gp.dummyRestToldAt) {
+                    gp.dummyRestToldAt = now + 20s;
+                    Notify(std::format("The training dummy has taught you all it can for now ({} of real time left).", QuotaMath::LeftText(Quota::SecondsLeft(Quota::Kind::kDummy))));
+                }
+                return;
+            }
             player->AddSkillExperience(av, s.dummyXP);
             ++gp.dummyHits;
+            DummyLevelCheck(av, level);
+            QueueMain([av, level] { DummyLevelCheck(av, level); });  // a level the engine settles a frame later counts too (once)
             if (gp.dummyLastSkill != av) {
                 gp.dummyLastSkill = av;
                 Notify(std::format("Training dummy: practising {}.", skill));
@@ -3165,6 +3215,278 @@ namespace HW::Bundles
             }
         }
 
+        // ---- 0.40.0 Route Planning Table ----
+        // A camp piece (Crafting stations I, rank II): the vanilla war-room table and its campaign map (HW_RouteTable 0xE6E, the map
+        // HW_RouteTableMap 0xE6F laid on it as an extra; both say "Plan route"). Activating it with your own horse nearby opens the
+        // world map with fast travel allowed, Survival Mode included, for that one map; your horse comes along, the trip eats horse
+        // feed (one per fRouteCellsPerFeed cells, at least 1) and the travel time passes as for any fast travel.
+        // Survival: the engine's fast travel is blocked in Survival Mode by Survival Mode Improved (SurvivalModeImproved.dll,
+        // bDisableFastTravel): its MenuOpenCloseEvent sink calls the Papyrus native Game.EnableFastTravel(false) when the map opens
+        // and EnableFastTravel(true) when it closes. While a route is planned, the map open again with fast travel off is switched back
+        // on every frame (after SMI's sink has run), and nothing else is touched: on close SMI re-enables it as always, and the next map
+        // opened any other way is blocked again. A quest that has fast travel off (IsFastTravelEnabled false before the map) is respected.
+        //   Game.EnableFastTravel native: RELOCATION_ID(54946, 55563) (void*, void*, void*, bool), as SMI calls it.
+        //   Game.IsFastTravelEnabled native: RELOCATION_ID(54848, 55481), bool().
+        namespace FastTravel
+        {
+            bool Enabled()
+            {
+                using func_t = bool (*)();
+                static REL::Relocation<func_t> fn{ RELOCATION_ID(54848, 55481) };
+                return fn();
+            }
+            void Enable(bool a_on)
+            {
+                using func_t = void (*)(void*, void*, void*, bool);
+                static REL::Relocation<func_t> fn{ RELOCATION_ID(54946, 55563) };
+                fn(nullptr, nullptr, nullptr, a_on);
+            }
+        }
+        struct Route
+        {
+            bool              armed{ false };
+            bool              mapSeen{ false };
+            bool              loading{ false };   // a loading screen came after the map: travelling
+            bool              switched{ false };  // fast travel had to be switched on while the map was open
+            clock::time_point at{}, closedAt{};
+            RE::NiPoint3      from{};
+            RE::FormID        fromWs{ 0 };
+            float             startHours{ 0.0f };
+            RE::FormID        horse{ 0 };
+            std::int32_t      feedHad{ 0 };
+        };
+        Route g_route;  // not saved: a trip is over within seconds (a load forgets it; fast travel is never left changed)
+
+        RE::Actor* RouteHorse(RE::PlayerCharacter* a_player, std::string& a_why)
+        {
+            if (a_player->IsInCombat() || HostileNear(a_player, 2100.0f)) {
+                a_why = "Not with enemies this close.";
+                return nullptr;
+            }
+            auto* race = a_player->GetRace();
+            if (race && (race == f.werewolf || race == f.vampireLord)) {
+                a_why = "Not in this form. The horse won't have you.";
+                return nullptr;
+            }
+            if (a_player->IsOnMount()) {
+                a_why = "Get down from your horse to plan a route.";
+                return nullptr;
+            }
+            auto* horse = OwnedHorse(a_player);
+            if (!horse || horse->IsDead()) {
+                a_why = "You need a horse of your own nearby to travel.";
+                return nullptr;
+            }
+            const bool  sameWs = horse->GetWorldspace() == a_player->GetWorldspace() && horse->Is3DLoaded();
+            const float d = sameWs ? Dist2D(horse->GetPosition(), a_player->GetPosition()) : 1e9f;
+            if (d > kCallReach) {
+                a_why = "Bring your horse closer (within about 100 m) first.";
+                return nullptr;
+            }
+            for (const auto& [id, ready] : gp.horseReady) {
+                if (id == horse->GetFormID() && HoursNow() < ready) {
+                    a_why = std::format("Your horse needs {:.0f} more hour{} of rest before another trip.", std::ceil(ready - HoursNow()), ready - HoursNow() > 1.0f ? "s" : "");
+                    return nullptr;
+                }
+            }
+            return horse;
+        }
+        void UseRouteTable()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto& s = Settings::Get();
+            if (!player || g_route.armed) {
+                return;
+            }
+            if (!s.routeTable) {
+                Notify("The Route Planning Table is switched off (bRouteTable=0).");
+                return;
+            }
+            std::string why;
+            auto*       horse = RouteHorse(player, why);
+            if (!horse) {
+                Notify(why);
+                return;
+            }
+            const auto feed = FeedCount(player);
+            if (feed <= 0) {
+                Notify("You have no feed for your horse: wheat, carrots or apples.");
+                return;
+            }
+            if (!FastTravel::Enabled()) {
+                Notify("Fast travel is blocked here right now.");
+                logger::info("Route table: fast travel is off before the map (a quest or a mod); not overriding it");
+                return;
+            }
+            auto* ws = player->GetWorldspace();
+            g_route = Route{};
+            g_route.armed = true;
+            g_route.at = clock::now();
+            g_route.from = player->GetPosition();
+            g_route.fromWs = ws ? ws->GetFormID() : 0;
+            g_route.startHours = HoursNow();
+            g_route.horse = horse->GetFormID();
+            g_route.feedHad = feed;
+            const auto cells = static_cast<std::int32_t>(std::floor(static_cast<float>(feed) * s.routeCellsPerFeed));
+            Notify(std::format("Plan your route: pick a destination on the map. Your feed lasts about {} cells.", cells));
+            logger::info("Route table: armed (horse {:08X} '{}', {} feed, survival {}, SMI {})", horse->GetFormID(), horse->GetName(), feed, SurvivalOn(),
+                REX::W32::GetModuleHandleW(L"SurvivalModeImproved.dll") != nullptr);
+            if (auto* q = RE::UIMessageQueue::GetSingleton()) {
+                q->AddMessage(RE::MapMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kShow, nullptr);
+            }
+        }
+        void RouteArrive(RE::PlayerCharacter* a_player)
+        {
+            auto&      s = Settings::Get();
+            auto*      ws = a_player->GetWorldspace();
+            const bool sameWs = (ws ? ws->GetFormID() : 0) == g_route.fromWs;
+            const float cells = sameWs ? Dist2D(a_player->GetPosition(), g_route.from) / kCell : 12.0f;  // another worldspace: a long trip
+            const auto need = std::max(1, static_cast<std::int32_t>(std::ceil(cells / s.routeCellsPerFeed)));
+            std::int32_t left = need;
+            auto inv = a_player->GetInventoryCounts([](RE::TESBoundObject& a_o) { return IsFeed(&a_o); });
+            std::vector<RE::TESBoundObject*> order(f.feed.begin(), f.feed.end());  // wheat first, then carrots, apples, anything else
+            for (const auto& [obj, cnt] : inv) {
+                if (std::ranges::find(order, obj) == order.end()) {
+                    order.push_back(obj);
+                }
+            }
+            for (auto* obj : order) {
+                const auto it = inv.find(obj);
+                if (left <= 0 || it == inv.end() || it->second <= 0) {
+                    continue;
+                }
+                const auto n = std::min(left, it->second);
+                a_player->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                left -= n;
+            }
+            const bool short_ = left > 0;
+            // your horse comes along (the engine brings a horse you ride; one standing nearby is moved to you)
+            auto* horse = RE::TESForm::LookupByID<RE::Actor>(g_route.horse);
+            bool  moved = false;
+            if (horse && !horse->IsDead()) {
+                const bool close = horse->GetWorldspace() == ws && horse->Is3DLoaded() && Dist2D(horse->GetPosition(), a_player->GetPosition()) < 2000.0f;
+                if (!close) {
+                    horse->MoveTo(a_player);
+                    auto p = a_player->GetPosition();
+                    p.x += 150.0f;
+                    horse->SetPosition(p, true);
+                    moved = true;
+                }
+            }
+            const float hours = std::max(HoursNow() - g_route.startHours, 0.0f);
+            std::erase_if(gp.horseReady, [&](const auto& p) { return p.first == g_route.horse || HoursNow() >= p.second; });
+            gp.horseReady.emplace_back(g_route.horse, HoursNow() + s.horseCooldownHours * (short_ ? 2.0f : 1.0f));
+            std::string tired;
+            if (SurvivalOn() && s.travelFatigue > 0.0f) {
+                const float maxv = f.survExhMax ? f.survExhMax->value : 1000.0f;
+                f.survExh->value = std::min(f.survExh->value + s.travelFatigue * hours, maxv);
+                tired = " The road has tired you.";
+            } else if (!SurvivalOn() && s.roadWearyHours > 0.0f && f.roadWeary) {
+                if (!a_player->HasSpell(f.roadWeary)) {
+                    a_player->AddSpell(f.roadWeary);
+                }
+                gp.roadWearyExpires = HoursNow() + s.roadWearyHours;
+                tired = " You're Road-Weary for a few hours.";
+            }
+            const auto ate = need - left;
+            Notify(std::format("You arrive after {:.0f} hours on the road. Your horse ate {} feed{}.{}", hours, ate,
+                short_ ? " (all you had: it needs twice the rest)" : "", tired));
+            Sites::OnCaravanTrip();
+            logger::info("Route table: arrived after {:.1f} h, {:.1f} cells, {} of {} feed eaten, horse {:08X} {}, fast travel switched on {}, survival {}", hours, cells,
+                ate, need, g_route.horse, moved ? "moved to you" : "came along", g_route.switched, SurvivalOn());
+            g_route = Route{};
+        }
+        // The map pauses the game, so the per-frame tick does not run while it is open: the map's opening (MenuOpenCloseEvent) starts
+        // a short chain of SKSE tasks (they run every frame, menus open or not) that switch fast travel back on after Survival Mode
+        // Improved's own sink has switched it off, whichever sink runs first.
+        std::atomic<bool> g_routeMapOpen{ false };
+        void RoutePump(int a_left)
+        {
+            if (!g_route.armed || !g_routeMapOpen.load()) {
+                return;
+            }
+            g_route.mapSeen = true;
+            if (!FastTravel::Enabled()) {
+                FastTravel::Enable(true);
+                if (!g_route.switched) {
+                    g_route.switched = true;
+                    logger::info("Route table: fast travel switched on for this map (it was switched off as the map opened)");
+                }
+            }
+            if (a_left > 0) {
+                SKSE::GetTaskInterface()->AddTask([a_left] { RoutePump(a_left - 1); });
+            }
+        }
+        class RouteMenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+        {
+        public:
+            static RouteMenuSink* Get()
+            {
+                static RouteMenuSink s;
+                return &s;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_e, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+            {
+                if (a_e && a_e->menuName == RE::MapMenu::MENU_NAME) {
+                    g_routeMapOpen = a_e->opening;
+                    if (a_e->opening) {
+                        SKSE::GetTaskInterface()->AddTask([] { RoutePump(20); });
+                    }
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+
+        // every frame while a route is planned
+        void RouteFrame(RE::PlayerCharacter* a_player)
+        {
+            if (!g_route.armed || !a_player) {
+                return;
+            }
+            auto*      ui = RE::UI::GetSingleton();
+            const auto now = clock::now();
+            if (!ui) {
+                return;
+            }
+            if (ui->IsMenuOpen(RE::MapMenu::MENU_NAME)) {
+                g_route.mapSeen = true;
+                g_route.closedAt = {};
+                if (!FastTravel::Enabled()) {  // Survival Mode Improved switched it off as the map opened: on again, for this map only
+                    FastTravel::Enable(true);
+                    if (!g_route.switched) {
+                        g_route.switched = true;
+                        logger::info("Route table: fast travel switched on for this map (it was switched off as the map opened)");
+                    }
+                }
+                return;
+            }
+            if (!g_route.mapSeen) {
+                if (now - g_route.at > 5s) {
+                    logger::warn("Route table: the map did not open");
+                    g_route = Route{};
+                }
+                return;
+            }
+            if (g_route.closedAt == clock::time_point{}) {
+                g_route.closedAt = now;
+            }
+            if (ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME)) {
+                g_route.loading = true;
+                return;
+            }
+            auto*      ws = a_player->GetWorldspace();
+            const bool moved = (ws ? ws->GetFormID() : 0) != g_route.fromWs || Dist2D(a_player->GetPosition(), g_route.from) > 1000.0f;
+            if (moved && a_player->Is3DLoaded()) {
+                RouteArrive(a_player);
+                return;
+            }
+            if (now - g_route.closedAt > (g_route.loading ? 60s : 4s)) {
+                Notify("You fold the map away. No route taken; nothing spent.");
+                logger::info("Route table: map closed without travelling");
+                g_route = Route{};
+            }
+        }
+
         // ---- per frame ----
         void LockPieces(Camp& a_c)
         {
@@ -3843,6 +4165,8 @@ namespace HW::Bundles
                     QueueMain([] { UseChalice(); });
                 } else if (base && base == f.hitch && (Arrange::IsFree(id) || std::ranges::find(g_camps[kCaravan].objects, id) != g_camps[kCaravan].objects.end())) {
                     QueueMain([id] { UseHitch(id); });  // 0.37.2: hitches your horse (the caravan camp's post also lists its stops once hitched)
+                } else if (base && ((f.routeTable && base == f.routeTable) || (f.routeMap && base == f.routeMap))) {
+                    QueueMain([] { UseRouteTable(); });  // 0.40.0 the Route Planning Table (the table or the map on it)
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -4045,6 +4369,9 @@ namespace HW::Bundles
             f.bloodPotion != nullptr, f.eclipse != nullptr, f.bvBurn.size());
         f.trunk = Bound(BundleLayouts::kCaravanTrunk, kPlugin);
         f.hitch = Bound(BundleLayouts::kHitchPost, kPlugin);
+        f.routeTable = Bound(0xE6E, kPlugin);  // 0.40.0
+        f.routeMap = Bound(0xE6F, kPlugin);
+        logger::info("Bundles: Route Planning Table {} / map {}", f.routeTable != nullptr, f.routeMap != nullptr);
         f.roadWeary = dh->LookupForm<RE::SpellItem>(kRoadWeary, kPlugin);
         f.horseGlob = dh->LookupForm<RE::TESGlobal>(kCaravanHorseGlob, kPlugin);
         f.horseFaction = RE::TESForm::LookupByID<RE::TESFaction>(kPlayerHorseFaction);
@@ -4152,6 +4479,9 @@ namespace HW::Bundles
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESDeathEvent>(Sinks::Get());
+        if (auto* ui = RE::UI::GetSingleton()) {
+            ui->AddEventSink<RE::MenuOpenCloseEvent>(RouteMenuSink::Get());  // 0.40.0 the Route Planning Table's map
+        }
     }
 
     namespace
@@ -4296,6 +4626,7 @@ namespace HW::Bundles
             return;
         }
         DrainQueue();
+        RouteFrame(RE::PlayerCharacter::GetSingleton());  // 0.40.0
         static clock::time_point last{};
         if (const auto now = clock::now(); now - last >= 1s) {
             last = now;
@@ -4644,6 +4975,7 @@ namespace HW::Bundles
         g_migrateAlchBundles = false;
         g_travel = Travel{};
         g_options.clear();
+        g_route = Route{};
         std::scoped_lock l(g_queueLock);
         g_queue.clear();
     }

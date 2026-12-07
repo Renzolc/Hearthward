@@ -30,6 +30,8 @@
 #include "Warmth.h"
 #include "FoundationMath.h"
 #include "BorrowLedger.h"
+#include "Quota.h"
+#include <random>
 #include <filesystem>
 
 #include <cstring>
@@ -235,6 +237,9 @@ namespace HW::Arrange
             const auto& ex = Catalog::kPieces[a_f.piece].extras;
             for (std::size_t k = 0; k < ex.size(); ++k) {
                 if (auto* r = a_f.extras[k] ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_f.extras[k]) : nullptr) {
+                    if (ex[k].id & Catalog::kHW) {  // 0.40.0: a shaped extra (the route table's map) turns with its piece; lights need not
+                        r->SetAngle(a_piece->GetAngle());
+                    }
                     r->SetPosition(ExtraPos(a_piece, ex[k].dz));
                     Sync3D(r);
                 }
@@ -256,7 +261,7 @@ namespace HW::Arrange
                 if (have && !have->IsDeleted()) {
                     continue;
                 }
-                auto* base = AsBound(dh->LookupForm(ex[k].id, Catalog::kPlugin));
+                auto* base = AsBound(dh->LookupForm(Catalog::LocalOf(ex[k].id), Catalog::PluginOf(ex[k].id)));  // 0.40.0: kHW extras (the route table's map)
                 auto  ref = base ? a_piece->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
                 if (ref) {
                     ref->SetPosition(ExtraPos(a_piece, ex[k].dz));

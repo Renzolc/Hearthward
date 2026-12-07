@@ -20,6 +20,7 @@
 #include "Arrange.h"
 #include "Sites.h"
 #include "Blessings.h"
+#include "Quota.h"
 #include "CampingXP.h"
 #include "Bundles.h"
 #include "ClearGuard.h"
@@ -2015,6 +2016,7 @@ namespace HW::Lair
             Arrange::Save(a_intfc);  // 0.27.0 arrange mode (HWA1)
             Unlocks::Save(a_intfc);
             Blessings::Save(a_intfc);
+            Quota::Save(a_intfc);  // 0.40.0 HWJ1
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
                 a_intfc->WriteRecordData(gp.dismissedAtHours);
                 a_intfc->WriteRecordData(gp.buffSpell);
@@ -2113,6 +2115,8 @@ namespace HW::Lair
                     Unlocks::Load(a_intfc, version);
                 } else if (type == Blessings::kRecord) {
                     Blessings::Load(a_intfc, version);
+                } else if (Quota::LoadRecord(a_intfc, type, version)) {
+                    // 0.40.0 HWJ1: the Alchemy totem's and training dummy's real-time limits
                 } else if (type == Terrain::kRecord) {
                     // 0.3.x/0.4.x in-memory ground shaping: nothing to restore (it never reached the save).
                     logger::info("Co-save: skipped the old ground-shaping record (0.5.0 levels the ground again)");
@@ -2174,6 +2178,7 @@ namespace HW::Lair
             SkyBuild::Terrain::Reset();
             Unlocks::Revert();
             Blessings::Revert();
+            Quota::Revert();  // 0.40.0
             Bundles::Revert();
             Sites::Revert();
             Arrange::Revert();  // 0.27.0

@@ -37,6 +37,22 @@
 //   after every swap, by scanning the created potions and poisons for the mark (idempotent; it does not matter whether the save
 //   keeps the override), and the twins' names are kept in HWX1 in case the engine rebuilds one without its name. Potions you
 //   already had, potions brewed at any other lab, and the experience you earn are never touched.
+// 0.40.0 rework (Alex: "it isn't enhancing the value of crafted potions"):
+//   Why 0.38/0.39 did nothing: the brewing session was opened by the workbench activation hook and closed again by BrewTick as soon
+//   as the crafting menu was not open 3 s after that activation. Walking to the lab and sitting down usually takes longer than 3 s,
+//   so the session was gone before the menu opened; ItemCrafted was then ignored and no brew was ever swapped (every save loaded
+//   "0 brewed / 0 worth more"). A lab reached without that hook (a mod's own crafting call) never opened a session at all.
+//   Now: a session waits up to 30 s for the crafting menu, stays open while it is open and closes when it closes; and when the
+//   crafting menu opens with no session, the furniture you are sitting in opens one (so any way of reaching the lab counts).
+//   Value: each boosted brew gains a random iAlchemyTotemGoldMin..iAlchemyTotemGoldMax gold (200..500, steps of 10), instead of
+//   x(1+bonus). The bonus rides on the mark itself (its magnitude), so the twin's value is its own effects' value + that magnitude,
+//   read back from the twin (if the engine's de-duplication put the brew on an older twin of the same recipe, its bonus is used).
+//   Twins from 0.38/0.39 (magnitude 0) keep the old fAlchemyTotemBonus doubling.
+//   Experience: the bonus also counts as Alchemy skill use (PlayerCharacter::AddSkillExperience, bonus x fAlchemyTotemXPMult): the
+//   experience the potion would have given had it been worth that much more.
+//   Limit: iAlchemyTotemPotions boosted brews (5), then the totem rests fAlchemyTotemCooldownMinutes of real time (30; Quota.cpp,
+//   co-save HWJ1, wall clock, so it runs on while the game is closed and a reload does not reset it). Brews while it rests are
+//   ordinary. Each boosted brew says the gold and how many are left; a resting totem says how long.
 //
 // ---- Garden planters ----
 // Two catalog pieces sharing the "planters" spot group (three spots down the right of the camp): the Garden planter (Decor I, rank I,
@@ -100,6 +116,8 @@ struct BrewState
     std::map<RE::FormID, std::int32_t>   base;    // created potions in your pack when the session opened (or after the last swap)
     std::set<RE::FormID>                 crafted; // potions ItemCrafted named this session
     bool                                 reapply{ true };
+    bool                                 menuSeen{ false };  // 0.40.0: the crafting menu has opened in this session
+    bool                                 restSaid{ false };  // 0.40.0: "the totem rests" said once per session
 };
 BrewState         g_brew;
 std::atomic<bool> g_brewLive{ false };
@@ -138,6 +156,27 @@ bool TotemAt(std::uint32_t a_owner, bool* a_standing = nullptr)
     return standing || stashed;
 }
 bool BrewBonusAt(std::uint32_t a_owner) { return Settings::Get().alchemyTotem && !Settings::Get().prepareUninstall && a_owner && g_brew.built.contains(a_owner); }
+// 0.40.0: the mark's magnitude is the gold a brew gained (0: a 0.38/0.39 camp brew, worth x(1+fAlchemyTotemBonus))
+float BrewMarkGold(const RE::MagicItem* a_item, const RE::EffectSetting* a_mark)
+{
+    if (!a_item || !a_mark) {
+        return 0.0f;
+    }
+    for (const auto* e : a_item->effects) {
+        if (e && e->baseEffect == a_mark) {
+            return std::max(e->effectItem.magnitude, 0.0f);
+        }
+    }
+    return 0.0f;
+}
+std::int32_t BrewRollGold()
+{
+    const auto& s = Settings::Get();
+    const int lo = std::min(s.alchemyTotemGoldMin, s.alchemyTotemGoldMax), hi = std::max(s.alchemyTotemGoldMin, s.alchemyTotemGoldMax);
+    static std::mt19937 rng{ std::random_device{}() };
+    const int steps = (hi - lo) / 10;
+    return lo + 10 * std::uniform_int_distribution<int>(0, std::max(steps, 0))(rng);
+}
 std::int32_t BrewValue(std::int32_t a_base)
 {
     const double v = static_cast<double>(std::max(a_base, 0)) * (1.0 + static_cast<double>(Settings::Get().alchemyTotemBonus));
@@ -156,7 +195,9 @@ bool BrewApply(RE::AlchemyItem* a_twin, const char* a_name)
     }
     if (!a_twin->data.flags.any(RE::AlchemyItem::AlchemyFlag::kCostOverride)) {
         const auto base = a_twin->GetGoldValue();  // auto-calculated from the effects (the mark adds nothing)
-        a_twin->data.costOverride = BrewValue(base);
+        auto*      mark = HWForm(kBrewMarkId) ? HWForm(kBrewMarkId)->As<RE::EffectSetting>() : nullptr;
+        const auto gold = BrewMarkGold(a_twin, mark);
+        a_twin->data.costOverride = gold > 0.0f ? static_cast<std::int32_t>(std::min<double>(std::max(base, 0) + gold, 2.0e9)) : BrewValue(base);
         a_twin->data.flags.set(RE::AlchemyItem::AlchemyFlag::kCostOverride);
         logger::info("Alchemy totem: camp brew {:08X} '{}' worth {} (was {})", a_twin->GetFormID(), a_twin->GetName(), a_twin->data.costOverride, base);
         changed = true;
@@ -196,7 +237,7 @@ std::size_t BrewReapply()
     return n;
 }
 // swap n brewed potions of a_orig in your pack for its camp-brewed twin; the count swapped
-std::int32_t BrewSwap(RE::AlchemyItem* a_orig, std::int32_t a_n)
+std::int32_t BrewSwap(RE::AlchemyItem* a_orig, std::int32_t a_n, std::int32_t a_gold, std::int32_t* a_goldOut = nullptr)
 {
     auto* p = RE::PlayerCharacter::GetSingleton();
     auto* mgr = RE::BGSCreatedObjectManager::GetSingleton();
@@ -223,7 +264,7 @@ std::int32_t BrewSwap(RE::AlchemyItem* a_orig, std::int32_t a_n)
         return 0;
     }
     auto& m = fx.emplace_back();
-    m.effectItem.magnitude = 0.0f;
+    m.effectItem.magnitude = static_cast<float>(std::max(a_gold, 0));  // 0.40.0: the gold this brew gains
     m.effectItem.area = 0;
     m.effectItem.duration = 0;
     m.baseEffect = mark;
@@ -249,6 +290,9 @@ std::int32_t BrewSwap(RE::AlchemyItem* a_orig, std::int32_t a_n)
         return 0;
     }
     p->RemoveItem(a_orig, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+    if (a_goldOut) {
+        *a_goldOut = twin->GetGoldValue() - a_orig->GetGoldValue();
+    }
     logger::info("Alchemy totem: {} x '{}' brewed at site {:08X}: {:08X} (worth {}) -> camp brew {:08X} (worth {})", n, name, g_brew.owner, a_orig->GetFormID(),
         a_orig->GetGoldValue(), twin->GetFormID(), twin->GetGoldValue());
     return n;
@@ -287,7 +331,37 @@ void BrewFlush()
             continue;
         }
         g_brew.brewed += static_cast<std::uint32_t>(n);
-        const auto s = g_brew.bonus ? BrewSwap(orig, n) : 0;
+        std::int32_t s = 0;
+        for (std::int32_t i = 0; g_brew.bonus && i < n; ++i) {  // 0.40.0: one potion at a time, each with its own roll, while the totem has brews left
+            if (Quota::Remaining(Quota::Kind::kBrew) <= 0) {
+                if (!g_brew.restSaid) {
+                    g_brew.restSaid = true;
+                    Notify(std::format("The Alchemy totem rests ({} of real time left). This brew is ordinary.", QuotaMath::LeftText(Quota::SecondsLeft(Quota::Kind::kBrew))));
+                }
+                break;
+            }
+            std::int32_t gained = 0;
+            if (BrewSwap(orig, 1, BrewRollGold(), &gained) != 1) {
+                break;
+            }
+            ++s;
+            Quota::Use(Quota::Kind::kBrew);
+            const float xp = static_cast<float>(std::max(gained, 0)) * Settings::Get().alchemyTotemXPMult;
+            if (xp > 0.0f) {
+                p->AddSkillExperience(RE::ActorValue::kAlchemy, xp);
+            }
+            logger::info("Alchemy totem: +{} gold, +{:.0f} Alchemy skill use; totem {}", gained, xp, Quota::StatusLine(Quota::Kind::kBrew));
+            const auto left = Quota::Remaining(Quota::Kind::kBrew);
+            if (Quota::Cap(Quota::Kind::kBrew) <= 0) {
+                Notify(std::format("Alchemy totem: +{} gold on this brew.", gained));
+            } else if (left > 0) {
+                Notify(std::format("Alchemy totem: +{} gold on this brew ({} of {} left).", gained, left, Quota::Cap(Quota::Kind::kBrew)));
+            } else {
+                g_brew.restSaid = true;
+                Notify(std::format("Alchemy totem: +{} gold on this brew. The totem rests for {} of real time.", gained,
+                    QuotaMath::LeftText(Quota::SecondsLeft(Quota::Kind::kBrew))));
+            }
+        }
         g_brew.swapped += static_cast<std::uint32_t>(s);
         had = p->GetItemCount(orig);  // swapped ones are gone; a failed swap is not retried
     }
@@ -323,6 +397,8 @@ void BrewStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
     g_brew.at = clock::now();
     g_brew.crafted.clear();
     g_brew.base.clear();
+    g_brew.menuSeen = false;
+    g_brew.restSaid = false;
     if (auto* pl = RE::PlayerCharacter::GetSingleton()) {
         for (const auto& [obj, inv] : pl->GetInventory()) {
             if (obj && obj->IsDynamicForm() && obj->Is(RE::FormType::AlchemyItem) && inv.first > 0) {
@@ -332,7 +408,8 @@ void BrewStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
     }
     g_brewLive = true;
     logger::info("Alchemy totem: brewing at {:08X} ({}, site {:08X}): {}", a_ref->GetFormID(), h.name, h.owner,
-        g_brew.bonus ? std::format("camp brews worth +{:.0f}%", Settings::Get().alchemyTotemBonus * 100.0f) :
+        g_brew.bonus ? std::format("camp brews +{}..{} gold, totem {}", Settings::Get().alchemyTotemGoldMin, Settings::Get().alchemyTotemGoldMax,
+                           Quota::StatusLine(Quota::Kind::kBrew)) :
         !Settings::Get().alchemyTotem ? "off (bAlchemyTotem=0)" : "no Alchemy totem built here");
 }
 void BrewTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
@@ -342,9 +419,27 @@ void BrewTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
         g_brew.reapply = false;
         BrewReapply();
     }
+    // 0.40.0: the crafting menu opened without a session (a lab reached some other way): the furniture you sit in opens one
+    auto*      ui = RE::UI::GetSingleton();
+    const bool craftOpen = ui && ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME);
+    static bool s_tried = false;
+    if (!craftOpen) {
+        s_tried = false;
+    } else if (!g_brew.owner && !s_tried && a_p) {
+        s_tried = true;
+        if (auto furn = a_p->GetOccupiedFurniture().get()) {
+            if (auto* base = furn->GetBaseObject(); base && base->Is(RE::FormType::Furniture)) {
+                BrewStart(base->As<RE::TESFurniture>(), furn.get());
+            }
+        }
+    }
     if (g_brew.owner) {
-        auto* ui = RE::UI::GetSingleton();
-        if (!(ui && ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) && a_now - g_brew.at > 3s) {
+        if (craftOpen) {
+            g_brew.menuSeen = true;
+        }
+        // 0.40.0: was "menu not open 3 s after the activation" (closed every session before you had sat down). Now: closed when the
+        // menu closes, or 30 s after the activation if it never opened
+        if (!craftOpen && (g_brew.menuSeen || a_now - g_brew.at > 30s)) {
             BrewFlush();
             g_brew.owner = 0;
             g_brew.crafted.clear();
@@ -361,7 +456,8 @@ void BrewTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
         if (f.placed && IsTotemPiece(f.piece) && f.spot.owner && !g_brew.built.contains(f.spot.owner)) {
             if (auto* r = Ref(id); r && !r->IsDisabled()) {
                 g_brew.built.insert(f.spot.owner);
-                logger::info("Alchemy totem: built at site {:08X}; brews there are worth +{:.0f}% until it is taken down", f.spot.owner, Settings::Get().alchemyTotemBonus * 100.0f);
+                logger::info("Alchemy totem: built at site {:08X}; brews there gain {}..{} gold until it is taken down", f.spot.owner, Settings::Get().alchemyTotemGoldMin,
+                    Settings::Get().alchemyTotemGoldMax);
             }
         }
     }
@@ -956,9 +1052,12 @@ void GardenStatusRefresh()
         l.push_back(s);
     }
     for (const auto o : g_brew.built) {
-        l.push_back(std::format("Alchemy totem built {}: potions and poisons brewed at its alchemy lab are worth +{:.0f}%{}.", o == OwnerId('C', "4") ? "at your camp" : "at your base",
-            Settings::Get().alchemyTotemBonus * 100.0f, Settings::Get().alchemyTotem ? "" : " (off: bAlchemyTotem=0)"));
+        l.push_back(std::format("Alchemy totem built {}: potions and poisons brewed at its alchemy lab gain {}-{} gold and as much Alchemy experience{}.",
+            o == OwnerId('C', "4") ? "at your camp" : "at your base", Settings::Get().alchemyTotemGoldMin, Settings::Get().alchemyTotemGoldMax,
+            Settings::Get().alchemyTotem ? "" : " (off: bAlchemyTotem=0)"));
     }
+    l.push_back(std::format("Alchemy totem boosts: {} ({} per {:.0f} real minutes).", Quota::StatusLine(Quota::Kind::kBrew), Settings::Get().alchemyTotemPotions,
+        Settings::Get().alchemyTotemCooldownMinutes));
     if (g_brew.brewed) {
         l.push_back(std::format("Camp brews made: {} ({} worth more).", g_brew.brewed, g_brew.swapped));
     }
@@ -994,8 +1093,10 @@ void GardenInstall()
     if (auto* h = RE::ScriptEventSourceHolder::GetSingleton()) {
         h->AddEventSink<RE::TESActivateEvent>(GardenSink::Get());
     }
-    logger::info("Garden: Alchemy totem {} (camp brews +{:.0f}%), planters (a yield of {} every {:.0f} game hours)", Settings::Get().alchemyTotem ? "on" : "off (bAlchemyTotem=0)",
-        Settings::Get().alchemyTotemBonus * 100.0f, Settings::Get().planterYield, Settings::Get().planterHours);
+    logger::info("Garden: Alchemy totem {} (camp brews +{}..{} gold, {} per {:.0f} real minutes, XP x{:.2f}), planters (a yield of {} every {:.0f} game hours)",
+        Settings::Get().alchemyTotem ? "on" : "off (bAlchemyTotem=0)", Settings::Get().alchemyTotemGoldMin, Settings::Get().alchemyTotemGoldMax,
+        Settings::Get().alchemyTotemPotions, Settings::Get().alchemyTotemCooldownMinutes, Settings::Get().alchemyTotemXPMult, Settings::Get().planterYield,
+        Settings::Get().planterHours);
 }
 // ---- co-save HWN1 (planted plots) and HWX1 (Alchemy totems, camp-brew names) ----
 void GardenSave(SKSE::SerializationInterface* a_intfc)
@@ -1175,8 +1276,21 @@ std::vector<std::array<std::string, 3>> GardenTests()
         }
         g_beds.erase(key);
     }
-    out.push_back({ BrewValue(40) == static_cast<std::int32_t>(std::lround(40.0 * (1.0 + Settings::Get().alchemyTotemBonus))) ? "PASS" : "FAIL", "a camp brew's value",
-        std::format("40 gold -> {} (fAlchemyTotemBonus {:.2f})", BrewValue(40), Settings::Get().alchemyTotemBonus) });
+    out.push_back({ BrewValue(40) == static_cast<std::int32_t>(std::lround(40.0 * (1.0 + Settings::Get().alchemyTotemBonus))) ? "PASS" : "FAIL",
+        "a 0.38/0.39 camp brew's value (legacy)", std::format("40 gold -> {} (fAlchemyTotemBonus {:.2f})", BrewValue(40), Settings::Get().alchemyTotemBonus) });
+    {  // 0.40.0: the gold roll
+        const int lo = std::min(Settings::Get().alchemyTotemGoldMin, Settings::Get().alchemyTotemGoldMax), hi = std::max(Settings::Get().alchemyTotemGoldMin, Settings::Get().alchemyTotemGoldMax);
+        int  mn = 1 << 30, mx = -1;
+        bool step = true;
+        for (int i = 0; i < 400; ++i) {
+            const int g = BrewRollGold();
+            mn = std::min(mn, g), mx = std::max(mx, g);
+            step = step && (g - lo) % 10 == 0;
+        }
+        out.push_back({ mn >= lo && mx <= hi && step ? "PASS" : "FAIL", "a boosted brew's gold roll",
+            std::format("400 rolls in {}..{} (want {}..{}, steps of 10 {})", mn, mx, lo, hi, step) });
+        out.push_back({ "INFO", "Alchemy totem boosts left", Quota::StatusLine(Quota::Kind::kBrew) });
+    }
     std::size_t twins = 0;
     if (auto* mgr = RE::BGSCreatedObjectManager::GetSingleton(); mgr && mark) {
         RE::BSSpinLockGuard l(mgr->lock);

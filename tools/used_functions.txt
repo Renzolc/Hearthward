@@ -526,3 +526,8 @@ TESObjectREFR::GetInventory
 TESModel::GetModel
 ScriptEventSourceHolder::GetSingleton
 Calendar::GetSingleton
+# 0.40.0 Route Planning Table (src/Bundles.cpp FastTravel): the Papyrus natives Survival Mode Improved calls too
+ID 55563 Game.EnableFastTravel native (RELOCATION_ID(54946, 55563))
+ID 55481 Game.IsFastTravelEnabled native (RELOCATION_ID(54848, 55481))
+UIMessageQueue::AddMessage
+Actor::GetOccupiedFurniture

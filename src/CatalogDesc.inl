@@ -316,13 +316,17 @@
         }
         // 0.38.0 the Alchemy totem and the garden planters (Garden.inl)
         if (a_label == "Alchemy totem"sv) {
-            return "A hagraven's pole hung with charms. While it stands at this site, every potion and poison you brew at this camp's alchemy lab is worth twice its value. Brews made elsewhere, and those you already carry, are unchanged. Packing up keeps it; only taking it down withdraws it. Camp rank II."sv;
+            return "A hagraven's pole hung with charms. While it stands at this site, the next 5 potions or poisons you brew at this camp's alchemy lab each gain 200-500 gold in value and as much Alchemy experience; then it rests 30 minutes of real time. Brews made elsewhere, and those you already carry, are unchanged. Packing up keeps it; only taking it down withdraws it. Camp rank II."sv;
         }
         if (a_label == "Garden planter"sv) {
             return "A stone planter with one plot. Activate it to plant a crop or an ingredient from your pack. It is ready 12 in-game hours later, 3 to a harvest, even while the camp is packed up. Activate it again to harvest; the plant grows back. Camp rank I."sv;
         }
         if (a_label == "Large garden planter"sv) {
             return "A long greenhouse bed with three plots, each planted on its own. Each plot is ready 12 in-game hours after planting, 3 to a harvest, even while the camp is packed up. Activate it to harvest, plant or empty it. Taking it down gives back what was planted. Camp rank II."sv;
+        }
+        // 0.40.0 the Route Planning Table (Bundles.cpp)
+        if (a_label == "Route planning table"sv) {
+            return "A war-room table with a campaign map. With your own horse nearby, plan a route: the world map opens and you can fast travel from it, even in Survival Mode. Your horse comes along; the trip costs horse feed (one per 6 cells) and the travel time. Camp rank II."sv;
         }
         return "A piece for your camp or home."sv;
     }

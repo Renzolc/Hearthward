@@ -154,6 +154,8 @@ const std::vector<SlotGroup>& SlotGroups()
         // and a large planter share the row: three spots, either kind in each; the large one lies along the row)
         { "alchemy totem", "beside the alchemy lab", { "Alchemy totem" }, { { -400, 690, 0 } } },
         { "planters", "down the right of the camp", { "Garden planter", "Large garden planter" }, { { 860, -280, 90 }, { 860, 40, 90 }, { 860, 360, 90 } } },
+        // 0.40.0 (appended): the Route Planning Table by the hitching post, where the horse waits
+        { "route table", "by the hitching post", { "Route planning table" }, { { -900, -560, 90 } } },
     };
     return g;
 }

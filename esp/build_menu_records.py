@@ -99,7 +99,8 @@ FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile':
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
              'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures',
              'Wood chopping block': 'Crafting', 'Stone fire pit': 'Crafting',  # 0.37.3
-             'Alchemy totem': 'Crafting', 'Garden planter': 'Crafting', 'Large garden planter': 'Crafting'}  # 0.38.0
+             'Alchemy totem': 'Crafting', 'Garden planter': 'Crafting', 'Large garden planter': 'Crafting',  # 0.38.0
+             'Route planning table': 'Crafting'}  # 0.40.0
 CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
               'Floors I': 'Structures', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
               'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
@@ -135,7 +136,8 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               # 0.38.0 the Alchemy totem (vanilla static) and the garden planters (build_esp.py ACTI)
               'HagravenDeadSkeeverPole01': ('Clutter\\Hagraven\\HagravenDeadSkeeverPole01.nif', [-14, -16, -5, 6, 16, 116]),
               'HW_GardenPlanter': ('Architecture\\Solitude\\Clutter\\SBigPlanter02.nif', [-44, -44, 0, 44, 44, 97]),
-              'HW_GardenPlanterLarge': ('_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', [-126, -55, -2, 126, 55, 47])}
+              'HW_GardenPlanterLarge': ('_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', [-126, -55, -2, 126, 55, 47]),
+              'HW_RouteTable': ('Clutter\\CivilWar\\CivilWarTable01.nif', [-80, -64, 0, 84, 60, 63])}  # 0.40.0
 # 0.34.0: a Lair Heart's recipe also needs its school's attunement (GLOB HW_Attuned_<lair>, 0xCB0 + school; kept by the DLL)
 HEART_ATTUNE = {'RiftenTempleofMaraBowl01': 0xCB0, 'GiantObeliskBlue04': 0xCB1, 'SoulGemHolderWithStand': 0xCB2,
                 'DweFloorLanternOn': 0xCB3, 'SOVBrazier01': 0xCB4, 'NocturnalAltar01': 0xCB5}

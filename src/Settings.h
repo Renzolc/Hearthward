@@ -182,7 +182,12 @@ namespace HW
         bool  campStorage{ true };           // bCampStorage (0.37.3): a camp's or lair's storage chests keep their contents in a hidden holding container through pack-up, take-down and re-summon (0 = into your pack, as before)
         bool  craftFromStorage{ true };      // bCraftFromStorage (0.37.3): crafting at a camp or lair borrows materials from its storage while the menu is open and puts back what is left (0 = off: the kill switch)
         bool  alchemyTotem{ true };          // bAlchemyTotem (0.38.0): potions and poisons brewed at a camp's alchemy lab while an Alchemy totem stands there are worth more (0 = off: the kill switch)
-        float alchemyTotemBonus{ 1.0f };     // fAlchemyTotemBonus (0.38.0): the extra value of a camp brew, 1.0 = +100% (twice the value), 0-4
+        float alchemyTotemBonus{ 1.0f };     // fAlchemyTotemBonus (0.38.0): legacy; 0.40.0 adds gold instead (iAlchemyTotemGoldMin/Max). Still used for 0.38/0.39 camp brews already in a save
+        int   alchemyTotemGoldMin{ 200 };    // iAlchemyTotemGoldMin (0.40.0): the least gold a boosted brew gains, 0-5000
+        int   alchemyTotemGoldMax{ 500 };    // iAlchemyTotemGoldMax (0.40.0): the most gold a boosted brew gains (each brew rolls between, in steps of 10), 0-5000
+        float alchemyTotemXPMult{ 1.0f };    // fAlchemyTotemXPMult (0.40.0): Alchemy experience for the bonus, 1.0 = as if the potion had been worth that much more, 0-5
+        int   alchemyTotemPotions{ 5 };      // iAlchemyTotemPotions (0.40.0): boosted brews per window (0 = no limit), 0-100
+        float alchemyTotemCooldownMinutes{ 30.0f };  // fAlchemyTotemCooldownMinutes (0.40.0): real minutes the totem rests after the last boosted brew of a window, 0-1440
         float planterHours{ 12.0f };         // fPlanterHours (0.38.0): game hours a planted ingredient takes to give a yield (and to grow again after a harvest), 1-240
         int   planterYield{ 3 };             // iPlanterYield (0.38.0): how many of the planted ingredient one plot gives at each harvest, 1-20
         bool  campSounds{ true };            // 0.33.1 bCampSounds: play a short sound for camp actions (set up, pack, place, store, scrap, craft, menus, ranks)
@@ -237,7 +242,12 @@ namespace HW
         bool  warRackDisplay{ true };        // lay the first weapons in the War Camp rack out on the arms crate
         float dummyXP{ 1.5f };               // skill experience per rewarded training-dummy hit
         int   dummyMaxSkill{ 50 };           // the dummy teaches nothing above this skill level
-        int   dummyHitsPerHour{ 40 };        // rewarded dummy hits per game hour
+        int   dummyHitsPerHour{ 40 };        // rewarded dummy hits per game hour (0.40.0: 0 = no hourly limit)
+        int   dummyLevelUps{ 5 };            // iDummyLevelUps (0.40.0): skill level-ups the dummy grants per window (0 = no limit), 0-100
+        float dummyCooldownMinutes{ 30.0f }; // fDummyCooldownMinutes (0.40.0): real minutes the dummy teaches nothing after the last level-up of a window, 0-1440
+        // 0.40.0 Route Planning Table
+        bool  routeTable{ true };            // bRouteTable: the Route Planning Table opens the map for a horse trip (fast travel, Survival Mode too)
+        float routeCellsPerFeed{ 6.0f };     // fRouteCellsPerFeed: one horse feed per this many exterior cells of a trip, 1-100
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

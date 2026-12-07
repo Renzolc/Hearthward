@@ -141,4 +141,5 @@ inline constexpr std::array kPieces{
     Piece{ 0x000ACAFF, "Alchemy totem", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 2 }, Cost{ 0x03AD63, 1 } }, {  }, 0 },  // HagravenDeadSkeeverPole01 (STAT, Skyrim.esm) Clutter\Hagraven\HagravenDeadSkeeverPole01.nif
     Piece{ 0x80000E6B, "Garden planter", 4, { Cost{ 0x06F993, 4 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_GardenPlanter (ACTI, Renzo-Hearthward.esp) Architecture\Solitude\Clutter\SBigPlanter02.nif
     Piece{ 0x80000E6C, "Large garden planter", 5, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_GardenPlanterLarge (ACTI, Renzo-Hearthward.esp) _BYOH\Architecture\BYOHHouse\BYOHBYOHGreenhsPlanter01.nif
+    Piece{ 0x80000E6E, "Route planning table", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0800E4, 2 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x80000E6F, -1 } }, 0 },  // HW_RouteTable (ACTI, Renzo-Hearthward.esp) Clutter\CivilWar\CivilWarTable01.nif
 };
