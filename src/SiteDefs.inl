@@ -1937,7 +1937,7 @@ inline constexpr QuestDef kQuestDef483[] = {
     { "Three Flames", 2, {}, nullptr, std::span<const Step>{ kStep469 }, "The three flames burn as one.", std::span<const Reward>{ kReward470 }, 0x955 },
     { "Storm Season", 3, {}, nullptr, std::span<const Step>{ kStep471 }, "You call the storm more easily now.", std::span<const Reward>{ kReward472 }, 0x956 },
     { "The Kindler", 4, {}, nullptr, std::span<const Step>{ kStep474 }, "Varro tends the forge now.", std::span<const Reward>{ kReward475 }, 0x957 },
-    { "Varro's Kiln", 4, {}, nullptr, std::span<const Step>{ kStep478 }, "The kiln burns with three colours now.", std::span<const Reward>{ kReward479 }, 0x000 }
+    { "Varro's Kiln", 4, {}, nullptr, std::span<const Step>{ kStep478 }, "The kiln burns with three colors now.", std::span<const Reward>{ kReward479 }, 0x000 }
 };
 inline constexpr Unique kUnique484[] = {
     { { "Skyrim.esm", 0x0E1018 }, "The Ashen Pyromancer", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0x943 } }

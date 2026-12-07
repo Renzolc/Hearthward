@@ -41,7 +41,7 @@ inline constexpr std::array kCats{
 };
 inline constexpr std::array kPieces{
     Piece{ 0x036ED3, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // Bedroll01 (FURN) Furniture\Bedroll\Bedroll01.nif
-    Piece{ 0x1010B3, "Cooking pot", 0, { Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingCookingPotSm (FURN) Furniture\SmallCookingPot.nif
+    Piece{ 0x068ADB, "Cooking pot", 0, { Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // CraftingCookingFireSpit (FURN) Furniture\FireSpitCooking.nif
     Piece{ 0x0F3923, "Storage chest", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // PlayerHouseChest (CONT) Clutter\Upperclass\UpperChest01.nif
     Piece{ 0x0185B6, "Firewood pile", 0, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // FirewoodPileSmall01 (STAT) Clutter\Firewood\FirewoodPileSmall01.nif
     Piece{ 0x09151C, "Lantern", 1, { Cost{ 0x05ACE4, 1 } }, { Extra{ 0x05C677, -8 } }, 0 },  // Lantern (STAT) Clutter\Common\CandleLantern01.nif
@@ -108,7 +108,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x000DB894, "Training dummy", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // CombatDummy01 (ACTI, Skyrim.esm) Clutter\PracticeDummy\PracticeDummy01.nif
     Piece{ 0x80000E15, "Blood chalice", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_BloodChalice (ACTI, Renzo-Hearthward.esp) DLC01\Clutter\DLC01ChaliceBlood.nif
     Piece{ 0x80000E1C, "Hitching post", 2, { Cost{ 0x06F993, 3 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_HitchPost (ACTI, Renzo-Hearthward.esp) Dungeons\Nordic\Clutter\NorHitchPost01.nif
-    Piece{ 0x000D928D, "Cat's Eye charm", 4, { Cost{ 0x0DB5D2, 2 }, Cost{ 0x03AD74, 1 } }, {  }, 0 },  // WallMountedSabreCat01 (STAT, Skyrim.esm) Clutter\DeadAnimals\WallMountedSabreCat01.nif
+    Piece{ 0x0008E5E1, "Cat's Eye totem", 4, { Cost{ 0x0DB5D2, 2 }, Cost{ 0x03AD74, 1 } }, {  }, 0 },  // FalmerTotem01 (STAT, Skyrim.esm) Clutter\FalmerTotems\falmertotem.nif
     Piece{ 0x80000E66, "Hunter's chest", 2, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // HW_HunterChest (CONT, Renzo-Hearthward.esp) Clutter\Containers\Chest01\Chest01.nif
     Piece{ 0x80000E69, "Bow rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_HunterBowRack (CONT, Renzo-Hearthward.esp) Clutter\WeaponRack\WRSingle01.nif
     Piece{ 0x80000E18, "Caravan trunk", 2, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // HW_CaravanTrunk (CONT, Renzo-Hearthward.esp) Furniture\Noble\NobleChest01.nif

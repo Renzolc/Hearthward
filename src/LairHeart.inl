@@ -350,7 +350,7 @@ void HeartMigrate(RE::PlayerCharacter* a_player)
         if (held > 0) {
             a_player->RemoveItem(token, held, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
         }
-        auto* heart = dh ? dh->LookupForm<RE::TESBoundObject>(kHeartForm[l], "Skyrim.esm"sv) : nullptr;
+        auto* heart = dh ? AsBound(dh->LookupForm(kHeartForm[l], "Skyrim.esm"sv)) : nullptr;
         if (heart && Arrange::CountForm(heart->GetFormID()) == 0) {
             Arrange::StashForm(heart->GetFormID(), 0, 0.0f, 0.0f, 0.0f, 0.0f);
             log.push_back(std::format("{} into the stash ({})", kHeartNames[l], held > 0 ? "your heart token" : inst ? "your lair" : ledger ? "your lair's ledger" : "your attunement"));
@@ -360,7 +360,7 @@ void HeartMigrate(RE::PlayerCharacter* a_player)
         }
     }
     if (earned) {
-        auto* ward = dh ? dh->LookupForm<RE::TESBoundObject>(kWardForm, "Skyrim.esm"sv) : nullptr;
+        auto* ward = dh ? AsBound(dh->LookupForm(kWardForm, "Skyrim.esm"sv)) : nullptr;
         if (ward && Arrange::CountForm(ward->GetFormID()) == 0) {
             Arrange::StashForm(ward->GetFormID(), 0, 0.0f, 0.0f, 0.0f, 0.0f);
             log.push_back("Ward totem into the stash");

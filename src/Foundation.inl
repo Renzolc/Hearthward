@@ -78,19 +78,22 @@ void FoundRemoveParts(FoundState& a_s)
     }
     a_s.parts.clear();
 }
-void FoundSpawnParts(FoundState& a_s)
+clock::time_point g_foundSpawnedAt{}, g_foundVerifiedAt{};
+std::size_t       FoundSpawnParts(FoundState& a_s)
 {
     FoundRemoveParts(a_s);
     auto* p = RE::PlayerCharacter::GetSingleton();
     auto* dh = RE::TESDataHandler::GetSingleton();
     if (!p || !dh) {
-        return;
+        return 0;
     }
+    g_foundSpawnedAt = clock::now();
+    g_foundVerifiedAt = {};
     for (const auto& part : FM::Parts(a_s.tier)) {
-        auto* base = dh->LookupForm<RE::TESBoundObject>(part.form, "Skyrim.esm");
+        auto* base = AsBound(dh->LookupForm(part.form, "Skyrim.esm"));
         auto  ref = base ? p->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
         if (!ref) {
-            logger::warn("Foundation: Skyrim.esm {:06X} could not be placed", part.form);
+            logger::warn("Foundation: Skyrim.esm {:06X} could not be placed ({})", part.form, base ? "the game refused to place it" : "no such form in Skyrim.esm");
             continue;
         }
         float wx = 0.0f, wy = 0.0f;
@@ -102,8 +105,38 @@ void FoundSpawnParts(FoundState& a_s)
         ref->Enable(false);
         a_s.parts.push_back(ref->GetFormID());
     }
-    logger::info("Foundation: {} ({} piece(s)) at ({:.0f},{:.0f},{:.0f}), top {:.0f} above the ground", FM::kTierDefs[a_s.tier].label, a_s.parts.size(),
-        a_s.center.x, a_s.center.y, a_s.center.z, FM::kTierDefs[a_s.tier].lift);
+    logger::info("Foundation: {} ({} of {} piece(s)) at ({:.0f},{:.0f},{:.0f}), top {:.0f} above the ground", FM::kTierDefs[a_s.tier].label, a_s.parts.size(),
+        FM::Parts(a_s.tier).size(), a_s.center.x, a_s.center.y, a_s.center.z, FM::kTierDefs[a_s.tier].lift);
+    return a_s.parts.size();
+}
+// self-test (a few seconds after the parts are placed, and logged once): every platform reference exists, is enabled and has its 3D
+// (and so its collision); a disabled one is enabled, one without 3D is refreshed once. Returns "" when all is well.
+std::string FoundVerify(FoundState& a_s, bool a_fix)
+{
+    std::size_t refs = 0, enabled = 0, with3D = 0, withCol = 0;
+    for (const auto id : a_s.parts) {
+        auto* r = Ref(id);
+        if (!r || r->IsDeleted()) {
+            continue;
+        }
+        ++refs;
+        if (r->IsDisabled()) {
+            if (a_fix) {
+                r->Enable(false);
+            }
+        } else {
+            ++enabled;
+        }
+        if (r->Is3DLoaded()) {
+            ++with3D;
+            if (auto* root = r->Get3D(); root && root->collisionObject) {
+                ++withCol;
+            }
+        }
+    }
+    const auto want = FM::Parts(a_s.tier).size();
+    const std::string line = std::format("{} of {} platform reference(s) exist, {} enabled, {} with 3D, {} with a collision object on the root", refs, want, enabled, with3D, withCol);
+    return (refs == want && enabled == want && with3D == want) ? std::string{} : line;
 }
 bool FoundPartsMissing(const FoundState& a_s)
 {
@@ -121,8 +154,8 @@ bool FoundTopAt(float a_x, float a_y, float& a_z)
     auto*      p = RE::PlayerCharacter::GetSingleton();
     const auto ws = p && p->GetWorldspace() ? p->GetWorldspace()->GetFormID() : 0;
     for (const auto& [owner, s] : g_found) {
-        if (!s.up || s.ws != ws || FM::kTierDefs[s.tier].lift <= 0.0f) {
-            continue;
+        if (!s.up || s.ws != ws || FM::kTierDefs[s.tier].lift <= 0.0f || s.parts.size() != FM::Parts(s.tier).size()) {
+            continue;  // (no platform standing: pieces stand on the ground, never in the air over a platform that is not there)
         }
         float lx = 0.0f, ly = 0.0f, top = 0.0f;
         ToLocal(s.heading, a_x - s.center.x, a_y - s.center.y, lx, ly);
@@ -282,7 +315,14 @@ bool FoundCraft(int a_tier)
     }
     const float dLift = FM::kTierDefs[static_cast<std::size_t>(a_tier)].lift - FM::kTierDefs[static_cast<std::size_t>(old)].lift;
     s.tier = static_cast<std::uint8_t>(a_tier);
-    FoundSpawnParts(s);
+    if (FoundSpawnParts(s) == 0) {  // the platform could not be placed: nothing is lifted, nothing is lost
+        s.tier = static_cast<std::uint8_t>(old);
+        FoundSpawnParts(s);
+        const auto back = RefundCost(def->cost);
+        Notify(std::format("The foundation could not be built (the game would not place it: see the log).{}", back.empty() ? "" : std::format(" Back in your pack: {}.", back)));
+        logger::error("Foundation: tier {} could not be placed; the camp stays on tier {}", a_tier, old);
+        return false;
+    }
     Bundles::LiftCamp(dLift);  // the fire, the hides and the bench onto the new top
     for (auto& [id, rg] : g_reg) {  // their layout spots (the move key's "back on its own spot") rise with them
         if (rg.owner == h.owner) {
@@ -464,8 +504,19 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
         logger::info("Foundation: your camp (pitched before 0.37.0) gets its dirt pad");
         FoundPitchedImpl(owner, f->second.center, f->second.heading, p->GetWorldspace() ? p->GetWorldspace()->GetFormID() : 0);
     } else if (FoundPartsMissing(s) && p->GetPosition().GetDistance(s.center) < 6000.0f) {
-        logger::info("Foundation: piece(s) missing; placed again");
-        FoundSpawnParts(s);
+        if (a_now - g_foundSpawnedAt > 4s) {  // not a spawn that failed seconds ago over and over
+            logger::info("Foundation: piece(s) missing; placed again");
+            FoundSpawnParts(s);
+        }
+    } else if (g_foundVerifiedAt == clock::time_point{} && a_now - g_foundSpawnedAt > 5s && p->GetPosition().GetDistance(s.center) < 3500.0f) {
+        const auto bad = FoundVerify(s, true);
+        if (bad.empty()) {
+            g_foundVerifiedAt = a_now;
+            logger::info("Foundation self-test: {} platform reference(s), all enabled with their 3D loaded", s.parts.size());
+        } else if (a_now - g_foundSpawnedAt > 12s) {
+            g_foundVerifiedAt = a_now;
+            logger::warn("Foundation self-test: {}", bad);
+        }
     }
     for (const auto& [id, fr] : g_free) {  // pieces from an older save, or put back after a pitch, learn their spot
         if (fr.placed && fr.spot.owner == owner && !g_slotOf.contains(id)) {

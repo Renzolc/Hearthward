@@ -458,6 +458,22 @@ namespace HW::Bundles
             auto*                                                    args = RE::MakeFunctionArguments();
             return vm->DispatchMethodCall(handle, "CampCampfire", "TakeDown", args, cb);
         }
+        // 0.37.1: Campfire's fire is lit by its CampCampfire.LightFire (the script calls it itself when fire damage hits an unlit
+        // fire, so it takes no arguments). The camp's fire is lit once after every placement, so a rebuilt, swapped or lifted
+        // fire is never left cold; a fire you put out yourself later stays out.
+        bool CampfireLight(RE::TESObjectREFR* a_ref)
+        {
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto handle = vm ? HandleOf(a_ref) : 0;
+            if (!handle) {
+                return false;
+            }
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            auto*                                                    args = RE::MakeFunctionArguments();
+            return vm->DispatchMethodCall(handle, "CampCampfire", "LightFire", args, cb);
+        }
+        std::unordered_map<RE::FormID, clock::time_point> g_fireSeen;  // fire ref -> when it was first seen (lit once, 2.5 s later)
+        std::unordered_set<RE::FormID>                    g_fireLit;
         std::int32_t g_sleepXpCamp{ -1 };  // camp the player went to sleep in (any kind), for Campfire Camping XP
         struct PendingDelete
         {
@@ -646,6 +662,9 @@ namespace HW::Bundles
             // power handles the camp). The layout keeps its entries (saved camps index them).
             if (a_kind == kNeutral && a_it.role == Layouts::Role::kBuilder) {
                 return false;
+            }
+            if (a_kind == kNeutral && IsStarterFloor(a_it)) {
+                return false;  // 0.37.1: no hides lie around a new camp; fur rugs and rugs are crafted at the bench
             }
             if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && !IsStarterFloor(a_it) && !IsCampBench(a_it) &&
                 !(a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap")) {
@@ -2679,6 +2698,30 @@ namespace HW::Bundles
             }
         }
 
+        // 0.37.1: the three hides a camp from 0.36.2 to 0.37.0 laid by default are taken away (rugs are crafted now). Only refs the
+        // layout placed (c.objects) go; a rug you crafted is one of Arrange's built pieces and is never touched.
+        std::int32_t PurgeStarterFloors()
+        {
+            auto&        c = g_camps[kNeutral];
+            const auto&  d = kDefs[kNeutral];
+            std::int32_t n = 0;
+            for (std::size_t k = c.objects.size(); k-- > 0;) {
+                if (k >= c.items.size() || c.items[k] >= d.count || !IsStarterFloor(d.pieces[c.items[k]].it)) {
+                    continue;
+                }
+                if (auto* r = Ref(c.objects[k])) {
+                    r->Disable();
+                    r->SetDelete(true);
+                }
+                c.objects.erase(c.objects.begin() + static_cast<std::ptrdiff_t>(k));
+                c.items.erase(c.items.begin() + static_cast<std::ptrdiff_t>(k));
+                ++n;
+            }
+            if (n > 0) {
+                logger::info("Camp: {} default hide rug(s) taken away (rugs are crafted at the bench since 0.37.1)", n);
+            }
+            return n;
+        }
         void FireUpkeep(std::int32_t a_kind)
         {
             auto& c = g_camps[a_kind];
@@ -2692,6 +2735,14 @@ namespace HW::Bundles
             }
             auto* ref = Ref(c.campfireRef);
             if (ref && !ref->IsDeleted() && !ref->IsDisabled()) {
+                if (!g_fireLit.contains(ref->GetFormID()) && ref->Is3DLoaded()) {
+                    const auto now = clock::now();
+                    const auto seen = g_fireSeen.try_emplace(ref->GetFormID(), now).first->second;
+                    if (now - seen > 2500ms) {
+                        g_fireLit.insert(ref->GetFormID());
+                        logger::info("{}: lighting the camp fire {:08X} ({})", kDefs[a_kind].id, ref->GetFormID(), CampfireLight(ref) ? "LightFire sent" : "script not found");
+                    }
+                }
                 if (!c.ageOut && DisableCampfireAgeOut(ref)) {
                     c.ageOut = true;
                     logger::info("{}: campfire {:08X} will not age out", kDefs[a_kind].id, ref->GetFormID());
@@ -2828,12 +2879,12 @@ namespace HW::Bundles
         RE::TESBoundObject* SkyrimBound(RE::FormID a_id)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? dh->LookupForm<RE::TESBoundObject>(a_id, "Skyrim.esm"sv) : nullptr;
+            return dh ? AsBound(dh->LookupForm(a_id, "Skyrim.esm"sv)) : nullptr;
         }
         bool HunterAddonOn()
         {
             return AddonStandingOf(f.trophyBoard) || AddonStandingOf(f.hunterChest) || AddonStandingOf(f.fletch) || AddonStandingOf(f.rack) ||
-                   AddonStandingOf(SkyrimBound(0x0D928D));  // Cat's Eye charm
+                   AddonStandingOf(SkyrimBound(0x08E5E1)) || AddonStandingOf(SkyrimBound(0x0D928D));  // Cat's Eye totem (or the old plaque)
         }
         bool WarAddonOn() { return AddonStandingOf(f.dummy) || AddonStandingOf(f.warRack) || g_camps[kWar].active; }
         bool RoostAddonOn() { return AddonStandingOf(f.chalice) || g_camps[kRoost].active; }
@@ -2841,8 +2892,8 @@ namespace HW::Bundles
         bool ArcaneAddonOn()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* altar = dh ? dh->LookupForm<RE::TESBoundObject>(0x0289DA, "Skyrim.esm"sv) : nullptr;
-            auto* ench = dh ? dh->LookupForm<RE::TESBoundObject>(0x0BAD0D, "Skyrim.esm"sv) : nullptr;
+            auto* altar = dh ? AsBound(dh->LookupForm(0x0289DA, "Skyrim.esm"sv)) : nullptr;
+            auto* ench = dh ? AsBound(dh->LookupForm(0x0BAD0D, "Skyrim.esm"sv)) : nullptr;
             return AddonStandingOf(altar) || AddonStandingOf(ench);
         }
         bool NearPlacedTent(RE::PlayerCharacter* a_player)
@@ -2926,6 +2977,9 @@ namespace HW::Bundles
                     }
                 }
                 LockPieces(c);
+                if (k == kNeutral) {
+                    PurgeStarterFloors();
+                }
                 FireUpkeep(k);
                 TidyCamp(k);  // 0.31.5
             }

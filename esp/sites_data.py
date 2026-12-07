@@ -1147,7 +1147,7 @@ FOLLOWUP = {
         ('visitkw', 'LocTypeDragonLair', 1, 'Varro wants dragonfire ash for the kiln. Find a dragon lair.', 'Enter a dragon lair'),
         ('kill', 'kw', 'ActorTypeDaedra', 8, 'Bring the atronachs down for their salts.', 'Banish 8 Daedra'),
         ('offer', [('FireSalts', 2), ('FrostSalts', 2)], 0, 'Fire and frost to temper the kiln.', 'Bring 2 fire salts and 2 frost salts')],
-        done='The kiln burns with three colours now.', reward=[('points', 15), ('prov', [('FireSalts', 1)], 3)]),
+        done='The kiln burns with three colors now.', reward=[('points', 15), ('prov', [('FireSalts', 1)], 3)]),
     'Illusion': dict(name="Sela's Shadow", start=4, steps=[
         ('visitkw', 'LocTypeFalmerHive', 1, 'Sela wants to walk a Falmer hive unseen. Find one.', 'Enter a Falmer hive'),
         ('cast', 'Illusion', 30, 'Keep the veil up the whole way.', 'Cast 30 Illusion spells'),

@@ -135,7 +135,7 @@ namespace HW::Menu
             Check("War Camp bounties", s.siteBounties, "Contracts on the nearest uncleared bandit camps, forts and Forsworn camps; paid when the place is cleared.");
             Check("Site upkeep", s.siteUpkeep, "A site left alone for more than 5 days slowly loses comfort; under 50 its provisions wait and study XP drops. Tend it at the board. Nothing is ever destroyed.");
             Check("Day and night", s.siteDayNight, "The dome and Hearthward's lights glow brighter at night; the Night Roost's buffs are 25% stronger after dark.");
-            Check("Banners, rugs and dome colours", s.siteCosmetics, "Pick them at each site's board (Site care > Customize). Cosmetic only.");
+            Check("Banners, rugs and dome colors", s.siteCosmetics, "Pick them at each site's board (Site care > Customize). Cosmetic only.");
             ImGui::SeparatorText("Site Ledgers (0.18.0)");
             Check("Raids", s.siteRaids, "Themed attackers sometimes come to an established site while you are there. At the lairs they meet the dome first. Nothing is ever destroyed.");
             SliderF("Raid chance per arrival", s.siteRaidChance, 0.0f, 1.0f, "%.2f", "At most one raid per site every 5 game days.");
@@ -775,7 +775,7 @@ namespace HW::Menu
             ImGui::SetNextWindowSizeConstraints(ImGui::ImVec2{ 0.0f, 0.0f }, ImGui::ImVec2{ wrap + 24.0f, hudH * 0.38f });
             ImGui::SetNextWindowBgAlpha(0.72f);
             if (ImGui::Begin("Hearthward piece", nullptr,
-                    ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoInputs | ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_NoSavedSettings | ImGui::ImGuiWindowFlags_NoMove)) {
+                    ImGui::ImGuiWindowFlags_NoTitleBar | ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoInputs | ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_NoSavedSettings | ImGui::ImGuiWindowFlags_NoMove)) {
                 ImGui::TextUnformatted(created->GetName());
                 ImGui::Separator();
                 ImGui::PushTextWrapPos(wrap);

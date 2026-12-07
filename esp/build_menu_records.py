@@ -20,9 +20,24 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              (0xF6B, 0xF7F), (0xFB3, 0xFFF),
              # 0.37.0: two more never-used gaps (0xC24-0xC3F is documented free in build_esp.py; 0xE53-0xE5F lies in the retired
              # camp-bundle block). tools/verify_ids.py checks that no id is written twice.
-             (0xC35, 0xC3F), (0xE53, 0xE5F)]
+             (0xC35, 0xC3F), (0xE53, 0xE5F),
+             # 0.37.1: the pool ran dry. These ids are written by no generator today (esp/Renzo-Hearthward.esp was checked: 0xA31-0xA3F and
+             # 0xB31-0xB3F are the unused tail of the old lair token blocks, 0xE31-0xE3F and 0xE45-0xE50 gaps in the camp-bundle block,
+             # 0xF36-0xF3F, 0xF42-0xF4F and 0xF5B-0xF67 gaps beside the hunter's block). verify_ids.py still fails on any id written twice.
+             (0xA31, 0xA3F), (0xB31, 0xB3F), (0xE31, 0xE3F), (0xE45, 0xE50), (0xF36, 0xF3F), (0xF42, 0xF4F), (0xF5B, 0xF67)]
+# 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Alex: the
+# Imperial pieces need the Legion, the Stormcloak banner the Stormcloaks, the Blood chalice the Bloodstone Chalice). One GLOB a
+# gate, kept by the DLL (src/BuildKits.inl GateTick, from the quest's executed stages: nothing is hard-wired to a DLC master);
+# only the material recipe carries the condition, so debug free crafting (the free twin) opens every gate. Hidden until unlocked,
+# a notification when it opens. key: (plugin, quest form id, stage that finishes it, quest editor ID, what the player did)
+GATES = {'legion': ('Skyrim.esm', 0x0D517A, 200, 'CW01A', 'joined the Imperial Legion'),
+         'stormcloak': ('Skyrim.esm', 0x0E2D29, 200, 'CW01B', 'joined the Stormcloaks'),
+         'chalice': ('Dawnguard.esm', 0x00594C, 200, 'DLC1VampireBaseIntro', 'finished The Bloodstone Chalice')}
+GATE_OF = {'Imperial tent': 'legion', 'Large Imperial tent (hall)': 'legion', 'Imperial wall': 'legion', 'Imperial wall gate': 'legion',
+           'Imperial gate tower': 'legion', 'Imperial keep tower': 'legion', 'Imperial banner': 'legion',
+           'Stormcloak banner': 'stormcloak', 'Blood chalice': 'chalice'}
 # 0.36.0: the camp crafting list's categories, Hearthfire style: (keyword suffix, the category name the list shows)
-FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Furniture', 'Furniture'), ('Storage', 'Storage'),
+FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Foundation', 'Foundations'), ('WardColor', 'Ward Colors'), ('Furniture', 'Furniture'), ('Storage', 'Storage'),
                 ('Crafting', 'Crafting Stations'), ('Decor', 'Decor and Trophies'), ('Lighting', 'Lighting'), ('Lair', 'Add-ons'),
                 ('TakeDown', 'Take down')]  # 0.36.3: one "Take down" recipe per spot group removes what stands there
 FOLDERS = [k for k, _ in FOLDER_NAMES]
@@ -43,7 +58,7 @@ FOUND_MODEL = ('Dungeons\\Nordic\\Platforms\\NorPlatBgCorOut01.nif', [-185, -185
 # 0.37.0 the ward bubble's colour is picked at the bench (src/Slots.inl kWardColours, same order)
 WARD_COLOURS = ['Azure', 'Sun gold', 'Emerald', 'Crimson', 'Violet', 'Frost', 'Ember', 'Dusk']
 FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
-             'Trophy board': 'Decor', "Cat's Eye charm": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
+             'Trophy board': 'Decor', "Cat's Eye totem": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
              'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures'}
 CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
@@ -140,6 +155,8 @@ def records(B):
            'GLOB': [B.glob(g_rank, 'HW_BuildRank'), B.glob(g_free, 'HW_BuildFree')], 'MISC': [], 'COBJ': []}
     catalog_ids = json.loads((HERE / 'catalog_ids.json').read_text())
     bounds_by_edid = {k: v.get('b') for k, v in catalog_ids.items()}
+    g_gate = {k: get(f'GLOB:HW_Gate_{k}') for k in GATES}
+    out['GLOB'] += [B.glob(g_gate[k], f'HW_Gate_{k}') for k in GATES]
     defs = []
     for i, p in enumerate(pieces):
         key = f"{p['edid']}"
@@ -167,6 +184,8 @@ def records(B):
         r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
         r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
         r += [B.ctda(B.OWN | g_free, 0, 0)] + conds_rank
+        if p['label'] in GATE_OF:
+            r += [B.ctda(B.OWN | g_gate[GATE_OF[p['label']]], 0, 1)]  # 0.37.1: hidden until the quest is done (free mode skips it)
         if p['edid'] in HEART_ATTUNE:
             r += [B.ctda(B.OWN | HEART_ATTUNE[p['edid']], 0, 1)]
         r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
@@ -188,7 +207,7 @@ def records(B):
         frec = get(f'COBJ:foundfree:{tier}')
         value = sum(MATS.get(m, (5, 1.0))[0] * n for m, n in cost)
         weight = round(sum(MATS.get(m, (5, 1.0))[1] * n for m, n in cost), 1)
-        kws = [B.OWN | kw_kit, B.OWN | kw_folder['Structures']]
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder['Foundation']]  # 0.37.1: its own category
         model, b = FOUND_MODEL
         out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_Kit_Foundation{tier}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(label)),
                                      B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
@@ -207,9 +226,9 @@ def records(B):
     for i, cname in enumerate(WARD_COLOURS):
         tok = get(f'MISC:wardcol:{i}')
         rec = get(f'COBJ:wardcol:{i}')
-        kws = [B.OWN | kw_kit, B.OWN | kw_folder['Lair']]
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder['WardColor']]  # 0.37.1: its own Ward Colors category
         model, b = OWN_MODELS['HW_WardBubbleLesser']
-        out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_WardColour{i}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(f'Ward colour: {cname}')),
+        out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_WardColour{i}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(f'Ward color: {cname}')),
                                      B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
                                      B.sub('DATA', struct.pack('<If', 0, 0.0))]))
         r = [B.sub('EDID', B.z(f'HW_SetWardColour{i}')), B.ctda(B.OWN | g_ward, 0, 1), B.ctda(B.OWN | g_wardcol, 1, i),
@@ -221,7 +240,7 @@ def records(B):
     for key, name, cond in (('everything', 'Take down: (everything)', (g_takeany, 0, 1)), ('foundation', 'Take down: (foundation, back to dirt)', (g_found, 3, 1))):
         tok = get(f'MISC:takespecial:{key}')
         rec = get(f'COBJ:takespecial:{key}')
-        kws = [B.OWN | kw_kit, B.OWN | kw_folder['TakeDown']]
+        kws = [B.OWN | kw_kit, B.OWN | kw_folder['Foundation' if key == 'foundation' else 'TakeDown']]  # 0.37.1: the foundation's take-down sits with the foundations
         model, b = FOUND_MODEL if key == 'foundation' else OWN_MODELS['HW_BuilderCamp']
         out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_TakeSpecial_{key}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(name)),
                                      B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
@@ -264,6 +283,10 @@ def records(B):
              f'constexpr std::array<std::uint32_t, {len(defs)}> kKitTokens{{ {{']
     lines += [f'    0x{tok:03X},  // {i}: {name} ({folder}, rank {rank}, value {value}, weight {weight})' for tok, i, name, folder, rank, value, weight in defs]
     lines += ['} };', '']
+    lines += ['struct GateDef { std::uint32_t glob; const char* plugin; std::uint32_t quest; std::uint16_t stage; const char* edid; const char* did; };',
+              f'constexpr std::array<GateDef, {len(GATES)}> kGates{{ {{']
+    lines += [f'    GateDef{{ 0x{g_gate[k]:03X}, "{pl}", 0x{q:06X}, {st}, "{ed}", "{did}" }},' for k, (pl, q, st, ed, did) in GATES.items()]
+    lines += ['} };', f'constexpr std::array<std::int8_t, {len(defs)}> kKitGateOf{{ {{ ' + ', '.join(str(list(GATES).index(GATE_OF[pieces[i]["label"]]) if pieces[i]["label"] in GATE_OF else -1) for _, i, *_ in defs) + ' } };', '']
     lines += [f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeTokens{{ {{'] + [f'    0x{tok:03X},  // Take down: {g}' for tok, g, _ in takes] + ['} };',
               f'constexpr std::array<const char*, {len(takes)}> kTakeGroups{{ {{ ' + ', '.join(f'"{g}"' for _, g, _ in takes) + ' } };',
               f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeVisGlobs{{ {{ ' + ', '.join(f'0x{v:03X}' for _, _, v in takes) + ' } };', '']

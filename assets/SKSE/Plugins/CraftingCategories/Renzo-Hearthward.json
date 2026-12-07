@@ -19,6 +19,18 @@
         "HW_BuildCat_Structures"
       ]
     },
+    "Foundations": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Foundation"
+      ]
+    },
+    "Ward Colors": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_WardColor"
+      ]
+    },
     "Furniture": {
       "section": "HEARTHWARD",
       "keywords": [

@@ -60,7 +60,7 @@ FW, LE, LS, IR, ST, WP, LN, GL, GC, GG, EC, VS, QS, MS, GO = MATS
 # (EDID, label, category, [(material, n)...])
 PIECES = [
     ('Bedroll01', 'Bedroll', 'Camp basics', [(LE, 1), (LS, 2)]),  # 0.36.1: leather strips, not linen (rare early on)
-    ('CraftingCookingPotSm', 'Cooking pot', 'Camp basics', [(IR, 2)]),
+    ('CraftingCookingFireSpit', 'Cooking pot', 'Camp basics', [(IR, 2)]),  # 0.37.1: the vanilla cooking spit with its two pots on a rack (the small pot was a floating texture)
     ('PlayerHouseChest', 'Storage chest', 'Camp basics', [(FW, 4), (IR, 1)]),
     ('FirewoodPileSmall01', 'Firewood pile', 'Camp basics', [(FW, 4)]),
     ('Lantern', 'Lantern', 'Lights I', [(IR, 1)]),
@@ -154,7 +154,7 @@ EXTRA_PIECES = [
     (0x0DB894, 'Skyrim.esm', 'CombatDummy01', 'Training dummy', 'Crafting stations I', [(FW, 6), (LE, 2)], 'ACTI', 'Clutter\\PracticeDummy\\PracticeDummy01.nif'),
     (0x000E15, 'Renzo-Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif'),
     (0x000E1C, 'Renzo-Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Furniture I', [(FW, 3), (IR, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
-    (0x0D928D, 'Skyrim.esm', "WallMountedSabreCat01", "Cat's Eye charm", 'Decor I', [(LE, 2), (WP, 1)], 'STAT', 'Clutter\\DeadAnimals\\WallMountedSabreCat01.nif'),
+    (0x08E5E1, 'Skyrim.esm', 'FalmerTotem01', "Cat's Eye totem", 'Decor I', [(LE, 2), (WP, 1)], 'STAT', 'Clutter\\FalmerTotems\\falmertotem.nif'),  # 0.37.1: a carved totem standing on the ground, not a floating sabre-cat head
     (0x000E66, 'Renzo-Hearthward.esp', 'HW_HunterChest', "Hunter's chest", 'Furniture I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\Containers\\Chest01\\Chest01.nif'),
     (0x000E69, 'Renzo-Hearthward.esp', 'HW_HunterBowRack', 'Bow rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
     (0x000E18, 'Renzo-Hearthward.esp', 'HW_CaravanTrunk', 'Caravan trunk', 'Furniture I', [(FW, 4), (LE, 2)], 'CONT', 'Furniture\\Noble\\NobleChest01.nif'),

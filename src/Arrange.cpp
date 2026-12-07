@@ -161,12 +161,41 @@ namespace HW::Arrange
                 e = 0;
             }
         }
+        // 0.37.1: the standing brazier (WhiteRun's WRBrazier01) stands 80 below its origin to 41 above it. A mod in the load order
+        // can rewrite the record's OBND (Alex's showed a buried bowl with its flame several feet up: the record said 0..121 while
+        // the mesh is still -80..41). A piece whose mesh we know takes its bottom and top from the vanilla mesh, not from the
+        // record. tests/test_preset_overlap.py and hw_model_bounds.json agree with these numbers.
+        bool KnownMeshZ(RE::TESForm* a_base, float& a_minZ, float& a_maxZ)
+        {
+            if (a_base && a_base->GetFormID() == 0x08278D) {
+                a_minZ = -80.0f;
+                a_maxZ = 41.0f;
+                return true;
+            }
+            return false;
+        }
+        float PieceMinZ(RE::TESForm* a_base)
+        {
+            float lo = 0.0f, hi = 0.0f;
+            if (KnownMeshZ(a_base, lo, hi)) {
+                return lo;
+            }
+            auto* bo = a_base ? a_base->As<RE::TESBoundObject>() : nullptr;
+            return bo ? static_cast<float>(bo->boundData.boundMin.z) : 0.0f;
+        }
+        float PieceMaxZ(RE::TESForm* a_base)
+        {
+            float lo = 0.0f, hi = 0.0f;
+            if (KnownMeshZ(a_base, lo, hi)) {
+                return hi;
+            }
+            auto* bo = a_base ? a_base->As<RE::TESBoundObject>() : nullptr;
+            return bo ? static_cast<float>(bo->boundData.boundMax.z) : 0.0f;
+        }
         RE::NiPoint3 ExtraPos(RE::TESObjectREFR* a_piece, float a_dz)
         {
             auto  p = a_piece->GetPosition();
-            auto* base = a_piece->GetBaseObject();
-            auto* bo = base ? base->As<RE::TESBoundObject>() : nullptr;
-            p.z += (bo ? static_cast<float>(bo->boundData.boundMax.z) * a_piece->GetScale() : 0.0f) + a_dz;
+            p.z += PieceMaxZ(a_piece->GetBaseObject()) * a_piece->GetScale() + a_dz;
             return p;
         }
         // 0.32.1: TESObjectREFR::SetPosition and SetAngle only change the reference's stored position; a piece whose 3D is
@@ -395,8 +424,7 @@ namespace HW::Arrange
             if (IsWardDome(base)) {
                 return 0.0f;  // a ward bubble is centred on the ground, not stood on it
             }
-            auto* bo = base ? base->As<RE::TESBoundObject>() : nullptr;
-            float off = bo ? -static_cast<float>(bo->boundData.boundMin.z) * a_ref->GetScale() : 0.0f;
+            float off = base ? -PieceMinZ(base) * a_ref->GetScale() : 0.0f;
             if (base && base->GetFormID() == 0x054623 && !g_reg.contains(a_ref->GetFormID())) {
                 off -= kLeanToSink * a_ref->GetScale();
             }

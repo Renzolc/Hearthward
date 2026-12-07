@@ -29,7 +29,8 @@
         constexpr RE::FormID kSneakBowPerk = 0xF08, kQuestBuffs = 0xF20, kRewardGlob0 = 0xF30, kRewardCatsEye = 0xF33;
         // Predator Vision (Gopher): human lesser-power toggle "Hunters Predator Vision". Soft dependency — not a master.
         constexpr std::string_view kPredatorVisionPlugin = "Predator Vision.esp"sv;
-        constexpr RE::FormID kPVThermalToggle = 0x019928;  // SPEL HuntersThermalVision
+        constexpr RE::FormID kPVThermalToggle = 0x019928;  // SPEL HuntersThermalVision (Predator Vision)
+        constexpr RE::FormID kPVNightToggle = 0x019927;    // SPEL HuntersNightvision (Night Eye): 0.37.1 the totem grants both
 
         constexpr RE::FormID kGreymantlePelt = 0xF40, kWhiteStagPelt = 0xF41, kClawTree = 0xF48, kGreymantle = 0xF50, kWhiteStag = 0xF51;
         constexpr RE::FormID kIronArrow = 0x01397D, kHunterNordF = 0x0BFB48, kAnimalKw = 0x013798, kPlayerFaction = 0x000DB1;
@@ -880,6 +881,11 @@
             auto* dh = RE::TESDataHandler::GetSingleton();
             return dh ? dh->LookupForm<RE::SpellItem>(kPVThermalToggle, kPredatorVisionPlugin) : nullptr;
         }
+        RE::SpellItem* NightToggle()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? dh->LookupForm<RE::SpellItem>(kPVNightToggle, kPredatorVisionPlugin) : nullptr;
+        }
         bool CatsEyeOn()
         {
             if (Settings::Get().prepareUninstall) {
@@ -889,23 +895,32 @@
             if (auto* g = Own<RE::TESGlobal>(kRewardCatsEye); g && g->value >= 1.0f) {
                 return true;
             }
-            // 0.33.1: placing the Cat's Eye charm at your camp grants Predator Vision while it stands.
+            // 0.33.1: the Cat's Eye piece standing at your camp grants the powers. 0.37.1: the piece is a carved Falmer totem
+            // (0x08E5E1); a sabre-cat plaque raised by an older version (0x0D928D) still counts. Both lookups go through
+            // AsBound: TESDataHandler::LookupForm<TESBoundObject> never matches (its FORMTYPE is kNONE), which is why the powers
+            // were never granted before.
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* charm = dh ? dh->LookupForm<RE::TESBoundObject>(0x0D928D, "Skyrim.esm"sv) : nullptr;
-            return AddonStandingOf(charm);
+            if (!dh) {
+                return false;
+            }
+            return AddonStandingOf(AsBound(dh->LookupForm(0x08E5E1, "Skyrim.esm"sv))) || AddonStandingOf(AsBound(dh->LookupForm(0x0D928D, "Skyrim.esm"sv)));
         }
         void SyncCatsEyePower(RE::PlayerCharacter* a_player)
         {
-            auto* power = PredatorToggle();
-            if (!power || !a_player) {
+            if (!a_player) {
                 return;
             }
             const bool want = CatsEyeOn();
-            const bool has = a_player->HasSpell(power);
-            if (want && !has) {
-                a_player->AddSpell(power);
-            } else if (!want && has) {
-                a_player->RemoveSpell(power);
+            for (auto* power : { PredatorToggle(), NightToggle() }) {  // Predator Vision's thermal toggle and its Night Eye toggle
+                if (!power) {
+                    continue;
+                }
+                const bool has = a_player->HasSpell(power);
+                if (want && !has) {
+                    a_player->AddSpell(power);
+                } else if (!want && has) {
+                    a_player->RemoveSpell(power);
+                }
             }
         }
         void LedgerTick(RE::PlayerCharacter* a_player)

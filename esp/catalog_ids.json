@@ -1,16 +1,16 @@
 {
- "BedrollGround": {
+ "Bedroll01": {
   "p": "Skyrim.esm",
-  "id": 754545,
+  "id": 224979,
   "t": "FURN",
-  "m": "Furniture\\Bedroll\\BedrollGround.nif",
+  "m": "Furniture\\Bedroll\\Bedroll01.nif",
   "b": [
    -59,
-   -123,
-   -14,
+   -113,
+   -4,
    63,
-   61,
-   21
+   88,
+   30
   ]
  },
  "CandleHornFloor01": {
@@ -195,18 +195,18 @@
    96
   ]
  },
- "CraftingCookingPotSm": {
+ "CraftingCookingFireSpit": {
   "p": "Skyrim.esm",
-  "id": 1052851,
+  "id": 428763,
   "t": "FURN",
-  "m": "Furniture\\SmallCookingPot.nif",
+  "m": "Furniture\\FireSpitCooking.nif",
   "b": [
-   -32,
-   -10,
+   -129,
+   -55,
    -34,
-   32,
-   64,
-   94
+   123,
+   31,
+   109
   ]
  },
  "CraftingEnchantingWorkbench": {
@@ -263,6 +263,20 @@
    38,
    40,
    48
+  ]
+ },
+ "Ectoplasm": {
+  "p": "Skyrim.esm",
+  "id": 240995,
+  "t": "INGR",
+  "m": "Clutter\\Ingredients\\Ectoplasm.nif",
+  "b": [
+   -6,
+   -6,
+   -2,
+   6,
+   6,
+   2
   ]
  },
  "FXfireWithEmbers01_Cheap": {
@@ -461,11 +475,53 @@
    183
   ]
  },
+ "IngotGold": {
+  "p": "Skyrim.esm",
+  "id": 372126,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotGold.nif",
+  "b": [
+   -11,
+   -5,
+   -2,
+   11,
+   5,
+   2
+  ]
+ },
+ "IngotIMoonstone": {
+  "p": "Skyrim.esm",
+  "id": 372127,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotMoonstone.nif",
+  "b": [
+   -10,
+   -4,
+   -2,
+   10,
+   4,
+   2
+  ]
+ },
  "IngotIron": {
   "p": "Skyrim.esm",
   "id": 371940,
   "t": "MISC",
   "m": "Dungeons\\Mines\\Ore\\IngotIron01.nif",
+  "b": [
+   -12,
+   -5,
+   -2,
+   12,
+   5,
+   2
+  ]
+ },
+ "IngotQuicksilver": {
+  "p": "Skyrim.esm",
+  "id": 372128,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotQuicksilver.nif",
   "b": [
    -12,
    -5,
@@ -755,6 +811,48 @@
    5
   ]
  },
+ "SoulGemCommonFilled": {
+  "p": "Skyrim.esm",
+  "id": 189683,
+  "t": "SLGM",
+  "m": "Clutter\\SoulGem\\SoulGemCommon01.nif",
+  "b": [
+   -3,
+   -3,
+   -11,
+   3,
+   3,
+   11
+  ]
+ },
+ "SoulGemGreaterFilled": {
+  "p": "Skyrim.esm",
+  "id": 189691,
+  "t": "SLGM",
+  "m": "Clutter\\SoulGem\\SoulGemGreater01.nif",
+  "b": [
+   -6,
+   -6,
+   -8,
+   6,
+   6,
+   8
+  ]
+ },
+ "SoulGemLesserFilled": {
+  "p": "Skyrim.esm",
+  "id": 189669,
+  "t": "SLGM",
+  "m": "Clutter\\SoulGem\\SoulGemLesser01.nif",
+  "b": [
+   -2,
+   -3,
+   -9,
+   2,
+   3,
+   9
+  ]
+ },
  "StockadePike01": {
   "p": "Skyrim.esm",
   "id": 370741,
@@ -851,6 +949,20 @@
    45,
    45,
    63
+  ]
+ },
+ "VoidSalts": {
+  "p": "Skyrim.esm",
+  "id": 240992,
+  "t": "INGR",
+  "m": "Clutter\\Ingredients\\VoidSalts.nif",
+  "b": [
+   -5,
+   -5,
+   0,
+   5,
+   5,
+   5
   ]
  },
  "WRBrazier01": {
@@ -964,75 +1076,5 @@
    80,
    5
   ]
- },
- "Bedroll01": {
-  "p": "Skyrim.esm",
-  "id": 224979,
-  "t": "FURN",
-  "m": "Furniture\\Bedroll\\Bedroll01.nif",
-  "b": [
-   -59,
-   -113,
-   -4,
-   63,
-   88,
-   30
-  ]
- },
- "SoulGemLesserFilled": {
-  "p": "Skyrim.esm",
-  "id": 189669,
-  "t": "SLGM",
-  "m": null,
-  "b": null
- },
- "SoulGemCommonFilled": {
-  "p": "Skyrim.esm",
-  "id": 189683,
-  "t": "SLGM",
-  "m": null,
-  "b": null
- },
- "SoulGemGreaterFilled": {
-  "p": "Skyrim.esm",
-  "id": 189691,
-  "t": "SLGM",
-  "m": null,
-  "b": null
- },
- "Ectoplasm": {
-  "p": "Skyrim.esm",
-  "id": 240995,
-  "t": "INGR",
-  "m": null,
-  "b": null
- },
- "VoidSalts": {
-  "p": "Skyrim.esm",
-  "id": 240992,
-  "t": "INGR",
-  "m": null,
-  "b": null
- },
- "IngotQuicksilver": {
-  "p": "Skyrim.esm",
-  "id": 372128,
-  "t": "MISC",
-  "m": null,
-  "b": null
- },
- "IngotIMoonstone": {
-  "p": "Skyrim.esm",
-  "id": 372127,
-  "t": "MISC",
-  "m": null,
-  "b": null
- },
- "IngotGold": {
-  "p": "Skyrim.esm",
-  "id": 372126,
-  "t": "MISC",
-  "m": null,
-  "b": null
  }
 }

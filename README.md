@@ -4,6 +4,8 @@ Summoned shelters and camps for Skyrim SE/AE (1.7.104, Address Library). Inspire
 
 **Status: 0.19.0 prototype (Site Ledgers: all four lairs (Sanctuary of Mara's Mercy, Bastion of Stone, Daedric Pocket Lair, Dwemer Field Station) and the three other camps (War Camp, Night Roost, Nomad's Caravan) get the Hunter's Camp treatment; Hunter's Camp: the Hunter's Ledger quests Q1–Q5, sneak-bow perk, Detect Animals; 0.8.0 Set up Camp power, compact tiers 0–V, Trophy Board ranks, 24h rested buffs).** Four lesser powers raise furnished, themed lairs. Each power is earned in play (below); `bGiveTestPowers=1` still hands out all four for testing.
 
+**0.37.1: foundations fixed, craft-then-place, quest gates.** The raised foundations now stand (a form-lookup bug had stopped every platform piece from being placed), with their own bench category; pieces you craft go straight into your hands to place; the Cat's Eye totem, cooking spit, standing brazier and camp fire are fixed; ward colors have their own category; Imperial, Stormcloak and Blood chalice pieces unlock with their quests. See CHANGELOG.md.
+
 **0.37.0: foundations, the move key and saved layouts.** Every camp stands on a foundation. It starts as a free dirt pad, and three raised stone platforms with stairs, sized to the ward bubbles (20 / 28 / 40 m), replace it from the bench. The Fallout 4 style move key is back (default K; MCM or `[Camp] iMoveKey`). Where you put each crafted piece is remembered and rebuilt wherever you pitch the camp. "Take down: (everything)" clears what you built. Take-down entries show only for what is built. The ward bubble's colour is chosen at the bench.
 
 **0.36.5: ward bubbles keep the weather out and no longer flicker.** Inside a crafted ward bubble no rain or snow falls (the particles are hidden, as under a lair dome; the sky and light stay the same), you stay warm, and the bubble's ground ring that shimmered on uneven ground is gone.
@@ -223,7 +225,7 @@ Design notes and the full spot table: `docs/plans/camp-crafting.md`.
 | Setting (`[Camp]`) | Default | |
 |---|---|---|
 | `bCampBasicOnly` | 1 | A new camp is only a campfire, three hide floors and the builder workbench; everything else is crafted |
-| `iWardBubbleColour` | 0 | Ward bubble colour preset, 0-7 (MCM: Camp crafting > Ward bubble colour); applies live |
+| `iWardBubbleColour` | 0 | Ward bubble color a new save starts with, 0-7 (each save picks its own at the Builder Workbench, Ward Colors) |
 | `bCampSounds` / `fCampSoundVolume` | 1 / 0.80 | The building sound when a piece appears |
 
 Saves from 0.35 or older: built pieces still standing stay where they are; pieces waiting in the old stash are built into their spots, and anything in the old workbench storage goes to your pack, once.

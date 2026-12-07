@@ -27,7 +27,7 @@
             return "A traveller's roll of hide and straps. Sleep here to rest at your camp, and to take a blessing if an add-on that grants one stands nearby."sv;
         }
         if (a_label == "Cooking pot"sv) {
-            return "A hanging pot over the fire, for cooking food at camp."sv;
+            return "A cooking spit with two pots and a roast, set over the fire. Cook food at camp."sv;
         }
         if (a_label == "Storage chest"sv) {
             return "A sturdy chest for your camp's stores. It stays as long as the camp stands; when you break camp, what it holds goes into your pack."sv;
@@ -102,7 +102,7 @@
             return "A brazier, a warm light for the yard or hall."sv;
         }
         if (a_label == "Standing brazier"sv) {
-            return "A tall brazier to light a path or a gate."sv;
+            return "A tall iron brazier on its stand, lit, to light a path or a gate."sv;
         }
         if (a_label == "Nordic tent"sv) {
             return "A small Nordic tent. Stand inside it at camp and it keeps the cold out (if camp warmth is enabled)."sv;
@@ -228,8 +228,8 @@
         if (a_label == "Hitching post"sv) {
             return "A post to hitch a pack horse. Use it at camp to travel with your caravan; sleep nearby grants the road's rest blessing."sv;
         }
-        if (a_label == "Cat's Eye charm"sv) {
-            return "A sabre-cat trophy charm. While it stands at your camp it grants the Predator Vision lesser power (if that mod is loaded; otherwise Night Eye while you are rested). Earning it once keeps the power."sv;
+        if (a_label == "Cat's Eye totem"sv) {
+            return "A carved totem of bone and sinew, standing on the ground. While it stands at your camp you can use Predator Vision and Night Eye as powers (Predator Vision mod; without it you see in the dark while rested at camp)."sv;
         }
         if (a_label == "Hunter's chest"sv) {
             return "A hunter's chest for pelts, arrows and tools. When you break camp, what it holds goes into your pack."sv;
@@ -266,13 +266,13 @@
             return "Lair Heart of Illusion. Attunes this camp or base: hostiles more than 20 m from the heart lose your trail, the Veil of Quiet when you sleep, the pale fox and the Hollow's pieces. One heart per place."sv;
         }
         if (a_label == "Lesser ward bubble"sv) {
-            return "A shimmering ward over your camp, charged by a filled Lesser Soul Gem. Hostiles are held back at its edge, about 10 m out, while you are inside. Pick its colour in the MCM (Hearthward > Camp crafting). One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
+            return "A shimmering ward over your camp, charged by a filled Lesser Soul Gem. Hostiles are held back at its edge, about 10 m out, while you are inside. Pick its color at the Builder Workbench, under Ward Colors. One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
         }
         if (a_label == "Ward bubble"sv) {
-            return "A shimmering ward over your camp, charged by a filled Common Soul Gem. Hostiles are held back at its edge, about 14 m out, while you are inside. Pick its colour in the MCM (Hearthward > Camp crafting). One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
+            return "A shimmering ward over your camp, charged by a filled Common Soul Gem. Hostiles are held back at its edge, about 14 m out, while you are inside. Pick its color at the Builder Workbench, under Ward Colors. One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
         }
         if (a_label == "Greater ward bubble"sv) {
-            return "A shimmering ward over your camp, charged by a filled Greater Soul Gem. Hostiles are held back at its edge, about 20 m out, while you are inside. Pick its colour in the MCM (Hearthward > Camp crafting). One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
+            return "A shimmering ward over your camp, charged by a filled Greater Soul Gem. Hostiles are held back at its edge, about 20 m out, while you are inside. Pick its color at the Builder Workbench, under Ward Colors. One bubble at a time: a new one replaces the old, and the old one's materials come back."sv;
         }
         return "A piece for your camp or home."sv;
     }

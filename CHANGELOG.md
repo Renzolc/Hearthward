@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.37.1
+- **Foundations fixed (root cause).** The raised foundations never appeared because every platform piece was looked up with `TESDataHandler::LookupForm<TESBoundObject>`, which never matches (that class's form type is "none"), so no piece was ever placed. All such lookups now go through `AsBound(LookupForm(...))`. The same bug stopped the Cat's Eye power, the arcane and hunter add-on checks, the material list in the crafting descriptions, and the lair heart and ward stashing; those work now. A foundation that cannot be placed refunds its materials, and the camp only counts a raised top as a floor while every one of its pieces stands (nothing floats over a missing platform). The platform pieces are checked a few seconds after they are placed (exist, enabled, 3D loaded) and logged. All six platform meshes (vanilla `Dungeons\Nordic\Platforms\NorPlatBg*`) carry mesh collision, so the top and the stairs are walkable.
+- **Foundations have their own bench category,** with the foundation take-down.
+- **Ward Colors** is its own bench category (it was in Add-ons), and the spelling is American everywhere you read it: "Ward color: Azure" and so on, the descriptions, the MCM text. The INI key `iWardBubbleColour` keeps its spelling.
+- **Description box:** no title bar ("Hearthward piece") and no INI mention.
+- **No more default rugs.** The three hides a new camp used to lay are gone; rugs and fur rugs are crafted at the bench. A camp from 0.36.2-0.37.0 loses the three it was laid with (crafted ones are never touched).
+- **Craft, then place.** A placeable piece crafted at the bench closes the crafting menu and goes into your hands (the move key's hold: turn, height, distance, click/E/K to set it down, Backspace/Tab/Esc to cancel, which leaves it at its own spot). Setting it down saves the spot. Take-downs, ward colors, foundations and ward bubbles are not placed by hand.
+- **Cat's Eye totem** replaces the floating sabre-cat charm: a carved Falmer totem (vanilla `FalmerTotem01`) standing on the ground beside the trophy board. It grants both Predator Vision toggles (Predator Vision and Night Eye) while it stands. A sabre-cat plaque from an older version still counts. The take-down group is "totem" (was "wall trophy").
+- **Cooking pot** is now the vanilla cooking spit with its pots and roast (`CraftingCookingFireSpit`, a working cooking station), set over the fire, not a floating texture.
+- **Standing brazier** uses its vanilla mesh bounds (-80 to 41) instead of the record's: a mod that rewrote the record's bounds buried the stand and left the flame hanging above it.
+- **The camp fire is lit** a moment after it is placed (Campfire's `LightFire`), including after a foundation swap or rebuild.
+- **Ward bubble:** the band of glyphs round its lower ring was the lair dome's rune band (intended on a 4 m lair shell, not a broken texture). Scaled to a bubble each glyph was a sign hundreds of units tall, so it is no longer drawn on bubbles.
+- **Quest gates.** Imperial tent, large Imperial tent, Imperial wall, wall gate, gate tower, keep tower and banner need *Joining the Legion* (CW01A, stage 200). The Stormcloak banner needs *Joining the Stormcloaks* (CW01B, stage 200). The Blood chalice needs *The Bloodstone Chalice* (Dawnguard `DLC1VampireBaseIntro`, stage 200; Dawnguard is looked up at run time, never a master). A gated recipe is hidden until its stage is done, with a notification when it opens. Debug free crafting opens every gate. Pieces already built stay.
+- Free ids: the ESL id pool ran dry; seven unused gaps were added (verified unused in the built esp).
+
 ## 0.37.0
 - **Camp foundations.** Every camp now stands on a foundation. The **dirt pad** comes with the basic camp: free, flush with the ground, under the fire, hides and bench. At the Builder Workbench, under **Structures and Floors**, three **raised stone foundations** replace it. They are built from vanilla Nordic platform pieces, 1.2 m high, with stairs at the front, and sized to the ward bubbles:
   - **Raised stone foundation, small:** 20 m square, the Lesser bubble's size. 12 Firewood, 6 Iron Ingots, 4 Steel Ingots.

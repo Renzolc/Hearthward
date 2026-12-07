@@ -104,10 +104,10 @@ const std::vector<SlotGroup>& SlotGroups()
             { { -380, -90, 0 }, { 380, -90, 0 }, { 0, -370, 0 } } },
         { "platform", "on the left of the camp", { "Wooden platform", "Wooden platform, open", "Stone platform" }, { { -520, 120, 90 } } },
         { "storage", "left of the fire, then by the workbench", { "Storage chest", "Hunter's chest", "Caravan trunk", "Chest of drawers" }, { { -190, 110, 90 }, { -230, -30, 90 }, { 330, 170, 270 } } },
-        { "cooking", "at the fire", { "Cooking pot" }, { { 0, -98, 0 } } },
+        { "cooking", "over the fire", { "Cooking pot" }, { { 0, -48, 0 } } },  // 0.37.1: the cooking spit straddles the fire, roasts over the flames
         { "woodpile", "beside the fire", { "Firewood pile" }, { { -120, 30 } } },
         { "trophy board", "by the workbench", { "Trophy board" }, { { 330, -120 } } },
-        { "wall trophy", "beside the trophy board", { "Cat's Eye charm" }, { { 390, -20, 270 } } },
+        { "totem", "beside the trophy board", { "Cat's Eye totem" }, { { 390, -20, 0 } } },  // 0.37.1: a carved totem on the ground (was a wall trophy)
         { "lights", "at the corners of the camp", { "Lantern", "Candle stand", "Brazier", "Standing brazier" }, { { -330, -300, 0 }, { 330, -300, 0 }, { -380, 300, 0 }, { 380, 300, 0 } } },
         { "seats", "around the fire", { "Chair", "Bench", "Jarl's chair" }, { { 150, -150 }, { -150, -150 }, { 0, -240 } } },
         { "table", "on the left, by the storage", { "Square table", "Round table", "Fine table", "Long hall table" }, { { -420, -120, 90 } } },
@@ -204,7 +204,7 @@ std::vector<std::pair<float, float>> SlotPlaces(const SlotGroup& a_g, std::size_
 RE::TESBoundObject* SlotMat(std::uint32_t a_id)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? dh->LookupForm<RE::TESBoundObject>(a_id, "Skyrim.esm") : nullptr;
+    return dh ? AsBound(dh->LookupForm(a_id, "Skyrim.esm")) : nullptr;
 }
 // a piece's full materials back into your pack (none under debug free crafting: it cost nothing)
 std::string SlotRefund(std::uint16_t a_piece)
@@ -333,6 +333,8 @@ std::string SlotText(std::uint16_t a_piece)
         g->spots.size());
 }
 // build a crafted piece into its spot at the home you stand at; false: not built (the materials came back)
+RE::FormID g_lastBuilt{ 0 };  // 0.37.1: the piece the last SlotBuild stood up (the craft-then-place flow holds it)
+RE::FormID SlotLastBuilt() { return g_lastBuilt; }
 bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
 {
     auto*       p = RE::PlayerCharacter::GetSingleton();
@@ -403,6 +405,7 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     f.spot = SpotOf(r, h.owner, !mine || mine->z < 1.0f);
     f.spot.x = lx, f.spot.y = ly;  // exactly the spot, so the group finds it again
     g_slotOf[r->GetFormID()] = { gi, static_cast<std::uint16_t>(k) };
+    g_lastBuilt = WardRadius(a_piece) > 0.0f ? 0 : r->GetFormID();  // a ward bubble is centred on the camp, not placed by hand
     MoveExtras(f, r);
     Changed(r);
     if (std::string_view(g->name) == "shelter") {
@@ -557,7 +560,10 @@ void WardFxTick(clock::time_point a_now)
                 eff->SetMaterial(eff->material, true);
                 auto*             mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
                 const std::string name = a_geom->name.c_str();
-                if (name == "HW_DomeRing") {
+                if (name == "HW_DomeRing" || name == "HW_DomeRunes") {
+                    // 0.37.1: the rune band (HW_DomeRunes: invented glyphs, texture DomeRunes.dds, not broken) is meant for the lair
+                    // dome's 296-unit shell. Scaled 2.4x-4.7x to a bubble each glyph becomes a sign hundreds of units tall,
+                    // which read as odd text floating round the dome's lower ring. Not drawn on bubbles.
                     // 0.36.5 flicker fix: the flat rune ring lies 9 units up at the dome's edge. Under a lair it sits on the
                     // levelled pad; scaled to a bubble (2.4x-4.7x) it is a flat disc 40 units up and 1000-1450 units out,
                     // on untouched, uneven ground. Where the ground runs nearly level with it the depth test cannot tell
@@ -570,10 +576,6 @@ void WardFxTick(clock::time_point a_now)
                     l.scroll = 0.004f;
                 } else if (name == "HW_DomeAurora") {
                     l.scroll = -0.012f;
-                } else if (name == "HW_DomeRunes") {
-                    l.scroll = 0.003f;
-                } else if (name == "HW_DomeRing") {
-                    l.scroll = -0.003f;
                 }
                 mat->baseColor.alpha = 0.0f;
                 fx.layers.push_back(l);

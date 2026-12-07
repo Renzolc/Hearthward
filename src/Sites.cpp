@@ -1936,7 +1936,7 @@ namespace HW::Sites
             });
             }
             if (cosmetics && d.host == 0) {
-                labels.push_back(std::format("Dome colour: {}", s.dome == 0 || s.dome > std::size(kDomeColours) ? "its own" : kDomeColours[s.dome - 1].label));
+                labels.push_back(std::format("Dome color: {}", s.dome == 0 || s.dome > std::size(kDomeColours) ? "its own" : kDomeColours[s.dome - 1].label));
                 g_acts.push_back([a_i] {
                     auto& st = g_s[a_i];
                     st.dome = static_cast<std::uint8_t>((st.dome + 1) % (std::size(kDomeColours) + 1));
@@ -3143,7 +3143,7 @@ namespace HW::Sites
                 if (Settings::Get().siteCosmetics) {
                     auto pick = [](const Style* a_st, std::size_t a_n, std::uint8_t a_k) { return (a_k == 0 || a_k > a_n) ? std::string("none") : std::string(a_st[a_k - 1].label); };
                     v.extra.push_back(std::format("Banner: {}, rug: {}{}", pick(kBanners, std::size(kBanners), s.banner), pick(kRugs, std::size(kRugs), s.rug),
-                        d.host == 0 ? std::format(", dome: {}", s.dome == 0 || s.dome > std::size(kDomeColours) ? "its own colour" : kDomeColours[s.dome - 1].label) : std::string()));
+                        d.host == 0 ? std::format(", dome: {}", s.dome == 0 || s.dome > std::size(kDomeColours) ? "its own color" : kDomeColours[s.dome - 1].label) : std::string()));
                 }
                 if (Settings::Get().siteRaids) {  // 0.18.0
                     v.extra.push_back(s.raidOn ? std::format("Raid: {} at the site now!", d.raidLabel) :
@@ -4172,7 +4172,7 @@ namespace HW::Sites
         std::int32_t standing = 0, resolved = 0;
         std::string which;
         for (const auto& p : probes) {
-            auto* b = dh ? dh->LookupForm<RE::TESBoundObject>(p.id, p.plug) : nullptr;
+            auto* b = dh ? AsBound(dh->LookupForm(p.id, p.plug)) : nullptr;
             if (!b) {
                 continue;
             }
@@ -4199,7 +4199,7 @@ namespace HW::Sites
         std::vector<TestLine> out;
         auto*                 dh = RE::TESDataHandler::GetSingleton();
         const auto&           p0 = Arrange::Catalog::kPieces[0];
-        auto*                 bf = dh ? dh->LookupForm<RE::TESBoundObject>(p0.id, "Skyrim.esm"sv) : nullptr;
+        auto*                 bf = dh ? AsBound(dh->LookupForm(p0.id, "Skyrim.esm"sv)) : nullptr;
         out.push_back(Mk(bf && bf->Is(RE::FormType::Furniture) && p0.id == 0x036ED3 ? "PASS" : "FAIL", "the bedroll is the real Bedroll01 furniture (not the flat lay-down marker)",
             bf ? std::format("{:08X} {}", bf->GetFormID(), bf->GetName()) : "missing"));
         for (const auto& l : Arrange::TestSlots()) {
@@ -4214,7 +4214,7 @@ namespace HW::Sites
         std::int32_t          forms = 0, pieces = 0;
         for (std::int32_t l = 0; l < 7; ++l) {
             const auto id = l < 6 ? kHeartForm[l] : kWardForm;
-            if (dh && dh->LookupForm<RE::TESBoundObject>(id, "Skyrim.esm"sv)) {
+            if (dh && AsBound(dh->LookupForm(id, "Skyrim.esm"sv))) {
                 ++forms;
             }
             for (const auto& p : Arrange::Catalog::kPieces) {

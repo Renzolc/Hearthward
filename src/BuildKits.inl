@@ -38,6 +38,51 @@ RE::TESGlobal* KitGlob(std::uint32_t a_local)
     return dh ? dh->LookupForm<RE::TESGlobal>(a_local, "Renzo-Hearthward.esp") : nullptr;
 }
 void SyncBenchGlobs(RE::PlayerCharacter* a_p);  // 0.37.0 Foundation.inl
+// 0.37.1 quest gates (esp/build_menu_records.py GATES): a piece of a faction or a story shows in the list once the player's quest
+// stage is done. The DLL reads the quest's executed stages (a quest of a DLC master is looked up by name at run time, so no DLC
+// is a master), keeps one GLOB a gate, and says what opened. Existing pieces are never taken back: a gate only hides the recipe.
+bool QuestStageDone(const char* a_plugin, std::uint32_t a_quest, std::uint16_t a_stage)
+{
+    auto* dh = RE::TESDataHandler::GetSingleton();
+    auto* q = dh ? dh->LookupForm<RE::TESQuest>(a_quest, a_plugin) : nullptr;
+    if (!q || !q->executedStages) {
+        return false;
+    }
+    for (const auto& st : *q->executedStages) {
+        if (st.data.index == a_stage) {
+            return true;
+        }
+    }
+    return false;
+}
+void GateTick()
+{
+    static std::array<bool, kGates.size()> s_open{};
+    static bool                            s_first = true;  // the first look after a load opens nothing new: no message for what you already earned
+    std::string                            opened;
+    for (std::size_t i = 0; i < kGates.size(); ++i) {
+        const auto& g = kGates[i];
+        const bool  now = QuestStageDone(g.plugin, g.quest, g.stage);
+        if (auto* gl = KitGlob(g.glob)) {
+            gl->value = now ? 1.0f : 0.0f;
+        }
+        if (now && !s_open[i] && !s_first) {
+            std::string names;
+            for (std::size_t k = 0; k < kKitGateOf.size(); ++k) {
+                if (kKitGateOf[k] == static_cast<std::int8_t>(i)) {
+                    names += std::format("{}{}", names.empty() ? "" : ", ", LabelOf(static_cast<std::uint16_t>(k), 0));
+                }
+            }
+            opened += std::format("{}You {}: the Builder Workbench can now make {}.", opened.empty() ? "" : "\n", g.did, names);
+            logger::info("Gate opened: {} ({} stage {}): {}", g.edid, g.plugin, g.stage, names);
+        }
+        s_open[i] = now;
+    }
+    s_first = false;
+    if (!opened.empty()) {
+        Notify(opened);
+    }
+}
 // the recipes' conditions: HW_BuildRank (categories above the camp rank are hidden) and HW_BuildFree (debug free crafting)
 void SyncKitGlobals()
 {
@@ -56,6 +101,7 @@ void SyncKitGlobals()
     if (f) {
         f->value = free;
     }
+    GateTick();
     SyncBenchGlobs(RE::PlayerCharacter::GetSingleton());  // 0.37.0: take-down entries for what is built, the foundation tier, the ward colour
 }
 struct KitSink : RE::BSTEventSink<RE::TESContainerChangedEvent>
@@ -117,7 +163,7 @@ std::string CostText(const std::array<Catalog::Cost, 3>& a_cost)
     auto*       dh = RE::TESDataHandler::GetSingleton();
     std::string out;
     for (const auto& c : a_cost) {
-        auto* m = dh && c.id && c.n ? dh->LookupForm<RE::TESBoundObject>(c.id, "Skyrim.esm") : nullptr;
+        auto* m = dh && c.id && c.n ? AsBound(dh->LookupForm(c.id, "Skyrim.esm")) : nullptr;
         if (m) {
             out += std::format("{}{} {}", out.empty() ? "" : ", ", c.n, m->GetName());
         }
@@ -147,7 +193,7 @@ std::string KitDescText(RE::FormID a_kit)
         }
     }
     if (const auto c = g_colourOf.find(a_kit); c != g_colourOf.end()) {
-        return std::format("Your ward bubble glows {} from now on (free; this save only). The INI's iWardBubbleColour is the colour a new save starts with.", WardColourName(c->second));
+        return std::format("Your ward bubble glows {} from now on. Free to change, and you can pick another color any time.", WardColourName(c->second));
     }
     if (a_kit && a_kit == g_takeAllTok) {
         return "Takes down everything you built at this camp or base: the materials come back to you and what the pieces hold goes into your pack. The fire, the hides, the "
@@ -167,6 +213,12 @@ std::string KitDescText(RE::FormID a_kit)
     return std::format("{}{}{}{}", Catalog::DescOf(Catalog::kPieces[it->second]), spot.empty() ? "" : "\n\n", spot, FreeNote(CostText(Catalog::kPieces[it->second].cost)));
 }
 bool SlotBuild(std::uint16_t a_piece, bool a_crafted);  // Slots.inl
+RE::FormID SlotLastBuilt();                            // 0.37.1 Slots.inl
+// 0.37.1 craft then place: a placeable piece crafted at the bench closes the crafting menu and goes into your hands (the move
+// key's hold), so you set it down where you want it; setting it down saves the spot, cancelling leaves it at its own spot.
+// The menu closes first; the hold starts once it is gone.
+RE::FormID                    g_holdAfterCraft{ 0 };
+std::chrono::steady_clock::time_point g_holdBy{};
 bool SlotRemove(std::string_view a_group);             // Slots.inl
 bool        FoundCraft(int a_tier);                    // 0.37.0 Foundation.inl
 bool        FoundTakeDown();
@@ -217,7 +269,15 @@ void TakeKits(RE::PlayerCharacter* a_p)
         a_p->RemoveItem(f, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
         logger::info("Camp crafting: {} x{} crafted", LabelOf(piece, 0), n);
         for (std::int32_t i = 0; i < n; ++i) {
-            SlotBuild(piece, true);
+            if (SlotBuild(piece, true) && SlotLastBuilt()) {
+                g_holdAfterCraft = SlotLastBuilt();  // the last one built is the one you place (the rest stand at their own spots)
+                g_holdBy = std::chrono::steady_clock::now() + std::chrono::seconds(6);
+            }
+        }
+    }
+    if (g_holdAfterCraft) {
+        if (auto* q = RE::UIMessageQueue::GetSingleton()) {
+            q->AddMessage(RE::CraftingMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);  // leave the bench
         }
     }
 }
@@ -231,6 +291,17 @@ void KitTick(RE::PlayerCharacter* a_p)
     if (now - g_kitGlobsAt > 2s) {
         g_kitGlobsAt = now;
         SyncKitGlobals();
+    }
+    if (g_holdAfterCraft) {
+        if (now > g_holdBy || Holding()) {
+            g_holdAfterCraft = 0;
+        } else if (!ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME) && !ui->GameIsPaused()) {
+            const auto id = g_holdAfterCraft;
+            g_holdAfterCraft = 0;
+            if (!HoldRef(id)) {
+                logger::info("Camp crafting: the new piece {:08X} could not be taken in hand; it stands at its own spot", id);
+            }
+        }
     }
     if (g_kitDirty.exchange(false) || now - g_kitScanAt > 2s) {
         g_kitScanAt = now;
