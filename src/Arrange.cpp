@@ -389,6 +389,8 @@ namespace HW::Arrange
         // right over a bedroll lying under it. It is set this much into the ground, so the deck is buried and the posts and roof
         // stand on the ground (a layout lean-to keeps its own height). tests/test_preset_overlap.py reads this number.
         constexpr float kLeanToSink = 36.0f;
+        constexpr RE::FormID kFirePitBase = 0x0C3D36;  // 0.37.3 Skyrim.esm Whfirepit01 (Architecture\Windhelm\Whfirepit01.nif)
+        constexpr float      kFirePitScale = 2.0f;     // inner opening 128 x 160 (the fire's flames stay inside 100), outer 208 x 240, rim 16 up
         // 0.36.3 the ward bubbles: the lair dome (Renzo-Hearthward.esp HW_DomeRestoration, a sphere of radius 296 centred on its
         // origin) scaled to the tier's radius; the soul gem decides how wide. Radii in game units (70 = 1 m).
         constexpr float kDomeModelRadius = 296.0f;
@@ -430,6 +432,9 @@ namespace HW::Arrange
             auto* base = a_ref->GetBaseObject();
             if (IsWardDome(base)) {
                 return 0.0f;  // a ward bubble is centred on the ground, not stood on it
+            }
+            if (base && base->GetFormID() == kFirePitBase) {
+                return 0.0f;  // 0.37.3: the stone fire pit's origin is the campfire's floor (its blocks go into the ground, the rim stands 16 up)
             }
             float off = base ? -PieceMinZ(base) * a_ref->GetScale() : 0.0f;
             if (base && base->GetFormID() == 0x054623 && !g_reg.contains(a_ref->GetFormID())) {
@@ -956,6 +961,9 @@ namespace HW::Arrange
             ref->SetAngle(ang);
             if (WardRadius(a_piece) > 0.0f) {
                 ref->SetScale(WardFitAt(a_pos) / kDomeModelRadius);  // 0.37.3: as wide as the foundation under it
+            }
+            if (base->GetFormID() == kFirePitBase) {
+                ref->SetScale(kFirePitScale);
             }
             Sync3D(ref.get());
             if (base->Is(RE::FormType::Container)) {

@@ -64,6 +64,11 @@ EXTRA['Skyrim.esm'].update({0x07F631: (b'STAT', 'RoadStraight01FallForestDirt01'
 EXTRA['Skyrim.esm'].update({0x05C035: (b'STAT', 'PeltHanging01'), 0x05C036: (b'STAT', 'PeltHanging02'), 0x05C037: (b'STAT', 'PeltHanging03'),
     0x05C01C: (b'STAT', 'PeltFarmWall01'), 0x05C01F: (b'STAT', 'PeltFarmWall02'), 0x05C020: (b'STAT', 'PeltFarmWall03'),
     0x08E5E1: (b'STAT', 'FalmerTotem01'), 0x0AA01D: (b'SPEL', 'PowerKhajiitNightEye')})
+# 0.37.3: the round foundations' floor tiles and hides (src/FoundationMath.h), the chopping block, the stone fire pit, the firewood
+EXTRA['Skyrim.esm'].update({0x08780F: (b'STAT', 'WRIntCastleFloorWoodMid01'), 0x07BA2C: (b'STAT', 'WRIntCHFloorStoneMid01'),
+    0x061737: (b'STAT', 'WRIntFloorSTMid01'), 0x026F78: (b'STAT', 'NorTmpExtPlatMid02'), 0x05C015: (b'STAT', 'PeltFloor01'),
+    0x05C016: (b'STAT', 'PeltFloor02'), 0x05C017: (b'STAT', 'PeltFloor03'), 0x07022E: (b'FURN', 'WoodChoppingBlock'),
+    0x0C3D36: (b'STAT', 'Whfirepit01'), 0x06F993: (b'MISC', 'Firewood01'), 0x05ADA0: (b'MISC', 'IngotQuicksilver'), 0x03AD74: (b'MISC', 'WolfPelt')})
 for i in (0x108D8D, 0x0B09FF, 0x0B0EF6, 0x0B09FE, 0x017760, 0x0177B0, 0x01773A, 0x0177EF):  # carriage stops (DialogueCarriageSystem)
     EXTRA['Skyrim.esm'][i] = (b'REFR', None)
 EXTRA['Dawnguard.esm'][0x00283A] = (b'RACE', 'DLC1VampireBeastRace')

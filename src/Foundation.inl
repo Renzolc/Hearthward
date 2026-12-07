@@ -194,6 +194,10 @@ bool PinnedPiece(RE::FormID a_id, std::string& a_why)
         a_why = "The ward bubble stays centred on your camp.";
         return true;
     }
+    if (g && std::string_view(g->name) == "fire pit") {  // 0.37.3
+        a_why = "The fire pit stays round your campfire.";
+        return true;
+    }
     return false;
 }
 

@@ -40,6 +40,8 @@ clock::time_point                             g_borrowAt{};  // when the loan wa
 bool                                          g_borrowMenuSeen{ false };
 std::string                                   g_cfcMod;      // a craft-from-containers mod found at start (borrowing stays off)
 clock::time_point                             g_storeTickAt{};
+clock::time_point                             g_storeLastTick{};
+clock::duration                               g_borrowIdle{};
 constexpr RE::FormID                          kHoldBase = 0x808;    // HW_WorkshopStorage (CONT, no respawn)
 constexpr RE::FormID                          kHoldMarkerId = 0x806;  // HW_HoldingMarker (HW_HoldingCell)
 
@@ -191,11 +193,14 @@ std::int32_t HeldCount(RE::PlayerCharacter* a_p, RE::TESBoundObject* a_obj)
     return it != counts.end() ? it->second : 0;
 }
 void BorrowSettle(const char* a_why);
+void ChopTick(RE::PlayerCharacter* a_p, clock::time_point a_now);
+void ChopStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);
 // the player is about to use a crafting station a_furn (a_ref): lend the site's storage
 void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
 {
     const auto& st = Settings::Get();
     auto*       p = RE::PlayerCharacter::GetSingleton();
+    ChopStart(a_furn, a_ref);  // the wood chopping block (not a crafting station)
     if (!p || !a_furn || !a_ref || !st.craftFromStorage || !g_cfcMod.empty() || a_furn->workBenchData.benchType == RE::TESFurniture::WorkBenchData::BenchType::kNone) {
         return;
     }
@@ -269,6 +274,7 @@ void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
         return;
     }
     g_borrowAt = clock::now();
+    g_borrowIdle = {};
     g_borrowMenuSeen = false;
     logger::info("Storage: {} lent {} item(s) of {} kind(s) from {} container(s) of site {:08X} for crafting{}", a_ref->GetName(), lent, kinds, sources.size(), h.owner,
         skipped ? std::format("; {} left in storage (more than you can carry)", skipped) : std::string{});
@@ -342,16 +348,76 @@ void StorageInstall()
     logger::info("Storage: camp storage {}, crafting from storage {}", Settings::Get().campStorage ? "on" : "off (bCampStorage=0)",
         !Settings::Get().craftFromStorage ? "off (bCraftFromStorage=0)" : g_cfcMod.empty() ? "on" : std::format("off ({} is installed: it does that already)", g_cfcMod));
 }
+// ---- 0.37.3 the wood chopping block: what you chop goes to the site's storage ----
+// The vanilla block does the chopping (its own script, the Woodcutter's Axe check). Using it at a camp or lair notes your
+// firewood; when you get up, the firewood you gained goes into a storage chest standing there ("+N Firewood to camp
+// storage"); with no storage chest it stays in your pack.
+constexpr RE::FormID kChopBlock = 0x07022E;  // Skyrim.esm WoodChoppingBlock
+constexpr RE::FormID kFirewoodId = 0x06F993;  // Skyrim.esm Firewood01
+struct ChopState
+{
+    RE::FormID        ref{ 0 };
+    std::uint32_t     owner{ 0 };
+    std::int32_t      before{ 0 };
+    clock::time_point at{};
+};
+ChopState g_chop;
+void ChopStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
+{
+    auto* p = RE::PlayerCharacter::GetSingleton();
+    auto* fw = RE::TESForm::LookupByID<RE::TESBoundObject>(kFirewoodId);
+    if (!p || !a_furn || !a_ref || !fw || a_furn->GetFormID() != kChopBlock || g_chop.ref) {
+        return;
+    }
+    Sites::CraftHome h;
+    Frame            fr;
+    if (!SlotHome(p, h, fr) || !h.owner) {
+        return;
+    }
+    g_chop = { a_ref->GetFormID(), h.owner, HeldCount(p, fw), clock::now() };
+    logger::info("Storage: chopping at {:08X} (site {:08X}), {} firewood in your pack", a_ref->GetFormID(), h.owner, g_chop.before);
+}
+void ChopTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
+{
+    if (!g_chop.ref || !a_p || a_now - g_chop.at < 2s) {
+        return;
+    }
+    const auto occ = a_p->GetOccupiedFurniture().get();
+    if (occ && occ->GetFormID() == g_chop.ref) {
+        return;  // still chopping
+    }
+    if (a_now - g_chop.at > 3s && occ.get() == nullptr) {
+        auto*      fw = RE::TESForm::LookupByID<RE::TESBoundObject>(kFirewoodId);
+        const auto gained = fw ? HeldCount(a_p, fw) - g_chop.before : 0;
+        if (gained > 0) {
+            if (auto* chest = Settings::Get().campStorage ? FrontChest(g_chop.owner) : nullptr) {
+                a_p->RemoveItem(fw, gained, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, chest);
+                Notify(std::format("+{} Firewood to camp storage", gained));
+                logger::info("Storage: {} chopped firewood into the {} {:08X}", gained, chest->GetName(), chest->GetFormID());
+            } else {
+                logger::info("Storage: {} chopped firewood stay in your pack (no storage chest at site {:08X})", gained, g_chop.owner);
+            }
+        }
+        g_chop = {};
+    } else if (a_now - g_chop.at > 600s) {
+        g_chop = {};
+    }
+}
+
 // main thread, the game running
 void StorageTick(RE::PlayerCharacter* a_p)
 {
     const auto now = clock::now();
     auto*      ui = RE::UI::GetSingleton();
     const bool crafting = ui && ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME);
+    // game time running since the last tick (a pausing menu, a message box, does not count): capped per tick
+    const auto step = g_storeLastTick == clock::time_point{} ? clock::duration{} : std::min<clock::duration>(now - g_storeLastTick, 100ms);
+    g_storeLastTick = now;
     if (g_borrow.Open() && !crafting) {
+        g_borrowIdle += step;
         if (g_borrowLoaded) {
             BorrowSettle("a game saved with the crafting menu open was loaded");
-        } else if (g_borrowMenuSeen || now - g_borrowAt > 8s) {  // the menu closed unseen, or never opened (the station was left at once)
+        } else if (g_borrowMenuSeen || g_borrowIdle > 6s) {  // the menu closed unseen, or never opened (6 s of play after using the station)
             BorrowSettle(g_borrowMenuSeen ? "crafting menu gone" : "no crafting menu opened");
         }
     }
@@ -360,6 +426,7 @@ void StorageTick(RE::PlayerCharacter* a_p)
         g_storeTickAt = now + 2s;
         StorageFrontTick();
     }
+    ChopTick(a_p, now);
 }
 // ---- co-save HWB1: the holding containers and an open loan ----
 void StorageSave(SKSE::SerializationInterface* a_intfc)
@@ -435,4 +502,6 @@ void StorageRevert()
     g_borrow.Clear();
     g_borrowLoaded = false;
     g_borrowMenuSeen = false;
+    g_chop = {};
 }
+

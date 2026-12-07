@@ -4683,6 +4683,16 @@ namespace HW::Bundles
     void CatsEyeTotemTakenDown() { CatsEyeTakenDown(); }
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
     std::int32_t LiftCamp(float a_delta) { return LiftNeutral(a_delta); }
+    bool CampfireAt(RE::NiPoint3& a_pos)
+    {
+        const auto& c = g_camps[kNeutral];
+        auto*       r = c.active && c.campfireRef ? Ref(c.campfireRef) : nullptr;
+        if (!r || r->IsDeleted()) {
+            return false;
+        }
+        a_pos = r->GetPosition();
+        return true;
+    }
     void         RefitCamp()
     {
         auto&       c = g_camps[kNeutral];

@@ -308,6 +308,12 @@
         if (a_label == "Lesser ward bubble"sv || a_label == "Ward bubble"sv || a_label == "Greater ward bubble"sv) {
             return "A shimmering ward over your camp, charged by a filled Common Soul Gem. It always covers your foundation (6, 10 or 15 m out for a small, medium or large one) and grows or shrinks when you swap the foundation. Hostiles are held back at its edge while you are inside. Pick its color at the Builder Workbench, under Ward Colors. One bubble at a time."sv;
         }
+        if (a_label == "Wood chopping block"sv) {
+            return "A chopping block. Use it with a Woodcutter's Axe in your pack to split firewood; when you get up, what you chopped goes into a storage chest at this camp or lair (+N Firewood to camp storage), or stays in your pack if none stands here."sv;
+        }
+        if (a_label == "Stone fire pit"sv) {
+            return "A ring of Windhelm stone laid round your campfire. The fire inside is the same campfire: it still lights, cooks, warms and keeps its blessings. Packs up and comes back with the camp; take it down at the bench for its materials back. Camp rank I."sv;
+        }
         return "A piece for your camp or home."sv;
     }
 

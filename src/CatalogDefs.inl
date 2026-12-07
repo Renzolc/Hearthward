@@ -136,4 +136,6 @@ inline constexpr std::array kPieces{
     Piece{ 0x0006B691, "Noble chair", 10, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE5, 1 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // NobleChair01 (FURN, Skyrim.esm) Furniture\Noble\NobleChair01.nif
     Piece{ 0x0006B57B, "Noble bench", 10, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 2 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // NobleBench01 (FURN, Skyrim.esm) Furniture\Noble\NobleBench01.nif
     Piece{ 0x000D4A2C, "Noble table", 10, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE5, 3 }, Cost{ 0x034CD6, 2 } }, {  }, 0 },  // NobleTableSquare01 (STAT, Skyrim.esm) Furniture\Noble\NobleTableSquare01.nif
+    Piece{ 0x0007022E, "Wood chopping block", 0, { Cost{ 0x06F993, 1 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // WoodChoppingBlock (FURN, Skyrim.esm) Furniture\Clutter\WoodChoppingBlock.nif
+    Piece{ 0x000C3D36, "Stone fire pit", 4, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // Whfirepit01 (STAT, Skyrim.esm) Architecture\Windhelm\Whfirepit01.nif
 };

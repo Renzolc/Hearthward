@@ -147,6 +147,9 @@ const std::vector<SlotGroup>& SlotGroups()
         { "keep", "at the back of the base", { "Imperial keep tower" }, { { 0, 1900, 180 } } },
         // 0.37.2: appended last (spot groups are saved by their index)
         { "long bench", "in front of the fire", { "Noble bench" }, { { 0, -420, 0 } } },  // 0.37.2: 238 wide, so on its own spot (a bench of any other tier fits the seats)
+        // 0.37.3 (appended)
+        { "fire pit", "around the campfire", { "Stone fire pit" }, { { 0, -60, 0 } } },  // snapped to the campfire itself (Slots.inl SlotBuild), fixed
+        { "chopping block", "in front of the camp, on the right", { "Wood chopping block" }, { { 250, -590, 200 } } },  // 300 from every other spot
     };
     return g;
 }
@@ -410,7 +413,14 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     f.spot = SpotOf(r, h.owner, !mine || mine->z < 1.0f);
     f.spot.x = lx, f.spot.y = ly;  // exactly the spot, so the group finds it again
     g_slotOf[r->GetFormID()] = { gi, static_cast<std::uint16_t>(k) };
-    g_lastBuilt = WardRadius(a_piece) > 0.0f ? 0 : r->GetFormID();  // a ward bubble is centred on the camp, not placed by hand
+    if (label == "Stone fire pit") {  // 0.37.3: laid round the campfire itself (the fire, its light and its cooking untouched)
+        if (RE::NiPoint3 fire; Bundles::CampfireAt(fire) && std::hypot(fire.x - at.x, fire.y - at.y) < 400.0f) {
+            r->SetPosition(RE::NiPoint3{ fire.x, fire.y, FoundFloorFor(r, fire.x, fire.y, fr.center.z) });
+            Sync3D(r);
+            logger::info("Camp crafting: the stone fire pit is centred on the campfire at ({:.0f},{:.0f},{:.0f}), scale {:.2f}", fire.x, fire.y, r->GetPosition().z, r->GetScale());
+        }
+    }
+    g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit") ? 0 : r->GetFormID();  // a ward bubble is centred on the camp, the fire pit on the fire: not placed by hand
     MoveExtras(f, r);
     Changed(r);
     if (std::string_view(g->name) == "shelter") {

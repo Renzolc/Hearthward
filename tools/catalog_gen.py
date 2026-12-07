@@ -188,6 +188,10 @@ EXTRA_PIECES = [
     (0x06B691, 'Skyrim.esm', 'NobleChair01', 'Noble chair', 'Furniture II', [(FW, 4), (ST, 1), (LE, 2)], 'FURN', 'Furniture\\Noble\\NobleChair01.nif'),
     (0x06B57B, 'Skyrim.esm', 'NobleBench01', 'Noble bench', 'Furniture II', [(FW, 6), (ST, 2), (LE, 2)], 'FURN', 'Furniture\\Noble\\NobleBench01.nif'),
     (0x0D4A2C, 'Skyrim.esm', 'NobleTableSquare01', 'Noble table', 'Furniture II', [(FW, 6), (ST, 3), (LN, 2)], 'STAT', 'Furniture\\Noble\\NobleTableSquare01.nif'),
+    # 0.37.3: the vanilla wood chopping block (its own woodcutting and axe check; the DLL sends what you chop to camp storage),
+    # and a stone fire pit laid round the basic camp's campfire (rank I; the campfire itself is untouched)
+    (0x07022E, 'Skyrim.esm', 'WoodChoppingBlock', 'Wood chopping block', 'Camp basics', [(FW, 1), (IR, 1)], 'FURN', 'Furniture\\Clutter\\WoodChoppingBlock.nif'),
+    (0x0C3D36, 'Skyrim.esm', 'Whfirepit01', 'Stone fire pit', 'Decor I', [(FW, 4), (IR, 2)], 'STAT', 'Architecture\\Windhelm\\Whfirepit01.nif'),
 ]
 
 

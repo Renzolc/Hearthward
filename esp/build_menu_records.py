@@ -97,7 +97,8 @@ TIER_OF.update({lab: 1 for lab in G.EXTRA_COMMON})
 FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
              'Trophy board': 'Decor', "Cat's Eye totem": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
              "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
-             'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures'}
+             'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures',
+             'Wood chopping block': 'Crafting', 'Stone fire pit': 'Crafting'}  # 0.37.3
 CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
               'Floors I': 'Structures', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
               'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
