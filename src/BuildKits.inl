@@ -201,11 +201,15 @@ std::string KitDescText(RE::FormID a_kit)
     if (const auto t = g_foundOf.find(a_kit); t != g_foundOf.end()) {
         for (const auto& d : kFoundDefs) {
             if (d.tier == t->second) {
-                const int metres[] = { 0, 10, 14, 20 };
-                return std::format("A raised stone platform about {} m across, 1.2 m high, with stairs at the front, as wide as a {} ward bubble. It replaces your camp's "
-                                   "foundation (only one at a time; an upgrade it replaces gives its materials back), and the fire, the hides, the bench and everything "
-                                   "you built stand on its top. Your camp is pitched on it wherever you go. \"Take down: (foundation, back to dirt)\" returns to the dirt pad.{}",
-                    metres[t->second] * 2, t->second == 1 ? "lesser" : (t->second == 2 ? "plain" : "greater"), FreeNote(CostText(d.cost)));
+                const int tier = t->second;
+                const int mat = FoundationMath::MaterialOf(tier);
+                static constexpr const char* kLook[] = { "Packed earth", "Whiterun castle planks laid in a rosette", "Jorrvaskr flagstones laid in a rosette",
+                    "Dressed Dragonsreach stone laid in a rosette", "Carved Nordic temple stone laid in a rosette", "Planks laid in a rosette with hides thrown over them" };
+                return std::format("{}, a round foundation about {:.0f} m across, flush with the ground (no stairs). It replaces your camp's foundation (only one at a time; "
+                                   "the one it replaces gives its materials back), and the fire, the hides, the bench and everything you built stand on it. The ward "
+                                   "bubble, the levelled ground and the cleared ground grow or shrink to fit it. Your camp is pitched on it wherever you go. "
+                                   "\"Take down: (foundation, back to dirt)\" returns to the small dirt pad.{}",
+                    kLook[mat], FoundationMath::Radius(tier) * 2.0f / 70.0f, FreeNote(CostText(d.cost)));
             }
         }
     }
@@ -217,7 +221,7 @@ std::string KitDescText(RE::FormID a_kit)
                "Builder Workbench and the foundation stay. Your layout is kept: craft a piece again and it goes back where you had it.";
     }
     if (a_kit && a_kit == g_takeFoundTok) {
-        return "Takes down the raised foundation (its materials come back to you); the camp stands on its dirt pad again, and everything on it comes down to the ground with it.";
+        return "Takes down the foundation you built (its materials come back to you); the camp stands on its small dirt pad again, and everything on it comes down to the ground with it. The ward bubble shrinks to fit.";
     }
     if (const auto t = g_takeOf.find(a_kit); t != g_takeOf.end()) {
         return std::format("Takes down what stands in the {} spot of your camp or base (the last one built, if it has several). Its materials come back to you, and what it holds goes into your pack. Craft the piece again to build it anew.", t->second);

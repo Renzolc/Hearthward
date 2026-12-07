@@ -1611,6 +1611,9 @@ namespace HW::Bundles
 
         // ---- set up / pack up ----
         void PackUp(std::int32_t a_kind, bool a_quiet = false);
+        float FlatR(std::int32_t a_kind);   // 0.37.3 (below)
+        constexpr float kClearRMax = 1044.0f + 100.0f;  // the large foundation's cleared disk (a pack-up restores at least this far)
+        float ClearR(std::int32_t a_kind);
         void StowTrunk(bool a_empty);
         void RebuildHunter();
         void SetUp(std::int32_t a_kind);
@@ -1812,7 +1815,7 @@ namespace HW::Bundles
             c.groundZ = groundZ;
             // Clear first, so the new pieces are never caught by it (run-time refs are never cleared anyway).
             if (s.clearObjects) {
-                c.flora = Ground::ClearObjects(c.center, d.clearRadius + s.objectClearMarginUnits, groundZ - 512.0f, groundZ + 700.0f, s.maxClearObjectUnits, s.clearLooseItems,
+                c.flora = Ground::ClearObjects(c.center, ClearR(a_kind) + s.objectClearMarginUnits, groundZ - 512.0f, groundZ + 700.0f, s.maxClearObjectUnits, s.clearLooseItems,
                     nullptr);
             }
             bool leveled = false, grass = false;
@@ -1823,7 +1826,7 @@ namespace HW::Bundles
                     r.world = ws;
                     r.x = center.x;
                     r.y = center.y;
-                    r.flatRadius = d.flatRadius;
+                    r.flatRadius = FlatR(a_kind);
                     r.height = groundZ;
                     r.ramp = s.bundleRampUnits;
                     r.stroke = c.stroke;
@@ -1834,7 +1837,7 @@ namespace HW::Bundles
                     }
                 }
                 if (s.clearGrass) {
-                    grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, d.clearRadius, c.stroke, false);
+                    grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, ClearR(a_kind), c.stroke, false);
                 }
             }
             if (a_kind == kNeutral) {  // 0.37.0: its foundation (the dirt pad, or the raised one you built) goes down first
@@ -1939,7 +1942,7 @@ namespace HW::Bundles
             bool grass = false;
             if (c.stroke) {
                 SkyBuild::Terrain::QueueRestore(c.stroke);
-                grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, d.clearRadius, c.stroke, true);
+                grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, a_kind == kNeutral ? std::max(d.clearRadius, kClearRMax) : d.clearRadius, c.stroke, true);
             }
             logger::info("Pack up {}: removed {} pieces, restored {} cleared refs, grass {}, ground restore queued for stroke {}", d.id, c.objects.size(), c.flora.size(), grass,
                 c.stroke);
@@ -2999,6 +3002,23 @@ namespace HW::Bundles
 
         // 0.37.0: the basic camp's pieces up (or down) onto a new foundation's top. The fire is Campfire's: it is taken down
         // and laid again at the new height (as FireUpkeep lays a fresh one), so its flames and light come with it.
+        // 0.37.3: the basic camp's levelled and cleared disk follow its foundation's radius
+        float FlatR(std::int32_t a_kind)
+        {
+            float flat = 0.0f, clear = 0.0f;
+            if (a_kind == kNeutral) {
+                Arrange::FoundationFit(Arrange::OwnerId('C', "4"), flat, clear);
+            }
+            return std::max(kDefs[a_kind].flatRadius, flat);
+        }
+        float ClearR(std::int32_t a_kind)
+        {
+            float flat = 0.0f, clear = 0.0f;
+            if (a_kind == kNeutral) {
+                Arrange::FoundationFit(Arrange::OwnerId('C', "4"), flat, clear);
+            }
+            return std::max(kDefs[a_kind].clearRadius, clear);
+        }
         std::int32_t LiftNeutral(float a_delta)
         {
             auto&        c = g_camps[kNeutral];
@@ -3945,7 +3965,7 @@ namespace HW::Bundles
                     r.world = c.worldspace;
                     r.x = c.center.x;
                     r.y = c.center.y;
-                    r.flatRadius = kDefs[k].flatRadius;
+                    r.flatRadius = FlatR(k);
                     r.height = c.groundZ;
                     r.ramp = Settings::Get().bundleRampUnits;
                     r.stroke = c.stroke;
@@ -4341,7 +4361,7 @@ namespace HW::Bundles
             return false;
         }
         const auto& c = g_camps[a_kind];
-        a_out = CampInfo{ c.worldspace, c.center, c.heading, c.groundZ, kDefs[a_kind].flatRadius, nullptr };
+        a_out = CampInfo{ c.worldspace, c.center, c.heading, c.groundZ, FlatR(a_kind), nullptr };
         for (const auto id : c.objects) {
             if (auto* r = Ref(id); r && r->Is3DLoaded() && !r->IsDisabled()) {
                 a_out.anchor = r;
@@ -4663,6 +4683,45 @@ namespace HW::Bundles
     void CatsEyeTotemTakenDown() { CatsEyeTakenDown(); }
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
     std::int32_t LiftCamp(float a_delta) { return LiftNeutral(a_delta); }
+    void         RefitCamp()
+    {
+        auto&       c = g_camps[kNeutral];
+        const auto& s = Settings::Get();
+        if (!c.active) {
+            return;
+        }
+        std::size_t cleared = 0;
+        if (s.clearObjects) {
+            const auto more = Ground::ClearObjects(c.center, ClearR(kNeutral) + s.objectClearMarginUnits, c.groundZ - 512.0f, c.groundZ + 700.0f, s.maxClearObjectUnits,
+                s.clearLooseItems, nullptr);
+            for (const auto id : more) {
+                if (std::find(c.flora.begin(), c.flora.end(), id) == c.flora.end()) {
+                    c.flora.push_back(id);
+                    ++cleared;
+                }
+            }
+        }
+        bool leveled = false, grass = false;
+        if (c.stroke && s.shapeTerrain) {
+            SkyBuild::Terrain::FootprintRequest r;
+            r.world = c.worldspace;
+            r.x = c.center.x;
+            r.y = c.center.y;
+            r.flatRadius = FlatR(kNeutral);
+            r.height = c.groundZ;
+            r.ramp = s.bundleRampUnits;
+            r.stroke = c.stroke;
+            std::string err;
+            leveled = SkyBuild::Terrain::QueueLevel(r, err);
+            if (!leveled) {
+                logger::warn("Camp refit: ground level not queued: {}", err);
+            }
+        }
+        if (c.stroke && s.clearGrass) {
+            grass = SkyBuild::Terrain::PaintGrass(c.worldspace, c.center.x, c.center.y, ClearR(kNeutral), c.stroke, false);
+        }
+        logger::info("Camp refit: levelled to {:.0f} ({}), cleared to {:.0f} ({} more object(s), grass {})", FlatR(kNeutral), leveled, ClearR(kNeutral), cleared, grass);
+    }
     bool AtYourCamp(RE::PlayerCharacter* a_player) { return AtHome(a_player); }
     bool AddonStanding(RE::TESBoundObject* a_base) { return AddonStandingOf(a_base); }
     void PackUpNoReturn(std::int32_t a_kind)

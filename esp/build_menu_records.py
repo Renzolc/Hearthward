@@ -27,7 +27,10 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              # 0.37.1: the pool ran dry. These ids are written by no generator today (esp/Renzo-Hearthward.esp was checked: 0xA31-0xA3F and
              # 0xB31-0xB3F are the unused tail of the old lair token blocks, 0xE31-0xE3F and 0xE45-0xE50 gaps in the camp-bundle block,
              # 0xF36-0xF3F, 0xF42-0xF4F and 0xF5B-0xF67 gaps beside the hunter's block). verify_ids.py still fails on any id written twice.
-             (0xA31, 0xA3F), (0xB31, 0xB3F), (0xE31, 0xE3F), (0xE45, 0xE50), (0xF36, 0xF3F), (0xF42, 0xF4F), (0xF5B, 0xF67)]
+             (0xA31, 0xA3F), (0xB31, 0xB3F), (0xE31, 0xE3F), (0xE45, 0xE50), (0xF36, 0xF3F), (0xF42, 0xF4F), (0xF5B, 0xF67),
+             # 0.37.3: the material x size foundations ran it dry again. Unused in the built esp and named by no generator or DLL source
+             # (checked: no literal of any of them in esp/, tools/ or src/); verify_ids.py still fails on any id written twice.
+             (0xF09, 0xF0F), (0xF16, 0xF1F), (0xF21, 0xF2F), (0xE08, 0xE0F), (0xDFA, 0xDFF), (0xD9A, 0xD9F), (0xFA9, 0xFAF)]
 # 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Alex: the
 # Imperial pieces need the Legion, the Stormcloak banner the Stormcloaks, the Blood chalice the Bloodstone Chalice). One GLOB a
 # gate, kept by the DLL (src/BuildKits.inl GateTick, from the quest's executed stages: nothing is hard-wired to a DLC master);
@@ -56,13 +59,35 @@ MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (
         0x02E4E5: (100, 0.5), 0x02E4F3: (250, 0.5), 0x02E4FB: (500, 0.5), 0x03AD63: (20, 0.2), 0x03AD60: (35, 0.2),
         0x05ADA0: (60, 1.0), 0x05AD9F: (55, 1.0), 0x05AD9E: (100, 1.0),
         0x05AD93: (40, 1.0)}  # 0.37.0 Corundum Ingot (the great foundation)
-# 0.37.0 camp foundations (src/Foundation.inl): the dirt pad is part of the basic camp (no recipe); these raised stone
-# platforms (Nordic platform pieces, vanilla Skyrim.esm statics) are upgrades sized to the ward bubbles (10 / 14 / 20 m).
-# One at a time: crafting one swaps it in (the old upgrade's materials come back). (tier, label, preview model, costs)
-FOUNDATIONS = [(1, 'Raised stone foundation, small', [(0x06F993, 12), (0x05ACE4, 6), (0x05ACE5, 4)]),
-               (2, 'Raised stone foundation', [(0x06F993, 20), (0x05ACE4, 10), (0x05ACE5, 8)]),
-               (3, 'Raised stone foundation, great', [(0x06F993, 30), (0x05ACE5, 16), (0x05AD93, 4)])]
-FOUND_MODEL = ('Dungeons\\Nordic\\Platforms\\NorPlatBgCorOut01.nif', [-185, -185, -64, 512, 512, 0])
+# 0.37.3 camp foundations (src/FoundationMath.h): a disc, material x size (Small 435 / Medium 696 / Large 1044 units of
+# radius). The Small dirt pad is part of the basic camp (no recipe); every other one is crafted at the bench (Foundations).
+# One at a time: crafting one swaps it in (the old one's materials come back). Rank (HW_BuildRank) and cost rise with the
+# material (dirt < wood < stone < dressed / Nordic) and with the size. The tier number is FM::TierOf: 16 + material*3 + size.
+FW, IRON, STEEL, CORUNDUM, QUICKSILVER, LEATHER, WOLFPELT = 0x06F993, 0x05ACE4, 0x05ACE5, 0x05AD93, 0x05ADA0, 0x0DB5D2, 0x03AD74
+FOUND_MATERIALS = [  # (name, preview model, OBND, [(rank, cost) Small, Medium, Large])
+    ('Dirt', 'Landscape\\Roads\\RoadStraight01.nif', [-486, -512, -37, 485, 512, 15],
+     [None, (0, [(FW, 4), (IRON, 1)]), (1, [(FW, 8), (IRON, 2)])]),
+    ('Wood plank', 'Architecture\\Whiterun\\WRInteriors\\WRCastle\\WRIntCastleFloorWoodMid01.nif', [-128, -128, 0, 128, 128, 0],
+     [(0, [(FW, 10), (IRON, 2)]), (1, [(FW, 18), (IRON, 4)]), (2, [(FW, 30), (IRON, 6), (STEEL, 2)])]),
+    ('Flagstone', 'Architecture\\Whiterun\\WRInteriors\\WRJorvaskr\\WRIntCHFloorStoneMid01.nif', [-128, -128, 0, 128, 128, 0],
+     [(1, [(FW, 6), (IRON, 6)]), (2, [(FW, 10), (IRON, 10), (STEEL, 2)]), (3, [(FW, 16), (IRON, 14), (STEEL, 6)])]),
+    ('Dressed stone', 'Architecture\\Whiterun\\WRInteriors\\WRIntFloorSTMid01.nif', [-128, -128, -1, 128, 128, 0],
+     [(2, [(IRON, 8), (STEEL, 4), (QUICKSILVER, 1)]), (3, [(IRON, 12), (STEEL, 8), (QUICKSILVER, 2)]), (4, [(STEEL, 14), (QUICKSILVER, 3), (CORUNDUM, 4)])]),
+    ('Nordic carved stone', 'Dungeons\\Nordic\\Exterior\\NorTmpExtPlatMid02.nif', [-256, -256, 0, 256, 256, 0],
+     [(2, [(FW, 12), (IRON, 6), (STEEL, 4)]), (3, [(FW, 20), (IRON, 10), (STEEL, 8)]), (4, [(FW, 30), (STEEL, 16), (CORUNDUM, 4)])]),
+    ('Pelt-covered wood', 'Clutter\\Pelts\\PeltFloor01.nif', [-96, -96, 0, 96, 96, 0],
+     [(1, [(FW, 10), (LEATHER, 2), (WOLFPELT, 2)]), (2, [(FW, 18), (LEATHER, 4), (WOLFPELT, 3)]), (3, [(FW, 30), (LEATHER, 6), (WOLFPELT, 5)])]),
+]
+FOUND_SIZES = ['small', 'medium', 'large']
+FOUND_RADII = [435, 696, 1044]
+FOUNDATIONS = []  # (tier, label, cost, rank, material index, size)
+for _m, (_name, _model, _b, _rows) in enumerate(FOUND_MATERIALS):
+    for _z, _row in enumerate(_rows):
+        if _row is not None:
+            FOUNDATIONS.append((16 + _m * 3 + _z, f'{_name} foundation, {FOUND_SIZES[_z]}', _row[1], _row[0], _m, _z))
+FOUND_MODEL = ('Landscape\\Roads\\RoadStraight01.nif', [-486, -512, -37, 485, 512, 15])
+# 0.37.3: the Lesser and Greater ward bubbles have no recipe any more (one Ward bubble, as wide as the foundation)
+RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater'}
 # 0.37.0 the ward bubble's colour is picked at the bench (src/Slots.inl kWardColours, same order)
 WARD_COLOURS = ['Azure', 'Sun gold', 'Emerald', 'Crimson', 'Violet', 'Frost', 'Ember', 'Dusk']
 # 0.37.2 furniture tiers (esp/guide_data.py TIERS): a piece of a tier lists under that tier's category
@@ -190,6 +215,9 @@ def records(B):
                 B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
                 B.sub('DATA', struct.pack('<If', value, weight))]
         out['MISC'].append(B.record('MISC', B.OWN | tok, subs))
+        if p['edid'] in RETIRED_RECIPES:  # 0.37.3: wards have no levels (the tokens stay: catalog indices are saved)
+            defs.append((tok, i, name, folder, rank, value, weight))
+            continue
         if p['edid'] == 'HW_BuilderCamp':  # 0.36.2: the basic camp has its own builder bench; no recipe to craft another (the token stays: catalog indices are saved)
             defs.append((tok, i, name, folder, rank, value, weight))
             continue
@@ -215,23 +243,23 @@ def records(B):
     g_wardcol = get('GLOB:HW_WardColour')
     out['GLOB'] += [B.glob(g_found, 'HW_FoundTier'), B.glob(g_takeany, 'HW_TakeAny'), B.glob(g_ward, 'HW_WardBuilt'), B.glob(g_wardcol, 'HW_WardColour')]
     founds = []
-    for tier, label, cost in FOUNDATIONS:
+    for tier, label, cost, frank, fmat, fsize in FOUNDATIONS:
         tok = get(f'MISC:found:{tier}')
         rec = get(f'COBJ:found:{tier}')
         frec = get(f'COBJ:foundfree:{tier}')
         value = sum(MATS.get(m, (5, 1.0))[0] * n for m, n in cost)
         weight = round(sum(MATS.get(m, (5, 1.0))[1] * n for m, n in cost), 1)
         kws = [B.OWN | kw_kit, B.OWN | kw_folder['Foundation']]  # 0.37.1: its own category
-        model, b = FOUND_MODEL
+        model, b = FOUND_MATERIALS[fmat][1], FOUND_MATERIALS[fmat][2]
         out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_Kit_Foundation{tier}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(label)),
                                      B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
                                      B.sub('DATA', struct.pack('<If', value, weight))]))
         r = [B.sub('EDID', B.z(f'HW_Build_Foundation{tier}')), B.sub('COCT', struct.pack('<I', len(cost)))]
         r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in cost]
-        r += [B.ctda(B.OWN | g_free, 0, 0), B.ctda(B.OWN | g_found, 1, tier)]
+        r += [B.ctda(B.OWN | g_free, 0, 0), B.ctda(B.OWN | g_found, 1, tier)] + ([B.ctda(B.OWN | g_rank, 3, frank)] if frank > 0 else [])
         r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
-        f = [B.sub('EDID', B.z(f'HW_BuildFree_Foundation{tier}')), B.ctda(B.OWN | g_free, 0, 1), B.ctda(B.OWN | g_found, 1, tier)]
+        f = [B.sub('EDID', B.z(f'HW_BuildFree_Foundation{tier}')), B.ctda(B.OWN | g_free, 0, 1), B.ctda(B.OWN | g_found, 1, tier)] + ([B.ctda(B.OWN | g_rank, 3, frank)] if frank > 0 else [])
         f += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
         out['COBJ'].append(B.record('COBJ', B.OWN | frec, f))
         founds.append((tok, tier, label, cost))
@@ -293,7 +321,7 @@ def records(B):
     # 0.37.2 the Camper's Guide: a readable book, made at the bench for free (Guide category) and given once by the DLL (HW_GuideGiven,
     # src/BuildKits.inl GiveGuideOnce). Its text is written from esp/guide_data.py and the tables in this file.
     ctx = {'folder_names': FOLDER_NAMES, 'foundations': FOUNDATIONS, 'gates': GATES, 'gate_of': GATE_OF, 'ward_colours': WARD_COLOURS,
-           'noble_did': GATES['noble'][4], 'found_sizes': [20, 28, 40]}
+           'noble_did': GATES['noble'][4], 'found_sizes': [12, 20, 30]}
     gtext = G.book_text(ctx)
     g_book, g_grec, g_gglob = get('BOOK:HW_Guide'), get('COBJ:HW_Guide'), get('GLOB:HW_GuideGiven')
     kws = [B.OWN | kw_kit, B.OWN | kw_folder['Guide']]

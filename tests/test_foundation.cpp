@@ -29,75 +29,89 @@ static int fails = 0;
 static bool Near(float a, float b, float e = 0.01f) { return std::fabs(a - b) < e; }
 constexpr float kPi = std::numbers::pi_v<float>;
 
-struct Rect { float x0, y0, x1, y1; };
-// a top piece's footprint (its OBND's x/y box, scaled, turned by yaw as the game turns it, moved to its spot)
-static bool Covers(const Part& p, float a_x, float a_y)
+// a tile's footprint (a square of side size*scale, turned by its yaw, at its spot)
+static bool Covers(const Part& p, float a_x, float a_y, float a_size)
 {
-    Rect r{};
-    if (p.form == kCorOut) r = { -185, -185, 512, 512 };
-    else if (p.form == kWall) r = { -512, -221, 512, 512 };
-    else if (p.form == kMid) r = { -512, -512, 512, 512 };
-    else return false;
-    // world -> the piece's own frame: the inverse of ToWorld(yaw)
+    if (a_size <= 0) return false;
     float lx = 0, ly = 0;
     ToLocal(p.yawDeg * kPi / 180.0f, a_x - p.x, a_y - p.y, lx, ly);
-    lx /= p.scale, ly /= p.scale;
-    return lx >= r.x0 - 0.5f && lx <= r.x1 + 0.5f && ly >= r.y0 - 0.5f && ly <= r.y1 + 0.5f;
+    const float h = a_size * p.scale / 2.0f + 0.5f;
+    return std::fabs(lx) <= h && std::fabs(ly) <= h;
 }
 
 int main()
 {
-    // the dirt pad: one flush patch, nothing raised
-    CHECK(Parts(0).size() == 1 && Parts(0)[0].form == kDirtPad);
+    // 0.37.3: the small dirt pad is tier 0 (the basic camp's); its pieces stand on the ground
+    CHECK(Parts(0).size() == 1 && Parts(0)[0].form == kDirtPad && Near(Parts(0)[0].scale, 0.85f));
     float z = -1;
     CHECK(!TopAt(0, 0, 0, z));
     CHECK(StairFoot(0) == 0.0f);
+    CHECK(Near(Radius(0), 435) && Lift(0) == 0.0f);
+    // the tier encoding round-trips; an old save's raised platforms become Nordic discs; junk becomes the dirt pad
+    for (int m = 0; m < kMaterials; ++m)
+        for (int sz = 0; sz < kSizes; ++sz) {
+            int mm = -1, ss = -1;
+            CHECK(Decode(TierOf(m, sz), mm, ss) && mm == m && ss == sz);
+            CHECK(TierOf(m, sz) < 256);  // saved as a uint8
+        }
+    CHECK(Migrate(1) == TierOf(kNordic, 1) && Migrate(2) == TierOf(kNordic, 2) && Migrate(3) == TierOf(kNordic, 2));
+    CHECK(Migrate(7) == 0 && Migrate(250) == 0 && Migrate(TierOf(kFine, 2)) == TierOf(kFine, 2));
+    CHECK(AllTiers().size() == static_cast<std::size_t>(kMaterials * kSizes));
+    CHECK(Label(TierOf(kWood, 1)) == "Wood plank foundation, medium");
 
-    const float radius[] = { 0, 700, 1000, 1400 };  // the ward bubbles' 10 / 14 / 20 m
-    for (int tier = 1; tier < kTiers; ++tier) {
-        const auto& t = kTierDefs[tier];
+    for (const int tier : AllTiers()) {
+        const int   mat = MaterialOf(tier), sz = SizeOf(tier);
+        const float R = Radius(tier);
         const auto  parts = Parts(tier);
-        CHECK(Near(t.half, radius[tier], 4.0f));  // the square's half width is the ward's radius
-        CHECK(Near(t.lift, kLift));
-        // every point of the walking square is on a piece's top (a 25-unit grid)
-        int holes = 0;
-        for (float x = -t.half + 2; x <= t.half - 2; x += 25)
-            for (float y = -t.half + 2; y <= t.half - 2; y += 25) {
-                bool on = false;
-                for (const auto& p : parts) on = on || Covers(p, x, y);
+        CHECK(Near(R, kRadius[sz]));
+        if (mat == kDirt) {
+            CHECK(parts.size() == (sz == 0 ? 1u : 2u));
+            for (const auto& p : parts) CHECK(p.form == kDirtPad && Near(p.scale, 0.85f * R / 435.0f) && p.z <= 0.0f);
+            continue;
+        }
+        const float tile = kMaterialDefs[static_cast<std::size_t>(mat)].size;
+        // every point of the disc is on a tile (a 15-unit polar grid out to the rim)
+        int holes = 0, tiles = 0;
+        for (const auto& p : parts) tiles += p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile ? 1 : 0;
+        CHECK(tiles == 2 * kRosetteSides + 1);
+        for (float r = 0; r <= R - 1.0f; r += 15.0f)
+            for (int i = 0; i < 96; ++i) {
+                const float a = 2 * kPi * i / 96.0f, x = r * std::sin(a), y = r * std::cos(a);
+                bool        on = false;
+                for (const auto& p : parts) on = on || (p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile && Covers(p, x, y, tile));
                 holes += on ? 0 : 1;
             }
         CHECK(holes == 0);
-        if (holes) std::printf("tier %d: %d hole(s) in the platform\n", tier, holes);
-        // nothing of the top reaches far past the rim (the rim is the square's edge)
+        if (holes) std::printf("tier %d: %d hole(s) in the disc\n", tier, holes);
+        // nothing reaches far past the rim (the 12-gon's corners are at 1.035 R)
         for (const auto& p : parts) {
-            CHECK(!Covers(p, t.half + 60, 0) && !Covers(p, 0, t.half + 60) && !Covers(p, -t.half - 60, 0));
-            CHECK(Near(p.z, t.lift));  // every piece's top at the walking surface
-        }
-        // the top surface: on it inside, the ground outside
-        CHECK(TopAt(tier, 0, 0, z) && Near(z, kLift));
-        CHECK(TopAt(tier, t.half - 20, -(t.half - 20), z) && Near(z, kLift));
-        CHECK(!TopAt(tier, t.half + 5, 0, z));
-        CHECK(!TopAt(tier, 0, -t.half - 100, z));  // on the stairs: the stairs' own collision, not the analytic top
-        // the stairs: three pieces at the front rim, their top lip at the walking surface, their foot under the ground
-        int stairs = 0;
-        for (const auto& p : parts) {
-            if (p.form == kStairMid || p.form == kStairCapL || p.form == kStairCapR) {
-                ++stairs;
-                CHECK(p.y <= -t.half + 1.0f && p.y >= -t.half - 60.0f);
-                CHECK(Near(p.z, t.lift));
-                CHECK(p.z - kStairDrop * p.scale < 0.0f);  // they go down below the ground: no step up at their foot
+            const float far = 1.05f * R + 2.0f;
+            for (int i = 0; i < 36; ++i) {
+                const float a = 2 * kPi * i / 36.0f;
+                CHECK(!Covers(p, far * std::sin(a), far * std::cos(a), p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile ? tile : 0));
             }
+            // tops at the walking surface (within 2 units) and overlapping tiles never coplanar with a neighbour of the same ring
+            CHECK(p.z >= kTopLift - 0.01f && p.z <= Lift(tier) + 2.5f);
         }
-        CHECK(stairs == 3);
-        CHECK(StairFoot(tier) > 40.0f && StairFoot(tier) < kStairRun * kStairScale);
-        // the camp's preset spots that stand on the platform: the fire (0,-60), the bench (235,20), the hides
+        for (std::size_t i = 0; i + 1 < static_cast<std::size_t>(2 * kRosetteSides); ++i)
+            if ((i + 1) % kRosetteSides) CHECK(!Near(parts[i].z, parts[i + 1].z, 0.2f));
+        // tile scales stay sane (a tile is never shrunk to a sliver or blown up past 2.5x)
+        for (const auto& p : parts) CHECK(p.scale > 0.2f && p.scale < 2.5f);
+        if (mat == kPelt) {
+            int rugs = 0;
+            for (const auto& p : parts) rugs += (p.form == kPeltRugs[0] || p.form == kPeltRugs[1] || p.form == kPeltRugs[2]) ? 1 : 0;
+            CHECK(rugs == 3 + 2 * sz);
+        }
+        // the top: on it inside (the fire, the bench, the hides), the ground outside
+        CHECK(TopAt(tier, 0, 0, z) && Near(z, Lift(tier)));
+        CHECK(Lift(tier) > 0.0f && Lift(tier) < 8.0f);  // no step: no stairs needed
         for (const auto& s : { std::pair{ 0.f, -60.f }, { 235.f, 20.f }, { 0.f, 185.f }, { -150.f, -140.f }, { 150.f, -140.f } }) {
-            CHECK(TopAt(tier, s.first, s.second, z) && Near(z, kLift));
+            CHECK(TopAt(tier, s.first, s.second, z) && Near(z, Lift(tier)));
         }
-        // the training dummy's spot (-420,-720) is clear of the stairs (their caps reach 0.35 x 332 + 179 = 295 out)
-        CHECK(std::fabs(-420.0f) > 512.0f * kStairScale + 332.0f * kStairScale + 20.0f);
+        CHECK(!TopAt(tier, R + 5, 0, z));
+        CHECK(!TopAt(tier, 0, -R - 100, z));
     }
+    const float kLift = Lift(TierOf(kNordic, 2));
 
     // saved layouts: a piece set down at camp A comes back at the same place relative to camp B
     const float ax = 1000, ay = -2000, az = 300, ah = 0.7f;
@@ -114,7 +128,7 @@ int main()
     // on camp B's foundation the piece stands on the top (the top under its remembered spot)
     float lx = 0, ly = 0;
     ToLocal(bh, px - bx, py - by, lx, ly);
-    CHECK(TopAt(2, lx, ly, z) && Near(bz + z, bz + kLift));
+    CHECK(TopAt(TierOf(kNordic, 2), lx, ly, z) && Near(bz + z, bz + kLift));
     // ToLocal undoes ToWorld at any heading
     for (float h : { 0.0f, 1.0f, -2.5f, 3.1f }) {
         float a = 0, b = 0, c = 0, d = 0;
@@ -137,10 +151,10 @@ int main()
     CHECK(Near(L.Find(1, 3, 0)->x, 11));
     L.Forget(1, 3, 1);
     CHECK(!L.Find(1, 3, 1) && L.Find(1, 3, 0));
-    L.tier[1] = 2;
+    L.tier[1] = static_cast<std::uint8_t>(TierOf(kNordic, 2));
     CHECK(L.Reset(1) == 1);
     CHECK(!L.Find(1, 3, 0) && L.Find(2, 3, 0));
-    CHECK(L.tier[1] == 2);  // the foundation tier is the camp's, not the layout's: it stays
+    CHECK(L.tier[1] == TierOf(kNordic, 2));  // the foundation tier is the camp's, not the layout's: it stays
 
     if (fails) {
         std::printf("%d failure(s)\n", fails);

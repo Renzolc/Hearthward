@@ -44,10 +44,9 @@ def pages(ctx):
     P.append("Bench categories\n\n" + ', '.join(names) + ".\n\nThe Guide category holds this book, free, if you ever lose it. Ward Colors changes the color of your ward bubble, free, once one stands. Take down lists one entry per spot group.")
     c = "Placing and moving pieces\n\n" + '\n'.join(f"{k}: {v}." for k, v in CONTROLS) + "\n\nThe keys listed here are the defaults. Rebind any of them in the Hearthward menu (SKSE Menu Framework): Camp and Building, Hotkeys. Click a key, press the new one; it works at once."
     P.append(c)
-    f = ctx['foundations']
     sz = ctx['found_sizes']
-    P.append("Foundations\n\nYour camp starts on a dirt pad, free. In Foundations you can raise a stone foundation instead, one at a time:\n" + '\n'.join(f"{lab}: {s} m square." for (t, lab, cost), s in zip(f, sz)) + "\n\nA foundation is fixed under your camp and cannot be moved. Everything you built moves up onto it. Swap it for another tier, or take it down to go back to the dirt pad.")
-    ward = "Ward and colors\n\nA ward bubble holds hostiles at the edge of your camp. The soul gem you craft it with sets its size. Its color is chosen under Ward Colors at the bench: " + ', '.join(ctx['ward_colours']) + "."
+    P.append("Foundations\n\nEvery camp stands on a round foundation. It starts on a small dirt pad, free. Under Foundations you can lay another, one at a time: dirt, wood plank, flagstone, pelt-covered wood, dressed stone or Nordic carved stone, each small (" + f"{sz[0]} m), medium ({sz[1]} m) or large ({sz[2]} m) across. Better materials and bigger sizes need a higher camp rank and cost more.\n\nA foundation is fixed and cannot be moved. Swapping it gives the old one's materials back; your pieces stay standing on it.")
+    ward = "Ward and colors\n\nA ward bubble holds hostiles at the edge of your camp. It has no sizes: it always covers your foundation, and grows or shrinks when you swap the foundation. Its color is chosen under Ward Colors at the bench: " + ', '.join(ctx['ward_colours']) + "."
     P.append(ward)
     t = ["Furniture tiers\n\nBeds, chairs, benches, tables and shelves come in four tiers, listed under Furniture: Rough, Common, Fine and Noble. Higher tiers cost more."]
     for fam, labs in TIERS.items():

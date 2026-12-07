@@ -105,8 +105,8 @@ std::size_t       FoundSpawnParts(FoundState& a_s)
         ref->Enable(false);
         a_s.parts.push_back(ref->GetFormID());
     }
-    logger::info("Foundation: {} ({} of {} piece(s)) at ({:.0f},{:.0f},{:.0f}), top {:.0f} above the ground", FM::kTierDefs[a_s.tier].label, a_s.parts.size(),
-        FM::Parts(a_s.tier).size(), a_s.center.x, a_s.center.y, a_s.center.z, FM::kTierDefs[a_s.tier].lift);
+    logger::info("Foundation: {} ({} of {} piece(s)) at ({:.0f},{:.0f},{:.0f}), top {:.0f} above the ground", FM::Label(a_s.tier), a_s.parts.size(),
+        FM::Parts(a_s.tier).size(), a_s.center.x, a_s.center.y, a_s.center.z, FM::Lift(a_s.tier));
     return a_s.parts.size();
 }
 // self-test (a few seconds after the parts are placed, and logged once): every platform reference exists, is enabled and has its 3D
@@ -154,7 +154,7 @@ bool FoundTopAt(float a_x, float a_y, float& a_z)
     auto*      p = RE::PlayerCharacter::GetSingleton();
     const auto ws = p && p->GetWorldspace() ? p->GetWorldspace()->GetFormID() : 0;
     for (const auto& [owner, s] : g_found) {
-        if (!s.up || s.ws != ws || FM::kTierDefs[s.tier].lift <= 0.0f || s.parts.size() != FM::Parts(s.tier).size()) {
+        if (!s.up || s.ws != ws || FM::Lift(s.tier) <= 0.0f || s.parts.size() != FM::Parts(s.tier).size()) {
             continue;  // (no platform standing: pieces stand on the ground, never in the air over a platform that is not there)
         }
         float lx = 0.0f, ly = 0.0f, top = 0.0f;
@@ -292,6 +292,7 @@ void FoundPackedImpl(std::uint32_t a_owner)
     }
 }
 
+void FoundRefit(std::uint32_t a_owner);  // 0.37.3 (below)
 // ---- the bench: a foundation upgrade crafted, the foundation taken down, everything taken down, a ward colour ----
 bool FoundCraft(int a_tier)
 {
@@ -322,7 +323,7 @@ bool FoundCraft(int a_tier)
         const auto back = RefundCost(od->cost);
         swapped = std::format(" It replaces the {}{}.", od->label, back.empty() ? "" : std::format(" (back in your pack: {})", back));
     }
-    const float dLift = FM::kTierDefs[static_cast<std::size_t>(a_tier)].lift - FM::kTierDefs[static_cast<std::size_t>(old)].lift;
+    const float dLift = FM::Lift(a_tier) - FM::Lift(old);
     s.tier = static_cast<std::uint8_t>(a_tier);
     if (FoundSpawnParts(s) == 0) {  // the platform could not be placed: nothing is lifted, nothing is lost
         s.tier = static_cast<std::uint8_t>(old);
@@ -340,6 +341,7 @@ bool FoundCraft(int a_tier)
     }
     const auto n = FoundReseat(h.owner, fr);
     g_layout.tier[h.owner] = s.tier;
+    FoundRefit(h.owner);  // 0.37.3: the levelled and cleared ground and the ward follow the new radius
     Sounds::Play(Sounds::Cue::Craft);
     Notify(std::format("{} built under your camp.{}", def->label, swapped));
     logger::info("Foundation: tier {} -> {} at your camp; basic camp lifted {:.0f}; {} crafted piece(s) re-seated", old, a_tier, dLift, n);
@@ -362,7 +364,7 @@ bool FoundTakeDown()
         return false;
     }
     const auto  back = RefundCost(od->cost);
-    const float dLift = -FM::kTierDefs[s.tier].lift;
+    const float dLift = -FM::Lift(s.tier);
     s.tier = 0;
     FoundSpawnParts(s);
     Bundles::LiftCamp(dLift);
@@ -373,6 +375,7 @@ bool FoundTakeDown()
     }
     const auto n = FoundReseat(h.owner, fr);
     g_layout.tier[h.owner] = 0;
+    FoundRefit(h.owner);
     Notify(std::format("{} taken down; the camp stands on its dirt pad again.{}", od->label, back.empty() ? "" : std::format(" Back in your pack: {}.", back)));
     logger::info("Foundation: {} taken down (back to dirt); {} crafted piece(s) re-seated; refunded {}", od->label, n, back.empty() ? "nothing" : back);
     g_kitGlobsAt = {};
@@ -514,7 +517,7 @@ std::size_t       FoundSweepOrphans(const FoundState& a_s, clock::time_point a_n
         RE::NiPoint3 pos;
     };
     std::vector<Want> want;
-    for (int tier = 0; tier < FM::kTiers; ++tier) {
+    for (const int tier : FM::AllTiers()) {
         for (const auto& part : FM::Parts(tier)) {
             float wx = 0.0f, wy = 0.0f;
             ToWorld(a_s.heading, part.x, part.y, wx, wy);
@@ -546,6 +549,42 @@ std::size_t       FoundSweepOrphans(const FoundState& a_s, clock::time_point a_n
     }
     return orphans.size();
 }
+// 0.37.3: the ward bubble covers the foundation it stands on (the camp's, else 1000 units at a lair); a bubble that does not
+// match (a 0.36-0.37.2 Lesser / Greater one, or the foundation was just swapped) is re-scaled
+float WardFitAt(const RE::NiPoint3& a_pos)
+{
+    for (const auto& [owner, s] : g_found) {
+        if (s.up && std::hypot(a_pos.x - s.center.x, a_pos.y - s.center.y) < 400.0f) {
+            return FM::Radius(s.tier);
+        }
+    }
+    return 1000.0f;
+}
+std::size_t FoundFitWards()
+{
+    std::size_t n = 0;
+    for (const auto& [id, f] : g_free) {
+        auto* r = f.placed && WardRadius(f.piece) > 0.0f ? Ref(id) : nullptr;
+        if (!r || r->IsDeleted()) {
+            continue;
+        }
+        const float want = WardFitAt(r->GetPosition()) / kDomeModelRadius;
+        if (std::abs(r->GetScale() - want) > 0.005f) {
+            logger::info("Ward: bubble {:08X} re-fitted from radius {:.0f} to {:.0f}", id, r->GetScale() * kDomeModelRadius, want * kDomeModelRadius);
+            r->SetScale(want);
+            Sync3D(r);
+            ++n;
+        }
+    }
+    return n;
+}
+void FoundRefit(std::uint32_t a_owner)
+{
+    if (a_owner == CampOwner()) {
+        Bundles::RefitCamp();
+    }
+    FoundFitWards();
+}
 clock::time_point g_foundCheckAt{};
 void FoundTick(bool a_campUp, clock::time_point a_now)
 {
@@ -576,6 +615,21 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
         return;
     }
     auto& s = g_found[owner];
+    if (const auto m = g_foundMigrate.find(owner); m != g_foundMigrate.end() && s.up && p->GetPosition().GetDistance(s.center) < 6000.0f) {
+        const float dLift = FM::Lift(s.tier) - m->second;
+        g_foundMigrate.erase(m);
+        FoundSpawnParts(s);  // the old platform's pieces (its saved refs) are deleted, the disc laid
+        Bundles::LiftCamp(dLift);
+        for (auto& [id, rg] : g_reg) {
+            if (rg.owner == owner) {
+                rg.defPos.z += dLift;
+            }
+        }
+        const auto n = FoundReseat(owner, f->second);
+        FoundRefit(owner);
+        logger::info("Foundation: migrated to the {}; basic camp moved {:.0f}; {} crafted piece(s) re-seated", FM::Label(s.tier), dLift, n);
+        return;
+    }
     if (!s.up) {
         logger::info("Foundation: your camp (pitched before 0.37.0) gets its dirt pad");
         FoundPitchedImpl(owner, f->second.center, f->second.heading, p->GetWorldspace() ? p->GetWorldspace()->GetFormID() : 0);
@@ -594,6 +648,7 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
             logger::warn("Foundation self-test: {}", bad);
         }
     }
+    FoundFitWards();  // 0.37.3: an old save's Lesser / Greater bubble, or one built before the foundation was swapped
     for (const auto& [id, fr] : g_free) {  // pieces from an older save, or put back after a pitch, learn their spot
         if (fr.placed && fr.spot.owner == owner && !g_slotOf.contains(id)) {
             AssignSlot(id, fr);
@@ -708,6 +763,10 @@ bool FoundLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
             s.ws = ws;
         }
         s.up = up != 0;
+        if (s.tier >= 1 && s.tier <= 3) {  // 0.37.3: a raised square platform (84 units high) becomes a Nordic carved disc
+            g_foundMigrate[owner] = 84.0f;
+            logger::info("Foundation: saved raised platform tier {} becomes the {} (the camp is lowered onto it when it next loads)", s.tier, FM::Label(FM::Migrate(s.tier)));
+        }
         s.tier = static_cast<std::uint8_t>(FM::ClampTier(s.tier));
         if (std::isfinite(s.center.x) && std::isfinite(s.center.y) && std::isfinite(s.center.z) && std::isfinite(s.heading)) {
             g_found[owner] = std::move(s);
@@ -752,6 +811,7 @@ bool FoundLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
 void FoundRevert()
 {
     g_found.clear();
+    g_foundMigrate.clear();
     g_layout = {};
     g_slotOf.clear();
     g_wardColour = -1;

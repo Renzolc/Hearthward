@@ -178,10 +178,24 @@ constexpr std::uint32_t kFoundTierGlob = 0xFCA, kTakeAnyGlob = 0xFCB, kWardBuilt
 constexpr std::uint32_t kTakeEverythingToken = 0xFE7, kTakeFoundationToken = 0xFE9;
 constexpr std::array<std::uint32_t, 8> kWardColourTokens{ { 0xFD7, 0xFD9, 0xFDB, 0xFDD, 0xFDF, 0xFE1, 0xFE3, 0xFE5 } };
 struct FoundDef { std::uint32_t token; std::uint8_t tier; const char* label; std::array<Catalog::Cost, 3> cost; };
-constexpr std::array<FoundDef, 3> kFoundDefs{ {
-    FoundDef{ 0xFCE, 1, "Raised stone foundation, small", { Catalog::Cost{ 0x06F993, 12 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 4 } } },
-    FoundDef{ 0xFD1, 2, "Raised stone foundation", { Catalog::Cost{ 0x06F993, 20 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 8 } } },
-    FoundDef{ 0xFD4, 3, "Raised stone foundation, great", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x05ACE5, 16 }, Catalog::Cost{ 0x05AD93, 4 } } },
+constexpr std::array<FoundDef, 17> kFoundDefs{ {
+    FoundDef{ 0xE4A, 17, "Dirt foundation, medium", { Catalog::Cost{ 0x06F993, 4 }, Catalog::Cost{ 0x05ACE4, 1 } } },
+    FoundDef{ 0xE4D, 18, "Dirt foundation, large", { Catalog::Cost{ 0x06F993, 8 }, Catalog::Cost{ 0x05ACE4, 2 } } },
+    FoundDef{ 0xE50, 19, "Wood plank foundation, small", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x05ACE4, 2 } } },
+    FoundDef{ 0xF38, 20, "Wood plank foundation, medium", { Catalog::Cost{ 0x06F993, 18 }, Catalog::Cost{ 0x05ACE4, 4 } } },
+    FoundDef{ 0xF3B, 21, "Wood plank foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 2 } } },
+    FoundDef{ 0xF3E, 22, "Flagstone foundation, small", { Catalog::Cost{ 0x06F993, 6 }, Catalog::Cost{ 0x05ACE4, 6 } } },
+    FoundDef{ 0xF43, 23, "Flagstone foundation, medium", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 2 } } },
+    FoundDef{ 0xF46, 24, "Flagstone foundation, large", { Catalog::Cost{ 0x06F993, 16 }, Catalog::Cost{ 0x05ACE4, 14 }, Catalog::Cost{ 0x05ACE5, 6 } } },
+    FoundDef{ 0xF49, 25, "Dressed stone foundation, small", { Catalog::Cost{ 0x05ACE4, 8 }, Catalog::Cost{ 0x05ACE5, 4 }, Catalog::Cost{ 0x05ADA0, 1 } } },
+    FoundDef{ 0xF4C, 26, "Dressed stone foundation, medium", { Catalog::Cost{ 0x05ACE4, 12 }, Catalog::Cost{ 0x05ACE5, 8 }, Catalog::Cost{ 0x05ADA0, 2 } } },
+    FoundDef{ 0xF4F, 27, "Dressed stone foundation, large", { Catalog::Cost{ 0x05ACE5, 14 }, Catalog::Cost{ 0x05ADA0, 3 }, Catalog::Cost{ 0x05AD93, 4 } } },
+    FoundDef{ 0xF5D, 28, "Nordic carved stone foundation, small", { Catalog::Cost{ 0x06F993, 12 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 4 } } },
+    FoundDef{ 0xF60, 29, "Nordic carved stone foundation, medium", { Catalog::Cost{ 0x06F993, 20 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 8 } } },
+    FoundDef{ 0xF63, 30, "Nordic carved stone foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x05ACE5, 16 }, Catalog::Cost{ 0x05AD93, 4 } } },
+    FoundDef{ 0xF66, 31, "Pelt-covered wood foundation, small", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x0DB5D2, 2 }, Catalog::Cost{ 0x03AD74, 2 } } },
+    FoundDef{ 0xF0A, 32, "Pelt-covered wood foundation, medium", { Catalog::Cost{ 0x06F993, 18 }, Catalog::Cost{ 0x0DB5D2, 4 }, Catalog::Cost{ 0x03AD74, 3 } } },
+    FoundDef{ 0xF0D, 33, "Pelt-covered wood foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x0DB5D2, 6 }, Catalog::Cost{ 0x03AD74, 5 } } },
 } };
 
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide

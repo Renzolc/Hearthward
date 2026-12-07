@@ -30,6 +30,7 @@ struct FoundState
     std::vector<RE::FormID> parts;
 };
 std::unordered_map<std::uint32_t, FoundState>                        g_found;   // by owner (the camp)
+std::unordered_map<std::uint32_t, float>                             g_foundMigrate;  // 0.37.3: owner -> the old raised platform's height, until the camp is lowered onto its disc
 FM::Layout                                                           g_layout;  // remembered spots
 std::unordered_map<RE::FormID, std::pair<std::uint16_t, std::uint16_t>> g_slotOf;  // built piece -> (spot group index, spot)
 std::int32_t                                                         g_wardColour{ -1 };  // this save's bench choice (-1: the INI's iWardBubbleColour)

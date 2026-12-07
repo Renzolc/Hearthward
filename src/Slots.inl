@@ -133,7 +133,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "weapon rack", "front right corner", { "Weapon rack" }, { { 700, -420 } } },
         { "training dummy", "in front of the camp, left of the foundation's stairs", { "Training dummy" }, { { -420, -720, 0 } } },  // 0.37.0: was (0,-700), on the stairs
         // add-ons
-        // 0.36.3: a bubble ward over the whole camp; one at a time, the soul gem decides how wide (kWardTiers)
+        // 0.36.3: a bubble ward over the whole camp; one at a time (0.37.3: as wide as the foundation; the old Lesser / Greater labels stay for saved pieces)
         { "ward bubble", "around the whole camp", { "Lesser ward bubble", "Ward bubble", "Greater ward bubble" }, { { 0, 0, 0 } } },
         { "ward totem", "back right corner", { "Ward totem" }, { { 560, 560 } } },
         { "lair heart", "behind the shelter", { "Heart of Mercy", "Heart of Stone", "Heart of Sigils", "Tonal Heart", "Heart of Flame", "Heart of Veils" }, { { 120, 480, 180 } } },
@@ -551,7 +551,7 @@ void WardFxTick(clock::time_point a_now)
             continue;
         }
         if (player && player->GetWorldspace() == r->GetWorldspace() &&
-            player->GetPosition().GetDistance(r->GetPosition()) < WardRadius(f.piece) * 0.97f) {
+            player->GetPosition().GetDistance(r->GetPosition()) < r->GetScale() * kDomeModelRadius * 0.97f) {
             inside = true;  // 0.36.5: inside the bubble's sphere (its centre is on the ground, so this is the dome above you)
         }
         auto& fx = g_wardFx[id];

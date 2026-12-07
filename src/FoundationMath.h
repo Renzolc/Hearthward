@@ -22,107 +22,193 @@
 // tests/test_foundation.cpp. Coordinates are in the camp's frame (units, +y forward, the fire at 0,-60), z up from the
 // camp's ground (Bundles' groundZ, the level the basic camp's ground is flattened to).
 //
-// The dirt pad (tier 0) is part of the basic camp: a vanilla dirt-road patch, flush with the ground (nothing stands
-// higher on it). Tiers 1-3 are raised stone platforms built from vanilla Nordic platform pieces (Skyrim.esm statics,
-// the same modular kit as Bleak Falls' terraces): four outer corners for the small one, a 3x3 grid (corners, edge walls
-// and a middle slab) for the two bigger ones, scaled so the square's half width is the ward bubble's radius (10 / 14 /
-// 20 m). Their top is kLift above the ground; their sides reach 1024 units (scaled) down, so they sit into uneven ground.
-// Stairs (the kit's own wide stair with its two caps, scaled to 0.35) go down from the front edge (-y).
+// 0.37.3: every foundation is a disc, a material in one of three sizes (Small 435, Medium 696, Large 1044 units of radius).
+// The Small dirt pad comes with the basic camp. The others are vanilla floor tiles (Skyrim.esm statics with a flat
+// two-triangle havok floor, checked with tools/preview/cmsd.py), laid as a 12-sided rosette: two rings of twelve square
+// tiles turned to face the centre and one square in the middle. Each ring's tiles are as wide as the 12-gon's side, so the
+// outer corners meet at 1.035 R and nothing is left uncovered; overlapping tiles stand a few tenths of a unit apart so
+// they never flicker. The top is kTopLift above the levelled ground (no stairs). The ward, the levelled ground and the
+// cleared ground all follow Radius(tier).
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <string>
 #include <tuple>
 #include <vector>
 
 namespace FoundationMath
 {
-    constexpr float kLift = 84.0f;  // 1.2 m: the raised platforms' walking surface above the camp's ground
-    constexpr int   kTiers = 4;     // 0 dirt, 1 small (10 m), 2 (14 m), 3 great (20 m)
+    enum Material : int
+    {
+        kDirt = 0,
+        kWood,
+        kStone,
+        kFine,
+        kNordic,
+        kPelt,
+        kMaterials
+    };
+    constexpr int                    kSizes = 3;
+    constexpr std::array<float, 3>   kRadius{ { 435.0f, 696.0f, 1044.0f } };  // 6.2, 9.9, 14.9 m
+    constexpr float                  kTopLift = 3.0f;                         // the tiles' top above the levelled ground
+    constexpr int                    kTierBase = 16;                          // 0.37.3 tiers: kTierBase + material * 3 + size
+    constexpr int                    kTierMax = kTierBase + kMaterials * kSizes;
+    constexpr int                    kRosetteSides = 12;
 
-    // vanilla Skyrim.esm statics (Dungeons\Nordic\Platforms\*, Landscape\Roads\*); OBND in the comments
-    constexpr std::uint32_t kDirtPad = 0x07F631;   // RoadStraight01FallForestDirt01 (-486,-512,-37 .. 485,512,15)
-    constexpr std::uint32_t kCorOut = 0x03EACA;    // NorPlatBgCorOut01 (-185,-185,-1024 .. 512,512,0): rim on its -x and -y sides
-    constexpr std::uint32_t kWall = 0x03EAC8;      // NorPlatBgWall01 (-512,-221,-1024 .. 512,512,0): rim on its -y side
-    constexpr std::uint32_t kMid = 0x03EAC7;       // NorPlatBgMid01 (-512,-512,0 .. 512,512,0): the top slab
-    constexpr std::uint32_t kStairMid = 0x03EACC;  // NorPlatBgStairMid01 (-512,-704,-512 .. 512,54,1): goes down toward -y
-    constexpr std::uint32_t kStairCapL = 0x03EACE; // NorPlatBgStairCapL01 (-332,-704,-512 .. 0,54,1)
-    constexpr std::uint32_t kStairCapR = 0x03EACB; // NorPlatBgStairCapR01 (0,-704,-512 .. 332,54,1)
-    constexpr float         kStairScale = 0.35f;
-    constexpr float         kStairDrop = 512.0f;   // the stair's full rise, unscaled
-    constexpr float         kStairRun = 704.0f;    // its full run, unscaled
+    // vanilla Skyrim.esm statics; OBND in the comments
+    constexpr std::uint32_t kDirtPad = 0x07F631;    // RoadStraight01FallForestDirt01 (-486,-512,-37 .. 485,512,15) Landscape\Roads\RoadStraight01.nif
+    constexpr std::uint32_t kWoodTile = 0x08780F;   // WRIntCastleFloorWoodMid01 (-128,-128,0 .. 128,128,0)
+    constexpr std::uint32_t kStoneTile = 0x07BA2C;  // WRIntCHFloorStoneMid01 (-128,-128,0 .. 128,128,0)
+    constexpr std::uint32_t kFineTile = 0x061737;   // WRIntFloorSTMid01 (-128,-128,-1 .. 128,128,0)
+    constexpr std::uint32_t kNordicTile = 0x026F78; // NorTmpExtPlatMid02 (-256,-256,0 .. 256,256,0)
+    constexpr std::array<std::uint32_t, 3> kPeltRugs{ { 0x05C015, 0x05C016, 0x05C017 } };  // PeltFloor01-03 (-96,-96,0 .. 96,96,0), no collision
+    // the 0.37.0-0.37.2 square platform kit (kept so an old save's orphaned pieces are found and removed)
+    constexpr std::array<std::uint32_t, 7> kLegacyKit{ { 0x03EACA, 0x03EAC8, 0x03EAC7, 0x03EACC, 0x03EACE, 0x03EACB, 0x07F631 } };
 
     struct Part
     {
         std::uint32_t form;  // Skyrim.esm local id
         float         x, y, z, yawDeg, scale;
     };
-    struct Tier
+    struct MaterialDef
     {
-        const char* label;
-        float       half;   // half width of the walking surface's square (its outer rim)
-        float       lift;   // walking surface above the ground (0: flush)
-        int         grid;   // 2: four corners, 3: corners, walls and a middle slab, 0: the dirt pad
-        float       scale;  // the platform pieces' scale
+        const char*   name;
+        std::uint32_t tile;   // 0: the dirt pad
+        float         size;   // the tile's side, unscaled
     };
-    // half widths: the corner piece's rim reaches 697 units from a 2x2 grid's centre and 1209 from a 3x3 grid's at scale 1
-    constexpr std::array<Tier, kTiers> kTierDefs{ {
-        { "Dirt pad", 435.0f, 0.0f, 0, 0.85f },
-        { "Raised stone foundation, small", 697.0f, kLift, 2, 1.0f },
-        { "Raised stone foundation", 1000.0f, kLift, 3, 1000.0f / 1209.0f },
-        { "Raised stone foundation, great", 1400.0f, kLift, 3, 1400.0f / 1209.0f },
+    constexpr std::array<MaterialDef, kMaterials> kMaterialDefs{ {
+        { "Dirt", 0, 0.0f },
+        { "Wood plank", kWoodTile, 256.0f },
+        { "Flagstone", kStoneTile, 256.0f },
+        { "Dressed stone", kFineTile, 256.0f },
+        { "Nordic carved stone", kNordicTile, 512.0f },
+        { "Pelt-covered wood", kWoodTile, 256.0f },
     } };
-    inline int ClampTier(int a_t) { return a_t < 0 ? 0 : (a_t >= kTiers ? kTiers - 1 : a_t); }
+    constexpr std::array<const char*, 3> kSizeNames{ { "small", "medium", "large" } };
 
-    // the pieces of a tier, in the camp's frame (z: the piece's origin above the camp's ground; the platform pieces have their top at z 0)
-    inline std::vector<Part> Parts(int a_tier)
+    inline bool Decode(int a_tier, int& a_mat, int& a_size)
     {
-        const auto&       t = kTierDefs[static_cast<std::size_t>(ClampTier(a_tier))];
-        std::vector<Part> v;
-        if (t.grid == 0) {
-            v.push_back({ kDirtPad, 0.0f, -20.0f, -4.0f, 90.0f, t.scale });  // turned across the camp: the patch's long side runs left to right
-            return v;
+        if (a_tier == 0) {
+            a_mat = kDirt, a_size = 0;
+            return true;
         }
-        const float s = t.scale, top = t.lift;
-        const float c = (t.grid == 2 ? 512.0f : 1024.0f) * s;  // a corner piece's origin from the centre
-        // corners: rims outward (yaw 0 has its rim on -x and -y: south-west; each 90 degrees clockwise turns it on)
-        v.push_back({ kCorOut, -c, -c, top, 0.0f, s });
-        v.push_back({ kCorOut, -c, c, top, 90.0f, s });
-        v.push_back({ kCorOut, c, c, top, 180.0f, s });
-        v.push_back({ kCorOut, c, -c, top, 270.0f, s });
-        if (t.grid == 3) {
-            const float w = 1024.0f * s;
-            v.push_back({ kWall, 0.0f, -w, top, 0.0f, s });   // front
-            v.push_back({ kWall, -w, 0.0f, top, 90.0f, s });  // left
-            v.push_back({ kWall, 0.0f, w, top, 180.0f, s });  // back
-            v.push_back({ kWall, w, 0.0f, top, 270.0f, s });  // right
-            v.push_back({ kMid, 0.0f, 0.0f, top, 0.0f, s });
-        }
-        // the stairs: their top lip on the front rim, going down and out toward -y
-        const float frontRim = t.grid == 2 ? t.half : 1245.0f * s;  // a wall's rim stands 36 units (scaled) out past the corners'
-        const float ss = kStairScale, sy = -frontRim;
-        v.push_back({ kStairMid, 0.0f, sy, top, 0.0f, ss });
-        v.push_back({ kStairCapL, -512.0f * ss, sy, top, 0.0f, ss });
-        v.push_back({ kStairCapR, 512.0f * ss, sy, top, 0.0f, ss });
-        return v;
-    }
-    // the walking surface under a point of the camp's frame: true and its height above the ground on the platform
-    // (a margin in from the rim), false off it or on the dirt pad (pieces stand on the ground there)
-    inline bool TopAt(int a_tier, float a_x, float a_y, float& a_z, float a_margin = 12.0f)
-    {
-        const auto& t = kTierDefs[static_cast<std::size_t>(ClampTier(a_tier))];
-        if (t.lift <= 0.0f || std::abs(a_x) > t.half - a_margin || std::abs(a_y) > t.half - a_margin) {
+        if (a_tier < kTierBase || a_tier >= kTierMax) {
             return false;
         }
-        a_z = t.lift;
+        a_mat = (a_tier - kTierBase) / kSizes;
+        a_size = (a_tier - kTierBase) % kSizes;
         return true;
     }
-    // how far out from the front rim the stairs meet the ground
-    inline float StairFoot(int a_tier)
+    inline int TierOf(int a_mat, int a_size) { return (a_mat == kDirt && a_size == 0) ? 0 : kTierBase + a_mat * kSizes + a_size; }
+    // a saved tier from any version: 0.37.0-0.37.2's raised Nordic platforms (1: 10 m, 2: 14 m, 3: 20 m square) become the
+    // Nordic carved disc of the nearest size; anything unknown is the dirt pad
+    inline int Migrate(int a_tier)
     {
-        const auto& t = kTierDefs[static_cast<std::size_t>(ClampTier(a_tier))];
-        return t.lift <= 0.0f ? 0.0f : t.lift / (kStairDrop * kStairScale) * (kStairRun * kStairScale);
+        int m = 0, z = 0;
+        if (Decode(a_tier, m, z)) {
+            return a_tier;
+        }
+        if (a_tier == 1) {
+            return TierOf(kNordic, 1);
+        }
+        if (a_tier == 2 || a_tier == 3) {
+            return TierOf(kNordic, 2);
+        }
+        return 0;
     }
+    inline int   ClampTier(int a_t) { return Migrate(a_t); }
+    inline int   MaterialOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? m : 0; }
+    inline int   SizeOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? z : 0; }
+    inline float Radius(int a_tier) { return kRadius[static_cast<std::size_t>(SizeOf(a_tier))]; }
+    inline float Lift(int a_tier) { return MaterialOf(a_tier) == kDirt ? 0.0f : kTopLift + 0.35f * 5.0f; }  // the walking top (the middle tile; the rest within 1.75)
+    inline std::string Label(int a_tier)
+    {
+        const int m = MaterialOf(a_tier), z = SizeOf(a_tier);
+        return std::string(kMaterialDefs[static_cast<std::size_t>(m)].name) + " foundation, " + kSizeNames[static_cast<std::size_t>(z)];
+    }
+    inline std::vector<int> AllTiers()
+    {
+        std::vector<int> v{ 0 };
+        for (int m = 0; m < kMaterials; ++m) {
+            for (int z = 0; z < kSizes; ++z) {
+                if (TierOf(m, z) != 0) {
+                    v.push_back(TierOf(m, z));
+                }
+            }
+        }
+        return v;
+    }
+
+    // one rosette ring: twelve square tiles of side 2 o tan(15), their outer edge on the 12-gon of apothem o
+    struct RingDef
+    {
+        float outer, inner, side;
+    };
+    inline std::vector<RingDef> Rings(float a_r)
+    {
+        const float          t = std::tan(3.14159265f / kRosetteSides);
+        std::vector<RingDef> v;
+        float                o = a_r;
+        for (int k = 0; k < 2; ++k) {
+            const float side = 2.0f * o * t;
+            v.push_back({ o, o - side, side });
+            o -= side;
+        }
+        return v;
+    }
+    inline float CentreSide(float a_r) { return 2.0f * Rings(a_r).back().inner / std::cos(3.14159265f / kRosetteSides); }
+
+    // the pieces of a tier, in the camp's frame (z: the piece's origin above the camp's ground)
+    inline std::vector<Part> Parts(int a_tier)
+    {
+        const int         tier = Migrate(a_tier);
+        const int         mat = MaterialOf(tier);
+        const float       R = Radius(tier);
+        std::vector<Part> v;
+        if (mat == kDirt) {
+            const float s = 0.85f * R / kRadius[0];
+            v.push_back({ kDirtPad, 0.0f, -20.0f, -4.0f, 90.0f, s });  // the 0.37.0 pad, scaled to the size
+            if (SizeOf(tier) > 0) {
+                v.push_back({ kDirtPad, 0.0f, -20.0f, -5.0f, 45.0f, s });  // a second patch turned 45 degrees: an octagon
+            }
+            return v;
+        }
+        const auto& md = kMaterialDefs[static_cast<std::size_t>(mat)];
+        const auto  rings = Rings(R);
+        for (std::size_t k = 0; k < rings.size(); ++k) {
+            const float rc = rings[k].outer - rings[k].side / 2.0f;
+            for (int i = 0; i < kRosetteSides; ++i) {
+                const float deg = 360.0f * static_cast<float>(i) / kRosetteSides;
+                const float a = deg * 3.14159265f / 180.0f;
+                const float z = kTopLift + 0.35f * static_cast<float>(2 * k + (i & 1));
+                v.push_back({ md.tile, rc * std::sin(a), rc * std::cos(a), z, deg, rings[k].side / md.size });
+            }
+        }
+        v.push_back({ md.tile, 0.0f, 0.0f, kTopLift + 0.35f * 5.0f, 0.0f, CentreSide(R) / md.size });
+        if (mat == kPelt) {  // hides laid on the planks, away from the fire: 3, 5 or 7 round the middle
+            const int   n = 3 + 2 * SizeOf(tier);
+            const float rr = 0.62f * R, rs = 0.34f * R / 192.0f;  // a hide a third of the radius across
+            for (int i = 0; i < n; ++i) {
+                const float deg = 360.0f * (static_cast<float>(i) + 0.5f) / static_cast<float>(n);
+                const float a = deg * 3.14159265f / 180.0f;
+                v.push_back({ kPeltRugs[static_cast<std::size_t>(i % 3)], rr * std::sin(a), rr * std::cos(a), kTopLift + 2.4f, deg + 20.0f, rs });
+            }
+        }
+        return v;
+    }
+    // the walking surface under a point of the camp's frame: true and its height above the ground on the disc (a margin in
+    // from its edge), false off it or on the dirt pad (pieces stand on the ground there)
+    inline bool TopAt(int a_tier, float a_x, float a_y, float& a_z, float a_margin = 12.0f)
+    {
+        const int tier = Migrate(a_tier);
+        if (Lift(tier) <= 0.0f || std::hypot(a_x, a_y) > Radius(tier) - a_margin) {
+            return false;
+        }
+        a_z = Lift(tier);
+        return true;
+    }
+    inline float StairFoot(int) { return 0.0f; }  // 0.37.3: no stairs (the disc is 3 units high)
 
     // ---- saved layouts: where you put each crafted piece, by its spot, relative to the camp ----
     struct Rel

@@ -395,7 +395,11 @@ namespace HW::Arrange
             const char* label;
             float       radius;
         };
+        // 0.37.3: wards have no levels. The three labels stay (catalog indices are saved) but only "Ward bubble" has a
+        // recipe; every bubble is scaled to the foundation it stands on (WardFitAt, Foundation.inl) and re-fitted when the
+        // foundation changes. These radii only say "this is a ward bubble" now.
         constexpr WardTier kWardTiers[] = { { "Lesser ward bubble", 700.0f }, { "Ward bubble", 1000.0f }, { "Greater ward bubble", 1400.0f } };
+        float WardFitAt(const RE::NiPoint3& a_pos);  // Foundation.inl
         float WardRadius(std::uint16_t a_piece)  // 0: not a ward bubble
         {
             if (a_piece >= Catalog::kPieces.size()) {
@@ -940,8 +944,8 @@ namespace HW::Arrange
             auto ang = ref->GetAngle();
             ang.x = 0.0f, ang.y = 0.0f, ang.z = a_yaw;
             ref->SetAngle(ang);
-            if (const float rad = WardRadius(a_piece); rad > 0.0f) {
-                ref->SetScale(rad / kDomeModelRadius);  // 0.36.3: the tier's bubble
+            if (WardRadius(a_piece) > 0.0f) {
+                ref->SetScale(WardFitAt(a_pos) / kDomeModelRadius);  // 0.37.3: as wide as the foundation under it
             }
             Sync3D(ref.get());
             if (base->Is(RE::FormType::Container)) {
@@ -1970,11 +1974,22 @@ namespace HW::Arrange
     float FoundationLift(std::uint32_t a_owner)
     {
         const auto it = g_found.find(a_owner);
-        return it != g_found.end() ? FM::kTierDefs[FM::ClampTier(it->second.tier)].lift : 0.0f;
+        return it != g_found.end() ? FM::Lift(it->second.tier) : 0.0f;
     }
     void FoundationPitched(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws) { FoundPitchedImpl(a_owner, a_center, a_heading, a_ws); }
     void FoundationPacked(std::uint32_t a_owner) { FoundPackedImpl(a_owner); }
     bool FoundationTopAt(float a_x, float a_y, float& a_z) { return FoundTopAt(a_x, a_y, a_z); }
+    void FoundationFit(std::uint32_t a_owner, float& a_flat, float& a_clear)
+    {
+        const auto it = g_found.find(a_owner);
+        const int  tier = it != g_found.end() ? it->second.tier : 0;
+        const float r = FM::Radius(tier);
+        if (FM::MaterialOf(tier) == FM::kDirt) {  // the dirt pad's edge fades into the ground: the 0.37.0 disk (330 / 400 for the small one)
+            a_flat = r * 0.76f, a_clear = r * 0.92f;
+        } else {  // tiles: level a little past the rim, clear past that
+            a_flat = r + 40.0f, a_clear = r + 100.0f;
+        }
+    }
     std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
