@@ -638,7 +638,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     // pitching the camp again puts back every piece it had when it was packed
     const auto camp = OwnerId('C', "4");
     const auto f = g_frames.find(camp);
-    const bool up = f != g_frames.end() && now - f->second.seen < 5s;
+    const bool up = f != g_frames.end() && now - f->second.seen < 5s && Bundles::CampStanding(4);  // 0.37.2: a frame seen just before a pack-up is not a camp
     if (up && !g_slotCampUp) {
         g_slotRedeployAt = now + 3s;
         g_slotRelayoutAt = now + 15s;  // after the redeploy and its floor snap: pieces in older spots go to the layout's

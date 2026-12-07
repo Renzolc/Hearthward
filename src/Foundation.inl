@@ -492,6 +492,60 @@ std::size_t ResetLayoutImpl()
 }
 
 // ---- upkeep (SlotsTick): a camp from before 0.37.0 gets its dirt pad; missing pieces (a cleanup mod) come back ----
+// 0.37.2 orphans: while no camp stands, any platform piece of a remembered foundation (the same base form at exactly a spot of any tier at the
+// recorded centre and heading, a runtime reference) is removed. This catches what 0.37.1 left behind when it re-laid a foundation under a broken
+// camp, and anything a lost co-save entry no longer lists. Only exact matches go: a lair's or a base's own platform pieces are never touched.
+clock::time_point g_foundSweptAt{};
+std::size_t       FoundSweepOrphans(const FoundState& a_s, clock::time_point a_now)
+{
+    auto* p = RE::PlayerCharacter::GetSingleton();
+    auto* tes = RE::TES::GetSingleton();
+    if (!p || !tes || !std::isfinite(a_s.center.x) || a_now < g_foundSweptAt) {
+        return 0;
+    }
+    const float dist = p->GetPosition().GetDistance(a_s.center);
+    if (dist > 3500.0f) {
+        return 0;
+    }
+    g_foundSweptAt = a_now + 10s;
+    struct Want
+    {
+        RE::FormID   base;
+        RE::NiPoint3 pos;
+    };
+    std::vector<Want> want;
+    for (int tier = 0; tier < FM::kTiers; ++tier) {
+        for (const auto& part : FM::Parts(tier)) {
+            float wx = 0.0f, wy = 0.0f;
+            ToWorld(a_s.heading, part.x, part.y, wx, wy);
+            want.push_back({ part.form, { a_s.center.x + wx, a_s.center.y + wy, a_s.center.z + part.z } });
+        }
+    }
+    std::vector<RE::FormID> orphans;
+    tes->ForEachReferenceInRange(p, dist + 2800.0f, [&](RE::TESObjectREFR* a_ref) {
+        auto* b = a_ref ? a_ref->GetBaseObject() : nullptr;
+        if (b && (a_ref->GetFormID() >> 24) == 0xFF && !a_ref->IsDeleted()) {
+            const auto pos = a_ref->GetPosition();
+            for (const auto& w : want) {
+                if (w.base == b->GetFormID() && std::fabs(w.pos.x - pos.x) < 4.0f && std::fabs(w.pos.y - pos.y) < 4.0f && std::fabs(w.pos.z - pos.z) < 4.0f) {
+                    orphans.push_back(a_ref->GetFormID());
+                    break;
+                }
+            }
+        }
+        return RE::BSContainer::ForEachResult::kContinue;
+    });
+    for (const auto id : orphans) {
+        if (auto* r = Ref(id)) {
+            r->Disable();
+            r->SetDelete(true);
+        }
+    }
+    if (!orphans.empty()) {
+        logger::info("Foundation: {} orphaned platform piece(s) of a broken camp removed", orphans.size());
+    }
+    return orphans.size();
+}
 clock::time_point g_foundCheckAt{};
 void FoundTick(bool a_campUp, clock::time_point a_now)
 {
@@ -501,6 +555,19 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
     g_foundCheckAt = a_now + 3s;
     const auto owner = CampOwner();
     auto*      p = RE::PlayerCharacter::GetSingleton();
+    if (!Bundles::CampStanding(4)) {
+        // 0.37.2: no camp stands (broken, packed, or lost): its foundation is gone too, whatever an old save or a stale frame says. The chosen tier is
+        // kept, and pitching the camp again lays it again (FoundPitchedImpl).
+        if (const auto it = g_found.find(owner); it != g_found.end()) {
+            if (it->second.up || !it->second.parts.empty()) {
+                logger::info("Foundation: no camp stands; its {} platform piece(s) are removed", it->second.parts.size());
+                FoundRemoveParts(it->second);
+                it->second.up = false;
+            }
+            FoundSweepOrphans(it->second, a_now);
+        }
+        return;
+    }
     if (!a_campUp || !p) {
         return;
     }
