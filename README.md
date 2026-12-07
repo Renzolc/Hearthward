@@ -230,10 +230,13 @@ Design notes and the full spot table: `docs/plans/camp-crafting.md`.
 
 Saves from 0.35 or older: built pieces still standing stay where they are; pieces waiting in the old stash are built into their spots, and anything in the old workbench storage goes to your pack, once.
 
+### 0.37.2 at a glance
+Camp rank now comes from points (5 / 15 / 30 / 50 / 80) with a Camper's Guide book that explains it; nine cheap rank-0 basics; furniture tiers; the Cat's Eye totem (stays once built); rebindable move keys; a reorganised SKSE Menu Framework page set; a hitching post that hitches your horse; hanging pelts on the Trophy Board. Pets, raids, bounties, bases and the site ledgers are shelved (`kShelved` in `Settings.h`). Not in 0.37.2: pretty foundations, foundation floors, the chopping block, persistent camp storage and craft-from-storage (see `docs/plans/0.37.3.md`).
+
 ### Ward totem and Lair Hearts (0.34.0)
 The lair is an add-on of your one camp or base (Builder Workbench > Add-ons):
 - **Ward totem** (camp rank II): holds hostiles at the edge of the place while you are there. It stands down during a home raid's fight and counts as one raid defense.
-- **Lair Heart** (rank III; each school's recipe shows once you are attuned, which opens at camp rank III): attunes the camp or base where it stands. You get the school's ability there, its blessing when you sleep there and its pet (your chosen kind and name are kept). One heart per place: crafting another school's heart swaps it in (the old heart's materials come back).
+- **Lair Heart** (rank III; each school's recipe shows once you are attuned, which opens at camp rank III): attunes the camp or base where it stands. You get the school's ability there and its blessing when you sleep there (its pet is shelved in 0.37.2; your chosen kind and name are kept). One heart per place: crafting another school's heart swaps it in (the old heart's materials come back).
 
 Hearts: Mercy (Restoration), Stone (Alteration), Sigils (Conjuration), Tonal (Dwemer), Flame (Destruction), Veils (Illusion).
 

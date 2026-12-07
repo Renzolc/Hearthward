@@ -60,6 +60,10 @@ EXTRA['Skyrim.esm'].update({0x04B0BA: (b'INGR', 'Wheat'), 0x064B40: (b'ALCH', 'F
 EXTRA['Skyrim.esm'].update({0x07F631: (b'STAT', 'RoadStraight01FallForestDirt01'), 0x03EACA: (b'STAT', 'NorPlatBgCorOut01'), 0x03EAC8: (b'STAT', 'NorPlatBgWall01'),
     0x03EAC7: (b'STAT', 'NorPlatBgMid01'), 0x03EACC: (b'STAT', 'NorPlatBgStairMid01'), 0x03EACE: (b'STAT', 'NorPlatBgStairCapL01'),
     0x03EACB: (b'STAT', 'NorPlatBgStairCapR01'), 0x05AD93: (b'MISC', 'IngotCorundum')})
+# 0.37.2: the hanging pelts on the trophy board (Clutter\\Pelts), the totem, the Night Eye fallback power
+EXTRA['Skyrim.esm'].update({0x05C035: (b'STAT', 'PeltHanging01'), 0x05C036: (b'STAT', 'PeltHanging02'), 0x05C037: (b'STAT', 'PeltHanging03'),
+    0x05C01C: (b'STAT', 'PeltFarmWall01'), 0x05C01F: (b'STAT', 'PeltFarmWall02'), 0x05C020: (b'STAT', 'PeltFarmWall03'),
+    0x08E5E1: (b'STAT', 'FalmerTotem01'), 0x0AA01D: (b'SPEL', 'PowerKhajiitNightEye')})
 for i in (0x108D8D, 0x0B09FF, 0x0B0EF6, 0x0B09FE, 0x017760, 0x0177B0, 0x01773A, 0x0177EF):  # carriage stops (DialogueCarriageSystem)
     EXTRA['Skyrim.esm'][i] = (b'REFR', None)
 EXTRA['Dawnguard.esm'][0x00283A] = (b'RACE', 'DLC1VampireBeastRace')
