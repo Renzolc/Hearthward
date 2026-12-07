@@ -27,6 +27,8 @@ git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$S"
 tar -C "$(dirname "$CL")" -cf - --exclude='.git' --exclude='.claude' --exclude='.factory' --exclude='AGENTS.md' --exclude='CLAUDE.md' --exclude='COPILOT.md' \
   --exclude='build' --exclude='__pycache__' --exclude='Flash' --exclude='.github' "$(basename "$CL")" | tar -x -C "$S/external"
 [ "$(basename "$CL")" = CommonLibSSE-NG ] || mv "$S/external/$(basename "$CL")" "$S/external/CommonLibSSE-NG"
+find "$S" -type l -delete   # assistant-notes symlinks of the upstream tree
+find "$S" -name '.*' -type f ! -name '.gitignore' ! -name '.clang-format' -delete
 [ -f "$S/tools/piece_geometry.json.gz" ] && gunzip "$S/tools/piece_geometry.json.gz"
 find "$S" -type f \( -iname '*.sh' -o -iname '*.ps1' -o -iname '*.cmd' -o -iname '*.bat' -o -iname '*.bin' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.lib' \
   -o -iname '*.so' -o -iname '*.a' -o -iname '*.gz' -o -iname '*.zip' -o -iname '*.7z' -o -iname '*.rar' -o -iname '*.tar' -o -iname '*.png' -o -iname '*.jpg' \
