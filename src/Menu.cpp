@@ -20,6 +20,7 @@
 #include "Arrange.h"
 #include "Bundles.h"
 #include "Lair.h"
+#include "KeyMap.h"
 #include "Layouts.h"
 #include "Settings.h"
 #include "Sites.h"
@@ -85,153 +86,276 @@ namespace HW::Menu
             }
         }
 
-        void __stdcall RenderLairs()
+        // ---- 0.37.2: the settings pages, sorted by what they do for the player (see CHANGELOG 0.37.2 for what moved) ----
+        // A distance kept in game units, shown in meters (70 units = 1 m).
+        void SliderM(const char* a_label, float& a_units, float a_minM, float a_maxM, const char* a_help)
         {
-            auto& s = Settings::Get();
-            ImGui::SeparatorText("Raising lairs");
-            Check("Test mode (no re-summon cooldown)", s.testMode, "Skip the cooldown between packing up a lair and raising one again.");
-            SliderF("Re-summon cooldown (game hours)", s.resummonCooldownHours, 0.0f, 48.0f, "%.1f", "Game hours after packing up before a lair can be raised again (when test mode is off).");
-            Check("No lairs or camps in settlements", s.blockInSettlements, "Refuse inside cities, towns and homes. Interiors are always refused.");
-            Check("Lock placed pieces", s.lockObjects, "Keyframe every placed piece so nothing can be pushed, knocked over or picked up.");
-            ImGui::SeparatorText("Barrier");
-            SliderF("Hold hostiles outside (m)", s.holdOutsideMeters, 1.0f, 10.0f, "%.1f", "Hostiles are held this far outside the dome edge.");
-            Check("Projectile shield", s.projectileShield, "Incoming hostile projectiles die at the dome.");
-            Check("Sanctuary pact", s.sanctuaryPact, "Outgoing attacks fizzle; a hit that lands on a hostile breaks the ward.");
-            SliderF("Hearth Broken (real seconds)", s.brokenCooldownSeconds, 0.0f, 3600.0f, "%.0f", "No barrier and no re-summon for this long after the pact is broken.");
-            Check("Dome hides rain and snow", s.domeBlocksWeather, "Visual only, while you stand inside a dome.");
-            ImGui::SeparatorText("Ground (lairs and camps)");
-            Check("Clear objects in the footprint", s.clearObjects, "Disable logs, rocks, bushes, clutter... under a lair or camp; all re-enabled on pack-up.");
-            Check("Clear loose items too", s.clearLooseItems, "Also hide pre-placed loose world items. Your own drops and quest items are never touched.");
-            Check("Clear grass", s.clearGrass, "Hide grass under the footprint; restored on pack-up.");
-            Check("Level the ground", s.shapeTerrain, "Level the ground under the floor and blend a ramp around it; restored on pack-up.");
-            SliderF("Lair ground ramp (units)", s.terrainRampUnits, 128.0f, 1024.0f, "%.0f", "Width of the blended ground ring around a lair (70 units = 1 m).");
-            ImGui::SeparatorText("Rest and warmth");
-            Check("Kindled Haven warmth", s.instantWarmth, "Warm on entry to a dome, then keep topping up while inside (Survival Mode Improved).");
-            SliderF("Warmth top-up (seconds)", s.warmthTopUpSeconds, 1.0f, 60.0f, "%.0f", "How often warmth is topped up inside a dome.");
-            Check("Campfire Camping XP for shelter sleep", s.campingXP, "Sleeping in a lair or camp advances Campfire's Camping skill like sleeping in a tent (once per game day, shared with tents).");
-            SliderF("Sleep for a blessing (hours)", s.sleepMinHours, 1.0f, 24.0f, "%.0f", "Sleep at least this long in a lair or camp for its buff.");
-            SliderF("Lair blessing duration (game hours)", s.buffDurationHours, 1.0f, 240.0f, "%.0f", "One Hearthward buff at a time.");
-            Check("Upkeep while away", s.upkeep, "While you're away from a standing lair: a Magicka upkeep, never below the floor.");
-            SliderF("Upkeep %/hour", s.upkeepPercentPerHour, 0.0f, 50.0f, "%.1f", "Magicka percent per game hour while away.");
-            SliderF("Upkeep floor %", s.upkeepFloorPercent, 0.0f, 100.0f, "%.0f", "Upkeep never takes Magicka below this.");
-            ImGui::SeparatorText("Shrines and uninstall");
-            Check("Shrines need the blessing first", s.gateShrinesByBlessing, "A deity's centre shrine shows at the lair builder only after you have received that deity's blessing once.");
-            Check("Prepare uninstall", s.prepareUninstall, "Save to INI, then load your save: the standing lair and every camp are packed up and the world put back. Then save and uninstall.");
-            Check("Detailed log", s.verboseLog, "Diagnostics in Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log.");
-            SaveButtons();
+            float m = a_units / Settings::kUnitsPerMeter;
+            if (ImGui::SliderFloat(a_label, &m, a_minM, a_maxM, "%.1f m")) {
+                a_units = std::clamp(m, a_minM, a_maxM) * Settings::kUnitsPerMeter;
+            }
+            Help(a_help);
+        }
+        void Note(const char* a_text)
+        {
+            ImGui::TextWrapped("%s", a_text);
         }
 
-        void __stdcall RenderBundles()
+        // Hotkeys of the move mode. Every key is rebound by pressing the new one; it works at once (the move mode reads the setting every frame)
+        // and is written to the INI the moment it changes.
+        struct KeyCtl
+        {
+            const char* label;
+            int Settings::*field;
+            int         def;
+            const char* help;
+        };
+        constexpr KeyCtl kKeyCtls[] = {
+            { "Move a piece / set it down", &Settings::arrangeKey, 0x25, "Look at a piece of your camp and press it to pick the piece up; it follows your view onto the ground or the foundation. Press it again (or click) to set the piece down. Default K. Off turns moving off. G is used by Wayfarer and RideAlong." },
+            { "Put back where it was", &Settings::arrangeCancel, 0x0E, "While holding a piece: cancel and put it back where you picked it up. Default Backspace. (Esc also does it.)" },
+            { "Back to its own spot", &Settings::arrangeReset, 0xD3, "While holding a piece: send it back to its own spot in the camp and forget where you had put it (a built piece goes back into the stash). Default Delete." },
+            { "Turn left", &Settings::arrangeTurnLeft, 0x2C, "While holding a piece: turn it one step left (the mouse wheel turns it too). Default Z." },
+            { "Turn right", &Settings::arrangeTurnRight, 0x2D, "While holding a piece: turn it one step right. Default X." },
+            { "Raise", &Settings::arrangeRaise, 0xC9, "While holding a piece: lift it up (Alt + wheel does it too). Default Page Up." },
+            { "Lower", &Settings::arrangeLower, 0xD1, "While holding a piece: lower it. Default Page Down." },
+            { "Bring nearer", &Settings::arrangeNearer, 0xC7, "While holding a piece: pull it toward you (Ctrl + wheel does it too). Default Home." },
+            { "Push farther", &Settings::arrangeFarther, 0xCF, "While holding a piece: push it away from you. Default End." },
+            { "Snap to grid on / off", &Settings::arrangeSnap, 0x30, "While holding a piece: switch the grid and angle snap on or off. Default B." },
+            { "Lean with the ground on / off", &Settings::arrangeAlignKey, 0x31, "While holding a small prop: switch leaning with the surface under it on or off. Default N." },
+        };
+        constexpr std::size_t kKeyCount = std::size(kKeyCtls);
+        int         g_keyCapture{ -1 };  // the row waiting for a key press
+        std::string g_keyMsg;
+
+        void KeyCodes(int (&a_out)[kKeyCount])
         {
             auto& s = Settings::Get();
-            ImGui::TextWrapped("The Camp Kit is crafted at any tanning rack. Carry it, then cast Set up Camp (Magic menu > Powers) outdoors to make camp; cast it again at your camp and answer Break camp to pack up. Your camp comes with a workbench: use it (E) to craft what the camp needs.");
-            ImGui::SeparatorText("All camps");
-            SliderI("Follower bedrolls", s.followerBedrolls, 0, 2, "Extra bedrolls set out for followers (next time a camp is set up).");
-            SliderF("In-camp radius (m)", s.campRadiusMeters, 3.0f, 30.0f, "%.0f", "Camp effects and the after-sleep buff count within this distance of the camp's centre.");
-            SliderF("Camp ground ramp (units)", s.bundleRampUnits, 64.0f, 768.0f, "%.0f", "Width of the blended ground ring around a camp (70 units = 1 m).");
-            SliderF("Camp buff duration (game hours)", s.bundleCampBuffHours, 1.0f, 240.0f, "%.0f", "After-sleep camp buffs (Hunter's Rest...) last this long. One Hearthward buff at a time.");
-            ImGui::SeparatorText("Site Ledgers (0.17.0)");
-            Check("Scaled study XP", s.siteStudyScaled, "Study stations give XP in their own skill: a share of your next level that grows with the site's rank, your level and its comfort. Off: a flat 250.");
-            Check("War Camp bounties", s.siteBounties, "Contracts on the nearest uncleared bandit camps, forts and Forsworn camps; paid when the place is cleared.");
-            Check("Site upkeep", s.siteUpkeep, "A site left alone for more than 5 days slowly loses comfort; under 50 its provisions wait and study XP drops. Tend it at the board. Nothing is ever destroyed.");
-            Check("Day and night", s.siteDayNight, "The dome and Hearthward's lights glow brighter at night; the Night Roost's buffs are 25% stronger after dark.");
-            Check("Banners, rugs and dome colors", s.siteCosmetics, "Pick them at each site's board (Site care > Customize). Cosmetic only.");
-            ImGui::SeparatorText("Site Ledgers (0.18.0)");
-            Check("Raids", s.siteRaids, "Themed attackers sometimes come to an established site while you are there. At the lairs they meet the dome first. Nothing is ever destroyed.");
-            SliderF("Raid chance per arrival", s.siteRaidChance, 0.0f, 1.0f, "%.2f", "At most one raid per site every 5 game days.");
-            Check("Companion life", s.siteCompanionLife, "Site companions sleep in the beds at night, use the stations by day, talk to you, and open a follow-up ledger entry.");
-            Check("Trophy wall", s.siteTrophies, "Named foes, dragons and giants leave a trophy. Mount up to 5 at a site's board; rested there, +5 Health each (one spell, never stacks).");
-            Check("Rested dreams", s.siteDreams, "Sleeping 6+ hours at a site may bring a dream of its past; some point to a cache or an ingredient spot nearby.");
-            ImGui::SeparatorText("Site Ledgers (0.18.1)");
-            Check("Seasons", s.siteSeasons, "One seasonal effect while rested at a site: winter Resist Frost and warmer fires, spring health regen, summer stamina regen and fuller provisions, autumn carry weight. Uses Seasons of Skyrim's month map when installed.");
-            Check("Site instances", s.siteInstances, "0.19.0: every camp and lair you own is a site with its own ledger. Slots open with Renown, every site starts as a neutral camp (a Camp Kit at any tanning rack) and is dedicated to a style at its builder workbench once that style's unlock quest is done. Off: the camps and lairs work as in 0.18.");
-            SliderI("Most site slots", s.maxSites, 1, 20, "0.19.0: the most site slots Renown can open (1, 2, 3, 5, 7 at Renown 0, 100, 300, 700, 1300).");
-            SliderI("Most lair slots", s.maxLairs, 0, 20, "0.19.0: the most lair slots Renown can open (0, 1, 2, 3, 5 at Renown 0, 100, 300, 700, 1300).");
-            Check("Permanent bases", s.permanentBases, "0.21.0: a rank III lair or styled camp can be founded as a permanent base at its board (Site care > Home): a palisade compound that grows Hearth, Hall and Wings at the builder workbench and houses your spouse, children and followers.");
-            SliderI("Most permanent bases", s.maxPermanent, 0, 3, "0.21.0: permanent bases you can hold at once (the plugin has three player-house locations).");
-            Check("Bases are player homes", s.baseLocations, "0.21.0: while you own a base, its cells use one of the plugin's player-house locations (LocTypePlayerHouse), so homes, gifts and AI see it as a home.");
-            SliderF("Base tick range (m)", s.baseTickMeters, 100.0f, 1000.0f, "%.0f", "0.21.0: only the base you are this close to runs its checks; the others only keep their books.");
-            Check("Portal stones", s.portalStones, "0.22.0: every standing rank V site gets a portal stone. Touch it to link it; a linked stone sends you to any other linked stone that stands right now.");
-            SliderF("Portal rest (game hours)", s.portalCooldownHours, 0.0f, 168.0f, "%.0f", "0.22.0: after a trip the stones rest this long before the next one.");
-            Check("Linear progression", s.linearProgression, "0.24.0: one guided quest line (The Hearthward Road): each stage unlocks the next, slots follow the chain, refusals name the next step. Off = the old open mode.");
-            Check("Hired staff", s.siteStaff, "0.23.0: once the Caravan's Factor works for you, hire a cook, a guard and a smith at any rank III+ site (Site care > Tend the site). They work while you are away and leave their goods in the site's storage.");
-            Check("Lair pets", s.sitePets, "0.23.0: a pet idles at each lair, the Night Roost and the Arcane Camp, and comes to greet you.");
-            Check("Horse's Rest", s.horseRest, "0.23.0: sleep at a camp or base with your horse within 40 m and it wakes rested: more stamina, faster stamina regeneration for 12 game hours.");
-            Check("Wanderers", s.siteWanderers, "0.23.0: themed wanderers (pilgrims, scholars, traders and more) stop by your rank II+ sites with a small trade and a rumor.");
-            SliderF("Days between wanderers", s.wandererDays, 1.0f, 14.0f, "%.0f", "0.23.0: game days between wanderers at the same site.");
-            Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea).");
-            ImGui::SeparatorText("Camp crafting (0.36.0)");
-            Check("Basic camp (fire, hides, bench)", s.campBasicOnly, "A new camp is only a campfire, three hide floors and the builder bench; craft the rest at the bench (each piece builds into its own spot).");
-            {
-                // 0.37.0: the move key (the ward bubble's colour is chosen at the Builder Workbench now)
-                struct KeyChoice
-                {
-                    int         code;
-                    const char* name;
-                };
-                static constexpr KeyChoice kKeys[] = { { 0, "Off" }, { 0x25, "K" }, { 0x26, "L" }, { 0x24, "J" }, { 0x23, "H" }, { 0x22, "G (Wayfarer and RideAlong use it)" },
-                    { 0x16, "U" }, { 0x18, "O" }, { 0x19, "P" }, { 0x2F, "V" }, { 0x52, "Num 0" } };
-                const char* now = nullptr;
-                for (const auto& k : kKeys) {
-                    if (k.code == s.arrangeKey) {
-                        now = k.name;
-                    }
-                }
-                const std::string other = std::format("key {:02X} (from the INI)", s.arrangeKey);
-                if (ImGui::BeginCombo("Move key", now ? now : other.c_str())) {
-                    for (const auto& k : kKeys) {
-                        if (ImGui::Selectable(k.name, k.code == s.arrangeKey)) {
-                            s.arrangeKey = k.code;
-                        }
-                    }
-                    ImGui::EndCombo();
-                }
-                Help("0.37.0 Fallout 4 style moving: look at a piece of your camp or base and press it to pick the piece up; it follows your view onto the ground or the foundation. "
-                     "Wheel or Z / X: turn. Alt+wheel or Page Up / Down: height. Ctrl+wheel or Home / End: distance. Click, E or the key again: set it down. Backspace, Tab or Esc: put it back. "
-                     "Delete: back to its own spot. Where you set a crafted piece down is remembered: crafted again, or the camp pitched anywhere else, it goes back there. "
-                     "The campfire and the ward bubble stay where they are. Saved to the INI as [Camp] iMoveKey.");
-                if (ImGui::Button("Reset camp layout to default")) {
-                    if (auto* tasks = SKSE::GetTaskInterface()) {
-                        tasks->AddTask([] {
-                            const auto n = Arrange::ResetCampLayout();
-                            RE::SendHUDMessage::ShowHUDMessage(n ? "Camp layout reset: everything goes back to its own spot." : "Your camp layout is already the default.");
-                        });
-                    }
-                }
-                Help("Forgets where you moved your camp's pieces: crafted pieces and the fire's hides and bench go back to their own spots now (stand at your camp), and future camps use the default layout.");
+            for (std::size_t i = 0; i < kKeyCount; ++i) {
+                a_out[i] = s.*(kKeyCtls[i].field);
             }
+        }
+        // true when a_code was given to row a_i; otherwise g_keyMsg says why not
+        bool TryBind(std::size_t a_i, int a_code)
+        {
+            auto& s = Settings::Get();
+            if (a_code != 0) {
+                if (const char* why = KeyMap::Reserved(a_code, s.arrangeActivatePlace)) {
+                    g_keyMsg = std::format("{} cannot be used: {}.", KeyMap::Name(a_code), why);
+                    return false;
+                }
+            }
+            int codes[kKeyCount];
+            KeyCodes(codes);
+            if (const int other = KeyMap::Conflict(codes, kKeyCount, a_i, a_code); other >= 0) {
+                g_keyMsg = std::format("{} is already used for \"{}\". Change that one first.", KeyMap::Name(a_code), kKeyCtls[other].label);
+                return false;
+            }
+            s.*(kKeyCtls[a_i].field) = a_code;
+            g_keyMsg = std::format("\"{}\" is now {} (saved).", kKeyCtls[a_i].label, KeyMap::Name(a_code));
+            s.Save();
+            return true;
+        }
+        void KeyRow(std::size_t a_i)
+        {
+            auto&      s = Settings::Get();
+            const auto& c = kKeyCtls[a_i];
+            ImGui::PushID(static_cast<int>(a_i) + 7000);
+            const bool capturing = g_keyCapture == static_cast<int>(a_i);
+            const std::string btn = capturing ? std::string("Press a key...") : KeyMap::Name(s.*(c.field));
+            if (ImGui::Button((btn + "###key").c_str(), ImGui::ImVec2(130.0f, 0.0f))) {
+                g_keyCapture = capturing ? -1 : static_cast<int>(a_i);
+                g_keyMsg.clear();
+            }
+            if (capturing) {
+                for (const auto& r : KeyMap::kRows) {
+                    if (ImGui::IsKeyPressed(static_cast<ImGui::ImGuiKey>(r.imgui), false)) {
+                        if (r.dik == 0x01) {
+                            g_keyMsg = "Cancelled.";  // Esc cancels
+                        } else {
+                            TryBind(a_i, r.dik);
+                        }
+                        g_keyCapture = -1;
+                        break;
+                    }
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Default")) {
+                TryBind(a_i, c.def);
+                g_keyCapture = -1;
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Off")) {
+                TryBind(a_i, 0);
+                g_keyCapture = -1;
+            }
+            ImGui::SameLine();
+            ImGui::TextUnformatted(c.label);
+            Help(c.help);
+            ImGui::PopID();
+        }
+
+        void __stdcall RenderCamp()
+        {
+            auto& s = Settings::Get();
+            Note("Everything about building and arranging your camp. Craft pieces at the Builder Workbench (E on it); pitch and pack up with the Set up Camp power. The Camper's Guide book (free at the bench) explains all of it.");
+            ImGui::SeparatorText("Hotkeys (move and place)");
+            Note("Click a key, then press the new one. Esc cancels. Default puts the original key back, Off unbinds it. A key already used by another control here is refused. Changes work at once and are saved.");
+            for (std::size_t i = 0; i < kKeyCount; ++i) {
+                KeyRow(i);
+            }
+            if (ImGui::Button("Reset every key to its default")) {
+                g_keyCapture = -1;
+                for (std::size_t i = 0; i < kKeyCount; ++i) {
+                    Settings::Get().*(kKeyCtls[i].field) = kKeyCtls[i].def;
+                }
+                g_keyMsg = "Every move key is back to its default (saved).";
+                s.Save();
+            }
+            if (!g_keyMsg.empty()) {
+                ImGui::TextColored(ImGui::ImVec4(1.0f, 0.85f, 0.4f, 1.0f), "%s", g_keyMsg.c_str());
+            }
+            Check("E also sets the piece down, Tab also puts it back", s.arrangeActivatePlace, "Fallout 4 style: while you hold a piece, E (Activate) sets it down and Tab puts it back, besides the keys above. Turn it off to use E or Tab for your own keys. Default: on.");
+            Note("Also while holding a piece: left click sets it down, Esc puts it back, the mouse wheel turns it, Alt + wheel raises it, Ctrl + wheel changes its distance, Shift is the fine step. Those are fixed.");
+            ImGui::SeparatorText("Building");
+            Check("New camps start with only a fire, hides and a bench", s.campBasicOnly, "On: a new camp is a campfire, three hide floors and the Builder Workbench; you craft everything else, and each piece builds itself into its own spot. Off: the older full starter camp. Applies the next time you pitch. Default: on.");
+            SliderI("Bedrolls set out for followers", s.followerBedrolls, 0, 2, "Extra bedrolls laid out for your followers when you pitch a camp (0 to 2). Default: 2.");
+            if (ImGui::Button("Reset camp layout to default")) {
+                if (auto* tasks = SKSE::GetTaskInterface()) {
+                    tasks->AddTask([] {
+                        const auto n = Arrange::ResetCampLayout();
+                        RE::SendHUDMessage::ShowHUDMessage(n ? "Camp layout reset: everything goes back to its own spot." : "Your camp layout is already the default.");
+                    });
+                }
+            }
+            Help("Forgets where you moved your camp's pieces: crafted pieces and the fire's hides and bench go back to their own spots now (stand at your camp), and future camps use the default layout.");
             if (ImGui::Button("Camp options: found a base, home defense")) {
                 if (auto* tasks = SKSE::GetTaskInterface()) {
                     tasks->AddTask([] { Sites::OpenBuilding(0); });
                 }
             }
-            Check("Camp sounds", s.campSounds, "0.33.1: a short vanilla (or Campfire, if installed) sound for pitching, packing, placing, storing, scrapping, crafting, menus and ranks.");
-            SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "0.33.1: overall volume of those cues (0 = silent, 1 = each cue's full level).");
-            ImGui::SeparatorText("Hunter's Camp");
-            SliderF("Skinning time multiplier", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul skinning times are multiplied by this while you're in the camp (0.5 = twice as fast).");
-            SliderF("Jerky drying time (game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f", "Raw meat on the drying rack becomes Hunter's Jerky after this long.");
-            SliderI("Drying rack capacity", s.dryingRackCapacity, 1, 50, "Pieces of raw meat the rack takes at once.");
-            SliderF("Lean-to turn (degrees)", s.hunterLeanToYaw, -180.0f, 180.0f, "%.0f", "Turns the lean-to if its open side faces away from the fire (180 = the other way). Next set-up.");
-            ImGui::SeparatorText("War Camp");
-            SliderI("Tent style", s.warTentStyle, 0, 1, "0 = Imperial command tent (its snow version in snowy weather), 1 = Nord tent. Next set-up.");
-            SliderF("Tent turn (degrees)", s.warTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent if its door faces away from the fire (180 = the other way). Next set-up.");
-            Check("Show weapons from the rack", s.warRackDisplay, "The first three weapons you put in the weapon rack are laid out on the arms crate beside it.");
-            SliderF("Training dummy XP per hit", s.dummyXP, 0.0f, 20.0f, "%.1f", "Skill experience for each rewarded hit (a real combat hit gives about 6 to 8).");
-            SliderI("Dummy skill cap", s.dummyMaxSkill, 15, 100, "The dummy teaches nothing above this skill level.");
-            SliderI("Dummy hits per game hour", s.dummyHitsPerHour, 0, 500, "Rewarded hits per game hour; hits past this give nothing until the next hour.");
-            ImGui::SeparatorText("Night Roost");
-            Check("Sun shelter", s.roostSunShelter, "Inside the Night Roost tent the sun can't hurt a vampire (vanilla and Better Vampires sun effects are held off; everything comes back when you step out).");
-            SliderF("Roost tent turn (degrees)", s.roostTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent and everything inside it if the mouth faces away from the camp kit (180 = the other way). Next set-up.");
-            ImGui::SeparatorText("Nomad's Caravan");
-            SliderF("Cells per feed", s.cellsPerFeed, 1.0f, 30.0f, "%.0f", "One horse feed (wheat, carrot or apple) per this many cells travelled, at least one per trip.");
-            Check("Any vegetable or fruit is feed", s.anyFoodAsFeed, "Any raw vegetable or fruit counts as horse feed, not just wheat, carrots and apples.");
-            Check("Call the horse to the post", s.summonHorseToPost, "If your horse is nearby but not at the hitching post, it comes over when you use the post.");
-            SliderF("Horse rest (game hours)", s.horseCooldownHours, 0.0f, 72.0f, "%.0f", "How long a horse rests between trips.");
-            SliderF("Road fatigue (Survival)", s.travelFatigue, 0.0f, 3.0f, "%.2f", "Survival Mode exhaustion added per hour on the road.");
-            SliderF("Road-Weary hours", s.roadWearyHours, 0.0f, 24.0f, "%.0f", "Without Survival Mode: Road-Weary (Stamina regen -10%, carry weight -10) lasts this long after a trip. 0 = off.");
-            SliderF("Lean-to turn (degrees)", s.caravanTentYaw, -180.0f, 180.0f, "%.0f", "Turns the caravan lean-to and the bedroll in it. Next set-up.");
+            Help("Opens the camp's own option menu in the game (standing at your camp): found a permanent base, set up home defense.");
+            ImGui::SeparatorText("Sounds");
+            Check("Camp sounds", s.campSounds, "A short vanilla (or Campfire, if installed) sound for pitching, packing up, placing, storing, crafting, menus and ranks. Default: on.");
+            SliderF("Camp sound volume", s.campSoundVolume, 0.0f, 1.0f, "%.2f", "Overall volume of those sounds: 0 is silent, 1 is each sound's full level. Default: 0.80.");
             SaveButtons();
         }
+
+        void __stdcall RenderWard()
+        {
+            auto& s = Settings::Get();
+            Note("The ward is the bubble around your camp or lair. Its size follows the foundation you build, and its colour is chosen at the Builder Workbench.");
+            ImGui::SeparatorText("The barrier");
+            SliderF("Keep hostiles this far outside (meters)", s.holdOutsideMeters, 1.0f, 10.0f, "%.1f m", "Hostile creatures and people are held this many meters outside the edge of the ward. Default: 3.0.");
+            Check("Block arrows and spells from outside", s.projectileShield, "Arrows, bolts and spells fired at you from outside die at the ward's edge. Default: on.");
+            Check("Peace inside the ward (your attacks fizzle)", s.sanctuaryPact, "While you are inside, your own attacks fizzle, so the ward stays a place of rest. If a hit of yours does land on a hostile, the peace is broken and the ward drops (see the next option). Default: on.");
+            SliderF("Ward recovery after the peace is broken (seconds, real time)", s.brokenCooldownSeconds, 0.0f, 3600.0f, "%.0f s", "After the peace is broken the ward is down, and you cannot pitch a new one, for this many real-time seconds (not in-game time). Default: 180.0 (3 minutes).");
+            Check("Hide rain and snow inside the dome", s.domeBlocksWeather, "A visual touch only: while you stand inside a lair's dome, rain and snow are not drawn. Default: on.");
+            SliderF("Camp effects radius (meters)", s.campRadiusMeters, 3.0f, 30.0f, "%.0f m", "How close to your camp's centre you must be for its effects and its after-sleep buff to count. Default: 8.0 meters.");
+            ImGui::SeparatorText("Raids");
+            Check("Raids on your sites", s.siteRaids, "Themed attackers sometimes come to an established site while you are there. At the lairs they meet the dome first. Nothing is ever destroyed. Default: on.");
+            SliderF("Raid chance per visit", s.siteRaidChance, 0.0f, 1.0f, "%.2f", "The chance of a raid each time you arrive: 0 never, 1 always. At most one raid per site every 5 in-game days. Default: 0.25.");
+            SaveButtons();
+        }
+
+        void __stdcall RenderRest()
+        {
+            auto& s = Settings::Get();
+            Note("What sleeping at your camp, lair or base gives you. Camp beds also give Rested or Well Rested by tier (see the Camper's Guide).");
+            ImGui::SeparatorText("Blessings and buffs");
+            SliderF("Sleep needed for a blessing (in-game hours)", s.sleepMinHours, 1.0f, 24.0f, "%.0f h", "Sleep at least this many in-game hours at a lair or camp to receive its blessing. Default: 6.0.");
+            SliderF("Lair blessing lasts (in-game hours)", s.buffDurationHours, 1.0f, 240.0f, "%.0f h", "How long a lair's blessing lasts after you sleep (in-game hours). One Hearthward blessing is active at a time. Default: 24.0.");
+            SliderF("Camp buff lasts (in-game hours)", s.bundleCampBuffHours, 1.0f, 240.0f, "%.0f h", "How long a camp's after-sleep buff (Hunter's Rest and the others) lasts, in in-game hours. Default: 24.0.");
+            Check("Seasonal effect while rested", s.siteSeasons, "One seasonal effect while rested at a site: winter Resist Frost and warmer fires, spring health regeneration, summer stamina regeneration and fuller provisions, autumn carry weight. Uses Seasons of Skyrim's calendar when installed. Default: on.");
+            Check("Stronger by night", s.siteDayNight, "The dome and Hearthward's lights glow brighter at night; the Night Roost's buffs are 25% stronger after dark. Default: on.");
+            Check("Dreams after a long sleep", s.siteDreams, "Sleeping 6 or more hours at a site may bring a dream of its past; some point to a cache or an ingredient spot nearby. Default: on.");
+            Check("Horse's Rest", s.horseRest, "Sleep at a camp or base with your horse within 40 meters and it wakes rested: more stamina and faster stamina regeneration for 12 in-game hours. Default: on.");
+            ImGui::SeparatorText("Warmth and skills");
+            Check("Warm up inside the dome (Survival Mode)", s.instantWarmth, "Warms you the moment you enter a lair's dome and keeps topping you up while inside. Needs Survival Mode (or Survival Mode Improved); does nothing without it. Default: on.");
+            SliderF("Warmth top-up every (seconds, real time)", s.warmthTopUpSeconds, 1.0f, 60.0f, "%.0f s", "How often warmth is topped up inside a dome, in real-time seconds. Default: 5.0.");
+            Check("Campfire: Camping skill XP for sleeping at camp", s.campingXP, "Sleeping in a lair or camp advances the Campfire mod's Camping skill like sleeping in a tent (once per in-game day, shared with tents). Needs Campfire. Default: on.");
+            SaveButtons();
+        }
+
+        void __stdcall RenderLairs()
+        {
+            auto& s = Settings::Get();
+            Note("Lairs are the big magical shelters raised with a lair power. The ward options are on the Ward and Defense page, the rest effects on Rest and Buffs.");
+            ImGui::SeparatorText("Raising a lair");
+            SliderF("Wait before raising another (in-game hours)", s.resummonCooldownHours, 0.0f, 48.0f, "%.1f h", "After packing up a lair you wait this many in-game hours before raising one again. Test mode (Advanced and Debug) skips the wait. Default: 1.0.");
+            Check("Not inside towns and cities", s.blockInSettlements, "Refuses lairs and camps inside cities, towns and homes. Interiors are always refused. Default: off.");
+            Check("Shrines need the blessing first", s.gateShrinesByBlessing, "A deity's shrine appears in the lair builder only after you have received that deity's blessing once. Default: on.");
+            ImGui::SeparatorText("The ground under a lair or camp");
+            Check("Clear rocks, logs and bushes", s.clearObjects, "Hides logs, rocks, bushes and clutter under a lair or camp; everything comes back when you pack up. Default: on.");
+            Check("Clear loose items too", s.clearLooseItems, "Also hides loose items that were placed in the world. Your own drops and quest items are never touched. Default: on.");
+            Check("Clear grass", s.clearGrass, "Hides the grass under the footprint; it comes back when you pack up. Default: on.");
+            Check("Level the ground", s.shapeTerrain, "Levels the ground under the floor and blends a slope around it; restored when you pack up. Default: on.");
+            ImGui::SeparatorText("While you are away");
+            Check("Standing lair drains magicka while you are away", s.upkeep, "While you are away from a standing lair it costs a little magicka per in-game hour, never below the floor below. Default: on.");
+            SliderF("Drain per in-game hour (% of magicka)", s.upkeepPercentPerHour, 0.0f, 50.0f, "%.1f %%", "Percent of your magicka taken per in-game hour while away. Default: 2.0.");
+            SliderF("Never drain below (% of magicka)", s.upkeepFloorPercent, 0.0f, 100.0f, "%.0f %%", "The drain stops at this share of your magicka. Default: 25.0.");
+            Check("A pet at each lair", s.sitePets, "A pet idles at each lair, the Night Roost and the Arcane Camp, and comes to greet you. Default: on.");
+            SaveButtons();
+        }
+
+        void __stdcall RenderTypes()
+        {
+            auto& s = Settings::Get();
+            Note("Options for each camp style. Turn settings take effect the next time you pitch the camp.");
+            ImGui::SeparatorText("Hunter's Camp");
+            SliderF("Skinning time (multiplier)", s.hunterSkinTimeMult, 0.1f, 1.0f, "%.2f", "Simple Hunting Overhaul's skinning times are multiplied by this while you are at the camp (0.5 = twice as fast). Default: 0.5 (half the time).");
+            SliderF("Jerky drying time (in-game hours)", s.jerkyHours, 0.5f, 72.0f, "%.1f h", "Raw meat on the drying rack becomes Hunter's Jerky after this many in-game hours. Default: 8.0.");
+            SliderI("Drying rack capacity", s.dryingRackCapacity, 1, 50, "How many pieces of raw meat the rack takes at once. Default: 10.");
+            SliderF("Lean-to rotation fix (degrees)", s.hunterLeanToYaw, -180.0f, 180.0f, "%.0f", "Turns the lean-to if its open side faces away from the fire (180 turns it the other way). Default: 0.0.");
+            ImGui::SeparatorText("War Camp");
+            SliderI("Tent style", s.warTentStyle, 0, 1, "0 = Imperial command tent (its snow version in snowy weather), 1 = Nord tent. Default: 0.");
+            SliderF("Tent rotation fix (degrees)", s.warTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent if its door faces away from the fire (180 turns it the other way). Default: 0.0.");
+            Check("Show weapons from the rack", s.warRackDisplay, "The first three weapons you put in the weapon rack are laid out on the arms crate beside it. Default: on.");
+            SliderF("Training dummy XP per hit", s.dummyXP, 0.0f, 20.0f, "%.1f", "Skill experience for each rewarded hit on the training dummy (a real combat hit gives about 6 to 8). Default: 1.5.");
+            SliderI("Training dummy skill limit", s.dummyMaxSkill, 15, 100, "The dummy teaches nothing above this skill level. Default: 50.");
+            SliderI("Training dummy hits per in-game hour", s.dummyHitsPerHour, 0, 500, "Rewarded hits per in-game hour; further hits give nothing until the next hour. Default: 40.");
+            ImGui::SeparatorText("Night Roost");
+            Check("Sun shelter for vampires", s.roostSunShelter, "Inside the Night Roost tent the sun cannot hurt a vampire (vanilla and Better Vampires sun effects are held off; they return when you step out). Default: on.");
+            SliderF("Tent rotation fix (degrees)", s.roostTentYaw, -180.0f, 180.0f, "%.0f", "Turns the tent and everything in it if the mouth faces away from the camp kit. Default: 0.0.");
+            ImGui::SeparatorText("Nomad's Caravan");
+            SliderF("Cells travelled per horse feed", s.cellsPerFeed, 1.0f, 30.0f, "%.0f", "One horse feed (wheat, carrot or apple) is used per this many cells travelled, at least one per trip. Default: 6.0.");
+            Check("Any vegetable or fruit counts as feed", s.anyFoodAsFeed, "Any raw vegetable or fruit counts as horse feed, not just wheat, carrots and apples. Default: off.");
+            Check("Call the horse to the hitching post", s.summonHorseToPost, "If your horse is nearby but not at the hitching post, it comes over when you use the post. Default: off.");
+            SliderF("Horse rests between trips (in-game hours)", s.horseCooldownHours, 0.0f, 72.0f, "%.0f h", "How long a horse rests between caravan trips. Default: 24.0.");
+            SliderF("Road fatigue (Survival Mode)", s.travelFatigue, 0.0f, 3.0f, "%.2f", "Survival Mode exhaustion added per hour on the road. Default: 0.5.");
+            SliderF("Road-Weary lasts (in-game hours)", s.roadWearyHours, 0.0f, 24.0f, "%.0f h", "Without Survival Mode: after a trip you are Road-Weary (stamina regeneration -10%, carry weight -10) for this long. 0 turns it off. Default: 4.0.");
+            SliderF("Lean-to rotation fix (degrees)", s.caravanTentYaw, -180.0f, 180.0f, "%.0f", "Turns the caravan lean-to and the bedroll in it. Default: 0.0.");
+            SaveButtons();
+        }
+
+        void __stdcall RenderSites()
+        {
+            auto& s = Settings::Get();
+            Note("Every camp and lair you own is a site with its own ledger. These options shape how sites grow and what they offer. Raids are on the Ward and Defense page.");
+            ImGui::SeparatorText("Sites and slots");
+            Check("Every camp and lair is a site", s.siteInstances, "Every camp and lair you own is a site with its own ledger. Slots open with Renown, and every site starts as a neutral camp. Off: camps and lairs work as in version 0.18. Default: on.");
+            SliderI("Most sites at once", s.maxSites, 1, 20, "The most site slots Renown can open (1, 2, 3, 5 and 7 at Renown 0, 100, 300, 700 and 1300). Default: 7.");
+            SliderI("Most lairs at once", s.maxLairs, 0, 20, "The most lair slots Renown can open (0, 1, 2, 3 and 5 at Renown 0, 100, 300, 700 and 1300). Default: 5.");
+            Check("Permanent bases", s.permanentBases, "A rank III lair or styled camp can be founded as a permanent base at its board (Site care > Home): a palisade compound that grows at the Builder Workbench and houses your spouse, children and followers. Default: on.");
+            SliderI("Most permanent bases", s.maxPermanent, 0, 3, "How many permanent bases you can hold at once (the plugin has three player-house locations). Default: 3.");
+            Check("Bases count as player homes", s.baseLocations, "While you own a base, its cells use one of the plugin's player-house locations, so homes, gifts and AI see it as a home. Default: on.");
+            Check("Portal stones", s.portalStones, "Every standing rank V site gets a portal stone. Touch it to link it; a linked stone sends you to any other linked stone that stands right now. Default: on.");
+            SliderF("Portal rest (in-game hours)", s.portalCooldownHours, 0.0f, 168.0f, "%.0f h", "After a trip the stones rest this many in-game hours before the next one. Default: 24.0.");
+            ImGui::SeparatorText("People and creatures");
+            Check("Hired staff", s.siteStaff, "Once the Caravan's Factor works for you, hire a cook, a guard and a smith at any rank III or higher site (Site care > Tend the site). They work while you are away and leave their goods in the site's storage. Default: on.");
+            Check("Site companions", s.siteCompanionLife, "Site companions sleep in the beds at night, use the stations by day, talk to you and open a follow-up ledger entry. Default: on.");
+            Check("Wanderers", s.siteWanderers, "Themed wanderers (pilgrims, scholars, traders and more) stop by your rank II or higher sites with a small trade and a rumor. Default: on.");
+            SliderF("Days between wanderers", s.wandererDays, 1.0f, 14.0f, "%.0f days", "In-game days between wanderers at the same site. Default: 2.0.");
+            ImGui::SeparatorText("Upkeep and rewards");
+            Check("Study XP grows with the site", s.siteStudyScaled, "Study stations give XP in their own skill: a share of your next level that grows with the site's rank, your level and its comfort. Off: a flat 250. Default: on.");
+            Check("War Camp bounties", s.siteBounties, "Contracts on the nearest uncleared bandit camps, forts and Forsworn camps; paid when the place is cleared. Default: on.");
+            Check("Sites need tending", s.siteUpkeep, "A site left alone for more than 5 in-game days slowly loses comfort; under 50 its provisions wait and study XP drops. Tend it at the board. Nothing is ever destroyed. Default: on.");
+            Check("Trophy wall", s.siteTrophies, "Named foes, dragons and giants leave a trophy. Mount up to 5 at a site's board; rested there, each gives +5 Health (one spell, never stacks). Default: on.");
+            Check("Banners, rugs and dome colours", s.siteCosmetics, "Choose them at each site's board (Site care > Customize). Cosmetic only. Default: on.");
+            Check("Site recipes", s.siteRecipes, "Each site has its own recipe at its cooking fire or pot once it is rank II (Blessed Bandages, Rune-Etched Plate, Bound Weapon Tuning, Dwemer Gear Repair Kit, camp rations, Tracker's Tea, Ember Tea, Shade Wine, Scholar's Tea). Default: on.");
+            SaveButtons();
+        }
+
 
         // ---- 0.7.2: Debug page (testing only). Off until "Enable debug tools" is ticked; never saved to the INI. ----
         namespace Dbg
@@ -721,6 +845,41 @@ namespace HW::Menu
             const auto camps = Bundles::CachedStatus();
             ImGui::TextWrapped("Camps: %s", camps.empty() ? "(load a save)" : camps.c_str());
             ImGui::TextDisabled("Renzo-Hearthward " HW_VERSION_STRING);
+            ImGui::SeparatorText("Your sites");
+            Note("Each site's ledger: rank, comfort, what it has and what it needs. Read-only; refreshed every second.");
+            RenderLedgers();
+        }
+
+        // Test mode, free mode, raw timers and the debug tools. Nothing here is needed for normal play.
+        void __stdcall RenderAdvanced()
+        {
+            auto& s = Settings::Get();
+            Note("For testing and fine tuning. Nothing here is needed for normal play.");
+            ImGui::SeparatorText("Test and free mode");
+            Check("Test mode (no waiting)", s.testMode, "Skips the wait between packing up a camp or lair and raising one again, and the other waiting times that only slow testing down. Turn it off for normal play. Default: off.");
+            {
+                const auto dbg = Arrange::Debug();
+                bool       free = dbg.freeCost && dbg.freeRank;
+                if (ImGui::Checkbox("Free mode (pieces cost nothing, nothing is locked)", &free)) {
+                    Dbg::Run([free] {
+                        Arrange::Debug().freeCost = free;
+                        Arrange::Debug().freeRank = free;
+                        Dbg::SetLast(std::format("free mode {}", free ? "on: crafting costs nothing and every category and gate is open" : "off"));
+                    });
+                }
+                Help("Crafting at the Builder Workbench costs no materials, and every category and unlock gate (rank, house, quests) is open. Kept with this save only. Default: off.");
+            }
+            ImGui::SeparatorText("Ground shaping");
+            SliderM("Lair ground slope width", s.terrainRampUnits, 1.8f, 14.6f, "How wide the blended ring of levelled ground around a lair is. Default: 5.5 m.");
+            SliderM("Camp ground slope width", s.bundleRampUnits, 0.9f, 11.0f, "How wide the blended ring of levelled ground around a camp is. Default: see the INI (about 3 m).");
+            SliderF("Base checks only within (meters)", s.baseTickMeters, 100.0f, 1000.0f, "%.0f m", "Only the permanent base you are this close to runs its checks; the others only keep their books. Default: see the INI.");
+            ImGui::SeparatorText("Maintenance");
+            Check("Detailed log", s.verboseLog, "Writes diagnostics to Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log. Turn it on when you report a problem. Default: off.");
+            Check("Prepare uninstall", s.prepareUninstall, "Save to INI, then load your save: the standing lair and every camp are packed up and the world is put back. Then save and uninstall. Default: off.");
+            Note("Pieces are always held in place by the game's own physics lock (INI: [Bundles] bLockObjects) so nothing is knocked over; the move key still picks them up. The Hearthward Road quest line runs quietly in the background and has no options here.");
+            ImGui::SeparatorText("Debug tools");
+            RenderDebug();
+            SaveButtons();
         }
     }
 
@@ -793,13 +952,16 @@ namespace HW::Menu
             return;
         }
         SKSEMenuFramework::SetSection("Hearthward");
+        SKSEMenuFramework::AddSectionItem("Camp and Building", RenderCamp);
+        SKSEMenuFramework::AddSectionItem("Ward and Defense", RenderWard);
+        SKSEMenuFramework::AddSectionItem("Rest and Buffs", RenderRest);
         SKSEMenuFramework::AddSectionItem("Lairs", RenderLairs);
-        SKSEMenuFramework::AddSectionItem("Camp Bundles", RenderBundles);
-        SKSEMenuFramework::AddSectionItem("Site Ledgers", RenderLedgers);  // 0.17.0
+        SKSEMenuFramework::AddSectionItem("Camp Styles", RenderTypes);
+        SKSEMenuFramework::AddSectionItem("Sites and Bases", RenderSites);
         SKSEMenuFramework::AddSectionItem("Status", RenderStatus);
-        SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);  // 0.7.2
+        SKSEMenuFramework::AddSectionItem("Advanced and Debug", RenderAdvanced);
         static auto* s_craftDesc = SKSEMenuFramework::AddHudElement(&RenderCraftDesc);
         (void)s_craftDesc;
-        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Lairs, Camp Bundles, Site Ledgers, Status, Debug)");
+        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Camp and Building, Ward and Defense, Rest and Buffs, Lairs, Camp Styles, Sites and Bases, Status, Advanced and Debug)");
     }
 }

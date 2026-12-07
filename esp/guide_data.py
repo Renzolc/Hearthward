@@ -23,7 +23,7 @@ SLEEP = {
     3: ('WellRested', 0x0FB984, 12.0, 'restore'),
 }
 CONTROLS = [
-    ('K', 'pick up the piece you are looking at (the move key; MCM and INI can change it)'),
+    ('K', 'pick up the piece you are looking at (the move key)'),
     ('Mouse wheel, or Z / X', 'turn it'),
     ('Alt + wheel, or Page Up / Down', 'raise or lower it'),
     ('Ctrl + wheel, or Home / End', 'bring it nearer or push it away'),
@@ -42,7 +42,7 @@ def pages(ctx):
     P.append("The Builder Workbench\n\nWalk up to the workbench and use it. Its crafting list is your camp: every piece is a recipe. A piece you craft goes into your hands; set it down where you like, or press Backspace and it stands at its own spot.\n\nTake down entries in the same list give the materials back. 'Take down: (everything)' clears every piece you built; the fire, bench and foundation stay.")
     names = [n for _, n in ctx['folder_names'] if n not in ("Take down",)]
     P.append("Bench categories\n\n" + ', '.join(names) + ".\n\nThe Guide category holds this book, free, if you ever lose it. Ward Colors changes the color of your ward bubble, free, once one stands. Take down lists one entry per spot group.")
-    c = "Placing and moving pieces\n\n" + '\n'.join(f"{k}: {v}." for k, v in CONTROLS)
+    c = "Placing and moving pieces\n\n" + '\n'.join(f"{k}: {v}." for k, v in CONTROLS) + "\n\nThe keys listed here are the defaults. Rebind any of them in the Hearthward menu (SKSE Menu Framework): Camp and Building, Hotkeys. Click a key, press the new one; it works at once."
     P.append(c)
     f = ctx['foundations']
     sz = ctx['found_sizes']
@@ -55,7 +55,7 @@ def pages(ctx):
     t.append("Round table is Common. The Noble tier is made only after you " + ctx['noble_did'] + ".")
     P.append('\n'.join(t))
     P.append("Sleeping\n\nSleep in any Hearthward bed and wake rested. The bed's tier decides:\nRough (Bedroll): no bonus.\nCommon (Bed): Rested, 8 hours.\nFine bed: Well Rested, 8 hours.\nNoble bed: Well Rested for 12 hours, and you wake with health, magicka and stamina full.\n\nSleeping again at camp refreshes the timer. Only Hearthward beds at your camp or base give these.")
-    P.append("Take down and layouts\n\nWhere you set a piece down is remembered for your camp. Crafting that piece again puts it back there, and so does pitching camp somewhere new. 'Reset camp layout' (MCM, Camp crafting) forgets every saved place. Taking pieces down keeps your layout.")
+    P.append("Take down and layouts\n\nWhere you set a piece down is remembered for your camp. Crafting that piece again puts it back there, and so does pitching camp somewhere new. 'Reset camp layout' (Hearthward menu, Camp and Building) forgets every saved place. Taking pieces down keeps your layout.")
     # unlockables: what a recipe waits for
     byk = {}
     for lab, k in ctx['gate_of'].items():

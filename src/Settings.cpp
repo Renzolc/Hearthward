@@ -162,6 +162,17 @@ namespace HW
             else if (key == "bsnappieces") snapPieces = b;
             else if (key == "bcampbasiconly") campBasicOnly = b;
             else if (key == "imovekey") arrangeKey = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imovecancelkey") arrangeCancel = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imoveownspotkey") arrangeReset = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imoveturnleftkey") arrangeTurnLeft = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imoveturnrightkey") arrangeTurnRight = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imoveraisekey") arrangeRaise = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imovelowerkey") arrangeLower = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imovenearerkey") arrangeNearer = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imovefartherkey") arrangeFarther = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imovesnapkey") arrangeSnap = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "imoveleankey") arrangeAlignKey = std::clamp(static_cast<int>(f), 0, 0xFF);
+            else if (key == "bmoveactivateplace") arrangeActivatePlace = b;
             else if (key == "iwardbubblecolour") wardBubbleColour = std::clamp(static_cast<int>(f), 0, 7);
             else if (key == "bcampsounds") campSounds = b;
             else if (key == "fcampsoundvolume") campSoundVolume = std::clamp(f, 0.0f, 1.0f);
@@ -328,6 +339,17 @@ namespace HW
             { "Bundles", "bSnapPieces", fb(snapPieces) },
             { "Camp", "bCampBasicOnly", fb(campBasicOnly) },
             { "Camp", "iMoveKey", fi(arrangeKey) },
+            { "Camp", "iMoveCancelKey", fi(arrangeCancel) },
+            { "Camp", "iMoveOwnSpotKey", fi(arrangeReset) },
+            { "Camp", "iMoveTurnLeftKey", fi(arrangeTurnLeft) },
+            { "Camp", "iMoveTurnRightKey", fi(arrangeTurnRight) },
+            { "Camp", "iMoveRaiseKey", fi(arrangeRaise) },
+            { "Camp", "iMoveLowerKey", fi(arrangeLower) },
+            { "Camp", "iMoveNearerKey", fi(arrangeNearer) },
+            { "Camp", "iMoveFartherKey", fi(arrangeFarther) },
+            { "Camp", "iMoveSnapKey", fi(arrangeSnap) },
+            { "Camp", "iMoveLeanKey", fi(arrangeAlignKey) },
+            { "Camp", "bMoveActivatePlace", fb(arrangeActivatePlace) },
             { "Camp", "iWardBubbleColour", fi(wardBubbleColour) },
             { "Camp", "bCampSounds", fb(campSounds) },
             { "Camp", "fCampSoundVolume", ff(campSoundVolume) },

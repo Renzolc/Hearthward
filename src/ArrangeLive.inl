@@ -726,26 +726,7 @@ LivePlace::Fit FitNow(RE::TESObjectREFR* a_ref)
 std::string LiveHelp()
 {
     const auto& st = Settings::Get();
-    const auto  k = [](int a_code) -> std::string {
-        switch (a_code) {
-        case 0x22: return "G";
-        case 0x25: return "K";
-        case 0x26: return "L";
-        case 0x2C: return "Z";
-        case 0x2D: return "X";
-        case 0x30: return "B";
-        case 0x31: return "N";
-        case 0x1A: return "[";
-        case 0x1B: return "]";
-        case 0xC9: return "PgUp";
-        case 0xD1: return "PgDn";
-        case 0xC7: return "Home";
-        case 0xCF: return "End";
-        case 0x0E: return "Backspace";
-        case 0xD3: return "Del";
-        default: return std::format("key {:02X}", a_code);
-        }
-    };
+    const auto  k = [](int a_code) -> std::string { return KeyMap::Name(a_code); };
     const bool hook = g_hookOn;
     const bool fo4 = hook && st.arrangeActivatePlace;
     return std::format("{}{}: set down (green glow = fits). {}{}{}: put back. {}Shift: fine. {}{} {}: turn. {}{} {}: height. {}{} {}: distance. {}: snap to grid. {}: lean. {}: own spot.",

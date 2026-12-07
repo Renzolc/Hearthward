@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Arrange.h"
+#include "KeyMap.h"
 #include "Sounds.h"
 #include "Catalog.h"
 #include "Bundles.h"
@@ -1867,22 +1868,7 @@ namespace HW::Arrange
             return LiveHelp();
         }
         const auto& st = Settings::Get();
-        auto        k = [](int a_code) -> std::string {
-            switch (a_code) {
-            case 0x22: return "G";
-            case 0x25: return "K";
-            case 0x26: return "L";
-            case 0x1A: return "[";
-            case 0x1B: return "]";
-            case 0xC9: return "PgUp";
-            case 0xD1: return "PgDn";
-            case 0xC7: return "Home";
-            case 0xCF: return "End";
-            case 0x0E: return "Backspace";
-            case 0xD3: return "Del";
-            default: return std::format("key {:02X}", a_code);
-            }
-        };
+        auto        k = [](int a_code) -> std::string { return KeyMap::Name(a_code); };
         return std::format("{}: set down. {} {}: turn. {} {}: height. {} {}: distance. {}: cancel. {}: own spot (a built piece: into the stash).", k(st.arrangeKey), k(st.arrangeTurnLeft),
             k(st.arrangeTurnRight), k(st.arrangeRaise), k(st.arrangeLower), k(st.arrangeNearer), k(st.arrangeFarther), k(st.arrangeCancel), k(st.arrangeReset));
     }
