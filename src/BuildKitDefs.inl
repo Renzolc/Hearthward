@@ -211,6 +211,8 @@ constexpr std::array<FoundDef, 17> kFoundDefs{ {
     FoundDef{ 0xF0D, 33, "Pelt-covered wood foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x0DB5D2, 6 }, Catalog::Cost{ 0x03AD74, 5 } } },
 } };
 
+constexpr std::uint32_t kHorsefeed = 0xE0E;  // 0.43.0 HW_Horsefeed (MISC): one per Route Planning Table trip
+
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 
 constexpr std::array<const char*, 15> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Hall Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons", "Camper's Guide", "Take down" } };

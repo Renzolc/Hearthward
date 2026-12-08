@@ -235,13 +235,14 @@ namespace HW::Menu
             Check("Alchemy totem", s.alchemyTotem, "Potions and poisons you brew at a camp's alchemy lab while an Alchemy totem stands at that camp gain gold value and Alchemy experience. Default: on.");
             SliderI("Gold bonus per brew, at least", s.alchemyTotemGoldMin, 0, 5000, "Each boosted brew gains a random amount of gold between this and the most (in steps of 10). Default: 200.");
             SliderI("Gold bonus per brew, at most", s.alchemyTotemGoldMax, 0, 5000, "Default: 500.");
-            SliderF("Alchemy experience for the bonus", s.alchemyTotemXPMult, 0.0f, 5.0f, "%.2f", "1.0 = the experience the potion would give if it had been worth that much more; 0 = none. Default: 1.0.");
+            SliderI("Experience bonus, lowest tier (%)", s.alchemyTotemXPMinPct, 0, 1000, "Alchemy experience a boosted brew adds, as a share of the brew's own, for the smallest gold roll. Default: 100.");
+            SliderI("Experience bonus, highest tier (%)", s.alchemyTotemXPMaxPct, 0, 1000, "The same for the biggest gold roll; tiers in between step by 100%. Default: 500.");
+            SliderF("Alchemy experience multiplier", s.alchemyTotemXPMult, 0.0f, 5.0f, "%.2f", "Multiplies the experience bonus; 0 = none. Default: 1.0.");
             SliderI("Boosted brews before it rests", s.alchemyTotemPotions, 0, 100, "How many brews the totem boosts before it rests (0 = no limit). Brews while it rests are ordinary. Default: 5.");
             SliderF("Totem rest (real minutes)", s.alchemyTotemCooldownMinutes, 0.0f, 1440.0f, "%.0f min", "Real-time minutes the totem rests after its last boosted brew. Kept in your save; the clock runs even with the game closed. Default: 30.");
             ImGui::TextWrapped("Now: %s.", Quota::StatusLine(Quota::Kind::kBrew).c_str());
             ImGui::SeparatorText("Route Planning Table");
-            Check("Route Planning Table", s.routeTable, "Activating the table with your own horse nearby opens the world map with fast travel allowed, also in Survival Mode. Default: on.");
-            SliderF("Cells per horse feed (route table)", s.routeCellsPerFeed, 1.0f, 30.0f, "%.0f", "One horse feed (wheat, carrot or apple) per this many cells of a route-table trip, at least one. Default: 6.");
+            Check("Route Planning Table", s.routeTable, "Activating the table with your own horse nearby opens the world map with fast travel allowed, also in Survival Mode. A trip eats one Horsefeed (cooked at any cooking pot) and breaks down the camp you leave. Default: on.");
             Help("The horse's rest between trips, road fatigue and Road-Weary are the Nomad's Caravan settings (Camp Styles page).");
             ImGui::SeparatorText("Sounds");
             Check("Camp sounds", s.campSounds, "A short vanilla (or Campfire, if installed) sound for pitching, packing up, placing, storing, crafting, menus and ranks. Default: on.");

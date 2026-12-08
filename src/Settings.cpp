@@ -184,6 +184,8 @@ namespace HW
             else if (key == "ialchemytotemgoldmin") alchemyTotemGoldMin = std::clamp(static_cast<int>(f), 0, 5000);
             else if (key == "ialchemytotemgoldmax") alchemyTotemGoldMax = std::clamp(static_cast<int>(f), 0, 5000);
             else if (key == "falchemytotemxpmult") alchemyTotemXPMult = std::clamp(f, 0.0f, 5.0f);
+            else if (key == "ialchemytotemxpminpct") alchemyTotemXPMinPct = std::clamp(static_cast<int>(f), 0, 1000);
+            else if (key == "ialchemytotemxpmaxpct") alchemyTotemXPMaxPct = std::clamp(static_cast<int>(f), 0, 1000);
             else if (key == "ialchemytotempotions") alchemyTotemPotions = std::clamp(static_cast<int>(f), 0, 100);
             else if (key == "falchemytotemcooldownminutes") alchemyTotemCooldownMinutes = std::clamp(f, 0.0f, 1440.0f);
             else if (key == "fplanterhours") planterHours = std::clamp(f, 1.0f, 240.0f);
@@ -384,6 +386,8 @@ namespace HW
             { "Camp", "iAlchemyTotemGoldMin", fi(alchemyTotemGoldMin) },
             { "Camp", "iAlchemyTotemGoldMax", fi(alchemyTotemGoldMax) },
             { "Camp", "fAlchemyTotemXPMult", ff(alchemyTotemXPMult) },
+            { "Camp", "iAlchemyTotemXPMinPct", fi(alchemyTotemXPMinPct) },
+            { "Camp", "iAlchemyTotemXPMaxPct", fi(alchemyTotemXPMaxPct) },
             { "Camp", "iAlchemyTotemPotions", fi(alchemyTotemPotions) },
             { "Camp", "fAlchemyTotemCooldownMinutes", ff(alchemyTotemCooldownMinutes) },
             { "Camp", "fPlanterHours", ff(planterHours) },

@@ -41,11 +41,11 @@ static bool Covers(const Part& p, float a_x, float a_y, float a_size)
 
 int main()
 {
-    // 0.37.3: the small dirt pad is tier 0 (the basic camp's); its pieces stand on the ground
-    CHECK(Parts(0).size() == 1 && Parts(0)[0].form == kDirtPad && Near(Parts(0)[0].scale, 0.85f));
+    // 0.43.0: tier 0 (the basic camp's) is the bare plinth: its dirt top is the plinth's own (no pieces on it), the camp stands on it
+    CHECK(Parts(0).empty());
     float z = -1;
-    CHECK(!TopAt(0, 0, 0, z));
-    CHECK(StairFoot(0) == 0.0f);
+    CHECK(TopAt(0, 0, 0, z) && Near(z, 0.0f));
+    CHECK(!TopAt(0, Radius(0) - 5.0f, 0, z));  // the rim (the wooden lip) is not the top
     CHECK(Near(Radius(0), 435) && Lift(0) == 0.0f);
     // the tier encoding round-trips; an old save's raised platforms become Nordic discs; junk becomes the dirt pad
     for (int m = 0; m < kMaterials; ++m)
@@ -65,16 +65,18 @@ int main()
         const auto  parts = Parts(tier);
         CHECK(Near(R, kRadius[sz]));
         if (mat == kDirt) {
-            CHECK(parts.size() == (sz == 0 ? 1u : 2u));
-            for (const auto& p : parts) CHECK(p.form == kDirtPad && Near(p.scale, 0.85f * R / 435.0f) && p.z <= 0.0f);
+            CHECK(parts.empty());
+            CHECK(TopAt(tier, 0, 0, z) && Near(z, 0.0f));
             continue;
         }
+        const float TR = TileRadius(tier);  // 0.43.0: the tiles lie inside the plinth's rim
+        CHECK(TR < Plinth::InnerRadius(R) && TR > 0.8f * R);
         const float tile = kMaterialDefs[static_cast<std::size_t>(mat)].size;
         // every point of the disc is on a tile (a 15-unit polar grid out to the rim)
         int holes = 0, tiles = 0;
         for (const auto& p : parts) tiles += p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile ? 1 : 0;
         CHECK(tiles == 24 + 24 + 12 + 1);  // 0.37.4: a 24-gon rim
-        for (float r = 0; r <= R - 1.0f; r += 15.0f)
+        for (float r = 0; r <= TR - 1.0f; r += 15.0f)
             for (int i = 0; i < 96; ++i) {
                 const float a = 2 * kPi * i / 96.0f, x = r * std::sin(a), y = r * std::cos(a);
                 bool        on = false;
@@ -85,7 +87,8 @@ int main()
         if (holes) std::printf("tier %d: %d hole(s) in the disc\n", tier, holes);
         // nothing reaches far past the rim (the 24-gon's corners are at 1.009 R)
         for (const auto& p : parts) {
-            const float far = 1.05f * R + 2.0f;
+            const float far = 1.05f * TR + 2.0f;
+            CHECK(far < Plinth::InnerRadius(R) + 0.05f * R);
             for (int i = 0; i < 36; ++i) {
                 const float a = 2 * kPi * i / 36.0f;
                 CHECK(!Covers(p, far * std::sin(a), far * std::cos(a), p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile ? tile : 0));
@@ -96,7 +99,7 @@ int main()
         for (std::size_t i = 0; i + 1 < static_cast<std::size_t>(24 + 24 + 12); ++i)
             if ((i + 1) != 24 && (i + 1) != 48) CHECK(!Near(parts[i].z, parts[i + 1].z, 0.2f));
         {   // the rim is round: every tile of the outer ring has its outer edge within 1% of the circle's chord
-            const auto rings = Rings(R);
+            const auto rings = Rings(TR);
             CHECK(rings.size() == 3 && rings[0].n == 24 && rings[2].n == 12);
             CHECK(Near(1.0f / std::cos(kPi / 24.0f), 1.0086f, 0.001f));
             // the middle tile is above every ring tile and is the walking top
@@ -112,7 +115,7 @@ int main()
         // the top: on it inside (the fire, the bench, the hides), the ground outside
         CHECK(TopAt(tier, 0, 0, z) && Near(z, Lift(tier)));
         CHECK(Lift(tier) > 0.0f && Lift(tier) < 8.0f);  // no step: no stairs needed
-        for (const auto& s : { std::pair{ 0.f, -60.f }, { 235.f, 20.f }, { 0.f, 185.f }, { -150.f, -140.f }, { 150.f, -140.f } }) {
+        for (const auto& s : { std::pair{ 0.f, -60.f }, { 200.f, 20.f }, { 0.f, 185.f }, { -150.f, -140.f }, { 150.f, -140.f } }) {
             CHECK(TopAt(tier, s.first, s.second, z) && Near(z, Lift(tier)));
         }
         CHECK(!TopAt(tier, R + 5, 0, z));

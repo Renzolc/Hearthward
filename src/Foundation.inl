@@ -68,6 +68,25 @@ std::string RefundCost(const std::array<Catalog::Cost, 3>& a_cost)
 }
 
 // ---- the foundation's pieces ----
+// 0.43.0: what the plinth cleared and mowed on its stair sides comes back with it (pack-up, a horse journey's breakdown,
+// a foundation swap, a camp that is gone): never deleted, only disabled and enabled again
+void FoundRestoreGround(FoundState& a_s)
+{
+    if (!a_s.cleared.empty()) {
+        const auto later = Ground::RestoreFlora(a_s.cleared, true);
+        logger::info("Foundation: {} ref(s) cleared from the stair sides enabled again{}", a_s.cleared.size() - later.size(),
+            later.empty() ? std::string{} : std::format(" ({} in unloaded cells: enabled when they load)", later.size()));
+        g_foundPending.insert(g_foundPending.end(), later.begin(), later.end());
+        a_s.cleared.clear();
+    }
+    if (a_s.grassStroke && !a_s.grass.empty()) {
+        for (const auto& d : a_s.grass) {
+            SkyBuild::Terrain::PaintGrass(a_s.ws, d[0], d[1], d[2], a_s.grassStroke, true);
+        }
+        logger::info("Foundation: grass on {} stair side(s) grows back", a_s.grass.size());
+    }
+    a_s.grass.clear();
+}
 void FoundRemoveParts(FoundState& a_s)
 {
     for (const auto id : a_s.parts) {
@@ -77,8 +96,147 @@ void FoundRemoveParts(FoundState& a_s)
         }
     }
     a_s.parts.clear();
+    FoundRestoreGround(a_s);
+}
+
+// ---- 0.43.0 the plinth: the ground it stands on (camp frame, heights above the camp's ground) ----
+struct PlinthSurvey
+{
+    std::function<float(float, float)> at;
+    float                              staticHi{ -1.0e9f };  // the highest kept static (a road) under the footprint, a little over the ground
+    std::string                        blocker;              // a kept static too high to bury (a big rock, a wall): what and how high
+};
+PlinthSurvey FoundSurvey(const FoundState& a_s, bool a_indoors)
+{
+    PlinthSurvey ps;
+    auto*        tes = RE::TES::GetSingleton();
+    const float  cz = a_s.center.z, R = FM::Radius(a_s.tier), heading = a_s.heading;
+    const float  ramp = Settings::Get().bundleRampUnits;
+    const auto   cx = a_s.center.x, cy = a_s.center.y;
+    const bool   lev = a_s.leveled;
+    ps.at = [=](float a_x, float a_y) {
+        float wx = 0.0f, wy = 0.0f;
+        ToWorld(heading, a_x, a_y, wx, wy);
+        float h = cz;
+        if (a_indoors) {
+            const auto hits = Ground::CastDown(RE::NiPoint3{ cx + wx, cy + wy, cz + 160.0f }, 640.0f, 1);
+            h = hits.empty() ? cz : hits.front().z;
+        } else if (!tes || !tes->GetLandHeight(RE::NiPoint3{ cx + wx, cy + wy, cz + 2000.0f }, h) || std::abs(h - cz) > 4000.0f) {
+            h = cz;
+        }
+        float rel = h - cz;
+        if (lev && !a_indoors) {  // the levelled shape (SkyBuild's footprint: flat, then a smoothstep ramp back to the land)
+            const float d = std::hypot(a_x, a_y), flat = R + Plinth::kLevelMargin;
+            float       w = 1.0f;
+            if (d > flat) {
+                const float t = std::clamp(1.0f - (d - flat) / std::max(ramp, 1.0f), 0.0f, 1.0f);
+                w = t * t * (3.0f - 2.0f * t);
+            }
+            rel = rel * (1.0f - w);
+        }
+        return rel;
+    };
+    // kept statics over the footprint (what the clearing left: roads, big rocks, walls): a road a little over the ground
+    // raises the top over it; anything taller blocks the camp
+    float worst = 0.0f;
+    for (const float f : { 0.0f, 0.3f, 0.6f, 0.85f, 1.0f }) {
+        const int n = f == 0.0f ? 1 : 20;
+        for (int i = 0; i < n; ++i) {
+            const float a = 2.0f * kPi * static_cast<float>(i) / static_cast<float>(n);
+            const float lx = f * R * std::sin(a), ly = f * R * std::cos(a);
+            float       wx = 0.0f, wy = 0.0f;
+            ToWorld(heading, lx, ly, wx, wy);
+            const float ground = ps.at(lx, ly);
+            for (const auto& h : Ground::CastDown(RE::NiPoint3{ cx + wx, cy + wy, cz + ground + 700.0f }, 900.0f, 3)) {
+                if (h.terrain || !h.ref) {
+                    break;
+                }
+                const float rise = h.z - cz - ground;
+                if (rise <= 2.0f) {
+                    continue;
+                }
+                if (rise <= Plinth::kStaticRiseMax) {
+                    ps.staticHi = std::max(ps.staticHi, h.z - cz);
+                } else if (rise > worst) {
+                    worst = rise;
+                    auto*       r = Ref(h.ref);
+                    auto*       b = r ? r->GetBaseObject() : nullptr;
+                    const char* nm = b ? b->GetName() : "";
+                    ps.blocker = std::format("{} {:08X} ({}), {:.0f} units over the ground {:.0f} units from the centre", b ? RE::FormTypeToString(b->GetFormType()) : "ref",
+                        h.ref, nm && *nm ? nm : (b && b->As<RE::TESModel>() ? b->As<RE::TESModel>()->GetModel() : "?"), rise, f * R);
+                }
+                break;
+            }
+        }
+    }
+    return ps;
+}
+Plinth::Plan FoundPlan(const FoundState& a_s, bool a_indoors, PlinthSurvey* a_out = nullptr)
+{
+    auto        ps = FoundSurvey(a_s, a_indoors);
+    const float R = FM::Radius(a_s.tier);
+    auto        g = Plinth::Probe(ps.at, R);
+    g.hi = std::max(g.hi, ps.staticHi);
+    const float yaw = Plinth::StairYaw(ps.at, R, 180.0f);  // ties: the camp's open front
+    auto        plan = Plinth::Make(R, g, yaw);
+    if (a_out) {
+        *a_out = std::move(ps);
+    }
+    return plan;
+}
+// people and horses standing where the wall goes up are set on the top
+std::size_t FoundLiftActors(const FoundState& a_s)
+{
+    auto* tes = RE::TES::GetSingleton();
+    auto* player = RE::PlayerCharacter::GetSingleton();
+    if (!tes || !player || !a_s.plinth) {
+        return 0;
+    }
+    const float  R = FM::Radius(a_s.tier), inner = Plinth::InnerRadius(R);
+    const float  topZ = a_s.center.z + a_s.top;
+    std::size_t  n = 0;
+    std::vector<RE::Actor*> who;
+    auto consider = [&](RE::Actor* a) {
+        if (!a || a->IsDead() || a->IsDisabled() || std::find(who.begin(), who.end(), a) != who.end()) {
+            return;
+        }
+        if (a != player && a->IsHostileToActor(player)) {
+            return;
+        }
+        if (a == player && player->IsOnMount()) {
+            return;  // the horse under you is moved (and you with it)
+        }
+        const auto  pos = a->GetPosition();
+        const float d = std::hypot(pos.x - a_s.center.x, pos.y - a_s.center.y);
+        if (d > R + 40.0f || pos.z > topZ - 6.0f) {
+            return;
+        }
+        who.push_back(a);
+    };
+    consider(player);
+    if (auto* pl = RE::ProcessLists::GetSingleton()) {
+        pl->ForEachHighActor([&](RE::Actor* a) {
+            consider(a);
+            return RE::BSContainer::ForEachResult::kContinue;
+        });
+    }
+    for (auto* a : who) {
+        auto        pos = a->GetPosition();
+        const float dx = pos.x - a_s.center.x, dy = pos.y - a_s.center.y, d = std::hypot(dx, dy), keep = inner - 70.0f;
+        if (d > keep && d > 1.0f) {
+            pos.x = a_s.center.x + dx * keep / d, pos.y = a_s.center.y + dy * keep / d;
+        }
+        pos.z = topZ + 6.0f;
+        a->SetPosition(pos, true);
+        ++n;
+    }
+    if (n) {
+        logger::info("Foundation: {} of you set on the plinth's top (they stood where its wall went up)", n);
+    }
+    return n;
 }
 clock::time_point g_foundSpawnedAt{}, g_foundVerifiedAt{};
+std::size_t       g_foundWant{ 0 };  // 0.43.0: how many pieces the last spawn laid out (the self-test's count)
 std::size_t       FoundSpawnParts(FoundState& a_s)
 {
     FoundRemoveParts(a_s);
@@ -89,26 +247,81 @@ std::size_t       FoundSpawnParts(FoundState& a_s)
     }
     g_foundSpawnedAt = clock::now();
     g_foundVerifiedAt = {};
-    for (const auto& part : FM::Parts(a_s.tier)) {
-        auto* base = AsBound(dh->LookupForm(part.form, "Skyrim.esm"));
+    const auto& st = Settings::Get();
+    const bool  indoors = IsInteriorPlace(a_s.ws);
+    struct Want
+    {
+        std::uint32_t form;
+        const char*   plugin;
+        float         x, y, z, yawDeg, scale;
+    };
+    std::vector<Want> want;
+    Plinth::Plan      plan;
+    a_s.plinth = !indoors;  // 0.43.0: a cave's floor is its own: indoors the tiles lie on it as before (no plinth)
+    a_s.top = 0.0f;
+    if (a_s.plinth) {
+        PlinthSurvey ps;
+        plan = FoundPlan(a_s, indoors, &ps);
+        a_s.top = plan.top;
+        for (const auto& q : plan.pieces) {
+            want.push_back({ q.form, q.hearthfires ? "HearthFires.esm" : "Skyrim.esm", q.x, q.y, q.z, q.yawDeg, q.scale });
+        }
+        logger::info("Foundation plinth: radius {:.0f} scale {:.2f}, top {:.0f} over the camp's ground (ground under it {:.0f}..{:.0f}{}), {} ring(s) to {:.0f}, "
+                     "stairs {:.0f} deg x{} (main: scale {:.2f}, meets the ground {:.0f} out), levelled {}{}{}",
+            FM::Radius(a_s.tier), Plinth::Scale(FM::Radius(a_s.tier)), plan.top, plan.top - Plinth::kRise, plan.top - Plinth::kRise, ps.staticHi > -1.0e8f ? std::format(", a road or kept static at {:.0f}", ps.staticHi) : std::string{},
+            plan.rings, plan.bottom, plan.stairYaw, Plinth::kFlightYaws.size(), plan.stairScale, plan.stairFootDist, a_s.leveled,
+            plan.fail != Plinth::Fail::kNone ? std::format("; WARNING {}", Plinth::FailText(plan.fail)) : std::string{},
+            ps.blocker.empty() ? std::string{} : std::format("; left standing in the footprint: {}", ps.blocker));
+    }
+    for (const auto& part : FM::Parts(a_s.tier)) {  // the tiles (and hides) on the top
+        want.push_back({ part.form, "Skyrim.esm", part.x, part.y, a_s.top + part.z, part.yawDeg, part.scale });
+    }
+    g_foundWant = want.size();
+    for (const auto& w : want) {
+        auto* base = AsBound(dh->LookupForm(w.form, w.plugin));
         auto  ref = base ? p->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
         if (!ref) {
-            logger::warn("Foundation: Skyrim.esm {:06X} could not be placed ({})", part.form, base ? "the game refused to place it" : "no such form in Skyrim.esm");
+            logger::warn("Foundation: {} {:06X} could not be placed ({})", w.plugin, w.form, base ? "the game refused to place it" : "no such form");
             continue;
         }
         float wx = 0.0f, wy = 0.0f;
-        ToWorld(a_s.heading, part.x, part.y, wx, wy);
-        ref->SetScale(part.scale);
-        ref->SetPosition(RE::NiPoint3{ a_s.center.x + wx, a_s.center.y + wy, a_s.center.z + part.z });
-        ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_s.heading + part.yawDeg * kPi / 180.0f });
+        ToWorld(a_s.heading, w.x, w.y, wx, wy);
+        ref->SetScale(w.scale);
+        ref->SetPosition(RE::NiPoint3{ a_s.center.x + wx, a_s.center.y + wy, a_s.center.z + w.z });
+        ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_s.heading + w.yawDeg * kPi / 180.0f });
         ref->Disable();  // load its 3D (and collision) again at its own place and scale
         ref->Enable(false);
         a_s.parts.push_back(ref->GetFormID());
     }
-    logger::info("Foundation: {} ({} of {} piece(s)) at ({:.0f},{:.0f},{:.0f}), top {:.0f} above the ground", FM::Label(a_s.tier), a_s.parts.size(),
-        FM::Parts(a_s.tier).size(), a_s.center.x, a_s.center.y, a_s.center.z, FM::Lift(a_s.tier));
+    // the stair sides: their clutter cleared and their grass mown (the footprint itself is cleared, levelled and mown by the camp)
+    if (a_s.plinth) {
+        for (const auto& d : plan.clear) {
+            float wx = 0.0f, wy = 0.0f;
+            ToWorld(a_s.heading, d.x, d.y, wx, wy);
+            const RE::NiPoint3 c{ a_s.center.x + wx, a_s.center.y + wy, a_s.center.z };
+            if (st.clearObjects) {
+                std::unordered_set<RE::FormID> keep(a_s.parts.begin(), a_s.parts.end());
+                const auto more = Ground::ClearObjects(c, d.r, a_s.center.z - 512.0f, a_s.center.z + 700.0f, st.maxClearObjectUnits, st.clearLooseItems, &keep);
+                a_s.cleared.insert(a_s.cleared.end(), more.begin(), more.end());
+            }
+            if (st.clearGrass) {
+                if (!a_s.grassStroke) {
+                    a_s.grassStroke = SkyBuild::Terrain::NewStroke();
+                }
+                if (SkyBuild::Terrain::PaintGrass(a_s.ws, c.x, c.y, d.r, a_s.grassStroke, false)) {
+                    a_s.grass.push_back({ c.x, c.y, d.r });
+                }
+            }
+        }
+        logger::info("Foundation plinth: stair sides: {} ref(s) cleared, {} disc(s) mown", a_s.cleared.size(), a_s.grass.size());
+        FoundLiftActors(a_s);
+    }
+    logger::info("Foundation: {} ({} of {} piece(s)) at ({:.0f},{:.0f},{:.0f}), walking top {:.0f} above the ground", FM::Label(a_s.tier), a_s.parts.size(),
+        want.size(), a_s.center.x, a_s.center.y, a_s.center.z, a_s.top + FM::Lift(a_s.tier));
     return a_s.parts.size();
 }
+// the walking top above the camp's ground (the plinth's top, plus the tiles on a tiled one)
+float FoundLiftOf(const FoundState& a_s) { return (a_s.plinth ? a_s.top : 0.0f) + FM::Lift(a_s.tier); }
 // self-test (a few seconds after the parts are placed, and logged once): every platform reference exists, is enabled and has its 3D
 // (and so its collision); a disabled one is enabled, one without 3D is refreshed once. Returns "" when all is well.
 std::string FoundVerify(FoundState& a_s, bool a_fix)
@@ -134,13 +347,13 @@ std::string FoundVerify(FoundState& a_s, bool a_fix)
             }
         }
     }
-    const auto want = FM::Parts(a_s.tier).size();
+    const auto want = g_foundWant;
     const std::string line = std::format("{} of {} platform reference(s) exist, {} enabled, {} with 3D, {} with a collision object on the root", refs, want, enabled, with3D, withCol);
     return (refs == want && enabled == want && with3D == want) ? std::string{} : line;
 }
 bool FoundPartsMissing(const FoundState& a_s)
 {
-    if (a_s.parts.size() != FM::Parts(a_s.tier).size()) {
+    if (a_s.parts.empty() && (a_s.plinth || !FM::Parts(a_s.tier).empty())) {
         return true;
     }
     return std::ranges::any_of(a_s.parts, [](RE::FormID a_id) {
@@ -154,13 +367,13 @@ bool FoundTopAt(float a_x, float a_y, float& a_z)
     auto*      p = RE::PlayerCharacter::GetSingleton();
     const auto ws = PlaceOf(p).id;
     for (const auto& [owner, s] : g_found) {
-        if (!s.up || s.ws != ws || FM::Lift(s.tier) <= 0.0f || s.parts.size() != FM::Parts(s.tier).size()) {
+        if (!s.up || s.ws != ws || s.parts.empty() || (!s.plinth && FM::Lift(s.tier) <= 0.0f)) {
             continue;  // (no platform standing: pieces stand on the ground, never in the air over a platform that is not there)
         }
         float lx = 0.0f, ly = 0.0f, top = 0.0f;
         ToLocal(s.heading, a_x - s.center.x, a_y - s.center.y, lx, ly);
         if (FM::TopAt(s.tier, lx, ly, top)) {
-            a_z = s.center.z + top;
+            a_z = s.center.z + (s.plinth ? s.top : 0.0f) + top;
             return true;
         }
     }
@@ -278,15 +491,40 @@ std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr)
 }
 
 // ---- Bundles: the camp was pitched / packed (Arrange.h) ----
-void FoundPitchedImpl(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws)
+void FoundPitchedImpl(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws, bool a_leveled = false)
 {
     auto& s = g_found[a_owner];
+    FoundRemoveParts(s);  // (a stale one: its cleared refs come back before the new one clears)
     s.up = true;
+    s.leveled = a_leveled;
     s.center = a_center;
     s.heading = a_heading;
     s.ws = a_ws;
     s.tier = static_cast<std::uint8_t>(FM::ClampTier(s.tier));
     FoundSpawnParts(s);
+}
+std::string FoundCheckImpl(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws, bool a_leveled)
+{
+    FoundState t;
+    if (const auto it = g_found.find(a_owner); it != g_found.end()) {
+        t.tier = it->second.tier;
+    }
+    t.tier = static_cast<std::uint8_t>(FM::ClampTier(t.tier));
+    t.center = a_center, t.heading = a_heading, t.ws = a_ws, t.leveled = a_leveled, t.plinth = true;
+    if (IsInteriorPlace(a_ws)) {
+        return {};
+    }
+    PlinthSurvey ps;
+    const auto   plan = FoundPlan(t, false, &ps);
+    if (!ps.blocker.empty()) {
+        logger::info("Foundation check: refused: something too big to clear or bury stands in the {} footprint: {}", FM::Label(t.tier), ps.blocker);
+        return std::format("Something too big to clear stands where your {} would go (see the log). Pitch a little away from it.", FM::Label(t.tier));
+    }
+    if (plan.fail != Plinth::Fail::kNone) {
+        logger::info("Foundation check: refused: {} (top {:.0f}, {} ring(s), stair scale {:.2f}, levelled {})", Plinth::FailText(plan.fail), plan.top, plan.rings, plan.stairScale, a_leveled);
+        return std::format("The ground here is too steep for your {} to stand flush. Find flatter ground.", FM::Label(t.tier));
+    }
+    return {};
 }
 void FoundPackedImpl(std::uint32_t a_owner)
 {
@@ -327,7 +565,7 @@ bool FoundCraft(int a_tier)
         const auto back = RefundCost(od->cost);
         swapped = std::format(" It replaces the {}{}.", od->label, back.empty() ? "" : std::format(" (back in your pack: {})", back));
     }
-    const float dLift = FM::Lift(a_tier) - FM::Lift(old);
+    const float oldLift = FoundLiftOf(s);
     s.tier = static_cast<std::uint8_t>(a_tier);
     if (FoundSpawnParts(s) == 0) {  // the platform could not be placed: nothing is lifted, nothing is lost
         s.tier = static_cast<std::uint8_t>(old);
@@ -337,6 +575,7 @@ bool FoundCraft(int a_tier)
         logger::error("Foundation: tier {} could not be placed; the camp stays on tier {}", a_tier, old);
         return false;
     }
+    const float dLift = FoundLiftOf(s) - oldLift;
     Bundles::LiftCamp(dLift);  // the fire, the hides and the bench onto the new top
     for (auto& [id, rg] : g_reg) {  // their layout spots (the move key's "back on its own spot") rise with them
         if (rg.owner == h.owner) {
@@ -368,9 +607,10 @@ bool FoundTakeDown()
         return false;
     }
     const auto  back = RefundCost(od->cost);
-    const float dLift = -FM::Lift(s.tier);
+    const float oldLift = FoundLiftOf(s);
     s.tier = 0;
     FoundSpawnParts(s);
+    const float dLift = FoundLiftOf(s) - oldLift;
     Bundles::LiftCamp(dLift);
     for (auto& [id, rg] : g_reg) {  // their layout spots (the move key's "back on its own spot") rise with them
         if (rg.owner == h.owner) {
@@ -529,10 +769,24 @@ std::size_t       FoundSweepOrphans(const FoundState& a_s, clock::time_point a_n
         }
     }
     std::vector<RE::FormID> orphans;
+    // 0.43.0: the plinth's wall rings and stairs (HearthFires' tower base and a stair no other runtime piece of ours uses),
+    // anywhere round the centre: their place depends on the ground they were laid on
+    auto*            dh = RE::TESDataHandler::GetSingleton();
+    const RE::FormID plinthBase = dh ? dh->LookupFormID(Plinth::kBaseForm, "HearthFires.esm") : 0;
+    const RE::FormID plinthStair = dh ? dh->LookupFormID(Plinth::kStairForm, "Skyrim.esm") : 0;
+    float            rMax = 0.0f;
+    for (const int tier : FM::AllTiers()) {
+        rMax = std::max(rMax, FM::Radius(tier));
+    }
     tes->ForEachReferenceInRange(p, dist + 2800.0f, [&](RE::TESObjectREFR* a_ref) {
         auto* b = a_ref ? a_ref->GetBaseObject() : nullptr;
         if (b && (a_ref->GetFormID() >> 24) == 0xFF && !a_ref->IsDeleted()) {
             const auto pos = a_ref->GetPosition();
+            if ((b->GetFormID() == plinthBase || b->GetFormID() == plinthStair) && plinthBase &&
+                std::hypot(pos.x - a_s.center.x, pos.y - a_s.center.y) < rMax + 800.0f && std::abs(pos.z - a_s.center.z) < 2500.0f) {
+                orphans.push_back(a_ref->GetFormID());
+                return RE::BSContainer::ForEachResult::kContinue;
+            }
             for (const auto& w : want) {
                 if (w.base == b->GetFormID() && std::fabs(w.pos.x - pos.x) < 4.0f && std::fabs(w.pos.y - pos.y) < 4.0f && std::fabs(w.pos.z - pos.z) < 4.0f) {
                     orphans.push_back(a_ref->GetFormID());
@@ -596,6 +850,13 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
         return;
     }
     g_foundCheckAt = a_now + 3s;
+    if (!g_foundPending.empty()) {  // 0.43.0: cleared refs whose cell was not loaded when their plinth went
+        const auto before = g_foundPending.size();
+        g_foundPending = Ground::RestoreFlora(g_foundPending, true);
+        if (g_foundPending.size() != before) {
+            logger::info("Foundation: {} cleared ref(s) enabled again now their cell is loaded ({} still waiting)", before - g_foundPending.size(), g_foundPending.size());
+        }
+    }
     const auto owner = CampOwner();
     auto*      p = RE::PlayerCharacter::GetSingleton();
     if (!Bundles::CampStanding(4)) {
@@ -624,9 +885,10 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
     }
     auto& s = g_found[owner];
     if (const auto m = g_foundMigrate.find(owner); m != g_foundMigrate.end() && s.up && p->GetPosition().GetDistance(s.center) < 6000.0f) {
-        const float dLift = FM::Lift(s.tier) - m->second;
+        const float mOld = m->second;
         g_foundMigrate.erase(m);
         FoundSpawnParts(s);  // the old platform's pieces (its saved refs) are deleted, the disc laid
+        const float dLift = FoundLiftOf(s) - mOld;
         Bundles::LiftCamp(dLift);
         for (auto& [id, rg] : g_reg) {
             if (rg.owner == owner) {
@@ -727,6 +989,17 @@ void FoundSave(SKSE::SerializationInterface* a_intfc)
         for (const auto id : s.parts) {
             a_intfc->WriteRecordData(id);
         }
+        // v2 (0.43.0): the plinth
+        const std::uint8_t pl = s.plinth ? 1 : 0, lv = s.leveled ? 1 : 0;
+        a_intfc->WriteRecordData(pl), a_intfc->WriteRecordData(lv), a_intfc->WriteRecordData(s.top), a_intfc->WriteRecordData(s.grassStroke);
+        a_intfc->WriteRecordData(static_cast<std::uint32_t>(s.cleared.size()));
+        for (const auto id : s.cleared) {
+            a_intfc->WriteRecordData(id);
+        }
+        a_intfc->WriteRecordData(static_cast<std::uint32_t>(s.grass.size()));
+        for (const auto& d : s.grass) {
+            a_intfc->WriteRecordData(d[0]), a_intfc->WriteRecordData(d[1]), a_intfc->WriteRecordData(d[2]);
+        }
     }
     a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_layout.spots.size()));
     for (const auto& [key, r] : g_layout.spots) {
@@ -742,6 +1015,10 @@ void FoundSave(SKSE::SerializationInterface* a_intfc)
         a_intfc->WriteRecordData(id), a_intfc->WriteRecordData(gk.first), a_intfc->WriteRecordData(gk.second);
     }
     a_intfc->WriteRecordData(g_wardColour);
+    a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_foundPending.size()));  // v2
+    for (const auto id : g_foundPending) {
+        a_intfc->WriteRecordData(id);
+    }
     logger::info("Co-save: HWF1 v{}: {} foundation(s), {} remembered spot(s), {} built piece spot(s), ward colour {}", kFoundVersion, g_found.size(), g_layout.spots.size(),
         g_slotOf.size(), g_wardColour);
 }
@@ -759,11 +1036,36 @@ bool FoundLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
         a_intfc->ReadRecordData(owner), a_intfc->ReadRecordData(s.tier), a_intfc->ReadRecordData(up), a_intfc->ReadRecordData(s.ws);
         a_intfc->ReadRecordData(s.center), a_intfc->ReadRecordData(s.heading);
         a_intfc->ReadRecordData(np);
-        for (std::uint32_t k = 0; k < np && k < 64; ++k) {
+        for (std::uint32_t k = 0; k < np; ++k) {  // (every id is read: a list longer than any foundation's still parses)
             RE::FormID id = 0, now = 0;
             a_intfc->ReadRecordData(id);
-            if (a_intfc->ResolveFormID(id, now) && now) {
+            if (k < 256 && a_intfc->ResolveFormID(id, now) && now) {
                 s.parts.push_back(now);
+            }
+        }
+        if (a_version >= 2) {
+            std::uint8_t  pl = 0, lv = 0;
+            std::uint32_t nc = 0, ng = 0;
+            a_intfc->ReadRecordData(pl), a_intfc->ReadRecordData(lv), a_intfc->ReadRecordData(s.top), a_intfc->ReadRecordData(s.grassStroke);
+            s.plinth = pl != 0, s.leveled = lv != 0;
+            if (!std::isfinite(s.top)) {
+                s.top = 0.0f;
+            }
+            a_intfc->ReadRecordData(nc);
+            for (std::uint32_t k = 0; k < nc; ++k) {
+                RE::FormID id = 0, now = 0;
+                a_intfc->ReadRecordData(id);
+                if (k < 8192 && a_intfc->ResolveFormID(id, now) && now) {
+                    s.cleared.push_back(now);
+                }
+            }
+            a_intfc->ReadRecordData(ng);
+            for (std::uint32_t k = 0; k < ng; ++k) {
+                std::array<float, 3> d{};
+                a_intfc->ReadRecordData(d[0]), a_intfc->ReadRecordData(d[1]), a_intfc->ReadRecordData(d[2]);
+                if (k < 64) {
+                    s.grass.push_back(d);
+                }
             }
         }
         RE::FormID ws = 0;
@@ -812,6 +1114,18 @@ bool FoundLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
     }
     a_intfc->ReadRecordData(g_wardColour);
     g_wardColour = std::clamp(g_wardColour, -1, 7);
+    g_foundPending.clear();
+    if (a_version >= 2) {
+        std::uint32_t np = 0;
+        a_intfc->ReadRecordData(np);
+        for (std::uint32_t k = 0; k < np; ++k) {
+            RE::FormID id = 0, now = 0;
+            a_intfc->ReadRecordData(id);
+            if (k < 8192 && a_intfc->ResolveFormID(id, now) && now) {
+                g_foundPending.push_back(now);
+            }
+        }
+    }
     logger::info("Co-save: HWF1 v{}: {} foundation(s), {} remembered spot(s), {} built piece spot(s), ward colour {}", a_version, g_found.size(), g_layout.spots.size(),
         g_slotOf.size(), g_wardColour);
     return true;
@@ -824,4 +1138,5 @@ void FoundRevert()
     g_slotOf.clear();
     g_wardColour = -1;
     g_foundCheckAt = {};
+    g_foundPending.clear();
 }

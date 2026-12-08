@@ -14,6 +14,8 @@ CXXFLAGS=${HW_CXXFLAGS:-}   # e.g. -stdlib=libc++ -I<llvm>/include/c++/v1 -L<llv
 /tmp/hw_test_live_place
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_foundation test_foundation.cpp
 /tmp/hw_test_foundation
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_plinth test_plinth.cpp
+/tmp/hw_test_plinth
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_borrow test_borrow.cpp
 /tmp/hw_test_borrow
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_furntiers test_furntiers.cpp

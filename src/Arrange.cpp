@@ -31,6 +31,8 @@
 #include "DayNight.h"
 #include "Warmth.h"
 #include "FoundationMath.h"
+#include "Ground.h"
+#include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later): the plinth's stair sides are mowed
 #include "BorrowLedger.h"
 #include "Quota.h"
 #include "BenchGuardMath.h"
@@ -2035,9 +2037,16 @@ namespace HW::Arrange
     float FoundationLift(std::uint32_t a_owner)
     {
         const auto it = g_found.find(a_owner);
-        return it != g_found.end() ? FM::Lift(it->second.tier) : 0.0f;
+        return it != g_found.end() && it->second.up ? FoundLiftOf(it->second) : 0.0f;
     }
-    void FoundationPitched(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws) { FoundPitchedImpl(a_owner, a_center, a_heading, a_ws); }
+    void FoundationPitched(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws, bool a_leveled)
+    {
+        FoundPitchedImpl(a_owner, a_center, a_heading, a_ws, a_leveled);
+    }
+    std::string FoundationCheck(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws, bool a_leveled)
+    {
+        return FoundCheckImpl(a_owner, a_center, a_heading, a_ws, a_leveled);
+    }
     void FoundationPacked(std::uint32_t a_owner) { FoundPackedImpl(a_owner); }
     bool FoundationTopAt(float a_x, float a_y, float& a_z) { return FoundTopAt(a_x, a_y, a_z); }
     // 0.37.4: a stone fire pit stands (a built piece of its base that is up and enabled)
@@ -2057,13 +2066,16 @@ namespace HW::Arrange
         const auto it = g_found.find(a_owner);
         const int  tier = it != g_found.end() ? it->second.tier : 0;
         const float r = FM::Radius(tier);
-        if (FM::MaterialOf(tier) == FM::kDirt) {  // the dirt pad's edge fades into the ground: the 0.37.0 disk (330 / 400 for the small one)
-            a_flat = r * 0.76f, a_clear = r * 0.92f;
-        } else {  // tiles: level a little past the rim, clear past that
-            a_flat = r + 40.0f, a_clear = r + 100.0f;
-        }
+        // 0.43.0: every foundation is a raised plinth: the ground is levelled well past its wall (where its stairs meet the
+        // ground) and cleared just past it (its stair sides are cleared by the plinth itself)
+        a_flat = r + Plinth::kLevelMargin, a_clear = r + Plinth::kClearMargin;
     }
     std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
+    RE::TESBoundObject* Horsefeed()
+    {
+        auto* f = HWForm(kHorsefeed);
+        return f ? f->As<RE::TESBoundObject>() : nullptr;
+    }
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
         if (a_type == kGardenRecord) {  // 0.38.0 (absent in older saves: no planters yet)

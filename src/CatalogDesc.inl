@@ -326,7 +326,7 @@
         }
         // 0.40.0 the Route Planning Table (Bundles.cpp)
         if (a_label == "Route planning table"sv) {
-            return "A war-room table with a campaign map. With your own horse nearby, plan a route: the world map opens and you can fast travel from it, even in Survival Mode. Your horse comes along; the trip costs horse feed (one per 6 cells) and the travel time. Camp rank II."sv;
+            return "A war-room table with a campaign map. With your own horse nearby, plan a route: the world map opens and you can fast travel from it, even in Survival Mode. Your horse comes along; the trip costs one Horsefeed (cook it at any cooking pot from vegetables or fruit) and the travel time, and you break camp as you ride out. Camp rank II."sv;
         }
         // 0.41.0 the camp well (CampWell.cpp)
         if (a_label == "Camp well"sv) {

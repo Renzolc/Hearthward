@@ -28,8 +28,16 @@ struct FoundState
     RE::NiPoint3            center{};  // the camp's centre on its ground (Bundles' groundZ)
     float                   heading{ 0.0f };
     std::vector<RE::FormID> parts;
+    // 0.43.0 the raised plinth (src/PlinthMath.h)
+    bool                    plinth{ false };     // a plinth stands (outdoors); indoors the tiles lie on the floor as before
+    bool                    leveled{ false };    // the camp's ground was levelled under it (its plan assumed the levelled shape)
+    float                   top{ 0.0f };         // the plinth's dirt top above centre.z
+    std::vector<RE::FormID> cleared;             // refs it disabled on its stair sides (enabled again when it goes)
+    std::uint64_t           grassStroke{ 0 };    // the SkyBuild grass stroke that mows its stair sides
+    std::vector<std::array<float, 3>> grass;     // the mowed discs (world x, y, radius)
 };
 std::unordered_map<std::uint32_t, FoundState>                        g_found;   // by owner (the camp)
+std::vector<RE::FormID>                                              g_foundPending;  // 0.43.0: cleared refs to enable again once their cell is loaded
 std::unordered_map<std::uint32_t, float>                             g_foundMigrate;  // 0.37.3: owner -> the old raised platform's height, until the camp is lowered onto its disc
 FM::Layout                                                           g_layout;  // remembered spots
 std::unordered_map<RE::FormID, std::pair<std::uint16_t, std::uint16_t>> g_slotOf;  // built piece -> (spot group index, spot)

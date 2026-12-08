@@ -55,6 +55,10 @@ EXTRA['Skyrim.esm'].update({
     0x023ABE: (b'NPC_', 'EncWolf'), 0x066AF6: (b'STAT', 'ArcheryTarget'),
     0x05ACE4: (b'MISC', 'IngotIron'), 0x05ACE5: (b'MISC', 'IngotSteel'),
 })
+# 0.43.0 the plinth (src/PlinthMath.h): HearthFires' tower base and the treasury stairs; Horsefeed recipes (esp/build_menu_records.py)
+EXTRA.setdefault('HearthFires.esm', {}).update({0x003766: (b'STAT', 'BYOHBYOHWRtowerBASEK01')})
+EXTRA['Skyrim.esm'].update({0x0B39D5: (b'STAT', 'MrkTreasuryStairs01'), 0x0A5CB3: (b'KYWD', 'CraftingCookpot'), 0x064B3F: (b'ALCH', 'FoodCabbage'),
+    0x064B41: (b'ALCH', 'FoodPotato'), 0x0669A5: (b'ALCH', 'FoodLeek'), 0x10D666: (b'ALCH', 'FoodGourd'), 0x064B42: (b'ALCH', 'FoodTomato')})
 EXTRA['Skyrim.esm'].update({0x04B0BA: (b'INGR', 'Wheat'), 0x064B40: (b'ALCH', 'FoodCarrot'), 0x064B2E: (b'ALCH', 'FoodApple'), 0x064B2F: (b'ALCH', 'FoodApple02'),
     0x068D78: (b'FACT', 'PlayerHorseFaction'), 0x0CDD84: (b'RACE', 'WerewolfBeastRace'), 0x0A0E56: (b'KYWD', 'VendorItemFoodRaw'),
     0x0B0A00: (b'REFR', 'RiftenCarriageMarker')})

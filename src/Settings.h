@@ -189,6 +189,8 @@ namespace HW
         int   alchemyTotemGoldMin{ 200 };    // iAlchemyTotemGoldMin (0.40.0): the least gold a boosted brew gains, 0-5000
         int   alchemyTotemGoldMax{ 500 };    // iAlchemyTotemGoldMax (0.40.0): the most gold a boosted brew gains (each brew rolls between, in steps of 10), 0-5000
         float alchemyTotemXPMult{ 1.0f };    // fAlchemyTotemXPMult (0.40.0): Alchemy experience for the bonus, 1.0 = as if the potion had been worth that much more, 0-5
+        int   alchemyTotemXPMinPct{ 100 };   // iAlchemyTotemXPMinPct (0.43.0): Alchemy experience bonus of the lowest-tier boosted brew, % of its own, 0-1000
+        int   alchemyTotemXPMaxPct{ 500 };   // iAlchemyTotemXPMaxPct (0.43.0): of the highest tier (the most gold), 0-1000
         int   alchemyTotemPotions{ 5 };      // iAlchemyTotemPotions (0.40.0): boosted brews per window (0 = no limit), 0-100
         float alchemyTotemCooldownMinutes{ 30.0f };  // fAlchemyTotemCooldownMinutes (0.40.0): real minutes the totem rests after the last boosted brew of a window, 0-1440
         float planterHours{ 12.0f };         // fPlanterHours (0.38.0): game hours a planted ingredient takes to give a yield (and to grow again after a harvest), 1-240
@@ -250,7 +252,7 @@ namespace HW
         float dummyCooldownMinutes{ 30.0f }; // fDummyCooldownMinutes (0.40.0): real minutes the dummy teaches nothing after the last level-up of a window, 0-1440
         // 0.40.0 Route Planning Table
         bool  routeTable{ true };            // bRouteTable: the Route Planning Table opens the map for a horse trip (fast travel, Survival Mode too)
-        float routeCellsPerFeed{ 6.0f };     // fRouteCellsPerFeed: one horse feed per this many exterior cells of a trip, 1-100
+        float routeCellsPerFeed{ 6.0f };     // fRouteCellsPerFeed: 0.43.0 unused (a trip eats one Horsefeed); still read so an old INI line is harmless
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

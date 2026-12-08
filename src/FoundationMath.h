@@ -36,6 +36,7 @@
 #include <string>
 #include <tuple>
 #include <vector>
+#include "PlinthMath.h"
 
 namespace FoundationMath
 {
@@ -121,7 +122,10 @@ namespace FoundationMath
     inline int   MaterialOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? m : 0; }
     inline int   SizeOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? z : 0; }
     inline float Radius(int a_tier) { return kRadius[static_cast<std::size_t>(SizeOf(a_tier))]; }
+    // 0.43.0: above the plinth's dirt top (src/PlinthMath.h): 0 on the dirt foundation, the middle tile's top on a tiled one
     inline float Lift(int a_tier) { return MaterialOf(a_tier) == kDirt ? 0.0f : kCentreLift; }  // the walking top (the middle tile; the rest within 2.1)
+    // the tiles' disc: inside the plinth's wooden rim
+    inline float TileRadius(int a_tier) { return Plinth::InnerRadius(Radius(a_tier)) - 2.0f; }
     inline std::string Label(int a_tier)
     {
         const int m = MaterialOf(a_tier), z = SizeOf(a_tier);
@@ -169,15 +173,10 @@ namespace FoundationMath
     {
         const int         tier = Migrate(a_tier);
         const int         mat = MaterialOf(tier);
-        const float       R = Radius(tier);
+        const float       R = TileRadius(tier);  // 0.43.0: laid on the plinth's top, inside its rim
         std::vector<Part> v;
         if (mat == kDirt) {
-            const float s = 0.85f * R / kRadius[0];
-            v.push_back({ kDirtPad, 0.0f, -20.0f, -4.0f, 90.0f, s });  // the 0.37.0 pad, scaled to the size
-            if (SizeOf(tier) > 0) {
-                v.push_back({ kDirtPad, 0.0f, -20.0f, -5.0f, 45.0f, s });  // a second patch turned 45 degrees: an octagon
-            }
-            return v;
+            return v;  // 0.43.0: the plinth's own dirt top is the dirt foundation (the 0.37.0 road-dirt pad is gone)
         }
         const auto& md = kMaterialDefs[static_cast<std::size_t>(mat)];
         const auto  rings = Rings(R);
@@ -202,18 +201,17 @@ namespace FoundationMath
         }
         return v;
     }
-    // the walking surface under a point of the camp's frame: true and its height above the ground on the disc (a margin in
-    // from its edge), false off it or on the dirt pad (pieces stand on the ground there)
+    // the walking surface under a point of the camp's frame: true and its height above the plinth's dirt top inside the rim
+    // (a margin in from it), false off it. 0.43.0: the dirt foundation is raised too (its top is the plinth's dirt).
     inline bool TopAt(int a_tier, float a_x, float a_y, float& a_z, float a_margin = 12.0f)
     {
         const int tier = Migrate(a_tier);
-        if (Lift(tier) <= 0.0f || std::hypot(a_x, a_y) > Radius(tier) - a_margin) {
+        if (std::hypot(a_x, a_y) > Plinth::InnerRadius(Radius(tier)) - a_margin) {
             return false;
         }
         a_z = Lift(tier);
         return true;
     }
-    inline float StairFoot(int) { return 0.0f; }  // 0.37.3: no stairs (the disc is 3 units high)
 
     // ---- saved layouts: where you put each crafted piece, by its spot, relative to the camp ----
     struct Rel

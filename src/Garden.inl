@@ -50,6 +50,9 @@
 //   Twins from 0.38/0.39 (magnitude 0) keep the old fAlchemyTotemBonus doubling.
 //   Experience: the bonus also counts as Alchemy skill use (PlayerCharacter::AddSkillExperience, bonus x fAlchemyTotemXPMult): the
 //   experience the potion would have given had it been worth that much more.
+//   0.43.0 (Alex): the experience bonus is 100-500% of the brew's own experience (its value as skill use), by its tier: the gold
+//   roll's place between the least and the most (200 -> 100%, 275 -> 200%, 350 -> 300%, 425 -> 400%, 500 -> 500% by default),
+//   x fAlchemyTotemXPMult. Only the boosted brews (iAlchemyTotemPotions, 5) get it.
 //   Limit: iAlchemyTotemPotions boosted brews (5), then the totem rests fAlchemyTotemCooldownMinutes of real time (30; Quota.cpp,
 //   co-save HWJ1, wall clock, so it runs on while the game is closed and a reload does not reset it). Brews while it rests are
 //   ordinary. Each boosted brew says the gold and how many are left; a resting totem says how long.
@@ -197,6 +200,18 @@ std::int32_t BrewRollGold()
     static std::mt19937 rng{ std::random_device{}() };
     const int steps = (hi - lo) / 10;
     return lo + 10 * std::uniform_int_distribution<int>(0, std::max(steps, 0))(rng);
+}
+// 0.43.0: the experience bonus of a boosted brew, in percent: its tier (where its gold roll falls between the least and the most)
+// from iAlchemyTotemXPMinPct to iAlchemyTotemXPMaxPct, in steps of 100% (100, 200, 300, 400, 500 by default)
+int BrewXPPercent(std::int32_t a_gold)
+{
+    const auto& s = Settings::Get();
+    const int   lo = std::min(s.alchemyTotemGoldMin, s.alchemyTotemGoldMax), hi = std::max(s.alchemyTotemGoldMin, s.alchemyTotemGoldMax);
+    const int   pLo = std::min(s.alchemyTotemXPMinPct, s.alchemyTotemXPMaxPct), pHi = std::max(s.alchemyTotemXPMinPct, s.alchemyTotemXPMaxPct);
+    const float t = hi > lo ? std::clamp(static_cast<float>(a_gold - lo) / static_cast<float>(hi - lo), 0.0f, 1.0f) : 1.0f;
+    const int   tiers = std::max((pHi - pLo) / 100, 0);  // 4 steps between 100% and 500%: five tiers
+    const int   tier = static_cast<int>(std::lround(t * static_cast<float>(tiers)));
+    return std::min(pLo + 100 * tier, pHi);
 }
 std::int32_t BrewValue(std::int32_t a_base)
 {
@@ -554,19 +569,26 @@ void BrewFlush()
             }
             ++s;
             Quota::Use(Quota::Kind::kBrew);
-            const float xp = static_cast<float>(std::max(gained, 0)) * Settings::Get().alchemyTotemXPMult;
+            // 0.43.0: an Alchemy experience bonus of iAlchemyTotemXPMinPct..iAlchemyTotemXPMaxPct (100..500%) of what the brew itself
+            // gives (the game's skill use for a brewed potion is its value), scaling with the brew's tier: the gold it rolled, from
+            // the least (100%) to the most (500%)
+            const auto& st = Settings::Get();
+            const int   pct = BrewXPPercent(gained);
+            const float xp = static_cast<float>(std::max(orig->GetGoldValue(), 1)) * static_cast<float>(pct) / 100.0f * st.alchemyTotemXPMult;
             if (xp > 0.0f) {
                 p->AddSkillExperience(RE::ActorValue::kAlchemy, xp);
             }
-            logger::info("Alchemy totem: +{} gold, +{:.0f} Alchemy skill use; totem {}", gained, xp, Quota::StatusLine(Quota::Kind::kBrew));
+            logger::info("Alchemy totem: +{} gold, +{}% Alchemy experience (+{:.0f} skill use on a brew worth {}); totem {}", gained, pct, xp, orig->GetGoldValue(),
+                Quota::StatusLine(Quota::Kind::kBrew));
             const auto left = Quota::Remaining(Quota::Kind::kBrew);
+            const auto xpText = xp > 0.0f ? std::format(", +{}% Alchemy experience", pct) : std::string{};
             if (Quota::Cap(Quota::Kind::kBrew) <= 0) {
-                Notify(std::format("Alchemy totem: +{} gold on this brew.", gained));
+                Notify(std::format("Alchemy totem: +{} gold{} on this brew.", gained, xpText));
             } else if (left > 0) {
-                Notify(std::format("Alchemy totem: +{} gold on this brew ({} of {} left).", gained, left, Quota::Cap(Quota::Kind::kBrew)));
+                Notify(std::format("Alchemy totem: +{} gold{} on this brew ({} of {} left).", gained, xpText, left, Quota::Cap(Quota::Kind::kBrew)));
             } else {
                 g_brew.restSaid = true;
-                Notify(std::format("Alchemy totem: +{} gold on this brew. The totem rests for {} of real time.", gained,
+                Notify(std::format("Alchemy totem: +{} gold{} on this brew. The totem rests for {} of real time.", gained, xpText,
                     QuotaMath::LeftText(Quota::SecondsLeft(Quota::Kind::kBrew))));
             }
         }

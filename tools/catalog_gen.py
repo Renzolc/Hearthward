@@ -201,7 +201,7 @@ EXTRA_PIECES = [
     (0x000E6C, 'Hearthward.esp', 'HW_GardenPlanterLarge', 'Large garden planter', 'Crafting stations I', [(FW, 8), (IR, 2), (LS, 2)], 'ACTI', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif'),
     # 0.40.0: the Route Planning Table (the war-room table with its campaign map, vanilla meshes by path: CivilWarTable01.nif and
     # CWMapMarkers01.nif). Activate it ("Plan route") with your horse nearby: the world map opens and fast travel works from it,
-    # Survival Mode too; it costs horse feed and passes the travel time (src/RouteTable.inl). The map is an extra laid on the
+    # Survival Mode too; it costs one Horsefeed (0.43.0) and passes the travel time (src/RouteTable.inl). The map is an extra laid on the
     # table top (a Hearthward.esp ACTI with the same prompt; it moves, packs and is taken down with the table).
     (0x000E6E, 'Hearthward.esp', 'HW_RouteTable', 'Route planning table', 'Crafting stations I', [(FW, 6), (LS, 2), (IR, 1)], 'ACTI', 'Clutter\\CivilWar\\CivilWarTable01.nif',
      [(0x000E6F | 0x80000000, -1)]),

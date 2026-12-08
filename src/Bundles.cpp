@@ -2220,8 +2220,27 @@ namespace HW::Bundles
                 g_clearedR = ClearR(a_kind) + s.objectClearMarginUnits;
                 g_keepUntil = clock::now() + 150s, g_keepNext = clock::now() + 4s;
             }
+            if (a_kind == kNeutral && !indoors) {
+                // 0.43.0: can its plinth stand flush here (the clearing has run: what is left in the footprint is kept on purpose)?
+                // If not, everything this set-up did is undone and the camp is refused, naming why
+                const auto why = Arrange::FoundationCheck(Arrange::OwnerId('C', "4"), c.center, c.heading, ws, leveled);
+                if (!why.empty()) {
+                    const auto later = Ground::RestoreFlora(c.flora, true);
+                    if (c.stroke) {
+                        SkyBuild::Terrain::QueueRestore(c.stroke);
+                        if (grass) {
+                            SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, ClearR(a_kind) + s.objectClearMarginUnits, c.stroke, true);
+                        }
+                    }
+                    logger::info("{}: refused by the foundation check; {} cleared ref(s) enabled again ({} unloaded), ground and grass restored", d.id, c.flora.size() - later.size(),
+                        later.size());
+                    c = Camp{};
+                    g_clearedR = 0.0f, g_keepUntil = {};
+                    return refuse(why);
+                }
+            }
             if (a_kind == kNeutral) {  // 0.37.0: its foundation (the dirt pad, or the raised one you built) goes down first
-                Arrange::FoundationPitched(Arrange::OwnerId('C', "4"), c.center, c.heading, ws);
+                Arrange::FoundationPitched(Arrange::OwnerId('C', "4"), c.center, c.heading, ws, leveled);
             }
             if (a_kind == kWar) {
                 g_warTent = PickWarTent();
@@ -3636,9 +3655,13 @@ namespace HW::Bundles
                 Notify(why);
                 return;
             }
-            const auto feed = FeedCount(player);
+            // 0.43.0 (Alex): a trip eats one Horsefeed (cooked at any cooking pot from vegetables and fruit); none, no trip
+            auto*      hf = Arrange::Horsefeed();
+            const auto feed = hf ? player->GetItemCount(hf) : 0;
             if (feed <= 0) {
-                Notify("You have no feed for your horse: wheat, carrots or apples.");
+                Notify(hf ? "You have no Horsefeed for your horse. Cook some at a cooking pot from vegetables or fruit." : "Horsefeed is missing from Hearthward.esp: no trips.");
+                Sounds::Play(Sounds::Cue::Fail);
+                logger::info("Route table: refused, no Horsefeed (form {})", hf ? "found" : "MISSING");
                 return;
             }
             if (!FastTravel::Enabled()) {
@@ -3655,8 +3678,8 @@ namespace HW::Bundles
             g_route.startHours = HoursNow();
             g_route.horse = horse->GetFormID();
             g_route.feedHad = feed;
-            const auto cells = static_cast<std::int32_t>(std::floor(static_cast<float>(feed) * s.routeCellsPerFeed));
-            Notify(std::format("Plan your route: pick a destination on the map. Your feed lasts about {} cells.", cells));
+            Notify(std::format("Plan your route: pick a destination on the map. The trip costs one Horsefeed (you have {}){}.", feed,
+                g_camps[kNeutral].active ? ", and you break camp as you leave" : ""));
             logger::info("Route table: armed (horse {:08X} '{}', {} feed, survival {}, SMI {})", horse->GetFormID(), horse->GetName(), feed, SurvivalOn(),
                 REX::W32::GetModuleHandleW(L"SurvivalModeImproved.dll") != nullptr);
             if (auto* q = RE::UIMessageQueue::GetSingleton()) {
@@ -3669,23 +3692,23 @@ namespace HW::Bundles
             auto*      ws = a_player->GetWorldspace();
             const bool sameWs = (ws ? ws->GetFormID() : 0) == g_route.fromWs;
             const float cells = sameWs ? Dist2D(a_player->GetPosition(), g_route.from) / kCell : 12.0f;  // another worldspace: a long trip
-            const auto need = std::max(1, static_cast<std::int32_t>(std::ceil(cells / s.routeCellsPerFeed)));
-            std::int32_t left = need;
-            auto inv = a_player->GetInventoryCounts([](RE::TESBoundObject& a_o) { return IsFeed(&a_o); });
-            std::vector<RE::TESBoundObject*> order(f.feed.begin(), f.feed.end());  // wheat first, then carrots, apples, anything else
-            for (const auto& [obj, cnt] : inv) {
-                if (std::ranges::find(order, obj) == order.end()) {
-                    order.push_back(obj);
-                }
+            // 0.43.0: one Horsefeed a trip, whatever the distance
+            const std::int32_t need = 1;
+            std::int32_t       left = need;
+            if (auto* hf = Arrange::Horsefeed(); hf && a_player->GetItemCount(hf) > 0) {
+                a_player->RemoveItem(hf, 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                left = 0;
             }
-            for (auto* obj : order) {
-                const auto it = inv.find(obj);
-                if (left <= 0 || it == inv.end() || it->second <= 0) {
+            // 0.43.0 (Alex): the camp you rode away from is broken down (its bundle back in your pack, its ground and clutter restored)
+            std::string broke;
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                auto& c = g_camps[k];
+                if (!c.active || (c.worldspace && c.worldspace != g_route.fromWs) || Dist2D(c.center, g_route.from) > 8000.0f) {
                     continue;
                 }
-                const auto n = std::min(left, it->second);
-                a_player->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-                left -= n;
+                logger::info("Route table: breaking down the {} left behind at ({:.0f},{:.0f})", kDefs[k].id, c.center.x, c.center.y);
+                PackUp(k, true);
+                broke = k == kNeutral ? " You broke camp before you rode out." : std::format(" You packed up the {} before you rode out.", kDefs[k].name);
             }
             const bool short_ = left > 0;
             // your horse comes along (the engine brings a horse you ride; one standing nearby is moved to you)
@@ -3717,8 +3740,8 @@ namespace HW::Bundles
                 tired = " You're Road-Weary for a few hours.";
             }
             const auto ate = need - left;
-            Notify(std::format("You arrive after {:.0f} hours on the road. Your horse ate {} feed{}.{}", hours, ate,
-                short_ ? " (all you had: it needs twice the rest)" : "", tired));
+            Notify(std::format("You arrive after {:.0f} hours on the road. Your horse ate {} Horsefeed{}.{}{}", hours, ate,
+                short_ ? " (you had none left: it needs twice the rest)" : "", broke, tired));
             Sites::OnCaravanTrip();
             logger::info("Route table: arrived after {:.1f} h, {:.1f} cells, {} of {} feed eaten, horse {:08X} {}, fast travel switched on {}, survival {}", hours, cells,
                 ate, need, g_route.horse, moved ? "moved to you" : "came along", g_route.switched, SurvivalOn());
