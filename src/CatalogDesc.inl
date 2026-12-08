@@ -328,6 +328,10 @@
         if (a_label == "Route planning table"sv) {
             return "A war-room table with a campaign map. With your own horse nearby, plan a route: the world map opens and you can fast travel from it, even in Survival Mode. Your horse comes along; the trip costs horse feed (one per 6 cells) and the travel time. Camp rank II."sv;
         }
+        // 0.41.0 the camp well (CampWell.cpp)
+        if (a_label == "Camp well"sv) {
+            return "A farmstead well with its bucket and winch. With Tears of Kyne, draw water to refill your waterskins and bottles and drink your fill, the same as at that mod's town wells. Without it you draw a Jug of Water (CACO) or just drink. Packs up and comes back with the camp; take it down at the bench for its materials back. No camp rank needed."sv;
+        }
         return "A piece for your camp or home."sv;
     }
 

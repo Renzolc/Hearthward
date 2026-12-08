@@ -534,3 +534,5 @@ Actor::GetOccupiedFurniture
 # 0.40.2 bench exit guard (src/BenchGuard.inl)
 Actor::StopInteractingQuick
 ControlMap::GetSingleton
+# 0.41.0 camp well (src/CampWell.cpp): BGSKeywordForm::AddKeyword / HasKeyword / TESForm::HasKeywordByEditorID are linked CommonLib code (no header inline ID);
+# PlayerCharacter::GetItemCount, ActivateRef, PlaceObjectAtMe, LookupByEditorID and the data-handler lookups are listed above.

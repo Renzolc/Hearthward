@@ -162,6 +162,7 @@ namespace HW::Sites
     std::vector<TestLine> TestLairHearts();
     std::vector<TestLine> TestSlots();       // 0.36.0: every catalog piece has a spot; a crafted piece builds into it, a variant swaps; the bedroll
     std::vector<TestLine> TestGarden();      // 0.38.0: the Alchemy totem (camp brews worth double) and the garden planters
+    std::vector<TestLine> TestWell();        // 0.41.0: the camp well (Tears of Kyne refills waterskins at it)
     std::vector<TestLine> TestAddons();   // 0.33.1: style ranks migrate into camp rank; placed add-on helpers
     std::vector<TestLine> TestMigration();       // 0.29.0: seed the spawned sites' storage, run the camp-to-base migration on them, check nothing was lost
     std::vector<TestLine> TestMigrationAfter();  // 0.29.0: a few seconds later: the hosts are gone, the road switched, ledger and stash kept

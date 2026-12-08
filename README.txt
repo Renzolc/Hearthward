@@ -1,5 +1,5 @@
 Renzo-Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (SE 1.5.97, AE 1.6.640+, 1.7.x)
-Version 0.40.2
+Version 0.41.0
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify
@@ -32,9 +32,9 @@ USES
 
 SOURCE CODE
   The complete corresponding source of this release is available, free of charge:
-  - as the optional file "Hearthward 0.40.2 Source (GPL-3.0)" on the same Nexus page
-    (Renzo-Hearthward-0.40.2-source.zip: text source only, no binaries, no archives), and
-  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.40.2).
+  - as the optional file "Hearthward 0.41.0 Source (GPL-3.0)" on the same Nexus page
+    (Renzo-Hearthward-0.41.0-source.zip: text source only, no binaries, no archives), and
+  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.41.0).
   It contains the CMake project (CMakeLists.txt, vcpkg.json manifest), src/, tests/,
   third_party/, the plugin and layout build scripts (esp/build_esp.py, tools/layouts.py,
   tools/iddb_check.py, tools/iddb_multi.py, tools/verify_ids.py) and the CommonLibSSE-NG source under external/.

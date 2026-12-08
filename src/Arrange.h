@@ -167,6 +167,7 @@ namespace HW::Arrange
     std::vector<std::array<std::string, 3>> TestSlots();  // test mode, main thread: status, name, detail
     // ---- 0.38.0 the Alchemy totem and the garden planters (src/Garden.inl) ----
     std::vector<std::array<std::string, 3>> TestGarden();    // test mode, main thread: status, name, detail
+    std::vector<std::array<std::string, 3>> TestWell();      // 0.41.0 test mode, main thread: the camp well (Tears of Kyne refills)
     std::vector<std::string>                GardenStatus();  // the Status page's lines (any thread; refreshed every 2 s on the main thread)
 
     void Save(SKSE::SerializationInterface* a_intfc);

@@ -156,6 +156,8 @@ const std::vector<SlotGroup>& SlotGroups()
         { "planters", "down the right of the camp", { "Garden planter", "Large garden planter" }, { { 860, -280, 90 }, { 860, 40, 90 }, { 860, 360, 90 } } },
         // 0.40.0 (appended): the Route Planning Table by the hitching post, where the horse waits
         { "route table", "by the hitching post", { "Route planning table" }, { { -900, -560, 90 } } },
+        // 0.41.0 (appended): the camp well, out on the left of the camp past the drying rack
+        { "well", "out on the left of the camp", { "Camp well" }, { { -1000, 280, 90 } } },
     };
     return g;
 }

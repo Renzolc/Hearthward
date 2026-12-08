@@ -54,8 +54,10 @@ C = {n: i for i, (n, _) in enumerate(CATS)}
 
 MATS = ['Firewood01', 'Leather01', 'LeatherStrips', 'IngotIron', 'IngotSteel', 'WolfPelt', 'RuinsLinenPile01',
         # 0.36.3 the ward bubbles: a filled soul gem a tier, with the salts and metals that hold a ward (appended)
-        'SoulGemLesserFilled', 'SoulGemCommonFilled', 'SoulGemGreaterFilled', 'Ectoplasm', 'VoidSalts', 'IngotQuicksilver', 'IngotIMoonstone', 'IngotGold']
-FW, LE, LS, IR, ST, WP, LN, GL, GC, GG, EC, VS, QS, MS, GO = MATS
+        'SoulGemLesserFilled', 'SoulGemCommonFilled', 'SoulGemGreaterFilled', 'Ectoplasm', 'VoidSalts', 'IngotQuicksilver', 'IngotIMoonstone', 'IngotGold',
+        # 0.41.0 the camp well's bucket (appended)
+        'Bucket01']
+FW, LE, LS, IR, ST, WP, LN, GL, GC, GG, EC, VS, QS, MS, GO, BK = MATS
 
 # (EDID, label, category, [(material, n)...])
 PIECES = [
@@ -203,6 +205,10 @@ EXTRA_PIECES = [
     # table top (a Renzo-Hearthward.esp ACTI with the same prompt; it moves, packs and is taken down with the table).
     (0x000E6E, 'Renzo-Hearthward.esp', 'HW_RouteTable', 'Route planning table', 'Crafting stations I', [(FW, 6), (LS, 2), (IR, 1)], 'ACTI', 'Clutter\\CivilWar\\CivilWarTable01.nif',
      [(0x000E6F | 0x80000000, -1)]),
+    # 0.41.0: the camp well (the vanilla farm well, FarmWell01.nif, by path). With Tears of Kyne it is one of that mod's refill points
+    # (src/CampWell.cpp: its IvyRefillActivator keyword is put on the well's base in memory, so Tears of Kyne's own activate sink
+    # refills your waterskins and bottles); without it a CACO Jug of Water, or with neither mod only a drink.
+    (0x000E78, 'Renzo-Hearthward.esp', 'HW_CampWell', 'Camp well', 'Camp basics', [(FW, 6), (IR, 2), (BK, 1)], 'ACTI', 'Architecture\\Farmhouse\\FarmWell01.nif'),
 ]
 
 

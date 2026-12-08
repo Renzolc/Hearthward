@@ -20,6 +20,7 @@
 #include "KeyMap.h"
 #include "Sounds.h"
 #include "Catalog.h"
+#include "CampWell.h"
 #include "Bundles.h"
 #include "Lair.h"
 #include "Settings.h"
@@ -1741,6 +1742,18 @@ namespace HW::Arrange
     }
     std::vector<std::array<std::string, 3>> TestSlots() { return SlotTests(); }
     std::vector<std::array<std::string, 3>> TestGarden() { return GardenTests(); }  // 0.38.0
+    std::vector<std::array<std::string, 3>> TestWell()  // 0.41.0 the camp well: its forms and Tears of Kyne's path (CampWell.cpp), its piece and spot
+    {
+        auto       out = CampWell::Tests();
+        const auto wi = PieceByLabel("Camp well");
+        const auto* g = IsCat(wi) ? SlotGroupOf(wi) : nullptr;
+        out.push_back({ IsCat(wi) && g ? "PASS" : "FAIL", "the camp well is a catalog piece with its own spot",
+            IsCat(wi) ? std::format("rank {}, spot group '{}' ({} spot{})", Catalog::kCats[Catalog::kPieces[wi].cat].rank, g ? g->name : "none", g ? g->spots.size() : 0,
+                            g && g->spots.size() == 1 ? "" : "s") :
+                        std::string("missing from the catalog") });
+        out.push_back({ "INFO", "the camp well's water", CampWell::StatusLine() });
+        return out;
+    }
     std::vector<std::string>                GardenStatus()
     {
         std::scoped_lock lk(g_gardenLineLock);

@@ -24,6 +24,7 @@
 #include <map>
 #include "CampingXP.h"
 #include "Quota.h"
+#include "CampWell.h"
 #include "FurnTiers.h"
 #include "ClearGuard.h"
 #include "PlacementMath.h"
@@ -4167,6 +4168,8 @@ namespace HW::Bundles
                     QueueMain([id] { UseHitch(id); });  // 0.37.2: hitches your horse (the caravan camp's post also lists its stops once hitched)
                 } else if (base && ((f.routeTable && base == f.routeTable) || (f.routeMap && base == f.routeMap))) {
                     QueueMain([] { UseRouteTable(); });  // 0.40.0 the Route Planning Table (the table or the map on it)
+                } else if (CampWell::IsWell(base)) {
+                    QueueMain([id] { CampWell::Use(id); });  // 0.41.0 the camp well (with Tears of Kyne its own sink refills; this only logs)
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -4482,6 +4485,7 @@ namespace HW::Bundles
         if (auto* ui = RE::UI::GetSingleton()) {
             ui->AddEventSink<RE::MenuOpenCloseEvent>(RouteMenuSink::Get());  // 0.40.0 the Route Planning Table's map
         }
+        CampWell::Install();  // 0.41.0 the camp well: Tears of Kyne's refill keyword on its base, or CACO's jug
     }
 
     namespace

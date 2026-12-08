@@ -63,6 +63,7 @@ File-local IDs (index 01 = this plugin):
     0xE60 SPEL HW_Power_SetUpCamp, 0xE61 MGEF HW_SetUpCampEffect, 0xE62 GLOB HW_Learned_Camp,
     0xE64 ACTI HW_TrophyBoard, 0xE66 CONT HW_HunterChest, 0xE67 ACTI HW_FletchingBench, 0xE69 CONT HW_HunterBowRack,
     0xE6A GLOB HW_HunterRank, 0xE70-0xE75 SPEL rank buffs, 0xE76 MGEF draw speed, 0xE77 MGEF Skinner's Rest mark.
+    0.41.0: 0xE78 ACTI HW_CampWell (the camp well).
     War Camp (pass 2): 0xE01 MISC HW_Bundle_War, 0xE05 COBJ, 0xE11 ACTI HW_CampKit_War, 0xE1B CONT HW_WarRack,
     0xE21 SPEL HW_CampBuff_Drilled (+ MGEF 0xE2A-0xE2C), 0xE41 GLOB HW_CampUp_War.
     Night Roost (pass 3): 0xE02 MISC, 0xE06 COBJ (vampires, Alchemy 30), 0xE12 ACTI kit, 0xE15 ACTI HW_BloodChalice,
@@ -472,7 +473,10 @@ def bundle_records():
              acti(0xE6C, 'HW_GardenPlanterLarge', 'Large Garden Planter', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', (-126, -55, -2, 126, 55, 47), 'Tend'),
              # 0.40.0 the Route Planning Table (vanilla meshes by path: Skyrim.esm CivilWarTable01's table, CWMapActivator01's campaign map)
              acti(0xE6E, 'HW_RouteTable', 'Route Planning Table', 'Clutter\\CivilWar\\CivilWarTable01.nif', (-80, -64, 0, 84, 60, 63), 'Plan route'),
-             acti(0xE6F, 'HW_RouteTableMap', 'Route Planning Table', 'Clutter\\CivilWar\\CWMapMarkers01.nif', (-68, -50, 0, 68, 50, 5), 'Plan route')]
+             acti(0xE6F, 'HW_RouteTableMap', 'Route Planning Table', 'Clutter\\CivilWar\\CWMapMarkers01.nif', (-68, -50, 0, 68, 50, 5), 'Plan route'),
+             # 0.41.0 the camp well (vanilla FarmWell01.nif by path; Skyrim.esm STAT FarmWell01's bounds). No script and no keyword in the
+             # plugin: with Tears of Kyne the DLL puts that mod's IvyRefillActivator keyword on it in memory (src/CampWell.cpp)
+             acti(0xE78, 'HW_CampWell', 'Camp Well', 'Architecture\\Farmhouse\\FarmWell01.nif', (-192, -192, -32, 192, 192, 222), 'Draw water')]
     mgefs = [buff_mgef(f, e, n, av, d) for f, e, n, av, _, d in CAMP_BUFF_EFFECTS]
     mgefs += [buff_mgef(f, e, n, av, d, detrimental=True) for f, e, n, av, _, d in ROAD_WEARY_EFFECTS]
     mags = {f: m for f, _, _, _, m, _ in CAMP_BUFF_EFFECTS + ROAD_WEARY_EFFECTS}

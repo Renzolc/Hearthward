@@ -38,6 +38,8 @@ EXTRA['Skyrim.esm'].update({0x07866A: (b'KYWD', 'CraftingTanningRack'), 0x0DB5D2
     0x034CD6: (b'MISC', 'RuinsLinenPile01'), 0x05ACE5: (b'MISC', 'IngotSteel'), 0x0CB40D: (b'PERK', 'SteelSmithing'),
     0x0DB894: (b'ACTI', 'CombatDummy01')})
 # 0.7.0 pass 3 (Night Roost)
+# 0.41.0 the camp well's recipe: a bucket
+EXTRA['Skyrim.esm'].update({0x012FDF: (b'MISC', 'Bucket01')})
 EXTRA['Skyrim.esm'].update({0x034CDD: (b'INGR', 'BoneMeal'), 0x03AD76: (b'INGR', 'vampireDust'), 0x0A82BB: (b'KYWD', 'Vampire')})
 EXTRA.setdefault('Dawnguard.esm', {}).update({0x018EF3: (b'ALCH', 'DLC1BloodPotion'), 0x00A26E: (b'GLOB', 'DLC1EclipseActive')})
 EXTRA.setdefault('Better Vampires.esp', {}).update({i: (b'SPEL', f'VampireBurnInSun{n:02d}') for n, i in enumerate(
