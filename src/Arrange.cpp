@@ -31,6 +31,7 @@
 #include "FoundationMath.h"
 #include "BorrowLedger.h"
 #include "Quota.h"
+#include "BenchGuardMath.h"
 #include <random>
 #include <filesystem>
 
@@ -1077,6 +1078,7 @@ namespace HW::Arrange
 #include "Foundation.inl"
 #include "Storage.inl"
 #include "Garden.inl"  // 0.38.0 the Alchemy totem and the garden planters
+#include "BenchGuard.inl"  // 0.40.2 the bench exit guard, hold sanity, the menu-key diagnostic
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
         std::atomic<std::uint32_t>                                 g_keyLogs{ 0 };
@@ -1276,6 +1278,7 @@ namespace HW::Arrange
         SlotsInstall();
         StorageInstall();  // 0.37.3
         GardenInstall();   // 0.38.0
+        BenchGuardInstall();  // 0.40.2
         std::thread(PollThread).detach();
     }
 
@@ -1293,6 +1296,7 @@ namespace HW::Arrange
         SlotsTick(a_player);  // 0.36.0: redeploy after a pitch, old saves' stashed pieces, the retired workbench storage
         StorageTick(a_player);  // 0.37.3: storage chests' fronts, a crafting loan to settle
         BrewTick(a_player, now);    // 0.38.0: Alchemy totems built, camp brews
+        BenchGuardTick(a_player, now);  // 0.40.2: leave a bench the game did not, let go of a vanished piece, log a menu key that did nothing
         GardenTick(a_player, now);  // 0.38.0: the planters' plants
         if (!g_snapQueue.empty()) {
             SnapQueue();

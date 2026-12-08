@@ -299,6 +299,7 @@ void TakeKits(RE::PlayerCharacter* a_p)
     if (g_holdAfterCraft) {
         if (auto* q = RE::UIMessageQueue::GetSingleton()) {
             q->AddMessage(RE::CraftingMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);  // leave the bench
+            BenchExitArm("camp craft: crafting menu hidden", false);  // 0.40.2: if the player is still in the bench afterwards, the engine takes them out
         }
     }
 }

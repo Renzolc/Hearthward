@@ -667,6 +667,8 @@ bool OnFloorNow() { return std::abs(g_held.raise) < 1.0f && (!Settings::Get().ar
 RE::FormID g_benchPass{ 0 };
 void       SyncKitGlobals();       // BuildKits.inl (0.33.0)
 void PushAct(Act a_a);
+void KeyDiagNote(std::uint32_t a_code);                 // 0.40.2 BenchGuard.inl
+void BenchExitArm(const char* a_why, bool a_noGrace);   // 0.40.2 BenchGuard.inl
 void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);  // 0.37.3 Storage.inl
 void BrewStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);  // 0.38.0 Garden.inl
 struct BenchActivate
@@ -778,6 +780,9 @@ bool Eat(RE::InputEvent* a_e)
             ++g_hookKeys;
             std::scoped_lock l(g_keyLock);
             g_keys.push_back(code);  // the same path as the input sink's keys (the poll's copy is dropped as a duplicate)
+        }
+        if (b->IsDown() && (code == 0x01 || code == 0x0F || code == 0x10)) {
+            KeyDiagNote(code);  // 0.40.2: Esc, Tab, Q: judged on the main thread 0.7 s later (did a menu open?)
         }
         if (!holding) {
             return false;
