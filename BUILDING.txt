@@ -1,7 +1,7 @@
-Building Renzo-Hearthward 0.40.0 (one SKSE plugin for Skyrim SE 1.5.97, AE 1.6.640+ and 1.7.x)
+Building Renzo-Hearthward 0.40.1 (one SKSE plugin for Skyrim SE 1.5.97, AE 1.6.640+ and 1.7.x)
 ================================================================================
 
-You need: the source (the optional "Source" file on the Nexus page, or https://github.com/Renzolc/Renzo-Hearthward at tag 0.40.0),
+You need: the source (the optional "Source" file on the Nexus page, or https://github.com/Renzolc/Renzo-Hearthward at tag 0.40.1),
 CMake 3.21+, Ninja, a C++23 compiler for Windows x64 (MSVC or clang-cl), and the packages in vcpkg.json (vcpkg). The plugin
 is built against CommonLibSSE-NG 16.7.0, whose exact source is under external/CommonLibSSE-NG (upstream:
 https://github.com/alandtse/CommonLibSSE-NG). Python 3 is needed only for the .esp and the checks below.

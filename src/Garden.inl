@@ -53,6 +53,24 @@
 //   Limit: iAlchemyTotemPotions boosted brews (5), then the totem rests fAlchemyTotemCooldownMinutes of real time (30; Quota.cpp,
 //   co-save HWJ1, wall clock, so it runs on while the game is closed and a reload does not reset it). Brews while it rests are
 //   ordinary. Each boosted brew says the gold and how many are left; a resting totem says how long.
+// 0.40.1 fix (Alex's crash, 2026-12-07: the crafting menu of a Caravan Trunk crashed in ContainerMenu, std::__non_rtti_object):
+//   The twin of a poison was made with AddPoison into a CreatedObjPtr that was released on return. AddPoison does not take a
+//   reference for that pointer (it is typed as a plain BSTSmartPointer), so the release left the twin's refcount at 0 while it
+//   sat in your pack: BGSCreatedObjectManager freed it, the form ID (FF002A72) went to the next form made (the Caravan Trunk), and
+//   the pack entry pointed at freed memory. Now:
+//   - a twin is held for good: Hearthward takes one created-object reference on every twin it makes or finds (IncrementRef) and
+//     never gives it back (g_brew.held). After a load the holds are taken again on every marked twin the save brought back.
+//     AddPoison's pointer is never released.
+//   - the original brew leaves your pack only once the twin resolves (TESForm::LookupByID) to that very AlchemyItem, a dynamic form
+//     with the mark, held and known to BGSCreatedObjectManager; otherwise nothing is swapped (or the twin copies are taken back).
+//   - every 2 s the holds are checked; a twin that no longer resolves to itself is logged ("is gone"), as is a twin named in the
+//     co-save that the save did not bring back.
+//   - the bonus: the engine drops the mark's magnitude (the mark has "no magnitude"), so 0.40.0 read 0 and fell back to x2. The
+//     gold is now kept by Hearthward per twin (co-save HWX1 v2) and put on as costOverride = the twin's own value + gold, after
+//     every load as well. One recipe brewed at camp shares one twin (the engine's de-duplication), so it keeps the gold of its first
+//     boosted brew (200..500); every potion of it is worth that much more.
+//   - on load, your pack and the camp containers are checked: an entry whose item is not an item at all (a freed twin's form ID
+//     reused by a reference) is taken out of the list and logged.
 //
 // ---- Garden planters ----
 // Two catalog pieces sharing the "planters" spot group (three spots down the right of the camp): the Garden planter (Decor I, rank I,
@@ -75,7 +93,7 @@ constexpr float         kSmallPlanterScale = 0.75f;       // the Solitude plante
 constexpr std::uint32_t kGardenRecord = 'HWN1';           // 0.38.0 planted plots and their plant references
 constexpr std::uint32_t kGardenVersion = 1;
 constexpr std::uint32_t kBrewRecord = 'HWX1';             // 0.38.0 Alchemy totems built, camp-brew names, counts
-constexpr std::uint32_t kBrewVersion = 1;
+constexpr std::uint32_t kBrewVersion = 2;                 // 0.40.1 v2: + twin gold bonuses (v1 still read)
 
 RE::TESForm* HWForm(RE::FormID a_local)
 {
@@ -118,6 +136,9 @@ struct BrewState
     bool                                 reapply{ true };
     bool                                 menuSeen{ false };  // 0.40.0: the crafting menu has opened in this session
     bool                                 restSaid{ false };  // 0.40.0: "the totem rests" said once per session
+    std::map<RE::FormID, std::int32_t>   gold;    // 0.40.1: twin -> its gold bonus (co-save HWX1 v2)
+    std::map<RE::FormID, RE::AlchemyItem*> held;  // 0.40.1: twins Hearthward holds a created-object reference on (this session)
+    bool                                 guard{ true };  // 0.40.1: check the inventories once after a load
 };
 BrewState         g_brew;
 std::atomic<bool> g_brewLive{ false };
@@ -182,7 +203,70 @@ std::int32_t BrewValue(std::int32_t a_base)
     const double v = static_cast<double>(std::max(a_base, 0)) * (1.0 + static_cast<double>(Settings::Get().alchemyTotemBonus));
     return static_cast<std::int32_t>(std::lround(std::min(v, 2.0e9)));
 }
-// put the camp-brew value (and name) on a twin that lacks it; true if it had to be put on
+// 0.40.1: a twin that resolves to itself: the very AlchemyItem, a dynamic form, carrying the mark
+bool BrewTwinOk(RE::FormID a_id, const RE::AlchemyItem* a_expect)
+{
+    auto* mark = HWForm(kBrewMarkId) ? HWForm(kBrewMarkId)->As<RE::EffectSetting>() : nullptr;
+    auto* f = RE::TESForm::LookupByID(a_id);
+    if (!f || (a_expect && f != a_expect) || !f->Is(RE::FormType::AlchemyItem) || !f->IsDynamicForm()) {
+        return false;
+    }
+    return HasBrewMark(f->As<RE::AlchemyItem>(), mark);
+}
+// 0.40.1: BGSCreatedObjectManager still keeps this twin
+bool BrewInManager(const RE::AlchemyItem* a_twin)
+{
+    auto* mgr = RE::BGSCreatedObjectManager::GetSingleton();
+    if (!mgr || !a_twin) {
+        return false;
+    }
+    RE::BSSpinLockGuard l(mgr->lock);
+    for (auto* map : { &mgr->potions, &mgr->poisons }) {
+        for (auto& kv : *map) {
+            if (kv.second.magicItem == a_twin) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+// 0.40.1: take Hearthward's own reference on a twin (once a session; never given back, so the engine never frees it)
+void BrewHold(RE::AlchemyItem* a_twin)
+{
+    auto* mgr = RE::BGSCreatedObjectManager::GetSingleton();
+    if (!mgr || !a_twin || !a_twin->IsDynamicForm()) {
+        return;
+    }
+    const auto id = a_twin->GetFormID();
+    if (const auto it = g_brew.held.find(id); it != g_brew.held.end()) {
+        if (it->second == a_twin) {
+            return;
+        }
+        logger::warn("Alchemy totem: camp brew {:08X} is a new form now (the held one was replaced); holding the new one", id);
+    }
+    mgr->IncrementRef(a_twin);
+    g_brew.held[id] = a_twin;
+}
+// 0.40.1: every held twin must still resolve to itself; one that does not is logged and dropped (never touched through the pointer)
+std::size_t BrewCheckHeld()
+{
+    std::size_t gone = 0;
+    for (auto it = g_brew.held.begin(); it != g_brew.held.end();) {
+        if (BrewTwinOk(it->first, it->second)) {
+            ++it;
+            continue;
+        }
+        auto*       now = RE::TESForm::LookupByID(it->first);
+        const auto  nm = g_brew.names.find(it->first);
+        logger::error("Alchemy totem: camp brew {:08X} '{}' is gone (freed or replaced; the ID is now {}) although Hearthward held it", it->first,
+            nm != g_brew.names.end() ? nm->second : std::string("?"), now ? std::format("form type {}", static_cast<int>(now->GetFormType())) : std::string("unused"));
+        ++gone;
+        it = g_brew.held.erase(it);
+    }
+    return gone;
+}
+// put the camp-brew value (and name) on a twin: base value + its gold (0.40.1), or x(1+fAlchemyTotemBonus) for a twin of
+// 0.38..0.40.0 with no gold recorded (only if it lacks an override); true if it had to be put on
 bool BrewApply(RE::AlchemyItem* a_twin, const char* a_name)
 {
     if (!a_twin) {
@@ -193,13 +277,24 @@ bool BrewApply(RE::AlchemyItem* a_twin, const char* a_name)
         a_twin->fullName = a_name;
         changed = true;
     }
-    if (!a_twin->data.flags.any(RE::AlchemyItem::AlchemyFlag::kCostOverride)) {
+    const bool had = a_twin->data.flags.any(RE::AlchemyItem::AlchemyFlag::kCostOverride);
+    if (const auto g = g_brew.gold.find(a_twin->GetFormID()); g != g_brew.gold.end()) {
+        const auto old = had ? a_twin->data.costOverride : -1;
+        a_twin->data.flags.reset(RE::AlchemyItem::AlchemyFlag::kCostOverride);
         const auto base = a_twin->GetGoldValue();  // auto-calculated from the effects (the mark adds nothing)
-        auto*      mark = HWForm(kBrewMarkId) ? HWForm(kBrewMarkId)->As<RE::EffectSetting>() : nullptr;
-        const auto gold = BrewMarkGold(a_twin, mark);
-        a_twin->data.costOverride = gold > 0.0f ? static_cast<std::int32_t>(std::min<double>(std::max(base, 0) + gold, 2.0e9)) : BrewValue(base);
+        const auto want = static_cast<std::int32_t>(std::min<double>(static_cast<double>(std::max(base, 0)) + std::max(g->second, 0), 2.0e9));
+        a_twin->data.costOverride = want;
         a_twin->data.flags.set(RE::AlchemyItem::AlchemyFlag::kCostOverride);
-        logger::info("Alchemy totem: camp brew {:08X} '{}' worth {} (was {})", a_twin->GetFormID(), a_twin->GetName(), a_twin->data.costOverride, base);
+        if (old != want) {
+            logger::info("Alchemy totem: camp brew {:08X} '{}' worth {} ({} + {} gold)", a_twin->GetFormID(), a_twin->GetName(), want, base, g->second);
+            changed = true;
+        }
+    } else if (!had) {
+        const auto base = a_twin->GetGoldValue();
+        a_twin->data.costOverride = BrewValue(base);
+        a_twin->data.flags.set(RE::AlchemyItem::AlchemyFlag::kCostOverride);
+        logger::info("Alchemy totem: older camp brew {:08X} '{}' worth {} (was {}; no gold recorded, x{:.2f})", a_twin->GetFormID(), a_twin->GetName(), a_twin->data.costOverride, base,
+            1.0 + Settings::Get().alchemyTotemBonus);
         changed = true;
     }
     return changed;
@@ -225,7 +320,10 @@ std::size_t BrewReapply()
         }
     }
     std::size_t n = 0;
+    std::set<RE::FormID> seen;
     for (auto* a : twins) {
+        BrewHold(a);  // 0.40.1: held again after a load
+        seen.insert(a->GetFormID());
         const auto it = g_brew.names.find(a->GetFormID());
         if (BrewApply(a, it != g_brew.names.end() ? it->second.c_str() : nullptr)) {
             ++n;
@@ -233,6 +331,19 @@ std::size_t BrewReapply()
     }
     if (n) {
         logger::info("Alchemy totem: camp-brew value put on {} of {} camp brew form(s)", n, twins.size());
+    }
+    // 0.40.1: a twin the co-save knows that the save did not bring back was freed before the save was made
+    for (auto it = g_brew.names.begin(); it != g_brew.names.end();) {
+        if (seen.contains(it->first)) {
+            ++it;
+            continue;
+        }
+        logger::warn("Alchemy totem: camp brew {:08X} '{}' from the co-save is missing (freed before this save was made); forgotten", it->first, it->second);
+        g_brew.gold.erase(it->first);
+        it = g_brew.names.erase(it);
+    }
+    for (auto it = g_brew.gold.begin(); it != g_brew.gold.end();) {
+        it = seen.contains(it->first) ? std::next(it) : g_brew.gold.erase(it);
     }
     return n;
 }
@@ -264,38 +375,135 @@ std::int32_t BrewSwap(RE::AlchemyItem* a_orig, std::int32_t a_n, std::int32_t a_
         return 0;
     }
     auto& m = fx.emplace_back();
-    m.effectItem.magnitude = static_cast<float>(std::max(a_gold, 0));  // 0.40.0: the gold this brew gains
+    m.effectItem.magnitude = 0.0f;  // 0.40.1: the engine drops it anyway (no-magnitude mark); the gold is kept in g_brew.gold
     m.effectItem.area = 0;
     m.effectItem.duration = 0;
     m.baseEffect = mark;
     m.cost = 0.0f;
-    // the created potion is kept alive by this pointer until it is in your pack, as the game's own alchemy does
-    RE::CreatedObjPtr<RE::AlchemyItem> hold;
+    RE::AlchemyItem* twin = nullptr;
     if (a_orig->IsPoison()) {
-        mgr->AddPoison(reinterpret_cast<RE::BSTSmartPointer<RE::AlchemyItem>&>(hold), fx);
+        // 0.40.1: AddPoison's pointer holds no reference of ours, so it is never released (0.40.0 released it and the twin was freed)
+        struct RawOut
+        {
+            RE::AlchemyItem* p{ nullptr };
+        } out;
+        mgr->AddPoison(reinterpret_cast<RE::BSTSmartPointer<RE::AlchemyItem>&>(out), fx);
+        twin = out.p;
+        if (twin) {
+            BrewHold(twin);
+        }
     } else {
+        RE::CreatedObjPtr<RE::AlchemyItem> hold;
         mgr->AddPotion(hold, fx);
+        twin = hold.get();
+        if (twin) {
+            BrewHold(twin);  // before this pointer lets go of its reference
+        }
     }
-    auto* twin = hold.get();
     if (!twin || twin == a_orig || !HasBrewMark(twin, mark)) {
         logger::warn("Alchemy totem: no camp brew could be made for {:08X} '{}'; it keeps its value", a_orig->GetFormID(), a_orig->GetName());
         return 0;
     }
+    const auto tid = twin->GetFormID();
+    // 0.40.1: the twin must resolve to this very AlchemyItem, held and kept by the manager, before anything moves
+    if (!BrewTwinOk(tid, twin) || !g_brew.held.contains(tid) || !BrewInManager(twin)) {
+        logger::error("Alchemy totem: the camp brew {:08X} made for '{}' does not resolve to a valid potion; nothing is swapped", tid, a_orig->GetName());
+        return 0;
+    }
     const std::string name = a_orig->GetName();
-    g_brew.names[twin->GetFormID()] = name;
+    g_brew.names[tid] = name;
+    std::int32_t gold = std::max(a_gold, 0);
+    if (const auto g = g_brew.gold.find(tid); g != g_brew.gold.end()) {
+        gold = g->second;  // this recipe's camp brew already has its bonus: every potion of it shares the form
+    } else {
+        g_brew.gold[tid] = gold;
+    }
     BrewApply(twin, name.c_str());
     p->AddObjectToContainer(twin, nullptr, n, nullptr);
     if (p->GetItemCount(twin) <= 0) {
-        logger::warn("Alchemy totem: the camp brew {:08X} did not reach your pack; the brewed potion stays as it is", twin->GetFormID());
+        logger::warn("Alchemy totem: the camp brew {:08X} did not reach your pack; the brewed potion stays as it is", tid);
+        return 0;
+    }
+    if (!BrewTwinOk(tid, twin) || !BrewInManager(twin)) {
+        logger::error("Alchemy totem: the camp brew {:08X} stopped resolving after it was added; the brewed potion stays as it is", tid);
+        if (RE::TESForm::LookupByID(tid) == twin) {
+            p->RemoveItem(twin, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        }
         return 0;
     }
     p->RemoveItem(a_orig, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
     if (a_goldOut) {
         *a_goldOut = twin->GetGoldValue() - a_orig->GetGoldValue();
     }
-    logger::info("Alchemy totem: {} x '{}' brewed at site {:08X}: {:08X} (worth {}) -> camp brew {:08X} (worth {})", n, name, g_brew.owner, a_orig->GetFormID(),
-        a_orig->GetGoldValue(), twin->GetFormID(), twin->GetGoldValue());
+    logger::info("Alchemy totem: {} x '{}' brewed at site {:08X}: {:08X} (worth {}) -> camp brew {:08X} (worth {}, +{} gold, held)", n, name, g_brew.owner, a_orig->GetFormID(),
+        a_orig->GetGoldValue(), tid, twin->GetGoldValue(), gold);
     return n;
+}
+// 0.40.1: after a load, an inventory entry whose item is not an item at all (a freed camp brew whose form ID went to a reference, as
+// in the 0.40.0 crash) is taken out of the list. Only such entries: everything that is a real item stays.
+void BrewGuardInventories()
+{
+    std::vector<RE::TESObjectREFR*> refs;
+    if (auto* p = RE::PlayerCharacter::GetSingleton()) {
+        refs.push_back(p);
+    }
+    for (const auto& [owner, id] : g_hold) {
+        if (auto* r = RE::TESForm::LookupByID<RE::TESObjectREFR>(id)) {
+            refs.push_back(r);
+        }
+    }
+    for (const auto& [id, f] : g_free) {
+        if (auto* r = RE::TESForm::LookupByID<RE::TESObjectREFR>(id); r && IsStoragePiece(f.piece)) {
+            refs.push_back(r);
+        }
+    }
+    std::size_t checked = 0, dropped = 0, empty = 0;
+    for (auto* r : refs) {
+        auto* ch = r->GetInventoryChanges(true);
+        if (!ch || !ch->entryList) {
+            continue;
+        }
+        ++checked;
+        // walked node by node (CommonLib's const iterators do not build here); a bad entry is unlinked and its node left allocated
+        using List = RE::BSSimpleList<RE::InventoryEntryData*>;
+        auto* head = reinterpret_cast<List::Node*>(ch->entryList);  // the head node is the list's first member
+        List::Node* prev = nullptr;
+        for (auto* node = head; node;) {
+            auto* e = node->item;
+            auto* obj = e ? e->object : nullptr;
+            if (!e || !obj) {
+                empty += e ? 1 : 0;
+                prev = node;
+                node = node->next;
+                continue;
+            }
+            if (obj->IsBoundObject()) {
+                prev = node;
+                node = node->next;
+                continue;
+            }
+            logger::error("Alchemy totem: {:08X}'s inventory holds {:08X} (form type {}, x{}), which is not an item (a freed camp brew's ID?); the entry is taken out", r->GetFormID(),
+                obj->GetFormID(), static_cast<int>(obj->GetFormType()), e->countDelta);
+            ++dropped;
+            ch->changed = true;
+            if (prev) {
+                prev->next = node->next;  // unlink
+                node = prev->next;
+            } else if (auto* next = head->next) {
+                head->item = next->item;  // the head is part of the list itself: the next entry moves into it
+                head->next = next->next;
+                node = head;
+            } else {
+                head->item = nullptr;  // the only entry: the list is empty now
+                node = nullptr;
+            }
+        }
+    }
+    if (dropped) {
+        Notify(std::format("Hearthward: {} broken item entr{} taken out of your pack or camp chests (a freed camp brew); see the log.", dropped, dropped == 1 ? "y" : "ies"));
+    }
+    logger::info("Alchemy totem: load check: {} inventor{} checked, {} broken entr{} taken out, {} empty entr{} left alone; {} camp brew form(s) held", checked,
+        checked == 1 ? "y" : "ies", dropped, dropped == 1 ? "y" : "ies", empty, empty == 1 ? "y" : "ies", g_brew.held.size());
 }
 // the potions brewed this session go over to their twins. Counted from your pack: what you have of a brewed potion now, less what you
 // had when the session opened (or after the last swap), so a potion of the same recipe you already carried is never touched. Safe to
@@ -419,6 +627,10 @@ void BrewTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
         g_brew.reapply = false;
         BrewReapply();
     }
+    if (g_brew.guard) {
+        g_brew.guard = false;
+        BrewGuardInventories();
+    }
     // 0.40.0: the crafting menu opened without a session (a lab reached some other way): the furniture you sit in opens one
     auto*      ui = RE::UI::GetSingleton();
     const bool craftOpen = ui && ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME);
@@ -451,6 +663,7 @@ void BrewTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
         return;
     }
     s_at = a_now + 2s;
+    BrewCheckHeld();  // 0.40.1
     // a totem standing at a site is built there; a site with no totem standing or stashed has none
     for (const auto& [id, f] : g_free) {
         if (f.placed && IsTotemPiece(f.piece) && f.spot.owner && !g_brew.built.contains(f.spot.owner)) {
@@ -1128,8 +1341,13 @@ void GardenSave(SKSE::SerializationInterface* a_intfc)
         }
         a_intfc->WriteRecordData(g_brew.brewed);
         a_intfc->WriteRecordData(g_brew.swapped);
-        logger::info("Co-save: HWX1 v{}: Alchemy totem built at {} site(s), {} camp brew(s) named, {} brewed / {} worth more", kBrewVersion, g_brew.built.size(),
-            g_brew.names.size(), g_brew.brewed, g_brew.swapped);
+        a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_brew.gold.size()));  // v2
+        for (const auto& [id, g] : g_brew.gold) {
+            a_intfc->WriteRecordData(id);
+            a_intfc->WriteRecordData(g);
+        }
+        logger::info("Co-save: HWX1 v{}: Alchemy totem built at {} site(s), {} camp brew(s) named, {} with gold, {} held, {} brewed / {} worth more", kBrewVersion, g_brew.built.size(),
+            g_brew.names.size(), g_brew.gold.size(), g_brew.held.size(), g_brew.brewed, g_brew.swapped);
     }
 }
 bool GardenLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
@@ -1168,7 +1386,7 @@ bool GardenLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
 }
 bool BrewLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
 {
-    if (a_version != kBrewVersion) {
+    if (a_version != 1 && a_version != kBrewVersion) {
         return false;
     }
     std::uint32_t n = 0;
@@ -1195,8 +1413,22 @@ bool BrewLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
     }
     a_intfc->ReadRecordData(g_brew.brewed);
     a_intfc->ReadRecordData(g_brew.swapped);
+    if (a_version >= 2) {
+        a_intfc->ReadRecordData(n);
+        for (std::uint32_t i = 0; i < n && i < 65536; ++i) {
+            RE::FormID   id = 0;
+            std::int32_t g = 0;
+            a_intfc->ReadRecordData(id);
+            a_intfc->ReadRecordData(g);
+            RE::FormID now = 0;
+            if (a_intfc->ResolveFormID(id, now) && now) {
+                g_brew.gold[now] = g;
+            }
+        }
+    }
     g_brew.reapply = true;
-    logger::info("Co-save: HWX1: Alchemy totem built at {} site(s), {} camp brew name(s)", g_brew.built.size(), g_brew.names.size());
+    g_brew.guard = true;
+    logger::info("Co-save: HWX1 v{}: Alchemy totem built at {} site(s), {} camp brew name(s), {} with gold", a_version, g_brew.built.size(), g_brew.names.size(), g_brew.gold.size());
     return true;
 }
 void GardenRevert()
@@ -1305,5 +1537,11 @@ std::vector<std::array<std::string, 3>> GardenTests()
     }
     out.push_back({ "INFO", "camp brews in this save", std::format("{} camp-brew form(s), {} brewed at camp, {} worth more; Alchemy totem built at {} site(s)", twins, g_brew.brewed, g_brew.swapped,
         g_brew.built.size()) });
+    std::size_t bad = 0;
+    for (const auto& [id, ptr] : g_brew.held) {
+        bad += BrewTwinOk(id, ptr) ? 0 : 1;
+    }
+    out.push_back({ g_brew.held.size() >= twins && !bad ? "PASS" : "FAIL", "camp brews held (0.40.1)",
+        std::format("{} held for {} camp-brew form(s), {} no longer resolving", g_brew.held.size(), twins, bad) });
     return out;
 }
