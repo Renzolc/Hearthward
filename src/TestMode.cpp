@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Renzo-Hearthward - built-in test mode (see TestMode.h).
+// Hearthward - built-in test mode (see TestMode.h).
 #include "TestMode.h"
 
 #include <algorithm>
@@ -100,7 +100,7 @@ namespace HW::Test
 
             void Open()
             {
-                out.open(Dir() / "Renzo-Hearthward-Test.log", std::ios::trunc);
+                out.open(Dir() / "Hearthward-Test.log", std::ios::trunc);
             }
             void Raw(const std::string& a_line)
             {
@@ -276,6 +276,7 @@ namespace HW::Test
             R.AddAll(Checked("camp crafting spots", OnMain([] { return Sites::TestSlots(); })), a_phase);  // 0.36.0
             R.AddAll(Checked("Alchemy totem and planters", OnMain([] { return Sites::TestGarden(); })), a_phase);  // 0.38.0
             R.AddAll(Checked("Camp well", OnMain([] { return Sites::TestWell(); })), a_phase);  // 0.41.0
+            R.AddAll(Checked("Set up Camp rules", OnMain([] { return Sites::TestPitch(); })), a_phase);  // 0.42.0
             R.AddAll(Checked("Customize", OnMain([a_reapply] { return Sites::TestCustomize(a_reapply); })), a_phase);
             R.AddAll(Checked("refs", OnMain([] { return Sites::TestRefs(); })), a_phase);
             R.AddAll(Checked("dome", OnMain([] { return Sites::TestDome(); })), a_phase);
@@ -381,7 +382,7 @@ namespace HW::Test
             }
             return false;
         }
-        // Wait for the lair navmesh to reach SkyBuild's stage "generated" (Renzo-Hearthward.log: "Navmesh: stage generated") or time out.
+        // Wait for the lair navmesh to reach SkyBuild's stage "generated" (Hearthward.log: "Navmesh: stage generated") or time out.
         bool WaitNavmeshGenerated(int a_before, int a_timeoutMs, std::string& a_state)
         {
             for (int t = 0; t < a_timeoutMs; t += 500) {
@@ -419,7 +420,7 @@ namespace HW::Test
                 Sleep(2000);
             }
             const std::string lairId = OnMain([] { return std::string(Lair::StandingLair()); });
-            R.Add(lair && !lairId.empty() ? "PASS" : "FAIL", "spawn: lair", lair ? "the " + lairId + " lair is raised (dome placed)" : "Lair::Summon did not raise it (see Renzo-Hearthward.log for the reason)", "spawn");
+            R.Add(lair && !lairId.empty() ? "PASS" : "FAIL", "spawn: lair", lair ? "the " + lairId + " lair is raised (dome placed)" : "Lair::Summon did not raise it (see Hearthward.log for the reason)", "spawn");
             any |= lair;
             if (lair && navmesh) {
                 Mark("HW-test-stage.txt", "waiting for the lair navmesh");
@@ -445,7 +446,7 @@ namespace HW::Test
             const bool w1 = WalkTo(Side(here, kSide));
             Sleep(3000);
             const bool war = OnMain([] { return Bundles::DebugSetUpKind(1); });
-            R.Add(war ? "PASS" : "FAIL", "spawn: War Camp", war ? std::format("stands 57 m to the side (walked there{})", w1 ? "" : ", walk cut short") : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
+            R.Add(war ? "PASS" : "FAIL", "spawn: War Camp", war ? std::format("stands 57 m to the side (walked there{})", w1 ? "" : ", walk cut short") : "Bundles refused (see Hearthward.log for the reason)", "spawn");
             any |= war;
             // 3. the neutral camp to the other side (walked back through the start spot)
             Mark("HW-test-stage.txt", "walking to the neutral camp spot");
@@ -453,7 +454,7 @@ namespace HW::Test
             const bool w2 = WalkTo(Side(here, -kSide));
             Sleep(3000);
             const bool neutral = OnMain([] { return Bundles::DebugSetUpKind(4); });
-            R.Add(neutral ? "PASS" : "FAIL", "spawn: neutral camp", neutral ? std::format("stands 57 m to the other side (walked there{})", w2 ? "" : ", walk cut short") : "Bundles refused (see Renzo-Hearthward.log for the reason)", "spawn");
+            R.Add(neutral ? "PASS" : "FAIL", "spawn: neutral camp", neutral ? std::format("stands 57 m to the other side (walked there{})", w2 ? "" : ", walk cut short") : "Bundles refused (see Hearthward.log for the reason)", "spawn");
             any |= neutral;
             // back to the middle: every site is within the 8000 units its pieces are built at
             Mark("HW-test-stage.txt", "walking back to the start spot");
@@ -708,7 +709,7 @@ namespace HW::Test
                 Sleep(2000);
                 const bool up = OnMain([kind] { return Bundles::DebugSetUpKind(kind); });
                 if (!up) {
-                    R.Add("WARN", std::format("gallery: camp kind {}", kind), "could not be set up (see Renzo-Hearthward.log)", kPh);
+                    R.Add("WARN", std::format("gallery: camp kind {}", kind), "could not be set up (see Hearthward.log)", kPh);
                     continue;
                 }
                 Sleep(8000);
@@ -760,7 +761,7 @@ namespace HW::Test
                 Sleep(4000);
                 TeleportTo(a_here.pos);
                 if (!OnMain([idx] { return Lair::DebugSummon(idx); })) {
-                    R.Add("WARN", std::format("gallery: lair {}", idx), "could not be raised (see Renzo-Hearthward.log)", kPh);
+                    R.Add("WARN", std::format("gallery: lair {}", idx), "could not be raised (see Hearthward.log)", kPh);
                     continue;
                 }
                 Sleep(8000);
@@ -920,7 +921,7 @@ namespace HW::Test
             R.Open();
             std::error_code ec;
             fs::remove(Dir() / "HW-test-done.txt", ec);
-            R.Raw("Renzo-Hearthward " HW_VERSION_STRING " test mode, started " + Now());
+            R.Raw("Hearthward " HW_VERSION_STRING " test mode, started " + Now());
             R.Raw(std::format("settings: save '{}', settle {} s, reapply {}, roundtrip {}, quit {}", S.autoTestSave.empty() ? "(newest)" : S.autoTestSave, S.autoTestSettleSeconds, S.autoTestReapply,
                 S.autoTestRoundTrip, S.autoTestQuit));
             if (spawn) {
@@ -1056,7 +1057,7 @@ namespace HW::Test
         if (!Settings::Get().autoTest || g_started.exchange(true)) {
             return;
         }
-        logger::warn("Test: bAutoTest=1 - the built-in test mode is ON (it loads a save and writes Renzo-Hearthward-Test.log)");
+        logger::warn("Test: bAutoTest=1 - the built-in test mode is ON (it loads a save and writes Hearthward-Test.log)");
         std::thread([] {
             try {
                 Run();

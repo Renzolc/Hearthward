@@ -1,4 +1,4 @@
-// Renzo-Hearthward 0.40.0: the real-time use limit (src/QuotaMath.h).
+// Hearthward 0.40.0: the real-time use limit (src/QuotaMath.h).
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../src/QuotaMath.h"
 #include <cstdio>

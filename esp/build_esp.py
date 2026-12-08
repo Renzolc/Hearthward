@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write Renzo-Hearthward.esp from scratch: ESL-flagged, master Skyrim.esm only.
+"""Write Hearthward.esp from scratch: ESL-flagged, master Skyrim.esm only.
 
 File-local IDs (index 01 = this plugin):
   0x800 MGEF / 0x801 SPEL / 0x802 STAT   M0 test lair (kept so older saves resolve; the power is removed on load)
@@ -853,4 +853,4 @@ def main(out):
     print(f'wrote {out} ({len(data)} bytes, {nrec} records)')
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'Renzo-Hearthward.esp')
+    main(sys.argv[1] if len(sys.argv) > 1 else 'Hearthward.esp')

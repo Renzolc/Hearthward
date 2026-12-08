@@ -9,7 +9,7 @@ D = Path(sys.argv[1])
 rows = re.findall(r'\{ "([^"]+)", 0x([0-9A-F]{6}), [^}]*Role::(\w+), Opt::\w+, (?:true|false), "([^"]+)" \}', (ROOT / 'src/Layouts.h').read_text() + (ROOT / 'src/BundleLayouts.h').read_text())  # 0.7.0: camp bundle pieces too
 need = {}
 for p, i, _, e in rows:
-    if p != 'Renzo-Hearthward.esp':
+    if p != 'Hearthward.esp':
         need.setdefault(p, {})[int(i, 16)] = e
 # centre shrine choices (kDeities): any activator with that ID (names checked by hand; EDIDs not in the table)
 for name, p, i in re.findall(r'\{ "[^"]+", "([^"]+)", "([^"]+)", 0x([0-9A-F]{6}), (?:true|false), ', (ROOT / 'src/Layouts.h').read_text()):
@@ -107,7 +107,7 @@ import sites_data as _SD  # noqa: E402
 _SIDS = json.loads((Path(__file__).resolve().parents[1] / 'esp' / 'sites_ids.json').read_text())
 def _site_refs(x):
     if isinstance(x, str):
-        if x in _SIDS and _SIDS[x]['p'] != 'Renzo-Hearthward.esp':
+        if x in _SIDS and _SIDS[x]['p'] != 'Hearthward.esp':
             yield x
     elif isinstance(x, dict):
         for v in x.values():

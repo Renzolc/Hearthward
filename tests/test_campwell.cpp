@@ -1,4 +1,4 @@
-// Renzo-Hearthward 0.41.0: the camp well's water path (src/CampWellMath.h).
+// Hearthward 0.41.0: the camp well's water path (src/CampWellMath.h).
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../src/CampWellMath.h"
 #include <cstdio>

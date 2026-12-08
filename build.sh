@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build Renzo-Hearthward.dll on a Linux host: clang-cl + lld-link + xwin MSVC sysroot,
+# Build Hearthward.dll on a Linux host: clang-cl + lld-link + xwin MSVC sysroot,
 # prebuilt vcpkg deps (x64-windows-clangcl). Same toolchain family as other Renzo 1.7.104 plugins.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -19,4 +19,4 @@ cmake -S "$ROOT" -B "$BUILD" -G Ninja \
   -DBUILD_TESTS=OFF -DCOMMONLIB_ENABLE_IPO=OFF
 cmake --build "$BUILD" --parallel "${JOBS:-6}"
 echo BUILD_OK
-find "$BUILD" -maxdepth 2 -name 'Renzo-Hearthward.dll'
+find "$BUILD" -maxdepth 2 -name 'Hearthward.dll'

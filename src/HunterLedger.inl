@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Renzo-Hearthward - 0.9.0 Hunter's Ledger: the Hunter's Camp quests Q1-Q5 (included by Bundles.cpp, inside its
+// Hearthward - 0.9.0 Hunter's Ledger: the Hunter's Camp quests Q1-Q5 (included by Bundles.cpp, inside its
 // anonymous namespace, so it shares the camp state).
 //
 // Progress lives in HWK2 (co-save) and is the source of truth. The ESP's QUST records (0xF00-0xF04, no scripts)
@@ -234,7 +234,7 @@
         bool PlayerAtCamp(RE::PlayerCharacter* a_player, float a_extra = 0.0f)
         {
             const auto& c = g_camps[kHunter];
-            auto*       ws = a_player->GetWorldspace();
+            const auto  ws = PlaceOf(a_player);
             return c.active && ws && ws->GetFormID() == c.worldspace && Dist2D(a_player->GetPosition(), c.center) < kDefs[kHunter].clearRadius + a_extra;
         }
         bool HasFood(RE::PlayerCharacter* a_player, RE::TESBoundObject*& a_food)

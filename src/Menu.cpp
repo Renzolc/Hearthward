@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -74,7 +74,7 @@ namespace HW::Menu
             ImGui::Spacing();
             ImGui::Separator();
             if (ImGui::Button("Save to INI")) {
-                g_saved = Settings::Get().Save() ? "Saved to Data/SKSE/Plugins/Renzo-Hearthward.ini." : "Could not write the INI (see Renzo-Hearthward.log).";
+                g_saved = Settings::Get().Save() ? "Saved to Data/SKSE/Plugins/Hearthward.ini." : "Could not write the INI (see Hearthward.log).";
             }
             ImGui::SameLine();
             if (ImGui::Button("Reload from INI")) {
@@ -379,7 +379,7 @@ namespace HW::Menu
                 int         bundle;  // camp bundle kind (Kind::kBundle)
                 const char* note;
             };
-            constexpr const char* kHW = "Renzo-Hearthward.esp";
+            constexpr const char* kHW = "Hearthward.esp";
             constexpr const char* kTP = "Tentapalooza.esp";
 
             constexpr Entry kPowers[] = {
@@ -852,7 +852,7 @@ namespace HW::Menu
             ImGui::Text("Standing lair: %s", lair.empty() ? "none" : std::string(lair).c_str());
             const auto camps = Bundles::CachedStatus();
             ImGui::TextWrapped("Camps: %s", camps.empty() ? "(load a save)" : camps.c_str());
-            ImGui::TextDisabled("Renzo-Hearthward " HW_VERSION_STRING);
+            ImGui::TextDisabled("Hearthward " HW_VERSION_STRING);
             ImGui::SeparatorText("Camp rank and points");
             ImGui::TextWrapped("%s", Sites::CampPointsLine().c_str());
             Note("Rank I at 5 points, II at 15, III at 30, IV at 50, V at 80. Points: 2 for the first time you build each kind of piece, 1 for sleeping at camp 6 hours or more (once a day), 5 for finishing a quest that opens a piece, and pelts at the Trophy Board (wolf or fox 2, ice wolf 3, bear 4, snow bear or sabre cat 6, snowy sabre cat 8; Greymantle and White Stag 25). The Trophy Board, bedroll, lean-to, chest, hitching post, cooking pot and tanning rack need no rank.");
@@ -898,7 +898,7 @@ namespace HW::Menu
             SliderM("Lair ground slope width", s.terrainRampUnits, 1.8f, 14.6f, "How wide the blended ring of levelled ground around a lair is. Default: 5.5 m.");
             SliderM("Camp ground slope width", s.bundleRampUnits, 0.9f, 11.0f, "How wide the blended ring of levelled ground around a camp is. Default: see the INI (about 3 m).");
             ImGui::SeparatorText("Maintenance");
-            Check("Detailed log", s.verboseLog, "Writes diagnostics to Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log. Turn it on when you report a problem. Default: off.");
+            Check("Detailed log", s.verboseLog, "Writes diagnostics to Documents/My Games/Skyrim Special Edition/SKSE/Hearthward.log. Turn it on when you report a problem. Default: off.");
             Check("Prepare uninstall", s.prepareUninstall, "Save to INI, then load your save: the standing lair and every camp are packed up and the world is put back. Then save and uninstall. Default: off.");
             Note("Pieces are always held in place by the game's own physics lock (INI: [Bundles] bLockObjects) so nothing is knocked over; the move key still picks them up. The Hearthward Road quest line runs quietly in the background and has no options here.");
             ImGui::SeparatorText("Debug tools");

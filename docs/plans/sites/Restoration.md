@@ -89,7 +89,7 @@ Reward (SPEL 0xD53 while rested): rested effect Pilgrim's Blessing (ResistDiseas
 |---|---|---|---|
 | 10 | kill 10 (kw `ActorTypeUndead` (Skyrim 013796)) | Mara grieves for the restless dead. Lay ten of them to rest. | Lay 10 undead to rest |
 | 20 | unique foe `HollowPriest` at the end of a 3-marker trail | They whisper of a priest who wears death like a robe. Follow the cold trail. | Lay the Hollow Priest to rest |
-| 30 | 1x `HW_TrophyRestoration` (Renzo-Hearthward 000D43) | His censer still smokes. Set it on the Votive Ledger. | Bring the Hollow Censer to the Votive Ledger |
+| 30 | 1x `HW_TrophyRestoration` (Hearthward 000D43) | His censer still smokes. Set it on the Votive Ledger. | Bring the Hollow Censer to the Votive Ledger |
 | 100 | done | The censer burns clean now. | - |
 
 Reward (SPEL 0xD54 while rested): rested effect Warm Vigil (ResistFrost +15); rested effect Warm Vigil (ResistMagic +5).

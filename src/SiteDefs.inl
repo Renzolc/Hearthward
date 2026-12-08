@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -51,7 +51,7 @@ inline constexpr Count kCount8[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 }
 };
 inline constexpr Piece kPiece9[] = {
-    { { "Renzo-Hearthward.esp", 0x000D46 }, 330.00f, 250.00f, -32.00f, 225.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000D46 }, 330.00f, 250.00f, -32.00f, 225.00f, 1.00f, false }
 };
 inline constexpr Count kCount10[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 1 },
@@ -73,13 +73,13 @@ inline constexpr float kfloat14[] = {
 };
 inline constexpr Piece kPiece15[] = {
     { { "Skyrim.esm", 0x0DAB89 }, -250.00f, 380.00f, -32.00f, 0.00f, 1.00f, false },
-    { { "Renzo-Hearthward.esp", 0x000900 }, -215.00f, 395.00f, -32.00f, 0.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000900 }, -215.00f, 395.00f, -32.00f, 0.00f, 1.00f, false }
 };
 inline constexpr Count kCount16[] = {
     { { "Skyrim.esm", 0x05AD9E }, 1 }
 };
 inline constexpr Piece kPiece17[] = {
-    { { "Renzo-Hearthward.esp", 0x000D47 }, -345.00f, -175.00f, -32.00f, 60.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000D47 }, -345.00f, -175.00f, -32.00f, 60.00f, 1.00f, false }
 };
 inline constexpr Count kCount18[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 },
@@ -113,7 +113,7 @@ inline constexpr float kfloat25[] = {
     25.00f
 };
 inline constexpr Piece kPiece26[] = {
-    { { "Renzo-Hearthward.esp", 0x000900 }, -158.00f, -373.00f, -32.00f, 0.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000900 }, -158.00f, -373.00f, -32.00f, 0.00f, 1.00f, false }
 };
 inline constexpr Count kCount27[] = {
     { { "Skyrim.esm", 0x05AD9E }, 2 },
@@ -144,7 +144,7 @@ inline constexpr Reward kReward33[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount34[] = {
-    { { "Renzo-Hearthward.esp", 0x000D43 }, 1 }
+    { { "Hearthward.esp", 0x000D43 }, 1 }
 };
 inline constexpr Step kStep35[] = {
     { StepT::kKill, 10, 0, {}, {}, { "Skyrim.esm", 0x013796 }, false, 0, "Lay 10 undead to rest" },
@@ -256,7 +256,7 @@ inline constexpr QuestDef kQuestDef55[] = {
     { "Ilsabet's Pilgrimage", 4, {}, nullptr, std::span<const Step>{ kStep50 }, "Ilsabet keeps a pilgrims' shelf now.", std::span<const Reward>{ kReward51 }, 0x000 }
 };
 inline constexpr Unique kUnique56[] = {
-    { { "Skyrim.esm", 0x0E104F }, "The Hollow Priest", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xD43 } }
+    { { "Skyrim.esm", 0x0E104F }, "The Hollow Priest", 1.05f, 1.50f, { "Hearthward.esp", 0xD43 } }
 };
 inline constexpr const char* const kLine57[] = { "The candles want trimming again. I don't mind.", "A traveller left a coin at the steps. Mara provides." };
 inline constexpr const char* const kLine58[] = { "Sleep. I'll keep the vigil.", "The stars are kind tonight." };
@@ -296,7 +296,7 @@ inline constexpr Count kCount70[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 }
 };
 inline constexpr Piece kPiece71[] = {
-    { { "Renzo-Hearthward.esp", 0x000D76 }, 433.00f, -215.00f, 0.00f, 300.00f, 1.00f, true }
+    { { "Hearthward.esp", 0x000D76 }, 433.00f, -215.00f, 0.00f, 300.00f, 1.00f, true }
 };
 inline constexpr Count kCount72[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 },
@@ -322,7 +322,7 @@ inline constexpr Count kCount77[] = {
     { { "Skyrim.esm", 0x063B45 }, 1 }
 };
 inline constexpr Piece kPiece78[] = {
-    { { "Renzo-Hearthward.esp", 0x000D77 }, -238.00f, -399.00f, 0.00f, 45.00f, 0.70f, true }
+    { { "Hearthward.esp", 0x000D77 }, -238.00f, -399.00f, 0.00f, 45.00f, 0.70f, true }
 };
 inline constexpr Count kCount79[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 2 },
@@ -405,7 +405,7 @@ inline constexpr Count kCount97[] = {
     { { "Skyrim.esm", 0x03AD5F }, 1 }
 };
 inline constexpr Count kCount98[] = {
-    { { "Renzo-Hearthward.esp", 0x000D73 }, 1 }
+    { { "Hearthward.esp", 0x000D73 }, 1 }
 };
 inline constexpr Step kStep99[] = {
     { StepT::kOffer, 0, 0, std::span<const Count>{ kCount97 }, {}, {}, false, 0, "Bring Fire, Frost and Void Salts" },
@@ -433,7 +433,7 @@ inline constexpr Reward kReward104[] = {
     { RewT::kBuff, {}, 25, {}, 0, "Fair Winds" }
 };
 inline constexpr Count kCount105[] = {
-    { { "Renzo-Hearthward.esp", 0x000D74 }, 1 }
+    { { "Hearthward.esp", 0x000D74 }, 1 }
 };
 inline constexpr Count kCount106[] = {
     { { "Skyrim.esm", 0x05AD9E }, 1 }
@@ -510,8 +510,8 @@ inline constexpr QuestDef kQuestDef117[] = {
     { "Corvin's Ward", 4, {}, nullptr, std::span<const Step>{ kStep113 }, "Corvin set a new ward stone in the Bastion.", std::span<const Reward>{ kReward114 }, 0x000 }
 };
 inline constexpr Unique kUnique118[] = {
-    { { "Skyrim.esm", 0x023AA8 }, "Storm-Bound Shard", 1.15f, 1.50f, { "Renzo-Hearthward.esp", 0xD73 } },
-    { { "Skyrim.esm", 0x0E0FFD }, "The Rogue Transmuter", 1.00f, 1.40f, { "Renzo-Hearthward.esp", 0xD74 } }
+    { { "Skyrim.esm", 0x023AA8 }, "Storm-Bound Shard", 1.15f, 1.50f, { "Hearthward.esp", 0xD73 } },
+    { { "Skyrim.esm", 0x0E0FFD }, "The Rogue Transmuter", 1.00f, 1.40f, { "Hearthward.esp", 0xD74 } }
 };
 inline constexpr const char* const kLine119[] = { "I moved the stones a hair's breadth. Feel the difference?", "The wards hold. I checked them twice." };
 inline constexpr const char* const kLine120[] = { "The Bastion sings quieter at night." };
@@ -565,7 +565,7 @@ inline constexpr Count kCount136[] = {
     { { "Skyrim.esm", 0x02E4E5 }, 1 }
 };
 inline constexpr Piece kPiece137[] = {
-    { { "Renzo-Hearthward.esp", 0x000DA6 }, 330.00f, -330.00f, 0.00f, 315.00f, 0.60f, true }
+    { { "Hearthward.esp", 0x000DA6 }, 330.00f, -330.00f, 0.00f, 315.00f, 0.60f, true }
 };
 inline constexpr Count kCount138[] = {
     { { "Skyrim.esm", 0x02E4E6 }, 1 },
@@ -579,7 +579,7 @@ inline constexpr Count kCount140[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
 inline constexpr Piece kPiece141[] = {
-    { { "Renzo-Hearthward.esp", 0x000DA7 }, -407.00f, -251.00f, 0.00f, 60.00f, 1.00f, true }
+    { { "Hearthward.esp", 0x000DA7 }, -407.00f, -251.00f, 0.00f, 60.00f, 1.00f, true }
 };
 inline constexpr Count kCount142[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 },
@@ -647,7 +647,7 @@ inline constexpr Reward kReward159[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount160[] = {
-    { { "Renzo-Hearthward.esp", 0x000DA3 }, 1 }
+    { { "Hearthward.esp", 0x000DA3 }, 1 }
 };
 inline constexpr Step kStep161[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x013797 }, false, 0, "Banish 5 daedra" },
@@ -678,7 +678,7 @@ inline constexpr Reward kReward167[] = {
     { RewT::kProv, {}, 0, std::span<const Count>{ kCount165 }, 4, "" }
 };
 inline constexpr Count kCount168[] = {
-    { { "Renzo-Hearthward.esp", 0x000DA4 }, 1 }
+    { { "Hearthward.esp", 0x000DA4 }, 1 }
 };
 inline constexpr Step kStep169[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x034B74 }, true, 0, "Defeat 5 necromancers" },
@@ -755,8 +755,8 @@ inline constexpr QuestDef kQuestDef180[] = {
     { "The Dremora's Due", 4, {}, nullptr, std::span<const Step>{ kStep175 }, "The dremora deigns to call this place its post.", std::span<const Reward>{ kReward176 }, 0x000 }
 };
 inline constexpr Unique kUnique181[] = {
-    { { "Skyrim.esm", 0x016EF0 }, "The Sigil Thief", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xDA3 } },
-    { { "Skyrim.esm", 0x0E104F }, "The Grimoire-Keeper", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0xDA4 } }
+    { { "Skyrim.esm", 0x016EF0 }, "The Sigil Thief", 1.05f, 1.50f, { "Hearthward.esp", 0xDA3 } },
+    { { "Skyrim.esm", 0x0E104F }, "The Grimoire-Keeper", 1.00f, 1.50f, { "Hearthward.esp", 0xDA4 } }
 };
 inline constexpr const char* const kLine182[] = { "Your sigils are sloppy, mortal. Still, they hold.", "I have counted the candles. Eleven. Again." };
 inline constexpr const char* const kLine183[] = { "Oblivion is never dark like this." };
@@ -796,7 +796,7 @@ inline constexpr Count kCount195[] = {
     { { "Skyrim.esm", 0x0AEBF1 }, 1 }
 };
 inline constexpr Piece kPiece196[] = {
-    { { "Renzo-Hearthward.esp", 0x000DD6 }, 500.00f, 0.00f, 0.00f, 270.00f, 1.00f, true }
+    { { "Hearthward.esp", 0x000DD6 }, 500.00f, 0.00f, 0.00f, 270.00f, 1.00f, true }
 };
 inline constexpr Count kCount197[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 2 },
@@ -824,7 +824,7 @@ inline constexpr Count kCount203[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 1 }
 };
 inline constexpr Piece kPiece204[] = {
-    { { "Renzo-Hearthward.esp", 0x000DD7 }, -263.00f, 356.00f, 0.00f, 180.00f, 1.00f, true }
+    { { "Hearthward.esp", 0x000DD7 }, -263.00f, 356.00f, 0.00f, 180.00f, 1.00f, true }
 };
 inline constexpr Count kCount205[] = {
     { { "Skyrim.esm", 0x0DB8A2 }, 3 },
@@ -890,7 +890,7 @@ inline constexpr Reward kReward221[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount222[] = {
-    { { "Renzo-Hearthward.esp", 0x000DD3 }, 1 }
+    { { "Hearthward.esp", 0x000DD3 }, 1 }
 };
 inline constexpr Step kStep223[] = {
     { StepT::kVisitKw, 1, 0, {}, {}, { "Skyrim.esm", 0x0130E3 }, false, 0, "Enter a Dwemer ruin" },
@@ -998,7 +998,7 @@ inline constexpr QuestDef kQuestDef243[] = {
     { "Spare Parts", 4, {}, nullptr, std::span<const Step>{ kStep238 }, "The spider worker hums with new gears.", std::span<const Reward>{ kReward239 }, 0x000 }
 };
 inline constexpr Unique kUnique244[] = {
-    { { "Skyrim.esm", 0x10F9B9 }, "Rogue Centurion", 1.00f, 1.30f, { "Renzo-Hearthward.esp", 0xDD3 } }
+    { { "Skyrim.esm", 0x10F9B9 }, "Rogue Centurion", 1.00f, 1.30f, { "Hearthward.esp", 0xDD3 } }
 };
 inline constexpr const char* const kLine245[] = { "*click* *whirr* (the spider polishes a gear)", "*a pleased chime*" };
 inline constexpr const char* const kLine246[] = { "*the spider folds its legs and hums*" };
@@ -1031,7 +1031,7 @@ inline constexpr Count kCount255[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
 inline constexpr Piece kPiece256[] = {
-    { { "Renzo-Hearthward.esp", 0x000E81 }, 430.00f, 150.00f, 0.00f, 270.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000E81 }, 430.00f, 150.00f, 0.00f, 270.00f, 1.00f, false }
 };
 inline constexpr Count kCount257[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 },
@@ -1071,7 +1071,7 @@ inline constexpr Count kCount266[] = {
     { { "Skyrim.esm", 0x06F993 }, 4 }
 };
 inline constexpr Piece kPiece267[] = {
-    { { "Renzo-Hearthward.esp", 0x000E86 }, 0.00f, -490.00f, 0.00f, 0.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000E86 }, 0.00f, -490.00f, 0.00f, 0.00f, 1.00f, false }
 };
 inline constexpr Count kCount268[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 },
@@ -1133,7 +1133,7 @@ inline constexpr Reward kReward283[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount284[] = {
-    { { "Renzo-Hearthward.esp", 0x000E83 }, 1 }
+    { { "Hearthward.esp", 0x000E83 }, 1 }
 };
 inline constexpr Step kStep285[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 more bandits" },
@@ -1229,7 +1229,7 @@ inline constexpr QuestDef kQuestDef301[] = {
     { "Hilde's Oath", 4, {}, nullptr, std::span<const Step>{ kStep296 }, "Hilde swore her blade to the War Camp.", std::span<const Reward>{ kReward297 }, 0x000 }
 };
 inline constexpr Unique kUnique302[] = {
-    { { "Skyrim.esm", 0x03DF16 }, "The Bandit Warlord", 1.05f, 1.60f, { "Renzo-Hearthward.esp", 0xE83 } }
+    { { "Skyrim.esm", 0x03DF16 }, "The Bandit Warlord", 1.05f, 1.60f, { "Hearthward.esp", 0xE83 } }
 };
 inline constexpr const char* const kLine303[] = { "Sharpened every blade in the rack. Twice.", "The recruits drill better when you're here." };
 inline constexpr const char* const kLine304[] = { "I'll take first watch." };
@@ -1254,7 +1254,7 @@ inline constexpr Count kCount311[] = {
     { { "Skyrim.esm", 0x034CDD }, 2 }
 };
 inline constexpr Piece kPiece312[] = {
-    { { "Renzo-Hearthward.esp", 0x000EB1 }, 210.00f, 330.00f, 0.00f, 180.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000EB1 }, 210.00f, 330.00f, 0.00f, 180.00f, 1.00f, false }
 };
 inline constexpr Count kCount313[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 },
@@ -1282,7 +1282,7 @@ inline constexpr Count kCount319[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 }
 };
 inline constexpr Piece kPiece320[] = {
-    { { "Renzo-Hearthward.esp", 0x000EB6 }, 215.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000EB6 }, 215.00f, -330.00f, 0.00f, 0.00f, 1.00f, false }
 };
 inline constexpr Count kCount321[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 1 },
@@ -1298,7 +1298,7 @@ inline constexpr Count kCount324[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 }
 };
 inline constexpr Piece kPiece325[] = {
-    { { "Renzo-Hearthward.esp", 0x000EB7 }, 420.00f, -150.00f, 0.00f, 270.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000EB7 }, 420.00f, -150.00f, 0.00f, 270.00f, 1.00f, false }
 };
 inline constexpr Count kCount326[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 2 },
@@ -1370,7 +1370,7 @@ inline constexpr Count kCount343[] = {
     { { "Skyrim.esm", 0x03AD76 }, 2 }
 };
 inline constexpr Count kCount344[] = {
-    { { "Renzo-Hearthward.esp", 0x000EB3 }, 1 }
+    { { "Hearthward.esp", 0x000EB3 }, 1 }
 };
 inline constexpr Step kStep345[] = {
     { StepT::kOffer, 0, 0, std::span<const Count>{ kCount343 }, {}, {}, false, 0, "Bring 2 vampire dust" },
@@ -1474,7 +1474,7 @@ inline constexpr QuestDef kQuestDef363[] = {
     { "Edric's Thirst", 4, {}, nullptr, std::span<const Step>{ kStep358 }, "Edric found his peace in the Roost.", std::span<const Reward>{ kReward359 }, 0x000 }
 };
 inline constexpr Unique kUnique364[] = {
-    { { "Skyrim.esm", 0x0339A9 }, "The Elder Vampire", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0xEB3 } }
+    { { "Skyrim.esm", 0x0339A9 }, "The Elder Vampire", 1.05f, 1.50f, { "Hearthward.esp", 0xEB3 } }
 };
 inline constexpr const char* const kLine365[] = { "The sun... I'll stay in the shade, if you don't mind.", "I aired the furs. Night will come soon." };
 inline constexpr const char* const kLine366[] = { "The night is ours. Go, hunt.", "I hear every heartbeat for a mile." };
@@ -1515,7 +1515,7 @@ inline constexpr Count kCount378[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
 inline constexpr Piece kPiece379[] = {
-    { { "Renzo-Hearthward.esp", 0x000F86 }, 378.00f, -133.00f, 0.00f, 270.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000F86 }, 378.00f, -133.00f, 0.00f, 270.00f, 1.00f, false }
 };
 inline constexpr Count kCount380[] = {
     { { "Skyrim.esm", 0x06F993 }, 4 },
@@ -1542,7 +1542,7 @@ inline constexpr Count kCount386[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
 inline constexpr Piece kPiece387[] = {
-    { { "Renzo-Hearthward.esp", 0x000F87 }, -405.00f, 293.00f, 0.00f, 150.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x000F87 }, -405.00f, 293.00f, 0.00f, 150.00f, 1.00f, false }
 };
 inline constexpr Count kCount388[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 },
@@ -1601,7 +1601,7 @@ inline constexpr Reward kReward403[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount404[] = {
-    { { "Renzo-Hearthward.esp", 0x000F83 }, 1 }
+    { { "Hearthward.esp", 0x000F83 }, 1 }
 };
 inline constexpr Step kStep405[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 5 bandits" },
@@ -1701,7 +1701,7 @@ inline constexpr QuestDef kQuestDef422[] = {
     { "Saadia's Ledger", 4, {}, nullptr, std::span<const Step>{ kStep418 }, "Saadia's ledger runs from here to Elsweyr.", std::span<const Reward>{ kReward419 }, 0x000 }
 };
 inline constexpr Unique kUnique423[] = {
-    { { "Skyrim.esm", 0x03DF16 }, "The Tollkeeper", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0xF83 } }
+    { { "Skyrim.esm", 0x03DF16 }, "The Tollkeeper", 1.00f, 1.50f, { "Hearthward.esp", 0xF83 } }
 };
 inline constexpr const char* const kLine424[] = { "Good weather for the road. Good weather for coin.", "I traded a ribbon for news. Worth it." };
 inline constexpr const char* const kLine425[] = { "Lock the trunk. Always lock the trunk." };
@@ -1746,7 +1746,7 @@ inline constexpr Count kCount438[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 }
 };
 inline constexpr Piece kPiece439[] = {
-    { { "Renzo-Hearthward.esp", 0x000946 }, 500.00f, -20.00f, 0.00f, 270.00f, 1.00f, true }
+    { { "Hearthward.esp", 0x000946 }, 500.00f, -20.00f, 0.00f, 270.00f, 1.00f, true }
 };
 inline constexpr Count kCount440[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 },
@@ -1774,7 +1774,7 @@ inline constexpr Count kCount446[] = {
     { { "Skyrim.esm", 0x034CDF }, 2 }
 };
 inline constexpr Piece kPiece447[] = {
-    { { "Renzo-Hearthward.esp", 0x000947 }, 249.00f, 452.00f, 0.00f, 180.00f, 1.00f, true }
+    { { "Hearthward.esp", 0x000947 }, 249.00f, 452.00f, 0.00f, 180.00f, 1.00f, true }
 };
 inline constexpr Count kCount448[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 },
@@ -1842,7 +1842,7 @@ inline constexpr Reward kReward464[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount465[] = {
-    { { "Renzo-Hearthward.esp", 0x000943 }, 1 }
+    { { "Hearthward.esp", 0x000943 }, 1 }
 };
 inline constexpr Step kStep466[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x013797 }, false, 0, "Banish 5 Daedra" },
@@ -1940,7 +1940,7 @@ inline constexpr QuestDef kQuestDef483[] = {
     { "Varro's Kiln", 4, {}, nullptr, std::span<const Step>{ kStep478 }, "The kiln burns with three colors now.", std::span<const Reward>{ kReward479 }, 0x000 }
 };
 inline constexpr Unique kUnique484[] = {
-    { { "Skyrim.esm", 0x0E1018 }, "The Ashen Pyromancer", 1.05f, 1.50f, { "Renzo-Hearthward.esp", 0x943 } }
+    { { "Skyrim.esm", 0x0E1018 }, "The Ashen Pyromancer", 1.05f, 1.50f, { "Hearthward.esp", 0x943 } }
 };
 inline constexpr const char* const kLine485[] = { "I banked the coals. They'll hold till dusk.", "Frost salt in the trough again. Don't drink it." };
 inline constexpr const char* const kLine486[] = { "The forge glows prettier at night." };
@@ -1984,7 +1984,7 @@ inline constexpr Count kCount499[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 2 }
 };
 inline constexpr Piece kPiece500[] = {
-    { { "Renzo-Hearthward.esp", 0x000976 }, 560.00f, -100.00f, 0.00f, 270.00f, 1.00f, true }
+    { { "Hearthward.esp", 0x000976 }, 560.00f, -100.00f, 0.00f, 270.00f, 1.00f, true }
 };
 inline constexpr Count kCount501[] = {
     { { "Skyrim.esm", 0x05ACE3 }, 2 },
@@ -2078,7 +2078,7 @@ inline constexpr Reward kReward525[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount526[] = {
-    { { "Renzo-Hearthward.esp", 0x000973 }, 1 }
+    { { "Hearthward.esp", 0x000973 }, 1 }
 };
 inline constexpr Step kStep527[] = {
     { StepT::kKill, 8, 0, {}, {}, { "Skyrim.esm", 0x01BCC0 }, true, 0, "Defeat 8 bandits" },
@@ -2173,7 +2173,7 @@ inline constexpr QuestDef kQuestDef543[] = {
     { "Sela's Shadow", 4, {}, nullptr, std::span<const Step>{ kStep538 }, "Sela walked out of the hive without a sound.", std::span<const Reward>{ kReward539 }, 0x000 }
 };
 inline constexpr Unique kUnique544[] = {
-    { { "Skyrim.esm", 0x03DF16 }, "The Faceless Thief", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0x973 } }
+    { { "Skyrim.esm", 0x03DF16 }, "The Faceless Thief", 1.00f, 1.50f, { "Hearthward.esp", 0x973 } }
 };
 inline constexpr const char* const kLine545[] = { "Nobody followed you. I checked.", "The moths came back to the crystals." };
 inline constexpr const char* const kLine546[] = { "Quiet. Just how I like it." };
@@ -2207,14 +2207,14 @@ inline constexpr Count kCount556[] = {
     { { "Skyrim.esm", 0x0DB5D2 }, 1 }
 };
 inline constexpr Piece kPiece557[] = {
-    { { "Renzo-Hearthward.esp", 0x0009A1 }, 420.00f, 140.00f, 0.00f, 270.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x0009A1 }, 420.00f, 140.00f, 0.00f, 270.00f, 1.00f, false }
 };
 inline constexpr Count kCount558[] = {
     { { "Skyrim.esm", 0x06F993 }, 2 },
     { { "Skyrim.esm", 0x05ACE4 }, 1 }
 };
 inline constexpr Piece kPiece559[] = {
-    { { "Renzo-Hearthward.esp", 0x0009A6 }, -428.00f, 55.00f, 0.00f, 90.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x0009A6 }, -428.00f, 55.00f, 0.00f, 90.00f, 1.00f, false }
 };
 inline constexpr Count kCount560[] = {
     { { "Skyrim.esm", 0x02E4E4 }, 1 },
@@ -2241,7 +2241,7 @@ inline constexpr Count kCount566[] = {
     { { "Skyrim.esm", 0x06F993 }, 3 }
 };
 inline constexpr Piece kPiece567[] = {
-    { { "Renzo-Hearthward.esp", 0x0009A7 }, 0.00f, -460.00f, 0.00f, 0.00f, 1.00f, false }
+    { { "Hearthward.esp", 0x0009A7 }, 0.00f, -460.00f, 0.00f, 0.00f, 1.00f, false }
 };
 inline constexpr Count kCount568[] = {
     { { "Skyrim.esm", 0x05ACE4 }, 2 },
@@ -2305,7 +2305,7 @@ inline constexpr Reward kReward584[] = {
     { RewT::kPoints, {}, 10, {}, 0, "" }
 };
 inline constexpr Count kCount585[] = {
-    { { "Renzo-Hearthward.esp", 0x0009A3 }, 1 }
+    { { "Hearthward.esp", 0x0009A3 }, 1 }
 };
 inline constexpr Step kStep586[] = {
     { StepT::kKill, 5, 0, {}, {}, { "Skyrim.esm", 0x026724 }, true, 0, "Defeat 5 hedge mages" },
@@ -2402,7 +2402,7 @@ inline constexpr QuestDef kQuestDef603[] = {
     { "Mirel's Thesis", 4, {}, nullptr, std::span<const Step>{ kStep598 }, "Mirel's thesis is done. She dedicated it to you.", std::span<const Reward>{ kReward599 }, 0x000 }
 };
 inline constexpr Unique kUnique604[] = {
-    { { "Skyrim.esm", 0x0E0FFD }, "The Rogue Scholar", 1.00f, 1.50f, { "Renzo-Hearthward.esp", 0x9A3 } }
+    { { "Skyrim.esm", 0x0E0FFD }, "The Rogue Scholar", 1.00f, 1.50f, { "Hearthward.esp", 0x9A3 } }
 };
 inline constexpr const char* const kLine605[] = { "I copied your notes. Neater, this time.", "The ward candles burned all night. That's good, I think?" };
 inline constexpr const char* const kLine606[] = { "Can I read by the fire a little longer?" };
@@ -2518,7 +2518,7 @@ inline constexpr std::int32_t kSlotLairs[] = { 0, 1, 2, 3, 5 };
 
 inline constexpr SiteDef kSites[] = {
     { "Restoration", "Sanctuary of Mara's Mercy", "Sanctuary", "Mercy", 0, 0x830, 0,
-      0xD40, { { "Renzo-Hearthward.esp", 0xD40 }, 300.00f, -235.00f, 0.00f, 235.00f, 1.00f, false }, { "Wayside Shrine", "Pilgrim's Rest", "Hospice", "Sanctuary", "Temple of Mercy", "Mara's Own Hearth" }, { "Novice of Mercy", "Almsgiver", "Caretaker", "Healer", "Matron of Mercy", "Hand of Mara" },
+      0xD40, { { "Hearthward.esp", 0xD40 }, 300.00f, -235.00f, 0.00f, 235.00f, 1.00f, false }, { "Wayside Shrine", "Pilgrim's Rest", "Hospice", "Sanctuary", "Temple of Mercy", "Mara's Own Hearth" }, { "Novice of Mercy", "Almsgiver", "Caretaker", "Healer", "Matron of Mercy", "Hand of Mara" },
       std::span<const Offer>{ kOffer52 }, std::span<const KillPts>{ kKillPts53 }, { 0xD58, 0xD59, 0xD5A },
       std::span<const Upgrade>{ kUpgrade54 },
       std::span<const QuestDef>{ kQuestDef55 },
@@ -2532,7 +2532,7 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Dream>{ kDream62 }, { "Skyrim.esm", 0x020670 },
       { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Alteration", "Bastion of Stone", "Bastion", "Resonance", 0, 0x831, 0,
-      0xD70, { { "Renzo-Hearthward.esp", 0xD70 }, 0.00f, -500.00f, 0.00f, 0.00f, 0.60f, true }, { "Standing Ring", "Stone Circle", "Henge", "Observatory", "Bastion", "Crown of Stone" }, { "Stone-Listener", "Shaper", "Mason of Kynareth", "Stoneward", "Warden of the Ring", "Keeper of the Thirteen" },
+      0xD70, { { "Hearthward.esp", 0xD70 }, 0.00f, -500.00f, 0.00f, 0.00f, 0.60f, true }, { "Standing Ring", "Stone Circle", "Henge", "Observatory", "Bastion", "Crown of Stone" }, { "Stone-Listener", "Shaper", "Mason of Kynareth", "Stoneward", "Warden of the Ring", "Keeper of the Thirteen" },
       std::span<const Offer>{ kOffer115 }, {}, { 0xD88, 0xD89, 0xD8A },
       std::span<const Upgrade>{ kUpgrade116 },
       std::span<const QuestDef>{ kQuestDef117 },
@@ -2546,7 +2546,7 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Dream>{ kDream124 }, { "Skyrim.esm", 0x05418E },
       { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Conjuration", "Daedric Pocket Lair", "Pocket Lair", "Dominion", 0, 0x832, 0,
-      0xDA0, { { "Renzo-Hearthward.esp", 0xDA0 }, 150.00f, 10.00f, 0.00f, 270.00f, 0.70f, false }, { "Pocket of Oblivion", "Warded Circle", "Summoning Hall", "Sigil Sanctum", "Dark Bastion", "Throne of Dominion" }, { "Supplicant", "Binder", "Summoner", "Sigil-Keeper", "Daedra-Lord", "Master of the Pact" },
+      0xDA0, { { "Hearthward.esp", 0xDA0 }, 150.00f, 10.00f, 0.00f, 270.00f, 0.70f, false }, { "Pocket of Oblivion", "Warded Circle", "Summoning Hall", "Sigil Sanctum", "Dark Bastion", "Throne of Dominion" }, { "Supplicant", "Binder", "Summoner", "Sigil-Keeper", "Daedra-Lord", "Master of the Pact" },
       std::span<const Offer>{ kOffer177 }, std::span<const KillPts>{ kKillPts178 }, { 0xDB8, 0xDB9, 0 },
       std::span<const Upgrade>{ kUpgrade179 },
       std::span<const QuestDef>{ kQuestDef180 },
@@ -2560,7 +2560,7 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Dream>{ kDream187 }, { "Skyrim.esm", 0x05418E },
       { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Dwemer", "Dwemer Field Station", "Field Station", "Salvage", 0, 0x833, 0,
-      0xDD0, { { "Renzo-Hearthward.esp", 0xDD0 }, 4.00f, -460.00f, 0.00f, 0.00f, 1.00f, true }, { "Field Camp", "Survey Post", "Workshop", "Tonal Lab", "Field Station", "Lost City Outpost" }, { "Scavenger", "Tinker", "Artificer", "Tonal Scholar", "Arch-Artificer", "Heir of the Deep Folk" },
+      0xDD0, { { "Hearthward.esp", 0xDD0 }, 4.00f, -460.00f, 0.00f, 0.00f, 1.00f, true }, { "Field Camp", "Survey Post", "Workshop", "Tonal Lab", "Field Station", "Lost City Outpost" }, { "Scavenger", "Tinker", "Artificer", "Tonal Scholar", "Arch-Artificer", "Heir of the Deep Folk" },
       std::span<const Offer>{ kOffer240 }, std::span<const KillPts>{ kKillPts241 }, { 0xDE8, 0xDE9, 0xDEA },
       std::span<const Upgrade>{ kUpgrade242 },
       std::span<const QuestDef>{ kQuestDef243 },
@@ -2574,7 +2574,7 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Dream>{ kDream250 }, { "Skyrim.esm", 0x020659 },
       { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "War", "War Camp", "War Camp", "Renown", 1, 0xE21, 1,
-      0xE80, { { "Renzo-Hearthward.esp", 0xE80 }, 400.00f, 40.00f, 0.00f, 270.00f, 1.00f, false }, { "Bivouac", "Picket Line", "Fortified Camp", "Stockade", "Garrison", "Warlord's Hold" }, { "Sellsword", "Sergeant", "Captain", "Commander", "Marshal", "Warlord" },
+      0xE80, { { "Hearthward.esp", 0xE80 }, 400.00f, 40.00f, 0.00f, 270.00f, 1.00f, false }, { "Bivouac", "Picket Line", "Fortified Camp", "Stockade", "Garrison", "Warlord's Hold" }, { "Sellsword", "Sergeant", "Captain", "Commander", "Marshal", "Warlord" },
       std::span<const Offer>{ kOffer298 }, std::span<const KillPts>{ kKillPts299 }, { 0xE98, 0xE99, 0xE9A },
       std::span<const Upgrade>{ kUpgrade300 },
       std::span<const QuestDef>{ kQuestDef301 },
@@ -2586,9 +2586,9 @@ inline constexpr SiteDef kSites[] = {
       { std::span<const char* const>{ kLine303 }, std::span<const char* const>{ kLine304 }, std::span<const char* const>{ kLine305 }, std::span<const char* const>{ kLine306 }, std::span<const char* const>{ kLine307 } }, 0xC46,
       { { {}, 334.00f, -170.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 433.00f, -151.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 130.00f, -252.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 17.00f, -392.00f, 0.00f, 90.00f, 1.00f, false }, { {}, -68.00f, -163.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
       std::span<const Dream>{ kDream308 }, { "Skyrim.esm", 0x03AC21 },
-      { { "Renzo-Hearthward.esp", 0x874 }, -409.00f, -31.00f, 0.0f, 90.00f, 0.85f, false }, true },
+      { { "Hearthward.esp", 0x874 }, -409.00f, -31.00f, 0.0f, 90.00f, 0.85f, false }, true },
     { "Roost", "Night Roost", "Roost", "Blood Tithe", 2, 0xE22, 1,
-      0xEB0, { { "Renzo-Hearthward.esp", 0xEB0 }, 0.00f, -330.00f, 0.00f, 0.00f, 0.50f, false }, { "Hidden Roost", "Shadowed Den", "Crypt Hollow", "Blood Court", "Night Manor", "Court of the Old Blood" }, { "Fledgling", "Stalker", "Night-Blooded", "Shadow Courtier", "Elder of the Roost", "Lord of the Night" },
+      0xEB0, { { "Hearthward.esp", 0xEB0 }, 0.00f, -330.00f, 0.00f, 0.00f, 0.50f, false }, { "Hidden Roost", "Shadowed Den", "Crypt Hollow", "Blood Court", "Night Manor", "Court of the Old Blood" }, { "Fledgling", "Stalker", "Night-Blooded", "Shadow Courtier", "Elder of the Roost", "Lord of the Night" },
       std::span<const Offer>{ kOffer360 }, std::span<const KillPts>{ kKillPts361 }, { 0xEC8, 0xEC9, 0xECA },
       std::span<const Upgrade>{ kUpgrade362 },
       std::span<const QuestDef>{ kQuestDef363 },
@@ -2600,9 +2600,9 @@ inline constexpr SiteDef kSites[] = {
       { std::span<const char* const>{ kLine365 }, std::span<const char* const>{ kLine366 }, std::span<const char* const>{ kLine367 }, std::span<const char* const>{ kLine368 }, std::span<const char* const>{ kLine369 } }, 0xC47,
       { { {}, 231.00f, -260.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 305.00f, -247.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 376.00f, -242.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 133.00f, -241.00f, 0.00f, 0.00f, 1.00f, false }, { {}, 298.00f, -155.00f, 0.00f, 0.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
       std::span<const Dream>{ kDream370 }, { "Skyrim.esm", 0x020662 },
-      { { "Renzo-Hearthward.esp", 0x874 }, -195.00f, -62.00f, 0.0f, 90.00f, 1.00f, false }, true },
+      { { "Hearthward.esp", 0x874 }, -195.00f, -62.00f, 0.0f, 90.00f, 1.00f, false }, true },
     { "Caravan", "Nomad's Caravan", "Caravan", "Fortune", 3, 0xFB0, 2,
-      0xF80, { { "Renzo-Hearthward.esp", 0xF80 }, 430.00f, 50.00f, 0.00f, 270.00f, 1.00f, false }, { "Peddler's Cart", "Trade Caravan", "Merchant Train", "Market Caravan", "Grand Caravan", "Caravan of the Sands" }, { "Peddler", "Trader", "Merchant", "Caravan Master", "Merchant Prince", "Lord of the Roads" },
+      0xF80, { { "Hearthward.esp", 0xF80 }, 430.00f, 50.00f, 0.00f, 270.00f, 1.00f, false }, { "Peddler's Cart", "Trade Caravan", "Merchant Train", "Market Caravan", "Grand Caravan", "Caravan of the Sands" }, { "Peddler", "Trader", "Merchant", "Caravan Master", "Merchant Prince", "Lord of the Roads" },
       std::span<const Offer>{ kOffer420 }, {}, { 0xF98, 0xF99, 0xF9A },
       std::span<const Upgrade>{ kUpgrade421 },
       std::span<const QuestDef>{ kQuestDef422 },
@@ -2614,9 +2614,9 @@ inline constexpr SiteDef kSites[] = {
       { std::span<const char* const>{ kLine424 }, std::span<const char* const>{ kLine425 }, std::span<const char* const>{ kLine426 }, std::span<const char* const>{ kLine427 }, std::span<const char* const>{ kLine428 } }, 0xC48,
       { { {}, 320.00f, -268.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 369.00f, -339.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 304.00f, -401.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 276.00f, -101.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 161.00f, -86.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
       std::span<const Dream>{ kDream429 }, { "Skyrim.esm", 0x03AC21 },
-      { { "Renzo-Hearthward.esp", 0x874 }, 20.00f, -292.00f, 0.0f, 270.00f, 1.00f, false }, true },
+      { { "Hearthward.esp", 0x874 }, 20.00f, -292.00f, 0.0f, 270.00f, 1.00f, false }, true },
     { "Destruction", "Elemental Forgecamp", "Forgecamp", "Embers", 0, 0x834, 0,
-      0x940, { { "Renzo-Hearthward.esp", 0x940 }, 338.00f, -368.00f, 0.00f, 0.00f, 1.00f, true }, { "Cinder Ring", "Kindling Post", "Ember Hall", "Forgecamp", "Crucible of Storms", "Heart of the Three Flames" }, { "Kindler", "Flamecaller", "Frostbinder", "Stormcaller", "Elementalist", "Master of the Three Flames" },
+      0x940, { { "Hearthward.esp", 0x940 }, 338.00f, -368.00f, 0.00f, 0.00f, 1.00f, true }, { "Cinder Ring", "Kindling Post", "Ember Hall", "Forgecamp", "Crucible of Storms", "Heart of the Three Flames" }, { "Kindler", "Flamecaller", "Frostbinder", "Stormcaller", "Elementalist", "Master of the Three Flames" },
       std::span<const Offer>{ kOffer480 }, std::span<const KillPts>{ kKillPts481 }, { 0x958, 0x959, 0x95A },
       std::span<const Upgrade>{ kUpgrade482 },
       std::span<const QuestDef>{ kQuestDef483 },
@@ -2630,7 +2630,7 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Dream>{ kDream490 }, { "Skyrim.esm", 0x05418E },
       { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Illusion", "Veiled Hollow", "Hollow", "Whispers", 0, 0x835, 0,
-      0x970, { { "Renzo-Hearthward.esp", 0x970 }, 330.00f, -420.00f, 0.00f, 0.00f, 1.00f, true }, { "Hidden Hollow", "Shadowed Rest", "Veiled Hall", "Hollow of Whispers", "Mirror Court", "Unseen Sanctum" }, { "Whisperer", "Shade", "Veilwalker", "Mirrorwright", "Master of Veils", "The Unseen" },
+      0x970, { { "Hearthward.esp", 0x970 }, 330.00f, -420.00f, 0.00f, 0.00f, 1.00f, true }, { "Hidden Hollow", "Shadowed Rest", "Veiled Hall", "Hollow of Whispers", "Mirror Court", "Unseen Sanctum" }, { "Whisperer", "Shade", "Veilwalker", "Mirrorwright", "Master of Veils", "The Unseen" },
       std::span<const Offer>{ kOffer540 }, std::span<const KillPts>{ kKillPts541 }, { 0x988, 0x989, 0x98A },
       std::span<const Upgrade>{ kUpgrade542 },
       std::span<const QuestDef>{ kQuestDef543 },
@@ -2644,7 +2644,7 @@ inline constexpr SiteDef kSites[] = {
       std::span<const Dream>{ kDream550 }, { "Skyrim.esm", 0x03AC21 },
       { {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false },
     { "Arcane", "Arcane Camp", "Arcane Camp", "Insight", 5, 0xCD0, 1,
-      0x9A0, { { "Renzo-Hearthward.esp", 0x9A0 }, 300.00f, -120.00f, 0.00f, 270.00f, 1.00f, false }, { "Wayside Circle", "Scribe's Tent", "Warded Camp", "Arcane Camp", "Circle of Wards", "Seat of the Schools" }, { "Apprentice", "Adept", "Journeyman", "Scholar", "Master", "Arch-Mage of the Road" },
+      0x9A0, { { "Hearthward.esp", 0x9A0 }, 300.00f, -120.00f, 0.00f, 270.00f, 1.00f, false }, { "Wayside Circle", "Scribe's Tent", "Warded Camp", "Arcane Camp", "Circle of Wards", "Seat of the Schools" }, { "Apprentice", "Adept", "Journeyman", "Scholar", "Master", "Arch-Mage of the Road" },
       std::span<const Offer>{ kOffer600 }, std::span<const KillPts>{ kKillPts601 }, { 0x9B8, 0x9B9, 0x9BA },
       std::span<const Upgrade>{ kUpgrade602 },
       std::span<const QuestDef>{ kQuestDef603 },
@@ -2656,7 +2656,7 @@ inline constexpr SiteDef kSites[] = {
       { std::span<const char* const>{ kLine605 }, std::span<const char* const>{ kLine606 }, std::span<const char* const>{ kLine607 }, std::span<const char* const>{ kLine608 }, std::span<const char* const>{ kLine609 } }, 0xC4B,
       { { {}, 345.00f, -223.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 270.00f, -296.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 279.00f, -358.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 394.00f, -159.00f, 0.00f, 90.00f, 1.00f, false }, { {}, 180.00f, -260.00f, 0.00f, 90.00f, 1.00f, false } }, { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
       std::span<const Dream>{ kDream610 }, { "Skyrim.esm", 0x05418E },
-      { { "Renzo-Hearthward.esp", 0x874 }, -131.00f, -397.00f, 0.0f, 0.00f, 1.00f, false }, true }
+      { { "Hearthward.esp", 0x874 }, -131.00f, -397.00f, 0.0f, 0.00f, 1.00f, false }, true }
 };
 
 // 0.26.0 the building bench (tools/cosmetic_place.py keys <Site>/decor/<n>, <Site>/cross/<n>; slot scale = the multiplier)

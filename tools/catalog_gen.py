@@ -1,4 +1,4 @@
-# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 # Copyright (C) 2026 Renzo
 #
 # This program is free software: you can redistribute it and/or modify
@@ -142,24 +142,24 @@ EXTRAS = {
 PLACEABLE = {'STAT', 'FURN', 'CONT', 'MSTT', 'ACTI', 'LIGH', 'MISC'}
 
 # 0.32.2: the basic camp is only the fire and the Camp Kit; everything else is crafted. These pieces come after every
-# piece above (saved stash entries keep their indices). Renzo-Hearthward.esp forms carry kHW (0x80000000) on their id;
+# piece above (saved stash entries keep their indices). Hearthward.esp forms carry kHW (0x80000000) on their id;
 # a Skyrim.esm form not in catalog_ids.json gives its id here. (id, plugin, EDID, label, category, cost, type, model)
 HW_FLAG = 0x80000000
 EXTRA_PIECES = [
-    (0x000874, 'Renzo-Hearthward.esp', 'HW_BuilderCamp', 'Builder workbench', 'Camp basics', [(FW, 4), (IR, 1)], 'FURN', 'the camp builder workbench'),
-    (0x000E64, 'Renzo-Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 1)], 'ACTI', 'offer pelts here: Hunt Points and camp rank'),
+    (0x000874, 'Hearthward.esp', 'HW_BuilderCamp', 'Builder workbench', 'Camp basics', [(FW, 4), (IR, 1)], 'FURN', 'the camp builder workbench'),
+    (0x000E64, 'Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 1)], 'ACTI', 'offer pelts here: Hunt Points and camp rank'),
     (0x054623, 'Skyrim.esm', 'StockadeLeanTo01', 'Hide lean-to', 'Camp basics', [(FW, 3), (LE, 2)], 'STAT', 'Clutter\\Stockade\\StockadeLeanTo01.nif'),
     # 0.33.1: old camp-style stations as add-on pieces at the one camp (effects apply where they stand)
-    (0x000E14, 'Renzo-Hearthward.esp', 'HW_DryingRack', 'Drying rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'ACTI', 'Clutter\\DeadAnimals\\FishRack01.nif'),
-    (0x000E67, 'Renzo-Hearthward.esp', 'HW_FletchingBench', 'Fletching bench', 'Crafting stations I', [(FW, 4), (LE, 2)], 'ACTI', 'Clutter\\Common\\CommonTableSquare01.nif'),
-    (0x000E1B, 'Renzo-Hearthward.esp', 'HW_WarRack', 'Weapon rack', 'Crafting stations I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
+    (0x000E14, 'Hearthward.esp', 'HW_DryingRack', 'Drying rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'ACTI', 'Clutter\\DeadAnimals\\FishRack01.nif'),
+    (0x000E67, 'Hearthward.esp', 'HW_FletchingBench', 'Fletching bench', 'Crafting stations I', [(FW, 4), (LE, 2)], 'ACTI', 'Clutter\\Common\\CommonTableSquare01.nif'),
+    (0x000E1B, 'Hearthward.esp', 'HW_WarRack', 'Weapon rack', 'Crafting stations I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
     (0x0DB894, 'Skyrim.esm', 'CombatDummy01', 'Training dummy', 'Crafting stations I', [(FW, 6), (LE, 2)], 'ACTI', 'Clutter\\PracticeDummy\\PracticeDummy01.nif'),
-    (0x000E15, 'Renzo-Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif'),
-    (0x000E1C, 'Renzo-Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Camp basics', [(FW, 3), (LS, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
+    (0x000E15, 'Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif'),
+    (0x000E1C, 'Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Camp basics', [(FW, 3), (LS, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
     (0x08E5E1, 'Skyrim.esm', 'FalmerTotem01', "Cat's Eye totem", 'Decor I', [(LE, 2), (WP, 1)], 'STAT', 'Clutter\\FalmerTotems\\falmertotem.nif'),  # 0.37.1: a carved totem standing on the ground, not a floating sabre-cat head
-    (0x000E66, 'Renzo-Hearthward.esp', 'HW_HunterChest', "Hunter's chest", 'Furniture I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\Containers\\Chest01\\Chest01.nif'),
-    (0x000E69, 'Renzo-Hearthward.esp', 'HW_HunterBowRack', 'Bow rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
-    (0x000E18, 'Renzo-Hearthward.esp', 'HW_CaravanTrunk', 'Caravan trunk', 'Furniture I', [(FW, 4), (LE, 2)], 'CONT', 'Furniture\\Noble\\NobleChest01.nif'),
+    (0x000E66, 'Hearthward.esp', 'HW_HunterChest', "Hunter's chest", 'Furniture I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\Containers\\Chest01\\Chest01.nif'),
+    (0x000E69, 'Hearthward.esp', 'HW_HunterBowRack', 'Bow rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
+    (0x000E18, 'Hearthward.esp', 'HW_CaravanTrunk', 'Caravan trunk', 'Furniture I', [(FW, 4), (LE, 2)], 'CONT', 'Furniture\\Noble\\NobleChest01.nif'),
     (0x0289DA, 'Skyrim.esm', 'RuinsAltar', 'Arcane altar', 'Crafting stations I', [(ST, 4)], 'STAT', 'Clutter\\Ruins\\Ruins_Altar01.nif'),
     # 0.34.0 the lair as add-ons: the Ward totem (rank II) and one Lair Heart per school (rank III, attunement)
     (0x0BD06E, 'Skyrim.esm', 'SOVStoneTotem01', 'Ward totem', 'Lair ward', [(IR, 4), (ST, 4), (LS, 2)], 'STAT', 'Architecture\\Sovengarde\\SOVStoneTotem01.nif'),
@@ -169,11 +169,11 @@ EXTRA_PIECES = [
     (0x0E72C8, 'Skyrim.esm', 'DweFloorLanternOn', 'Tonal Heart', 'Lair heart', [(IR, 4), (ST, 4)], 'STAT', 'Dungeons\\Dwemer\\DweFloorLanternOn.nif'),
     (0x0BD064, 'Skyrim.esm', 'SOVBrazier01', 'Heart of Flame', 'Lair heart', [(IR, 6), (FW, 4)], 'STAT', 'Architecture\\Sovengarde\\SOVBrazier01.nif'),
     (0x0E72F6, 'Skyrim.esm', 'NocturnalAltar01', 'Heart of Veils', 'Lair heart', [(ST, 4), (LN, 3)], 'STAT', 'Clutter\\Nocturnal\\NocturnalAltar01.nif'),
-    # 0.36.3 ward bubbles: the force-field dome (Renzo-Hearthward.esp HW_DomeRestoration, scaled by the DLL) around the camp; hostiles
+    # 0.36.3 ward bubbles: the force-field dome (Hearthward.esp HW_DomeRestoration, scaled by the DLL) around the camp; hostiles
     # are held at its edge. A soul gem a tier: the stronger the gem, the wider the bubble (Slots.inl kWardTiers)
-    (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubbleLesser', 'Lesser ward bubble', 'Lair ward', [(GL, 1), (EC, 2), (QS, 1)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
-    (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubble', 'Ward bubble', 'Lair ward', [(GC, 1), (VS, 2), (MS, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
-    (0x000850, 'Renzo-Hearthward.esp', 'HW_WardBubbleGreater', 'Greater ward bubble', 'Lair ward', [(GG, 1), (VS, 4), (GO, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
+    (0x000850, 'Hearthward.esp', 'HW_WardBubbleLesser', 'Lesser ward bubble', 'Lair ward', [(GL, 1), (EC, 2), (QS, 1)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
+    (0x000850, 'Hearthward.esp', 'HW_WardBubble', 'Ward bubble', 'Lair ward', [(GC, 1), (VS, 2), (MS, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
+    (0x000850, 'Hearthward.esp', 'HW_WardBubbleGreater', 'Greater ward bubble', 'Lair ward', [(GG, 1), (VS, 4), (GO, 2)], 'STAT', 'Renzo\\Hearthward\\HearthwardDome.nif'),
     # 0.37.2 furniture tiers (Rough / Common / Fine / Noble). Existing pieces fill their tier: Bedroll (Rough bed), Bed (Common),
     # Chair, Bench, Square and Round table (Common), Fine table, Noble shelf (was Tall shelf). These are appended; every form is a
     # vanilla Skyrim.esm record (checked against the master: FURN with the real sleep or sit markers, STAT tables and shelves).
@@ -197,18 +197,18 @@ EXTRA_PIECES = [
     # 0.38.0: the Alchemy totem (a hagraven's pole: potions and poisons brewed at this camp's alchemy lab while it stands are worth
     # twice as much), and two garden planters (plant an ingredient or crop; a yield every 12 game hours, kept per spot in the co-save)
     (0x0ACAFF, 'Skyrim.esm', 'HagravenDeadSkeeverPole01', 'Alchemy totem', 'Crafting stations I', [(FW, 2), (LS, 2), (EC, 1)], 'STAT', 'Clutter\\Hagraven\\HagravenDeadSkeeverPole01.nif'),
-    (0x000E6B, 'Renzo-Hearthward.esp', 'HW_GardenPlanter', 'Garden planter', 'Decor I', [(FW, 4), (LS, 1)], 'ACTI', 'Architecture\\Solitude\\Clutter\\SBigPlanter02.nif'),
-    (0x000E6C, 'Renzo-Hearthward.esp', 'HW_GardenPlanterLarge', 'Large garden planter', 'Crafting stations I', [(FW, 8), (IR, 2), (LS, 2)], 'ACTI', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif'),
+    (0x000E6B, 'Hearthward.esp', 'HW_GardenPlanter', 'Garden planter', 'Decor I', [(FW, 4), (LS, 1)], 'ACTI', 'Architecture\\Solitude\\Clutter\\SBigPlanter02.nif'),
+    (0x000E6C, 'Hearthward.esp', 'HW_GardenPlanterLarge', 'Large garden planter', 'Crafting stations I', [(FW, 8), (IR, 2), (LS, 2)], 'ACTI', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif'),
     # 0.40.0: the Route Planning Table (the war-room table with its campaign map, vanilla meshes by path: CivilWarTable01.nif and
     # CWMapMarkers01.nif). Activate it ("Plan route") with your horse nearby: the world map opens and fast travel works from it,
     # Survival Mode too; it costs horse feed and passes the travel time (src/RouteTable.inl). The map is an extra laid on the
-    # table top (a Renzo-Hearthward.esp ACTI with the same prompt; it moves, packs and is taken down with the table).
-    (0x000E6E, 'Renzo-Hearthward.esp', 'HW_RouteTable', 'Route planning table', 'Crafting stations I', [(FW, 6), (LS, 2), (IR, 1)], 'ACTI', 'Clutter\\CivilWar\\CivilWarTable01.nif',
+    # table top (a Hearthward.esp ACTI with the same prompt; it moves, packs and is taken down with the table).
+    (0x000E6E, 'Hearthward.esp', 'HW_RouteTable', 'Route planning table', 'Crafting stations I', [(FW, 6), (LS, 2), (IR, 1)], 'ACTI', 'Clutter\\CivilWar\\CivilWarTable01.nif',
      [(0x000E6F | 0x80000000, -1)]),
     # 0.41.0: the camp well (the vanilla farm well, FarmWell01.nif, by path). With Tears of Kyne it is one of that mod's refill points
     # (src/CampWell.cpp: its IvyRefillActivator keyword is put on the well's base in memory, so Tears of Kyne's own activate sink
     # refills your waterskins and bottles); without it a CACO Jug of Water, or with neither mod only a drink.
-    (0x000E78, 'Renzo-Hearthward.esp', 'HW_CampWell', 'Camp well', 'Camp basics', [(FW, 6), (IR, 2), (BK, 1)], 'ACTI', 'Architecture\\Farmhouse\\FarmWell01.nif'),
+    (0x000E78, 'Hearthward.esp', 'HW_CampWell', 'Camp well', 'Camp basics', [(FW, 6), (IR, 2), (BK, 1)], 'ACTI', 'Architecture\\Farmhouse\\FarmWell01.nif'),
 ]
 
 
@@ -246,15 +246,15 @@ def main():
         lines.append(f'    Piece{{ 0x{v["id"]:06X}, {c_str(label)}, {C[cat]}, {{ {cs} }}, {{ {es} }}, {ro} }},  // {ed} ({v["t"]}) {v["m"]}')
     for lid, plug, ed, label, cat, cost, t, note, *rest in EXTRA_PIECES:
         cs = ', '.join(f'Cost{{ 0x{ids[m]["id"]:06X}, {n} }}' for m, n in cost)
-        fid = lid | (HW_FLAG if plug == 'Renzo-Hearthward.esp' else 0)
-        ex = rest[0] if rest else []  # 0.40.0: extras by id (kHW: a Renzo-Hearthward.esp form)
+        fid = lid | (HW_FLAG if plug == 'Hearthward.esp' else 0)
+        ex = rest[0] if rest else []  # 0.40.0: extras by id (kHW: a Hearthward.esp form)
         assert len(ex) <= 2
         es = ', '.join(f'Extra{{ 0x{e:08X}, {dz} }}' for e, dz in ex)
         lines.append(f'    Piece{{ 0x{fid:08X}, {c_str(label)}, {C[cat]}, {{ {cs} }}, {{ {es} }}, 0 }},  // {ed} ({t}, {plug}) {note}')
     cats = '\n'.join(f'    Cat{{ {c_str(n)}, {r} }},' for n, r in CATS)
     head = open(__file__).read().split('"""')[0].replace('#', '//')
     OUT.write_text(head + f'''// Generated by tools/catalog_gen.py; do not edit. Included by src/Arrange.cpp (namespace HW::Arrange::Catalog).
-// Vanilla Skyrim.esm forms (local ids; kHW 0x80000000: a Renzo-Hearthward.esp form); costs are Skyrim.esm materials.
+// Vanilla Skyrim.esm forms (local ids; kHW 0x80000000: a Hearthward.esp form); costs are Skyrim.esm materials.
 
 inline constexpr std::array kCats{{
 {cats}

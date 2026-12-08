@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 # Copyright (C) 2026 Renzo
 #
 # This program is free software: you can redistribute it and/or modify

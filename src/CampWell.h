@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
-// 0.41.0 the camp well (HW_CampWell, Renzo-Hearthward.esp ACTI 0xE78, the vanilla farm well mesh by path).
+// 0.41.0 the camp well (HW_CampWell, Hearthward.esp ACTI 0xE78, the vanilla farm well mesh by path).
 // With Tears of Kyne it is one of that mod's refill points: Tears of Kyne's DLL refills on any activation of an ACTI whose base has its
 // IvyRefillActivator keyword (its well buckets and drinking-water stands carry it), so at kDataLoaded the keyword is added to the
 // well's base in memory and Tears of Kyne answers the press itself. Without Tears of Kyne the well gives a CACO Jug of Water (as CACO's
@@ -29,7 +29,7 @@
 
 namespace HW::CampWell
 {
-    constexpr std::uint32_t kWellId = 0xE78;  // ACTI HW_CampWell (Renzo-Hearthward.esp)
+    constexpr std::uint32_t kWellId = 0xE78;  // ACTI HW_CampWell (Hearthward.esp)
     void                    Install();        // kDataLoaded (Bundles::Install): find the well, Tears of Kyne's keyword, CACO's jug
     bool                    IsWell(const RE::TESBoundObject* a_base);
     void                    Use(RE::FormID a_ref);  // main thread: the player activated a camp well

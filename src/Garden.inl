@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -75,7 +75,7 @@
 // ---- Garden planters ----
 // Two catalog pieces sharing the "planters" spot group (three spots down the right of the camp): the Garden planter (Decor I, rank I,
 // one plot; the Solitude dirt planter SBigPlanter02.nif at 0.75 scale) and the Large garden planter (Crafting stations I, rank II,
-// three plots; the Hearthfire greenhouse planter BYOHBYOHGreenhsPlanter01.nif). Both are Renzo-Hearthward.esp ACTI records (0xE6B,
+// three plots; the Hearthfire greenhouse planter BYOHBYOHGreenhsPlanter01.nif). Both are Hearthward.esp ACTI records (0xE6B,
 // 0xE6C) with vanilla meshes by path.
 // Plantable: any ingredient or food that some flora or tree in the load order yields (directly or through a leveled list one or two
 // deep), so crops and mod-added herbs count. Found at runtime the first time a planter is used.
@@ -98,7 +98,7 @@ constexpr std::uint32_t kBrewVersion = 2;                 // 0.40.1 v2: + twin g
 RE::TESForm* HWForm(RE::FormID a_local)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? dh->LookupForm(a_local, "Renzo-Hearthward.esp"sv) : nullptr;
+    return dh ? dh->LookupForm(a_local, "Hearthward.esp"sv) : nullptr;
 }
 std::uint16_t PieceByLabel(std::string_view a_label)
 {
@@ -592,9 +592,9 @@ void BrewStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
     if (!a_furn || !a_ref || (a_furn->workBenchData.benchType != BT::kAlchemy && a_furn->workBenchData.benchType != BT::kAlchemyExperiment)) {
         return;
     }
-    auto*            ws = a_ref->GetWorldspace();
+    const auto       ws = PlaceOf(a_ref);  // 0.42.0: the cell indoors
     Sites::CraftHome h;
-    if (!Sites::CraftHomeAt(a_ref->GetPosition(), ws ? ws->GetFormID() : 0, h) || !h.owner) {
+    if (!Sites::CraftHomeAt(a_ref->GetPosition(), ws.id, h) || !h.owner) {
         g_brew.owner = 0;
         g_brewLive = false;
         return;  // an alchemy lab out in the world: nothing to do

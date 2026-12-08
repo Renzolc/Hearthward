@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 # Copyright (C) 2026 Renzo
 #
 # This program is free software: you can redistribute it and/or modify
@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """0.26.0 per-asset check against the real game data: every model a site, base or lair piece uses (esp/sites_ids.json,
-esp/base_ids.json and the MODL of every record in esp/Renzo-Hearthward.esp) resolves loose or in a BSA, and every
+esp/base_ids.json and the MODL of every record in esp/Hearthward.esp) resolves loose or in a BSA, and every
 texture path inside those NIFs resolves too. Read-only. Prints ASSETCHECK_OK or the missing paths (exit 1).
 usage: assetcheck.py <Data dir> [--no-textures]"""
 import json, re, struct, sys, zlib
@@ -110,7 +110,7 @@ def main():
         for ed, v in json.loads((R / 'esp' / f).read_text()).items():
             if v.get('m') and v['m'].lower().endswith('.nif'):  # items such as an amulet (ARMO) carry no placed model
                 models.add(v['m'])
-    models |= esp_models(R / 'esp' / 'Renzo-Hearthward.esp')
+    models |= esp_models(R / 'esp' / 'Hearthward.esp')
     loose = {}
     for sub in ('meshes', 'textures'):
         base = data / sub

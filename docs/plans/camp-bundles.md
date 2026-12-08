@@ -39,7 +39,7 @@ Credit stays "Inspired by Tentapalooza". No new hotkeys, no barrier, no powers.
   - The layout self-test, which fails loudly if a piece doesn't resolve.
   - The owned-set and pending co-save records.
 - **Settings (Renzo, Q3): a "Hearthward" SKSE Menu Framework section** with Lairs, Camp Bundles and Status pages. It edits the live
-  settings and **saves them to Renzo-Hearthward.ini** (values rewritten in place, comments kept), and the INI is what loads at start-up,
+  settings and **saves them to Hearthward.ini** (values rewritten in place, comments kept), and the INI is what loads at start-up,
   so the menu and the INI always agree. New keys go in a `[Bundles]` section. Without SKSE Menu Framework the INI alone still works.
 - **Followers:**
   - Each camp has one player sleeping spot plus up to `iFollowerBedrolls` (default 2) extra bedrolls (`BedrollGround` 0x0B8371). Vanilla AI uses them like any bedroll.

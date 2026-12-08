@@ -1,9 +1,9 @@
 # Hearthward M0: in-game test plan
 
-Install (only after the install is approved, with the game closed): enable the `Renzo-Hearthward` mod in Vortex, deploy,
-check `Renzo-Hearthward.esp` is in plugins.txt (ESL-flagged, before FCF), 0 missing masters.
+Install (only after the install is approved, with the game closed): enable the `Hearthward` mod in Vortex, deploy,
+check `Hearthward.esp` is in plugins.txt (ESL-flagged, before FCF), 0 missing masters.
 
-Load a save outdoors. The log is `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
+Load a save outdoors. The log is `Documents/My Games/Skyrim Special Edition/SKSE/Hearthward.log`.
 
 ## 0. Load
 - [ ] Log shows `Forms: MGEF true SPEL true STAT true`, `Warmth backend: SurvivalModeImprovedApi.RestoreColdLevel`,

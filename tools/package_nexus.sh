@@ -1,8 +1,8 @@
 #!/bin/bash
 # 0.37.4: the two Nexus archives, built to pass Nexus's automated checks (help.nexusmods.com article 117):
-#   Renzo-Hearthward-<ver>.zip         game files + license documents + fomod/ installer only (no scripts, no nested archives, no source tree)
-#   Renzo-Hearthward-<ver>-source.zip  text source only: no shell/batch/PowerShell scripts, no binaries, no archives, no pictures
-# usage: tools/package_nexus.sh <outdir>   (needs build/Renzo-Hearthward.dll, esp/Renzo-Hearthward.esp and a clean git HEAD)
+#   Hearthward-<ver>.zip         game files + license documents + fomod/ installer only (no scripts, no nested archives, no source tree)
+#   Hearthward-<ver>-source.zip  text source only: no shell/batch/PowerShell scripts, no binaries, no archives, no pictures
+# usage: tools/package_nexus.sh <outdir>   (needs build/Hearthward.dll, esp/Hearthward.esp and a clean git HEAD)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:?outdir}"; mkdir -p "$OUT"
@@ -10,11 +10,11 @@ VER="$(sed -n 's/^project([^)]*VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt
 W="$(mktemp -d)"; G="$W/game"; S="$W/Source"
 CL="${COMMONLIB_PATH:-${AW_TOOLCHAIN:-/workspace/autowheel-tc}/external/CommonLibSSE-NG}"
 # ---- game files
-mkdir -p "$G/SKSE/Plugins/Renzo-Hearthward-licenses"
-cp "$ROOT/build/Renzo-Hearthward.dll" "$ROOT/Renzo-Hearthward.ini" "$G/SKSE/Plugins/"
-cp "$ROOT/esp/Renzo-Hearthward.esp" "$G/"
+mkdir -p "$G/SKSE/Plugins/Hearthward-licenses"
+cp "$ROOT/build/Hearthward.dll" "$ROOT/Hearthward.ini" "$G/SKSE/Plugins/"
+cp "$ROOT/esp/Hearthward.esp" "$G/"
 cp -r "$ROOT/assets/." "$G/"
-L="$G/SKSE/Plugins/Renzo-Hearthward-licenses"
+L="$G/SKSE/Plugins/Hearthward-licenses"
 cp "$ROOT/LICENSE" "$L/LICENSE-GPL-3.0.txt"
 cp "$ROOT/COPYRIGHT.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/CREDITS.md" "$ROOT/SOURCE.txt" "$ROOT/README.txt" "$ROOT/BUILDING.txt" "$L/"
 cp "$ROOT/third_party/mc33/LICENSE.txt" "$L/LICENSE-MC33.txt"
@@ -50,7 +50,7 @@ with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             p = os.path.join(dp, f); z.write(p, os.path.relpath(p, src))
 PY
 }
-mk "$G" "$OUT/Renzo-Hearthward-$VER.zip"
-( cd "$W" && mkdir -p srcpkg && rm -rf srcpkg/* && mv Source srcpkg/Source && mk "$W/srcpkg" "$OUT/Renzo-Hearthward-$VER-source.zip" )
+mk "$G" "$OUT/Hearthward-$VER.zip"
+( cd "$W" && mkdir -p srcpkg && rm -rf srcpkg/* && mv Source srcpkg/Source && mk "$W/srcpkg" "$OUT/Hearthward-$VER-source.zip" )
 rm -rf "$W"
-sha256sum "$OUT"/Renzo-Hearthward-"$VER"*.zip
+sha256sum "$OUT"/Hearthward-"$VER"*.zip

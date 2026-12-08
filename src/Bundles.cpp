@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -36,6 +36,8 @@
 #include "SleepEvent.h"
 #include "Sites.h"
 #include "Warmth.h"
+#include "CampRules.h"
+#include "PlaceId.h"
 #include "terrain/TerrainTool.h"  // SkyBuild terrain port (GPL-3.0-or-later)
 
 namespace HW::Bundles
@@ -46,7 +48,7 @@ namespace HW::Bundles
         using BundleLayouts::Piece;
         using Layouts::Role;
 
-        constexpr std::string_view kPlugin = "Renzo-Hearthward.esp"sv;
+        constexpr std::string_view kPlugin = "Hearthward.esp"sv;
 
         // ---- Hearthward records (esp/build_esp.py, block 0xE00-0xE7F) ----
         constexpr RE::FormID kJerky = 0xE16;
@@ -510,6 +512,117 @@ namespace HW::Bundles
             return found;
         }
 
+        // ---- 0.42.0 the pitch rules (CampRules.h) read from the game ----
+        // Enemies: your own fight, or a living hostile within fPitchHostileRadius that detects you or is fighting. Dead,
+        // unaware (a sleeping draugr), friendly, allied and distant actors never stop a camp.
+        CampRules::Enemy PitchEnemy(RE::PlayerCharacter* a_player, float& a_nearest, std::string& a_who)
+        {
+            a_nearest = 0.0f;
+            a_who.clear();
+            const bool  fight = a_player->IsInCombat();
+            const float r = CampRules::ClampRadius(Settings::Get().pitchHostileRadius);
+            std::vector<CampRules::ActorView> seen;
+            std::vector<RE::Actor*>           who;
+            if (auto* pl = RE::ProcessLists::GetSingleton(); pl && !fight && r > 0.0f) {
+                const auto me = a_player->GetPosition();
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (!a || a == a_player) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    const float dist = a->GetPosition().GetDistance(me);
+                    if (dist > r) {
+                        return RE::BSContainer::ForEachResult::kContinue;  // only actors inside the radius are looked at closely
+                    }
+                    CampRules::ActorView v;
+                    v.dist = dist;
+                    v.dead = a->IsDead();
+                    bool mine = false;
+                    if (a->IsCommandedActor()) {
+                        mine = a->GetCommandingActor().get() == a_player;
+                    }
+                    auto*      pc = a_player->GetParentCell();
+                    const bool otherCell = pc && pc->IsInteriorCell() && a->GetParentCell() != pc;  // indoors: only this cell counts
+                    v.ally = mine || a->IsPlayerTeammate() || a->IsDisabled() || !a->Is3DLoaded() || otherCell;
+                    v.hostile = !v.dead && !v.ally && a->IsHostileToActor(a_player);
+                    v.fighting = v.hostile && a->IsInCombat();
+                    v.detects = v.hostile && !v.fighting && a->RequestDetectionLevel(a_player) > 0;
+                    seen.push_back(v);
+                    who.push_back(a);
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+            const auto why = CampRules::EnemyBlock(fight, seen, r, &a_nearest);
+            if (why == CampRules::Enemy::kHostileNear) {
+                for (std::size_t i = 0; i < seen.size(); ++i) {
+                    const auto& v = seen[i];
+                    if (!v.dead && !v.ally && v.hostile && (v.detects || v.fighting) && v.dist == a_nearest) {
+                        const char* nm = who[i]->GetName();
+                        a_who = nm && *nm ? nm : "an enemy";
+                        logger::info("Set up Camp: refused, {:08X} '{}' hostile at {:.0f} units ({}), radius {:.0f}", who[i]->GetFormID(), a_who, v.dist,
+                            v.fighting ? "in combat" : "detects you", r);
+                        break;
+                    }
+                }
+            } else if (why == CampRules::Enemy::kPlayerInCombat) {
+                logger::info("Set up Camp: refused, the player is in combat");
+            }
+            return why;
+        }
+        // Location types over the current location, its parents and (indoors) the cell's own location
+        std::uint32_t LocBits(RE::PlayerCharacter* a_player, RE::TESObjectCELL* a_cell, bool a_indoors)
+        {
+            struct Key
+            {
+                const char*   edid;
+                RE::FormID    fallback;
+                std::uint32_t bit;
+            };
+            static constexpr Key kKeys[] = {
+                { "LocTypeCity", 0x13168u, CampRules::kLocCity },
+                { "LocTypeTown", 0x13166u, CampRules::kLocTown },
+                { "LocTypeSettlement", 0u, CampRules::kLocSettlement },
+                { "LocTypeInn", 0u, CampRules::kLocInn },
+                { "LocTypeHouse", 0u, CampRules::kLocHouse },
+                { "LocTypePlayerHouse", 0xFC1A3u, CampRules::kLocPlayerHouse },
+                { "LocTypeStore", 0u, CampRules::kLocStore },
+                { "LocTypeCastle", 0u, CampRules::kLocCastle },
+                { "LocTypeHabitation", 0u, CampRules::kLocHabitation },
+                { "LocTypeDwelling", 0x130DCu, CampRules::kLocDwelling },
+            };
+            static std::vector<std::pair<RE::BGSKeyword*, std::uint32_t>> keys;
+            static bool                                                   init = false;
+            if (!init) {
+                init = true;
+                for (const auto& k : kKeys) {
+                    auto* kw = RE::TESForm::LookupByEditorID<RE::BGSKeyword>(k.edid);
+                    if (!kw && k.fallback) {
+                        kw = RE::TESForm::LookupByID<RE::BGSKeyword>(k.fallback);
+                    }
+                    if (kw) {
+                        keys.emplace_back(kw, k.bit);
+                    } else {
+                        logger::warn("Set up Camp: keyword {} not found", k.edid);
+                    }
+                }
+                logger::info("Set up Camp: {} of {} location keywords found", keys.size(), std::size(kKeys));
+            }
+            std::uint32_t bits = 0;
+            auto          walk = [&](RE::BGSLocation* a_loc) {
+                for (int depth = 0; a_loc && depth < 8; ++depth, a_loc = a_loc->parentLoc) {
+                    for (const auto& [kw, bit] : keys) {
+                        if (a_loc->HasKeyword(kw)) {
+                            bits |= bit;
+                        }
+                    }
+                }
+            };
+            walk(a_player->GetCurrentLocation());
+            if (a_indoors && a_cell) {
+                walk(a_cell->GetLocation());
+            }
+            return bits;
+        }
+
         // ---- Campfire's interactive fire (same path as the lair hearth) ----
         RE::TESBoundObject* CampfireBase()
         {
@@ -823,6 +936,54 @@ namespace HW::Bundles
         }
 
         RE::FormID PieceRef(std::int32_t a_kind, RE::FormID a_base);
+        // 0.42.0 interior camps: what is around a spot (heights relative to the camp's floor)
+        std::vector<std::string> g_leftOut;  // pieces the last indoor set-up could not fit
+        CampRules::FitProbe      ProbeIndoors(const Camp& a_c, const RE::NiPoint3& a_at, float a_h, float a_hx, float a_hy, float a_yaw)
+        {
+            CampRules::FitProbe pr;
+            const auto          hits = Ground::CastDown(RE::NiPoint3{ a_at.x, a_at.y, a_c.groundZ + 120.0f }, 420.0f, 1);
+            if (!hits.empty()) {
+                pr.floorFound = true;
+                pr.floorDz = hits.front().z - a_c.groundZ;
+            }
+            const float floor = a_c.groundZ + pr.floorDz;
+            float       fr = 1.0f;
+            // a wall between the fire and the spot (knee height)
+            if (Ground::CastSegment(RE::NiPoint3{ a_c.center.x, a_c.center.y, a_c.groundZ + 48.0f }, RE::NiPoint3{ a_at.x, a_at.y, floor + 48.0f }, fr) && fr < 0.98f) {
+                pr.wallBetween = true;
+            }
+            // the footprint's corners, from the spot itself, a little above the floor
+            const float mid = std::clamp(a_h * 0.5f, 24.0f, 48.0f);
+            for (int i = 0; i < 4 && !pr.wallBetween; ++i) {
+                const float sx = (i & 1) ? 0.9f : -0.9f, sy = (i & 2) ? 0.9f : -0.9f;
+                auto        q = Local(a_at, a_yaw, sx * a_hx, sy * a_hy);
+                if (Ground::CastSegment(RE::NiPoint3{ a_at.x, a_at.y, floor + mid }, RE::NiPoint3{ q.x, q.y, floor + mid }, fr) && fr < 0.98f) {
+                    pr.wallBetween = true;
+                }
+            }
+            // headroom
+            const float reach = a_h + CampRules::kHeadMargin + 64.0f;
+            if (Ground::CastSegment(RE::NiPoint3{ a_at.x, a_at.y, floor + 4.0f }, RE::NiPoint3{ a_at.x, a_at.y, floor + 4.0f + reach }, fr)) {
+                pr.ceilingHit = true;
+                pr.headroom = 4.0f + reach * fr;
+            }
+            return pr;
+        }
+        bool FitsIndoors(const Camp& a_c, RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_at)
+        {
+            auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
+            auto* bound = base ? base->As<RE::TESBoundObject>() : nullptr;
+            if (!bound) {
+                return true;
+            }
+            const auto& bd = bound->boundData;
+            const float sc = a_ref->GetScale();
+            const float h = std::max(0.0f, static_cast<float>(bd.boundMax.z - bd.boundMin.z) * sc);
+            const float hx = std::max(std::abs(static_cast<float>(bd.boundMin.x)), std::abs(static_cast<float>(bd.boundMax.x))) * sc;
+            const float hy = std::max(std::abs(static_cast<float>(bd.boundMin.y)), std::abs(static_cast<float>(bd.boundMax.y))) * sc;
+            return CampRules::PieceFit(ProbeIndoors(a_c, a_at, h, hx, hy, a_ref->GetAngle().z), h) == CampRules::Fit::kOk;
+        }
+
         RE::FormID PlacePiece(std::int32_t a_kind, std::uint32_t a_index, bool& a_resolved)
         {
             auto&       c = g_camps[a_kind];
@@ -857,6 +1018,39 @@ namespace HW::Bundles
                 pos.z += Arrange::FoundationLift(Arrange::OwnerId('C', "4"));
             }
             const RE::NiPoint3 angle{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f };
+            const bool         indoors = IsInteriorPlace(c.worldspace);
+            if (indoors && !fire) {
+                // 0.42.0: indoors each piece must fit: a floor under it near the camp's level, headroom over it, and no wall
+                // between it and the fire. One that doesn't fit at its spot is pulled in toward the fire; one that fits
+                // nowhere is left out (and named once the camp is up), never the whole camp.
+                const float      sc = it.scale != 1.0f ? it.scale : 1.0f;
+                const auto&      bd = base->boundData;
+                const float      h = std::max(0.0f, static_cast<float>(bd.boundMax.z - bd.boundMin.z) * sc);
+                const float      hx = std::max(std::abs(static_cast<float>(bd.boundMin.x)), std::abs(static_cast<float>(bd.boundMax.x))) * sc;
+                const float      hy = std::max(std::abs(static_cast<float>(bd.boundMin.y)), std::abs(static_cast<float>(bd.boundMax.y))) * sc;
+                CampRules::Fit   last = CampRules::Fit::kOk;
+                bool             fits = false;
+                for (const float k : { 1.0f, 0.8f, 0.6f, 0.45f, 0.3f }) {
+                    auto       at = Local(c.center, c.heading, x * k, y * k);
+                    const auto pr = ProbeIndoors(c, at, h, hx, hy, angle.z);
+                    last = CampRules::PieceFit(pr, h);
+                    if (last == CampRules::Fit::kOk) {
+                        if (k < 1.0f) {
+                            logger::info("Placement (indoors): {} pulled in to {:.0f}% of its spot", it.editorID ? it.editorID : "piece", k * 100.0f);
+                        }
+                        pos = RE::NiPoint3{ at.x, at.y, pos.z + pr.floorDz };
+                        fits = true;
+                        break;
+                    }
+                }
+                if (!fits) {
+                    const char* why = last == CampRules::Fit::kLowCeiling ? "the ceiling is too low" : last == CampRules::Fit::kBehindWall ? "no room by the walls" : "no level floor";
+                    logger::info("Placement (indoors): {} ({}) left out: {}", it.editorID ? it.editorID : "piece", base->GetName(), why);
+                    const char* nm = base->GetName();
+                    g_leftOut.push_back(std::format("{} ({})", nm && *nm ? nm : (it.editorID ? it.editorID : "a piece"), why));
+                    return 0;
+                }
+            }
             if (f.trunk && base == f.trunk) {
                 // The caravan trunk is one persistent chest that keeps its contents: moved in, never placed or deleted.
                 auto* dh = RE::TESDataHandler::GetSingleton();
@@ -879,7 +1073,8 @@ namespace HW::Bundles
                     return have;
                 }
             }
-            auto ref = player->PlaceObjectAtMe(base, false);
+            // 0.42.0: indoors the pieces are persistent: an interior cell that resets while you are away would otherwise take them
+            auto ref = player->PlaceObjectAtMe(base, indoors);
             if (!ref) {
                 return 0;
             }
@@ -1109,6 +1304,9 @@ namespace HW::Bundles
                             const RE::NiPoint3 np{ old.x + dx, old.y + dy, old.z };
                             if (Dist2D(np, c.center) > d.flatRadius - 60.0f) {
                                 continue;
+                            }
+                            if (IsInteriorPlace(c.worldspace) && !FitsIndoors(c, mv.r, np)) {
+                                continue;  // 0.42.0: indoors never into a wall or under a low ceiling
                             }
                             bool free = true;
                             for (const auto& o : props) {
@@ -1686,6 +1884,57 @@ namespace HW::Bundles
             }
         }
 
+        // 0.42.0: after an indoor set-up a follower standing inside a piece (it would be caught in its collision, and the
+        // cell's navmesh knows nothing of the camp) is brought to you, and the pieces that didn't fit are named
+        void IndoorsSettled(std::int32_t a_kind)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto& c = g_camps[a_kind];
+            if (!player) {
+                return;
+            }
+            std::vector<Foot> feet;
+            for (const auto id : c.objects) {
+                auto* r = Ref(id);
+                if (!r || id == c.campfireRef) {
+                    continue;
+                }
+                if (const auto ft = FootOf(r, r->GetPosition(), r->GetAngle().z); ft.ok) {
+                    feet.push_back(ft);
+                }
+            }
+            std::vector<RE::Actor*> stuck;
+            if (auto* pl = RE::ProcessLists::GetSingleton()) {
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (a && a != player && !a->IsDead() && a->IsPlayerTeammate() && a->GetParentCell() == player->GetParentCell()) {
+                        const auto p = a->GetPosition();
+                        for (const auto& ft : feet) {
+                            if (p.x > ft.x0 && p.x < ft.x1 && p.y > ft.y0 && p.y < ft.y1) {
+                                stuck.push_back(a);
+                                break;
+                            }
+                        }
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+            for (auto* a : stuck) {
+                logger::info("Set up Camp (indoors): follower {:08X} '{}' stood inside a camp piece; moved to you", a->GetFormID(), a->GetName());
+                a->MoveTo(player);
+            }
+            if (!g_leftOut.empty()) {
+                std::string list;
+                for (std::size_t i = 0; i < g_leftOut.size() && i < 4; ++i) {
+                    list += (i ? ", " : "") + g_leftOut[i];
+                }
+                if (g_leftOut.size() > 4) {
+                    list += std::format(" and {} more", g_leftOut.size() - 4);
+                }
+                Notify(std::format("Not everything fits in here. Left out: {}.", list));
+            }
+            logger::info("Set up Camp (indoors): cell {:08X}, {} pieces up, {} left out, {} follower(s) moved", c.worldspace, c.objects.size(), g_leftOut.size(), stuck.size());
+        }
+
         // 0.36.2: the camp is pitched by the Set up Camp power only (the drop-the-kit path is gone); the kit stays in the pack
         void SetUp(std::int32_t a_kind)
         {
@@ -1700,8 +1949,12 @@ namespace HW::Bundles
                 Sounds::Play(Sounds::Cue::Fail);
                 Notify(a_msg);
             };
-            auto* cell = player->GetParentCell();
-            if (!cell || cell->IsInteriorCell() || !player->GetWorldspace()) {
+            auto*      cell = player->GetParentCell();
+            const bool indoors = cell && cell->IsInteriorCell();
+            if (!cell || (!indoors && !player->GetWorldspace())) {
+                return refuse(std::format("The {} can only be set up outdoors.", d.name));
+            }
+            if (indoors && (a_kind != kNeutral || !s.interiorCamps)) {  // 0.42.0: the basic camp can go up indoors (bInteriorCamps)
                 return refuse(std::format("The {} can only be set up outdoors.", d.name));
             }
             if (s.prepareUninstall) {
@@ -1714,8 +1967,17 @@ namespace HW::Bundles
                 return refuse(a_kind == kNeutral ? std::string("Your camp already stands. Cast Set up Camp at it to break camp first.")
                                                  : std::format("Your {} is already standing. Pack it up at its camp kit first.", d.name));
             }
-            if (player->IsInCombat() || HostileNear(player, 2000.0f)) {
-                return refuse("You can't make camp with enemies this close.");
+            {  // 0.42.0: only a fight, or a hostile close by that knows you are here, stops a camp (fPitchHostileRadius)
+                float       nearest = 0.0f;
+                std::string who;
+                switch (PitchEnemy(player, nearest, who)) {
+                case CampRules::Enemy::kPlayerInCombat:
+                    return refuse("You can't make camp in the middle of a fight.");
+                case CampRules::Enemy::kHostileNear:
+                    return refuse(std::format("You can't make camp: {} knows you're here, {:.0f} m away. Deal with it or move further off.", who, nearest / Settings::kUnitsPerMeter));
+                default:
+                    break;
+                }
             }
             if (player->AsActorState()->IsSwimming()) {
                 return refuse("You can't make camp in the water.");
@@ -1723,18 +1985,36 @@ namespace HW::Bundles
             if (player->IsOnMount()) {
                 return refuse("Dismount first to make camp.");
             }
-            if (s.blockInSettlements && InSettlement(player)) {
-                return refuse("There's no room to make camp here. Find open wilderness.");
-            }
-            // 0.36.1: never inside a walled city (Whiterun, Solitude, Windhelm, Riften, Markarth: their own worldspace
-            // within Tamriel), whatever bBlockInSettlements says
-            if (a_kind == kNeutral && player->GetWorldspace()->parentWorld && InCity(player)) {
-                return refuse("The guards would never stand for a campfire in the city streets. Make camp outside the walls.");
+            {  // 0.42.0 (CampRules::PlaceBlock): indoors anywhere but a town's, a city's or a home's interiors; outdoors as before
+                // (0.36.1: never inside a walled city, whatever bBlockInSettlements says; with bBlockInSettlements=1 no settlements)
+                CampRules::PlaceView pv;
+                pv.interior = indoors;
+                pv.publicCell = indoors && cell->cellFlags.any(RE::TESObjectCELL::Flag::kPublicArea);
+                pv.loc = LocBits(player, cell, indoors);
+                pv.cityWorld = !indoors && a_kind == kNeutral && player->GetWorldspace()->parentWorld;
+                pv.blockInSettlements = s.blockInSettlements;
+                const auto pb = CampRules::PlaceBlock(pv);
+                if (pb != CampRules::Place::kOk) {
+                    logger::info("Set up Camp: refused here ({:08X}, indoors {}, public {}, location bits {:03X}, rule {})", cell->GetFormID(), indoors, pv.publicCell, pv.loc,
+                        static_cast<int>(pb));
+                }
+                switch (pb) {
+                case CampRules::Place::kTownInterior:
+                    return refuse("You can't make camp in here: it's part of a town, an inn, a home or a shop. Caves, mines, ruins and forts are fine.");
+                case CampRules::Place::kPublicInterior:
+                    return refuse("You can't make camp in a public place. Caves, mines, ruins and forts are fine.");
+                case CampRules::Place::kCityStreets:
+                    return refuse("The guards would never stand for a campfire in the city streets. Make camp outside the walls.");
+                case CampRules::Place::kSettlement:
+                    return refuse("There's no room to make camp here. Find open wilderness.");
+                default:
+                    break;
+                }
             }
             const float heading = player->GetAngleZ();
             const auto  ppos = player->GetPosition();
             auto        center = Local(ppos, heading, 0.0f, d.front);
-            const auto  ws = player->GetWorldspace()->GetFormID();
+            const auto  ws = PlaceOf(player).id;  // 0.42.0: the cell indoors
             {
                 RE::NiPoint3 lc;
                 RE::FormID   lws = 0;
@@ -1752,7 +2032,7 @@ namespace HW::Bundles
                 }
             }
             // 0.31.5: the slope rule (12 degrees): flatter ground a little way off, or no camp
-            if (s.campMaxSlopeDeg > 0.0f && !s.autoTest) {
+            if (!indoors && s.campMaxSlopeDeg > 0.0f && !s.autoTest) {
                 auto* stes = RE::TES::GetSingleton();
                 auto  slopeAt = [&](const RE::NiPoint3& a_c) {  // steepest tilt (degrees) across the levelled disk; -1 when the land is not loaded
                     float worst = 0.0f;
@@ -1792,10 +2072,51 @@ namespace HW::Bundles
                     Notify(std::format("The ground here was steep ({:.0f} degrees); the {} is set up on flatter ground a few steps away.", here, d.name));
                 }
             }
+            // 0.42.0: indoors the camp needs a floor and headroom at its centre (the fire and a person), with no wall between you
+            // and it: the spot ahead first, then nearer, your own feet, then a ring around you
+            float indoorZ = ppos.z;
+            if (indoors) {
+                auto probe = [&](const RE::NiPoint3& a_c, float& a_z) {
+                    const auto hits = Ground::CastDown(RE::NiPoint3{ a_c.x, a_c.y, ppos.z + 120.0f }, 420.0f, 1);
+                    if (hits.empty() || std::abs(hits.front().z - ppos.z) > 160.0f) {
+                        return false;
+                    }
+                    a_z = hits.front().z;
+                    float fr = 1.0f;
+                    if (Ground::CastSegment(RE::NiPoint3{ ppos.x, ppos.y, ppos.z + 60.0f }, RE::NiPoint3{ a_c.x, a_c.y, a_z + 60.0f }, fr) && fr < 0.98f) {
+                        return false;  // a wall in between
+                    }
+                    const float reach = CampRules::kCentreHeadroom + 64.0f;
+                    const bool  hit = Ground::CastSegment(RE::NiPoint3{ a_c.x, a_c.y, a_z + 4.0f }, RE::NiPoint3{ a_c.x, a_c.y, a_z + 4.0f + reach }, fr);
+                    return CampRules::CentreFits(true, hit, hit ? 4.0f + reach * fr : 1.0e6f);
+                };
+                std::vector<RE::NiPoint3> cands{ center, Local(ppos, heading, 0.0f, d.front * 0.5f), ppos };
+                for (float ring = 120.0f; ring <= 480.0f; ring += 120.0f) {
+                    for (int i = 0; i < 12; ++i) {
+                        const float a = static_cast<float>(i) * std::numbers::pi_v<float> / 6.0f;
+                        cands.push_back(RE::NiPoint3{ ppos.x + ring * std::cos(a), ppos.y + ring * std::sin(a), ppos.z });
+                    }
+                }
+                bool found = false;
+                for (std::size_t i = 0; i < cands.size() && !found; ++i) {
+                    float z = ppos.z;
+                    if (probe(cands[i], z)) {
+                        if (i > 0) {
+                            logger::info("{}: indoors, the spot ahead had no room; candidate {} used ({:.0f} units from you)", d.id, i, Dist2D(cands[i], ppos));
+                        }
+                        center = cands[i];
+                        indoorZ = z;
+                        found = true;
+                    }
+                }
+                if (!found) {
+                    return refuse("There isn't room to make camp in here: the ceiling is too low or the floor too rough. Find a bigger chamber.");
+                }
+            }
             // Ground: the median of a probe grid over the levelled disk (cut and fill balance).
-            auto*              tes = RE::TES::GetSingleton();
+            auto*              tes = indoors ? nullptr : RE::TES::GetSingleton();
             std::vector<float> ground;
-            for (float r = 0.0f; r <= d.flatRadius + 1.0f; r += d.flatRadius / 3.0f) {
+            for (float r = 0.0f; tes && r <= d.flatRadius + 1.0f; r += d.flatRadius / 3.0f) {
                 const int n = r < 1.0f ? 1 : 12;
                 for (int i = 0; i < n; ++i) {
                     const float a = static_cast<float>(i) * 2.0f * std::numbers::pi_v<float> / static_cast<float>(n);
@@ -1806,7 +2127,7 @@ namespace HW::Bundles
                 }
             }
             if (ground.empty()) {
-                ground.push_back(ppos.z);
+                ground.push_back(indoors ? indoorZ : ppos.z);
             }
             auto sorted = ground;
             std::nth_element(sorted.begin(), sorted.begin() + sorted.size() / 2, sorted.end());
@@ -1868,12 +2189,13 @@ namespace HW::Bundles
             c.heading = heading;
             c.groundZ = groundZ;
             // Clear first, so the new pieces are never caught by it (run-time refs are never cleared anyway).
-            if (s.clearObjects) {
+            // 0.42.0: indoors nothing is cleared, levelled or mowed (a cave's rocks are its walls)
+            if (s.clearObjects && !indoors) {
                 c.flora = Ground::ClearObjects(c.center, ClearR(a_kind) + s.objectClearMarginUnits, groundZ - 512.0f, groundZ + 700.0f, s.maxClearObjectUnits, s.clearLooseItems,
                     nullptr);
             }
             bool leveled = false, grass = false;
-            if (s.shapeTerrain || s.clearGrass) {
+            if (!indoors && (s.shapeTerrain || s.clearGrass)) {
                 c.stroke = SkyBuild::Terrain::NewStroke();
                 if (s.shapeTerrain) {
                     SkyBuild::Terrain::FootprintRequest r;
@@ -1907,6 +2229,7 @@ namespace HW::Bundles
             }
             int  placed = 0, missing = 0;
             bool prevResolved = true;
+            g_leftOut.clear();
             for (std::uint32_t i = 0; i < d.count; ++i) {
                 const auto& p = d.pieces[i];
                 if (p.alt && prevResolved) {
@@ -1929,6 +2252,9 @@ namespace HW::Bundles
                     logger::info("{}: {} piece(s) moved to their own spot", d.id, n);
                 }
             }
+            if (indoors) {
+                IndoorsSettled(a_kind);  // 0.42.0: followers out of the pieces, and what didn't fit
+            }
             SetGlob(a_kind, 1.0f);
             if (a_kind == kHunter && g_hunter.wolfRef && !g_hunter.wolfFollow) {
                 if (auto* w = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef)) {
@@ -1946,7 +2272,8 @@ namespace HW::Bundles
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
                 d.id, center.x, center.y, groundZ, heading * 180.0f / std::numbers::pi_v<float>, earth, ground.size(), placed, missing, c.flora.size(), leveled, grass, c.stroke);
             Sounds::Play(Sounds::Cue::Setup);
-            Notify(a_kind == kNeutral ? std::string("You make camp: a fire, a few hides to sit on and a workbench. Craft what your camp needs at the workbench.")
+            Notify(a_kind == kNeutral ? std::string(indoors ? "You make camp in here: a fire and a workbench. Craft what your camp needs at the workbench."
+                                                            : "You make camp: a fire, a few hides to sit on and a workbench. Craft what your camp needs at the workbench.")
                                       : std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
         }
 
@@ -2301,7 +2628,7 @@ namespace HW::Bundles
             }
             auto& c = g_camps[kNeutral];
             if (c.active) {
-                auto* ws = player->GetWorldspace();
+                const auto ws = PlaceOf(player);  // 0.42.0: the cell indoors
                 const bool here = ws && c.worldspace == ws->GetFormID() && Dist2D(player->GetPosition(), c.center) < kDefs[kNeutral].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
                 if (here) {
                     if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
@@ -3569,6 +3896,13 @@ namespace HW::Bundles
                 }
                 return;
             }
+            // 0.42.0: indoors, only with you in the camp's cell (a fresh fire is placed at you, then moved to the camp's spot)
+            if (IsInteriorPlace(c.worldspace)) {
+                auto* p = RE::PlayerCharacter::GetSingleton();
+                if (!p || PlaceOf(p).id != c.worldspace) {
+                    return;
+                }
+            }
             // Gone (Campfire removed it): put a fresh one back.
             for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
                 if (c.objects[k] == c.campfireRef) {
@@ -3651,7 +3985,7 @@ namespace HW::Bundles
 
         std::int32_t CampAt(RE::PlayerCharacter* a_player)
         {
-            auto* ws = a_player->GetWorldspace();
+            const auto ws = PlaceOf(a_player);  // 0.42.0: the cell indoors
             if (!ws) {
                 return -1;
             }
@@ -3674,7 +4008,7 @@ namespace HW::Bundles
             if (CampAt(a_player) >= 0) {
                 return true;
             }
-            auto* ws = a_player->GetWorldspace();
+            const auto ws = PlaceOf(a_player);
             return ws && Sites::BaseWithin(ws->GetFormID(), a_player->GetPosition(), 0.0f);
         }
         bool AddonNear(const RE::NiPoint3& a_c, float a_r, RE::TESBoundObject* a_base)
@@ -5792,6 +6126,73 @@ namespace HW::Bundles
             out.push_back({ rays == 0 ? "WARN" : rocks.empty() ? "PASS" : "FAIL", "no rock-like static under the camp disk (ground cast)",
                 rocks.empty() ? std::format("{} rays, nothing rock-like left standing there{}", rays, kept.empty() ? "" : "; kept on purpose (scripted/quest/owned), the camp sits on top: " + kept) : "still standing: " + rocks });
         }
+        return out;
+    }
+    // 0.42.0 test mode: the Set up Camp rules. The pure rules (CampRules.h, also host-tested), the location keywords, known
+    // interiors judged by their own location (an inn and a house refused; a barrow and a mine allowed), and the verdict here.
+    std::vector<std::array<std::string, 3>> TestPitchRules()
+    {
+        std::vector<std::array<std::string, 3>> out;
+        using namespace CampRules;
+        {
+            const bool ok = EnemyBlock(false, { ActorView{ false, false, true, false, false, 300.0f } }, kDefaultHostileRadius) == Enemy::kNone &&
+                            EnemyBlock(false, { ActorView{ false, false, true, true, false, 300.0f } }, kDefaultHostileRadius) == Enemy::kHostileNear &&
+                            EnemyBlock(false, { ActorView{ true, false, true, true, true, 50.0f } }, kDefaultHostileRadius) == Enemy::kNone &&
+                            EnemyBlock(true, {}, kDefaultHostileRadius) == Enemy::kPlayerInCombat &&
+                            PlaceBlock(PlaceView{ true, false, 0, false, false }) == CampRules::Place::kOk && PlaceBlock(PlaceView{ true, false, kLocInn, false, false }) == CampRules::Place::kTownInterior &&
+                            PlaceBlock(PlaceView{ false, false, kLocCity, true, false }) == CampRules::Place::kCityStreets;
+            out.push_back({ ok ? "PASS" : "FAIL", "pitch rules (enemies, interiors)", ok ? "an unaware hostile, a dead one: no block; an aware one, a fight, an inn, the city streets: blocked" : "a rule answered wrong" });
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player) {
+            out.push_back({ "SKIP", "pitch rules in the game", "no player" });
+            return out;
+        }
+        const auto bitsHere = LocBits(player, player->GetParentCell(), true);  // resolves the keywords once
+        int        found = 0;
+        for (const char* e : { "LocTypeCity", "LocTypeTown", "LocTypeSettlement", "LocTypeInn", "LocTypeHouse", "LocTypePlayerHouse", "LocTypeStore", "LocTypeCastle",
+                 "LocTypeHabitation", "LocTypeDwelling" }) {
+            found += RE::TESForm::LookupByEditorID<RE::BGSKeyword>(e) ? 1 : 0;
+        }
+        out.push_back({ found == 10 ? "PASS" : "FAIL", "settlement location keywords", std::format("{} of 10 found by editor ID", found) });
+        struct Known
+        {
+            const char* cell;
+            bool        blocked;
+        };
+        for (const auto& k : { Known{ "WhiterunBanneredMare", true }, Known{ "RiverwoodSleepingGiantInn", true }, Known{ "WhiterunBreezehome", true }, Known{ "BleakFallsBarrow01", false },
+                 Known{ "EmbershardMine", false } }) {
+            auto* cell = RE::TESForm::LookupByEditorID<RE::TESObjectCELL>(k.cell);
+            auto* loc = cell ? cell->GetLocation() : nullptr;
+            if (!loc) {
+                out.push_back({ "SKIP", std::format("interior {}", k.cell), cell ? "the cell has no location" : "cell not found by editor ID" });
+                continue;
+            }
+            std::uint32_t bits = 0;
+            for (auto* l = loc; l; l = l->parentLoc) {
+                for (const char* e : { "LocTypeCity", "LocTypeTown", "LocTypeSettlement", "LocTypeInn", "LocTypeHouse", "LocTypePlayerHouse", "LocTypeStore", "LocTypeCastle",
+                         "LocTypeHabitation", "LocTypeDwelling" }) {
+                    if (auto* kw = RE::TESForm::LookupByEditorID<RE::BGSKeyword>(e); kw && l->HasKeyword(kw)) {
+                        bits |= 1u;
+                    }
+                }
+            }
+            PlaceView pv{ true, cell->cellFlags.any(RE::TESObjectCELL::Flag::kPublicArea), bits ? kLocTown : 0u, false, false };
+            const bool blocked = PlaceBlock(pv) != CampRules::Place::kOk;
+            out.push_back({ blocked == k.blocked ? "PASS" : "FAIL", std::format("interior {}", k.cell),
+                std::format("location '{}': {} (expected {})", loc->GetName(), blocked ? "refused" : "allowed", k.blocked ? "refused" : "allowed") });
+        }
+        auto*      cell = player->GetParentCell();
+        const bool indoors = cell && cell->IsInteriorCell();
+        PlaceView  pv{ indoors, indoors && cell->cellFlags.any(RE::TESObjectCELL::Flag::kPublicArea), indoors ? bitsHere : LocBits(player, cell, false), false,
+             Settings::Get().blockInSettlements };
+        pv.cityWorld = !indoors && player->GetWorldspace() && player->GetWorldspace()->parentWorld;
+        float       nearest = 0.0f;
+        std::string who;
+        const auto  en = PitchEnemy(player, nearest, who);
+        out.push_back({ "INFO", "Set up Camp here",
+            std::format("{} {:08X}: place rule {}, enemies {}{}, hostile radius {:.0f}, interior camps {}", indoors ? "interior" : "exterior", cell ? cell->GetFormID() : 0u,
+                static_cast<int>(PlaceBlock(pv)), static_cast<int>(en), who.empty() ? "" : " (" + who + ")", Settings::Get().pitchHostileRadius, Settings::Get().interiorCamps) });
         return out;
     }
     // 0.31.6 test mode: pack the standing camp away (no kit back) and pitch it again here, so the clearing and the ground

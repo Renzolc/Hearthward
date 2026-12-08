@@ -91,7 +91,7 @@ Reward (SPEL 0xDB3 while rested): rested effect Bound in Service (ConjurationMod
 |---|---|---|---|
 | 10 | kill 5 (kw `ActorTypeDaedra` (Skyrim 013797)) | A dremora stole a sigil from the pocket. Banish the daedra that hide it. | Banish 5 daedra |
 | 20 | unique foe `SigilThief` at the end of a 3-marker trail | The thief fled into Tamriel. Follow its burning trail. | Banish the Sigil Thief |
-| 30 | 1x `HW_TrophyConjuration` (Renzo-Hearthward 000DA3) | Return the sigil to the altar. | Bring the Stolen Sigil to the Sigil Altar |
+| 30 | 1x `HW_TrophyConjuration` (Hearthward 000DA3) | Return the sigil to the altar. | Bring the Stolen Sigil to the Sigil Altar |
 | 100 | done | The sigil is home. | - |
 
 Reward (SPEL 0xDB4 while rested): rested effect Sigil Bound (ResistFire +20); rested effect Sigil Bound (ConjurationPM +10).
@@ -113,7 +113,7 @@ Reward (SPEL 0xDB5 while rested): rested effect Twilight (MagickaRateMult +15); 
 |---|---|---|---|
 | 10 | kill 5 (fac `NecromancerFaction` (Skyrim 034B74)) | Necromancers have been copying your sigils. Stop five of them. | Defeat 5 necromancers |
 | 20 | unique foe `Grimoire` at the end of a 3-marker trail | Their master carries the grimoire. | Defeat the Grimoire-Keeper |
-| 30 | 1x `HW_TrophyConjuration2` (Renzo-Hearthward 000DA4) | Lay the grimoire on the altar. | Bring the Black Grimoire to the Sigil Altar |
+| 30 | 1x `HW_TrophyConjuration2` (Hearthward 000DA4) | Lay the grimoire on the altar. | Bring the Black Grimoire to the Sigil Altar |
 | 100 | done | You keep the grimoire. | - |
 
 Reward (SPEL 0xDB6 while rested): rested effect Black Grimoire (ConjurationMod +10); rested effect Black Grimoire (Magicka +15).

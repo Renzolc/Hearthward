@@ -2,7 +2,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
 	<moduleName>HearthWard - Camping Lairs and Shelters @VERSION@</moduleName>
 	<requiredInstallFiles>
-		<file source="Renzo-Hearthward.esp" destination="Renzo-Hearthward.esp" />
+		<file source="Hearthward.esp" destination="Hearthward.esp" />
 		<folder source="SKSE" destination="SKSE" />
 		<folder source="meshes" destination="meshes" />
 		<folder source="textures" destination="textures" />

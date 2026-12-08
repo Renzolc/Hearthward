@@ -1,5 +1,5 @@
-Renzo-Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (SE 1.5.97, AE 1.6.640+, 1.7.x)
-Version 0.41.0
+Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (SE 1.5.97, AE 1.6.640+, 1.7.x)
+Version 0.42.0
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify
@@ -32,9 +32,9 @@ USES
 
 SOURCE CODE
   The complete corresponding source of this release is available, free of charge:
-  - as the optional file "Hearthward 0.41.0 Source (GPL-3.0)" on the same Nexus page
-    (Renzo-Hearthward-0.41.0-source.zip: text source only, no binaries, no archives), and
-  - in the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.41.0).
+  - as the optional file "Hearthward 0.42.0 Source (GPL-3.0)" on the same Nexus page
+    (Hearthward-0.42.0-source.zip: text source only, no binaries, no archives), and
+  - in the source repository: https://github.com/Renzolc/Hearthward (tag 0.42.0).
   It contains the CMake project (CMakeLists.txt, vcpkg.json manifest), src/, tests/,
   third_party/, the plugin and layout build scripts (esp/build_esp.py, tools/layouts.py,
   tools/iddb_check.py, tools/iddb_multi.py, tools/verify_ids.py) and the CommonLibSSE-NG source under external/.
@@ -54,10 +54,10 @@ REQUIREMENTS
 
 INSTALLING
   Install the main file with Vortex or Mod Organizer 2 as usual. The game uses
-  Renzo-Hearthward.esp, SKSE/Plugins/Renzo-Hearthward.dll + .ini, meshes/ and textures/.
-  Everything under SKSE/Plugins/Renzo-Hearthward-licenses/ is documentation only; the game ignores it.
+  Hearthward.esp, SKSE/Plugins/Hearthward.dll + .ini, meshes/ and textures/.
+  Everything under SKSE/Plugins/Hearthward-licenses/ is documentation only; the game ignores it.
 
 UNINSTALLING
-  Empty Lair Storage and any site chests, set bPrepareUninstall=1 in SKSE/Plugins/Renzo-Hearthward.ini and load
+  Empty Lair Storage and any site chests, set bPrepareUninstall=1 in SKSE/Plugins/Hearthward.ini and load
   your save: standing lairs and camps are packed up and everything they cleared is put back.
   Wait a few seconds, save, then remove the mod.

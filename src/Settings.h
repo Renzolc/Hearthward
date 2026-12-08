@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -34,7 +34,7 @@ namespace HW
     // rebuild to bring them back: pets, raids on sites and at home, the War Camp bounty board, hired staff, companions, wanderers, portal stones,
     // site upkeep, permanent bases (founding and stages), the kill/place/night objectives that gate site ranks, and the Hearthward Road.
     inline constexpr bool kShelved = true;
-    // Settings from Data/SKSE/Plugins/Renzo-Hearthward.ini. 1 metre is about 70 game units.
+    // Settings from Data/SKSE/Plugins/Hearthward.ini. 1 metre is about 70 game units.
     struct Settings
     {
         static Settings& Get()
@@ -44,6 +44,7 @@ namespace HW
         }
         void Load();
         bool Save() const;  // 0.7.0: write the current values back into the INI (in place, comments kept)
+        static std::filesystem::path IniPath();  // 0.42.0: Hearthward.ini, else the old Renzo-Hearthward.ini (kLegacyIni)
 
         bool  giveTestPowers{ false };       // give all four lair powers on load (testing only; 0.4.0 powers are earned)
         bool  relockUnearnedPowers{ true };  // once per save: take back lair powers this save holds without having earned them
@@ -91,6 +92,8 @@ namespace HW
         float bundleRampUnits{ 192.0f };     // width of the blended ground ring around a camp
         int   followerBedrolls{ 2 };         // extra bedrolls for followers (0-2)
         float campRadiusMeters{ 8.0f };      // "in camp" radius for camp effects and the after-sleep buff
+        float pitchHostileRadius{ 1200.0f };  // 0.42.0 fPitchHostileRadius: a living hostile that detects you or is fighting within this many units stops Set up Camp (0 = only your own combat)
+        bool  interiorCamps{ true };          // 0.42.0 bInteriorCamps: camps in caves, dungeons, mines, ruins and forts (never in a town, inn, house, store or castle)
         float hunterSkinTimeMult{ 0.5f };    // legacy INI; 0.8.0 uses fHunterSkinTime0..5 on the rested buff instead
         bool  hunterQuests{ true };          // 0.9.0: the Hunter's Ledger quests (Q1-Q5); 0 = off (no new quest steps, rewards already earned stay)
         bool  wolfFollow{ false };           // 0.8.0: 1 = the Hunter's Camp wolf may be told to follow you (teammate); 0 = decorative, stays at its den
@@ -206,7 +209,7 @@ namespace HW
         std::string residentIgnore{ "Inigo,Serana" };  // 0.21.0: followers never offered for "Send a follower to live here" (name contains, comma list)
         bool  devAutoShots{ false };         // 0.8.0 DEV ONLY: auto-load the latest save, set up the Hunter's Camp, step tiers 0-V and ask the host to capture each (see DevShots.cpp). Must be 0 when shipped.
         // 0.24.2 [Test]: the built-in test mode (src/TestMode.cpp). Off and completely inert unless bAutoTest=1.
-        bool        autoTest{ false };             // bAutoTest: from the main menu load a save, run the in-save checks, write PASS/FAIL lines to Renzo-Hearthward-Test.log
+        bool        autoTest{ false };             // bAutoTest: from the main menu load a save, run the in-save checks, write PASS/FAIL lines to Hearthward-Test.log
         std::string autoTestSave;                  // sAutoTestSave: a save name (no extension); empty = the newest save
         int         autoTestSettleSeconds{ 20 };   // iAutoTestSettleSeconds: wait this long after the save loads before the checks (5-300)
         bool        autoTestReapply{ true };       // bAutoTestReapply: also rebuild each standing site (re-applies its Customize choices) and compare the placed refs

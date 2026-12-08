@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -37,7 +37,7 @@ namespace
         if (!path) {
             return;
         }
-        *path /= "Renzo-Hearthward.log";
+        *path /= "Hearthward.log";
         auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(path->string(), true);
         auto log = std::make_shared<spdlog::logger>("global log", std::move(sink));
         log->set_level(spdlog::level::info);
@@ -91,7 +91,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
     {
         // 0.39.0: one DLL for SE 1.5.97, AE 1.6.x and 1.7.x (Address Library IDs per runtime, CommonLibSSE-NG runtime layouts)
         const auto v = REL::Module::get().version();
-        logger::info("Renzo-Hearthward " HW_VERSION_STRING " lairs (Address Library) on Skyrim {} ({})", v.string("."),
+        logger::info("Hearthward " HW_VERSION_STRING " lairs (Address Library) on Skyrim {} ({})", v.string("."),
             REL::Module::IsAE() ? (v.minor() >= 7 ? "1.7 runtime" : "Anniversary Edition runtime") : REL::Module::IsSE() ? "Special Edition 1.5.97 runtime" : "unknown runtime");
     }
     HW::Settings::Get().Load();

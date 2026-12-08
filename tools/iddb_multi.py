@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.39.0: multi-runtime Address Library check for Renzo-Hearthward (static: no game needed).
+"""0.39.0: multi-runtime Address Library check for Hearthward (static: no game needed).
 
 Every Address Library ID the DLL can ask for is gathered as an (SE id, AE id) pair and looked up in each database given:
   1. Hearthward's own sources (src/, incl. the SkyBuild port): RELOCATION_ID / REL::RelocationID / REL::VariantID / REL::ID literals.

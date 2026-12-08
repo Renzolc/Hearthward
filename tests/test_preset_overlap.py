@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Renzo-Hearthward 0.36.3: no two preset pieces of the basic camp may intersect.
+# Hearthward 0.36.3: no two preset pieces of the basic camp may intersect.
 #
 # Every crafted piece has a preset spot (src/Slots.inl SlotGroups) and the basic camp lays a campfire, three hides and the builder
 # bench (src/BundleLayouts.h kNeutral). This test places each piece at each of its spots the way the plugin does (camp frame,

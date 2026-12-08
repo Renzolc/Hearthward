@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -62,7 +62,7 @@ namespace HW::BundleLayouts
         kUpCount = 18
     };
 
-    // Hearthward's own records (Renzo-Hearthward.esp, ESL block 0xE00-0xE7F; see esp/build_esp.py).
+    // Hearthward's own records (Hearthward.esp, ESL block 0xE00-0xE7F; see esp/build_esp.py).
     inline constexpr RE::FormID kKitHunter = 0xE10;
     inline constexpr RE::FormID kDryingRack = 0xE14;
     // 0.8.0 Hunter camp upgrades and the Set up Camp power (esp/build_esp.py).
@@ -111,25 +111,25 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x0B7889, 120.0f, -140.0f, 0.0f, 30.0f, 0.500f, Role::kDecor, Opt::kCore, false, "TreePineForestCutStump02" }, false, -1, -1 },
         { { "Skyrim.esm", 0x0727A1, -200.0f, 30.0f, 0.0f, 70.0f, 1.000f, Role::kStation, Opt::kCore, false, "CraftingTanningRackMarker" }, false, -1, -1 },
         { { "Skyrim.esm", 0x0185B6, -210.0f, -80.0f, 0.0f, 120.0f, 1.000f, Role::kDecor, Opt::kCore, false, "FirewoodPileSmall01" }, false, -1, -1 },
-        { { "Renzo-Hearthward.esp", kDryingRack, 200.0f, 20.0f, -12.0f, 270.0f, 0.650f, Role::kStation, Opt::kCore, false, "HW_DryingRack" }, false, -1, -1 },
+        { { "Hearthward.esp", kDryingRack, 200.0f, 20.0f, -12.0f, 270.0f, 0.650f, Role::kStation, Opt::kCore, false, "HW_DryingRack" }, false, -1, -1 },
         { { "Skyrim.esm", 0x05C035, 200.0f, 20.0f, 70.0f, 0.0f, 0.500f, Role::kDecor, Opt::kCore, false, "PeltHanging01" }, false, -1, -1 },
         { { "Skyrim.esm", 0x0185B5, 175.0f, 150.0f, 0.0f, 195.0f, 0.850f, Role::kDecor, Opt::kCore, false, "FirewoodPileMedium01" }, false, -1, -1 },
         { { "Skyrim.esm", 0x02F590, 145.0f, 105.0f, 0.0f, 25.0f, 1.000f, Role::kDecor, Opt::kCore, false, "ChoppingBlock01" }, false, -1, -1 },
         { { "Skyrim.esm", 0x073CC2, -145.0f, 145.0f, 0.0f, 35.0f, 1.000f, Role::kDecor, Opt::kCore, false, "BoneDeerSkullHornedStatic" }, false, -1, -1 },
         { { "Skyrim.esm", 0x066AF4, 215.0f, 170.0f, 0.0f, 240.0f, 1.000f, Role::kDecor, Opt::kCore, false, "ArcheryTargetTripod" }, false, -1, 9 },
         { { "Skyrim.esm", 0x066AF6, 215.0f, 170.0f, 0.0f, 240.0f, 1.000f, Role::kDecor, Opt::kCore, false, "ArcheryTarget" }, false, -1, 9 },
-        { { "Renzo-Hearthward.esp", kKitHunter, -70.0f, -195.0f, 0.0f, 340.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Hunter" }, false, -1, -1 },
+        { { "Hearthward.esp", kKitHunter, -70.0f, -195.0f, 0.0f, 340.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Hunter" }, false, -1, -1 },
         { { "Skyrim.esm", 0x036ED3, -195.0f, -155.0f, 3.0f, 50.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false, -1, -1 },
         { { "Skyrim.esm", 0x036ED3, 195.0f, -155.0f, 3.0f, 310.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "Bedroll01" }, false, -1, -1 },
-        { { "Renzo-Hearthward.esp", kTrophyBoard, -85.0f, 150.0f, 0.0f, 200.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_TrophyBoard" }, false, 0, -1 },
-        { { "Renzo-Hearthward.esp", kHunterChest, -150.0f, -200.0f, 0.0f, 10.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HunterChest" }, false, 1, -1 },
+        { { "Hearthward.esp", kTrophyBoard, -85.0f, 150.0f, 0.0f, 200.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_TrophyBoard" }, false, 0, -1 },
+        { { "Hearthward.esp", kHunterChest, -150.0f, -200.0f, 0.0f, 10.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HunterChest" }, false, 1, -1 },
         { { "Skyrim.esm", 0x10C0E3, 95.0f, -200.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Barrel02Static" }, false, 2, -1 },
         { { "Skyrim.esm", 0x07A603, 125.0f, -200.0f, 0.0f, 15.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CrateSmall01" }, false, 2, -1 },
         { { "Skyrim.esm", 0x09151C, -55.0f, 155.0f, 90.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Lantern" }, false, 3, -1 },
         { { "Skyrim.esm", 0x09151C, 55.0f, -95.0f, 55.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Lantern" }, false, 3, -1 },
         { { "Skyrim.esm", 0x019B13, -120.0f, 200.0f, 0.0f, 20.0f, 0.800f, Role::kDecor, Opt::kCore, false, "HayMound01" }, false, 4, -1 },
         { { "Skyrim.esm", 0x05C015, -120.0f, 200.0f, 1.0f, 20.0f, 0.700f, Role::kDecor, Opt::kCore, false, "PeltFloor01" }, false, 4, -1 },
-        { { "Renzo-Hearthward.esp", kFletchingBench, -200.0f, -45.0f, 0.0f, 70.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_FletchingBench" }, false, 5, -1 },
+        { { "Hearthward.esp", kFletchingBench, -200.0f, -45.0f, 0.0f, 70.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_FletchingBench" }, false, 5, -1 },
         { { "Skyrim.esm", 0x0A56FD, 205.0f, 95.0f, -8.0f, 270.0f, 0.600f, Role::kStation, Opt::kCore, false, "FishRack02" }, false, 6, -1 },
         { { "Skyrim.esm", 0x0727A1, -200.0f, 115.0f, 0.0f, 80.0f, 1.000f, Role::kStation, Opt::kCore, false, "CraftingTanningRackMarker" }, false, 7, -1 },
         { { "Campfire.esm", 0x000AF3, 0.0f, 180.0f, 0.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "_Camp_Tent_LargeHideStatic" }, false, 8, -1 },
@@ -147,7 +147,7 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x1083D7, 215.0f, 245.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "FarmBannerPost01" }, false, 11, -1 },
         { { "Skyrim.esm", 0x1083D7, 250.0f, 245.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "FarmBannerPost01" }, false, 11, -1 },
         { { "Skyrim.esm", 0x0F6307, 232.0f, 230.0f, 140.0f, 0.0f, 0.550f, Role::kDecor, Opt::kCore, false, "StockadeScaffoldTop0Sided01Planks" }, false, 11, -1 },
-        { { "Renzo-Hearthward.esp", kHunterBowRack, 80.0f, 145.0f, 0.0f, 180.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HunterBowRack" }, false, 12, -1 },
+        { { "Hearthward.esp", kHunterBowRack, 80.0f, 145.0f, 0.0f, 180.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HunterBowRack" }, false, 12, -1 },
         { { "Skyrim.esm", 0x0D928D, 55.0f, 155.0f, 90.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "WallMountedSabreCat01" }, false, 13, -1 },
         { { "Skyrim.esm", 0x05B198, 200.0f, 215.0f, 0.0f, 30.0f, 0.700f, Role::kDecor, Opt::kCore, false, "HayBale01" }, false, 14, -1 },
         { { "Skyrim.esm", 0x0D9288, -70.0f, 155.0f, 100.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "WallMountedWolf01" }, false, 15, -1 },
@@ -180,7 +180,7 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x0DAE82, -455.0f, 215.0f, 0.0f, 95.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonCrate02" }, false },
         { { "Skyrim.esm", 0x0DAE82, -455.0f, 215.0f, 31.0f, 80.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonCrate02" }, false },  // stacked
         { { "Skyrim.esm", 0x0185B6, -430.0f, -150.0f, 0.0f, 20.0f, 1.000f, Role::kDecor, Opt::kCore, false, "FirewoodPileSmall01" }, false },
-        { { "Renzo-Hearthward.esp", kWarRack, 200.0f, -95.0f, 0.0f, 180.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_WarRack" }, false },  // backed against the tent front
+        { { "Hearthward.esp", kWarRack, 200.0f, -95.0f, 0.0f, 180.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_WarRack" }, false },  // backed against the tent front
         { { "Skyrim.esm", 0x0DAE80, 200.0f, -150.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonCrate01" }, false },  // the arms crate (kArmsCrateX/Y)
         { { "Skyrim.esm", 0x035F4C, -20.0f, -300.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
         { { "Skyrim.esm", 0x0CD824, -20.0f, -300.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
@@ -189,7 +189,7 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x10C0E3, 290.0f, 250.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Barrel02Static" }, false },
         { { "Skyrim.esm", 0x10C0E3, 330.0f, 190.0f, 0.0f, 40.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Barrel02Static" }, false },
         { { "Skyrim.esm", 0x0DAE82, 300.0f, 320.0f, 0.0f, 350.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonCrate02" }, false },
-        { { "Renzo-Hearthward.esp", kKitWar, -110.0f, -500.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_War" }, false },
+        { { "Hearthward.esp", kKitWar, -110.0f, -500.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_War" }, false },
         { { "Skyrim.esm", 0x036ED3, -250.0f, -430.0f, 2.0f, 40.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false },
         { { "Skyrim.esm", 0x036ED3, 170.0f, -430.0f, 2.0f, 320.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "Bedroll01" }, false },
     };
@@ -208,7 +208,7 @@ namespace HW::BundleLayouts
         { { "Dawnguard.esm", 0x00CCF0, 0.0f, 350.0f, 0.0f, 0.0f, 1.000f, Role::kBed, Opt::kCore, true, "DLC1VampireCoffinHoriz01" }, false },
         { { "Skyrim.esm", 0x0EAB24, 0.0f, 350.0f, 0.0f, 0.0f, 1.000f, Role::kBed, Opt::kCore, false, "VampireCoffin01" }, true },
         { { "Skyrim.esm", 0x0289DA, -140.0f, 200.0f, 30.0f, 90.0f, 0.600f, Role::kDecor, Opt::kCore, false, "RuinsAltar" }, false },
-        { { "Renzo-Hearthward.esp", kChalice, -140.0f, 185.0f, 55.0f, 0.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BloodChalice" }, false },
+        { { "Hearthward.esp", kChalice, -140.0f, 185.0f, 55.0f, 0.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BloodChalice" }, false },
         { { "Skyrim.esm", 0x0C49EF, -133.0f, 235.0f, 59.0f, 200.0f, 1.000f, Role::kDecor, Opt::kCore, false, "BoneHumanSkullFullStatic" }, false },
         { { "Skyrim.esm", 0x0ACAFC, -145.0f, 135.0f, 55.0f, 0.0f, 0.800f, Role::kDecor, Opt::kCore, false, "HagravenBloodbowl01" }, false },
         { { "Skyrim.esm", 0x05C015, 150.0f, 175.0f, 1.0f, 90.0f, 0.800f, Role::kDecor, Opt::kCore, false, "PeltFloor01" }, false },
@@ -216,8 +216,8 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x01F249, -190.0f, -175.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CandleHornFloor01" }, false },
         { { "Skyrim.esm", 0x01F249, 190.0f, -175.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CandleHornFloor01" }, false },
         { { "Skyrim.esm", 0x0C842B, 95.0f, 330.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "GlazedCandlesStatic02" }, false },  // by the coffin
-        { { "Renzo-Hearthward.esp", kRoostLight, 0.0f, 200.0f, 200.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_RoostLight" }, false },
-        { { "Renzo-Hearthward.esp", kKitRoost, 150.0f, -330.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Roost" }, false },
+        { { "Hearthward.esp", kRoostLight, 0.0f, 200.0f, 200.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_RoostLight" }, false },
+        { { "Hearthward.esp", kKitRoost, 150.0f, -330.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Roost" }, false },
         { { "Skyrim.esm", 0x05C017, -310.0f, 110.0f, 1.0f, 10.0f, 0.800f, Role::kDecor, Opt::kBed1, false, "PeltFloor03" }, false },
         { { "Skyrim.esm", 0x036ED3, -310.0f, 110.0f, 3.0f, 10.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false },
         { { "Skyrim.esm", 0x05C017, 310.0f, 110.0f, 1.0f, 350.0f, 0.800f, Role::kDecor, Opt::kBed2, false, "PeltFloor03" }, false },
@@ -233,7 +233,7 @@ namespace HW::BundleLayouts
         { { "Campfire.esm", 0x000A91, -250.0f, 200.0f, 0.0f, 165.0f, 1.000f, Role::kDecor, Opt::kCore, true, "_Camp_Tent_SmallHideStatic" }, false },
         { { "Skyrim.esm", 0x054623, -250.0f, 200.0f, 90.0f, 165.0f, 1.000f, Role::kDecor, Opt::kCore, false, "StockadeLeanTo01" }, true },
         { { "Skyrim.esm", 0x036ED3, -250.0f, 230.0f, 2.0f, 165.0f, 1.000f, Role::kBed, Opt::kCore, false, "Bedroll01" }, false },
-        { { "Renzo-Hearthward.esp", kCaravanTrunk, -120.0f, 90.0f, 0.0f, 250.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_CaravanTrunk" }, false },
+        { { "Hearthward.esp", kCaravanTrunk, -120.0f, 90.0f, 0.0f, 250.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_CaravanTrunk" }, false },
         { { "Skyrim.esm", 0x0C18E2, 300.0f, 200.0f, 40.0f, 60.0f, 1.000f, Role::kDecor, Opt::kCore, false, "VendorCartStatic01" }, false },
         { { "Skyrim.esm", 0x10C0E3, 150.0f, 330.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Barrel02Static" }, false },
         { { "Skyrim.esm", 0x10C0E3, 95.0f, 360.0f, 0.0f, 30.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Barrel02Static" }, false },
@@ -241,16 +241,16 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x0DAE82, 180.0f, 250.0f, 31.0f, 35.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonCrate02" }, false },  // stacked
         { { "Skyrim.esm", 0x02F239, 60.0f, 120.0f, 0.0f, 15.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonTableSquare01" }, false },
         { { "Skyrim.esm", 0x09151C, 60.0f, 120.0f, 63.0f, 15.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Lantern" }, false },  // on the table
-        { { "Renzo-Hearthward.esp", kCaravanLight, 60.0f, 120.0f, 110.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_CaravanLight" }, false },
+        { { "Hearthward.esp", kCaravanLight, 60.0f, 120.0f, 110.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_CaravanLight" }, false },
         { { "Skyrim.esm", 0x035F4C, 0.0f, -140.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
         { { "Skyrim.esm", 0x0CD824, 0.0f, -140.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
         // the pot's mesh sits at y 13..64 and z 42..94 of its origin: set back 38 and down 4 so it hangs from the spit
         { { "Skyrim.esm", 0x1010B3, 0.0f, -178.0f, -4.0f, 0.0f, 1.000f, Role::kCook, Opt::kCore, false, "CraftingCookingPotSm" }, false },
         { { "Skyrim.esm", 0x1018E3, 0.0f, -140.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CookingSpitSm01" }, false },  // the pot hangs from it
         { { "Skyrim.esm", 0x02E6CF, 170.0f, -200.0f, 0.0f, 290.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonBench01" }, false },  // a bench by the fire, facing it
-        { { "Renzo-Hearthward.esp", kHitchPost, 470.0f, -80.0f, 0.0f, 0.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HitchPost" }, false },
+        { { "Hearthward.esp", kHitchPost, 470.0f, -80.0f, 0.0f, 0.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HitchPost" }, false },
         { { "Skyrim.esm", 0x019B13, 500.0f, -190.0f, 0.0f, 30.0f, 0.800f, Role::kDecor, Opt::kCore, false, "HayMound01" }, false },  // feed for the horse
-        { { "Renzo-Hearthward.esp", kKitCaravan, -60.0f, -500.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Caravan" }, false },
+        { { "Hearthward.esp", kKitCaravan, -60.0f, -500.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Caravan" }, false },
         { { "Skyrim.esm", 0x036ED3, -300.0f, -230.0f, 2.0f, 60.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false },
         { { "Skyrim.esm", 0x036ED3, -150.0f, -390.0f, 2.0f, 15.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "Bedroll01" }, false },
     };
@@ -265,10 +265,10 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x036ED3, 0.0f, 190.0f, 3.0f, 180.0f, 1.000f, Role::kBed, Opt::kCore, false, "Bedroll01" }, false },
         { { "Skyrim.esm", 0x035F4C, 0.0f, -60.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
         { { "Skyrim.esm", 0x0CD824, 0.0f, -60.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
-        { { "Renzo-Hearthward.esp", kNeutralChest, -190.0f, 110.0f, 0.0f, 90.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_NeutralChest" }, false },
-        { { "Renzo-Hearthward.esp", kBuilderCamp, 235.0f, 20.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BuilderCamp" }, false },
+        { { "Hearthward.esp", kNeutralChest, -190.0f, 110.0f, 0.0f, 90.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_NeutralChest" }, false },
+        { { "Hearthward.esp", kBuilderCamp, 235.0f, 20.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BuilderCamp" }, false },
         { { "Skyrim.esm", 0x02E6CF, 150.0f, -150.0f, 0.0f, 290.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonBench01" }, false },  // by the fire, facing it
-        { { "Renzo-Hearthward.esp", kKitNeutral, -80.0f, -280.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Neutral" }, false },  // 0.36.2: not placed (the power handles the camp)
+        { { "Hearthward.esp", kKitNeutral, -80.0f, -280.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Neutral" }, false },  // 0.36.2: not placed (the power handles the camp)
         // 0.36.2 the basic camp's other floors: a hide each side of the fire (the third, PeltFloor02, lies under the shelter spot)
         { { "Skyrim.esm", 0x05C015, -150.0f, -140.0f, 1.0f, 20.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor01" }, false },
         { { "Skyrim.esm", 0x05C017, 150.0f, -140.0f, 1.0f, 340.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor03" }, false },
@@ -289,12 +289,12 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x0C842B, -140.0f, 200.0f, 55.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "GlazedCandlesStatic02" }, false },  // on the altar
         { { "Skyrim.esm", 0x01F249, -190.0f, -175.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CandleHornFloor01" }, false },
         { { "Skyrim.esm", 0x01F249, 190.0f, -175.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CandleHornFloor01" }, false },
-        { { "Renzo-Hearthward.esp", kArcaneLight, 0.0f, 200.0f, 200.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_ArcaneLight" }, false },
+        { { "Hearthward.esp", kArcaneLight, 0.0f, 200.0f, 200.0f, 0.0f, 1.000f, Role::kLight, Opt::kCore, false, "HW_ArcaneLight" }, false },
         { { "Skyrim.esm", 0x035F4C, 0.0f, -260.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
         { { "Skyrim.esm", 0x0CD824, 0.0f, -260.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
         { { "Skyrim.esm", 0x1010B3, 0.0f, -298.0f, -4.0f, 0.0f, 1.000f, Role::kCook, Opt::kCore, false, "CraftingCookingPotSm" }, false },
         { { "Skyrim.esm", 0x1018E3, 0.0f, -260.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CookingSpitSm01" }, false },  // the pot hangs from it
-        { { "Renzo-Hearthward.esp", kKitArcane, 170.0f, -380.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Arcane" }, false },
+        { { "Hearthward.esp", kKitArcane, 170.0f, -380.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Arcane" }, false },
         { { "Skyrim.esm", 0x05C017, -310.0f, 110.0f, 1.0f, 10.0f, 0.800f, Role::kDecor, Opt::kBed1, false, "PeltFloor03" }, false },
         { { "Skyrim.esm", 0x036ED3, -310.0f, 110.0f, 3.0f, 10.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false },
         { { "Skyrim.esm", 0x05C017, 310.0f, 110.0f, 1.0f, 350.0f, 0.800f, Role::kDecor, Opt::kBed2, false, "PeltFloor03" }, false },

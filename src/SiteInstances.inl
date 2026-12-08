@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -361,7 +361,7 @@ void FirstWardCast(RE::PlayerCharacter* a_player)
             break;
         }
         Bundles::CampInfo ci;
-        auto*             ws = a_player->GetWorldspace();
+        const auto        ws = PlaceOf(a_player);
         at = Bundles::CampFrame(k, ci) && ws && ws->GetFormID() == ci.worldspace && Dist2D(a_player->GetPosition(), ci.center) < ci.radius + 200.0f;
     }
     if (at && ++g_firstWard % 10 == 0) {
@@ -520,7 +520,7 @@ void SyncInstGlobs(RE::PlayerCharacter* a_player)
     std::int32_t site = 0;
     if (on && Bundles::CampStanding(4)) {
         Bundles::CampInfo ci;
-        auto*             ws = a_player->GetWorldspace();
+        const auto        ws = PlaceOf(a_player);  // 0.42.0: the cell indoors
         if (Bundles::CampFrame(4, ci) && ws && ws->GetFormID() == ci.worldspace && Dist2D(a_player->GetPosition(), ci.center) < ci.radius + 300.0f) {
             site = kBenchNeutral;
         }

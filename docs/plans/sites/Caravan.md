@@ -89,7 +89,7 @@ Reward (SPEL 0xF93 while rested): rested effect Long Road (StaminaRateMult +10);
 |---|---|---|---|
 | 10 | kill 5 (fac `BanditFaction` (Skyrim 01BCC0)) | Bandits keep demanding tolls on your route. | Defeat 5 bandits |
 | 20 | unique foe `Tollkeeper` at the end of a 3-marker trail | Their tollkeeper hides off the road. | Defeat the Tollkeeper |
-| 30 | 1x `HW_TrophyCaravan` (Renzo-Hearthward 000F83) | Return the toll purse to your ledger. | Bring the Toll Purse to the Trader's Ledger |
+| 30 | 1x `HW_TrophyCaravan` (Hearthward 000F83) | Return the toll purse to your ledger. | Bring the Toll Purse to the Trader's Ledger |
 | 100 | done | No more tolls. | - |
 
 Reward (SPEL 0xF94 while rested): rested effect Toll-Breaker (OneHandedMod +10); rested effect Toll-Breaker (CarryWeight +25).

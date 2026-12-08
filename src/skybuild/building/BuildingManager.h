@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo (port and modifications)
 // Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816
 //
@@ -18,7 +18,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
-// Renzo-Hearthward shim (new file): replaces SkyBuild's building/BuildingManager.h
+// Hearthward shim (new file): replaces SkyBuild's building/BuildingManager.h
 // for the vendored runtime navmesh. In SkyBuild the navmesh is generated around
 // the player's placed building pieces; in Hearthward the "placed objects" are
 // the references of the summoned lair (floor, stairs, furniture, site pieces).

@@ -48,22 +48,22 @@ PIECES = [
     ("stump", "Stump seat", "Skyrim.esm", "0B7889", 120, -140, 0, 30, 0.50, "core", "core", "stump"),
     ("tan", "Tanning rack", "Skyrim.esm", "0727A1", -200, 30, 0, 70, 1.0, "core", "core", "tanning"),
     ("wood_s", "Small woodpile", "Skyrim.esm", "0185B6", -210, -80, 0, 120, 1.0, "core", "core", "wood-s"),
-    ("dry", "Drying rack", "Renzo-Hearthward.esp", "000E14", 200, 20, -12, 270, 0.65, "core", "core", "drying"),
+    ("dry", "Drying rack", "Hearthward.esp", "000E14", 200, 20, -12, 270, 0.65, "core", "core", "drying"),
     ("pelt_dry", "Pelt on rack", "Skyrim.esm", "05C035", 200, 20, 70, 0, 0.50, "core", "core", "pelt"),
     ("wood_m", "Medium woodpile", "Skyrim.esm", "0185B5", 175, 150, 0, 195, 0.85, "core", "core", "wood-m"),
     ("chop", "Chopping block", "Skyrim.esm", "02F590", 145, 105, 0, 25, 1.0, "core", "core", "chop"),
     ("skull", "Deer skull", "Skyrim.esm", "073CC2", -145, 145, 0, 35, 1.0, "core", "core", "skull"),
     ("tgt_tri", "Archery tripod", "Skyrim.esm", "066AF4", 215, 170, 0, 240, 1.0, "hide-range", "core", "target"),
     ("tgt", "Archery target", "Skyrim.esm", "066AF6", 215, 170, 0, 240, 1.0, "hide-range", "core", "target"),
-    ("kit", "Camp kit", "Renzo-Hearthward.esp", "000E10", -70, -195, 0, 340, 1.0, "core", "core", "kit"),
+    ("kit", "Camp kit", "Hearthward.esp", "000E10", -70, -195, 0, 340, 1.0, "core", "core", "kit"),
     ("fbed1", "Follower bedroll 1", "Skyrim.esm", "036ED3", -195, -155, 3, 50, 1.0, "bed1", "core", "bedroll"),
     ("fbed2", "Follower bedroll 2", "Skyrim.esm", "036ED3", 195, -155, 3, 310, 1.0, "bed2", "core", "bedroll"),
 
     # ----- Tier 0: Trophy Board -----
-    ("board", "Trophy Board", "Renzo-Hearthward.esp", "000E64", -85, 150, 0, 200, 1.0, "u0", "u0", "board"),
+    ("board", "Trophy Board", "Hearthward.esp", "000E64", -85, 150, 0, 200, 1.0, "u0", "u0", "board"),
 
     # ----- Tier I -----
-    ("chest", "Hunter's Chest", "Renzo-Hearthward.esp", "000E66", -150, -200, 0, 10, 1.0, "u1-chest", "u1", "chest"),
+    ("chest", "Hunter's Chest", "Hearthward.esp", "000E66", -150, -200, 0, 10, 1.0, "u1-chest", "u1", "chest"),
     ("barrel", "Arrow barrel", "Skyrim.esm", "10C0E3", 95, -200, 0, 0, 1.0, "u1-arrows", "u1", "barrel"),
     ("crate_a", "Arrow crate", "Skyrim.esm", "07A603", 125, -200, 0, 15, 1.0, "u1-arrows", "u1", "chest"),
     ("lan1", "Lantern (lean-to)", "Skyrim.esm", "09151C", -55, 155, 90, 0, 1.0, "u1-lights", "u1", "lantern"),
@@ -72,7 +72,7 @@ PIECES = [
     ("den_pelt", "Wolf den (pelt)", "Skyrim.esm", "05C015", -120, 200, 1, 20, 0.70, "u1-den", "u1", "pelt"),
 
     # ----- Tier II -----
-    ("fletch", "Fletching bench", "Renzo-Hearthward.esp", "000E67", -200, -45, 0, 70, 1.0, "u2-fletch", "u2", "table"),
+    ("fletch", "Fletching bench", "Hearthward.esp", "000E67", -200, -45, 0, 70, 1.0, "u2-fletch", "u2", "table"),
     ("smoke", "Smoking rack", "Skyrim.esm", "0A56FD", 205, 95, -8, 270, 0.60, "u2-smoke", "u2", "smoke"),
     ("tan2", "Second tanning rack", "Skyrim.esm", "0727A1", -200, 115, 0, 80, 1.0, "u2-tan", "u2", "tanning"),
 
@@ -94,7 +94,7 @@ PIECES = [
     ("post_c", "Lookout post C", "Skyrim.esm", "1083D7", 215, 245, 0, 0, 1.0, "u4-look", "u4", "post"),
     ("post_d", "Lookout post D", "Skyrim.esm", "1083D7", 250, 245, 0, 0, 1.0, "u4-look", "u4", "post"),
     ("plat", "Lookout platform", "Skyrim.esm", "0F6307", 232, 230, 140, 0, 0.55, "u4-look", "u4", "scaffold"),
-    ("bowrack", "Bow rack", "Renzo-Hearthward.esp", "000E69", 80, 145, 0, 180, 1.0, "u4-rack", "u4", "rack"),
+    ("bowrack", "Bow rack", "Hearthward.esp", "000E69", 80, 145, 0, 180, 1.0, "u4-rack", "u4", "rack"),
     ("plaque", "Sabre-cat plaque", "Skyrim.esm", "0D928D", 55, 155, 90, 180, 1.0, "u4-plaque", "u4", "plaque"),
     ("kennel", "Kennel hay", "Skyrim.esm", "05B198", 200, 215, 0, 30, 0.70, "u4-kennel", "u4", "hay"),
 

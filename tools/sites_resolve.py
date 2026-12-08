@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 # Copyright (C) 2026 Renzo
 #
 # This program is free software: you can redistribute it and/or modify
@@ -21,7 +21,7 @@
 usage: sites_resolve.py <esmindex.json>
 esmindex.json maps EDID -> [{t: type, id: 'XXXXXXXX' (load-order id, 00 Skyrim, 01 Update, 02 DLC...), p: plugin,
 m: model, b: bounds}] for Skyrim.esm, Update.esm, Dawnguard.esm, HearthFires.esm and Dragonborn.esm.
-Own records (HW_*) resolve to their planned FormID in Renzo-Hearthward.esp.
+Own records (HW_*) resolve to their planned FormID in Hearthward.esp.
 """
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'esp'))
@@ -115,7 +115,7 @@ def main(index_path):
     out, missing = {}, []
     for ed, why in sorted(wanted().items()):
         if ed in own:
-            out[ed] = dict(p='Renzo-Hearthward.esp', id=own[ed], t='OWN', m='', b=[0] * 6)
+            out[ed] = dict(p='Hearthward.esp', id=own[ed], t='OWN', m='', b=[0] * 6)
             continue
         if '\\' in ed:
             continue  # a literal model path

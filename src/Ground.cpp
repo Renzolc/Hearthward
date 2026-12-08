@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -362,6 +362,46 @@ namespace HW::Ground
         return out;
     }
 
+    bool CastSegment(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to, float& a_frac)
+    {
+        a_frac = 1.0f;
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* cell = player ? player->GetParentCell() : nullptr;
+        auto* world = cell ? cell->GetbhkWorld() : nullptr;
+        if (!world) {
+            return false;
+        }
+        const float  sc = RE::bhkWorld::GetWorldScale();
+        const auto   d = a_to - a_from;
+        const float  len = d.Length();
+        if (len < 1.0f) {
+            return false;
+        }
+        float start = 0.0f;  // fraction of the whole segment already walked
+        for (int tries = 0; tries < 8 && start < 1.0f; ++tries) {
+            const RE::NiPoint3 from = a_from + d * start;
+            RE::bhkPickData    pick;
+            pick.rayInput.from = RE::hkVector4(from.x * sc, from.y * sc, from.z * sc, 0.0f);
+            pick.rayInput.to = RE::hkVector4(a_to.x * sc, a_to.y * sc, a_to.z * sc, 0.0f);
+            pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
+            {
+                RE::BSReadLockGuard lock(world->worldLock);
+                world->PickObject(pick);
+            }
+            if (!pick.rayOutput.HasHit()) {
+                return false;
+            }
+            const float at = start + (1.0f - start) * pick.rayOutput.hitFraction;
+            auto*       hitRef = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
+            if (!hitRef || (!hitRef->As<RE::Actor>() && !ClearGuard::IsRuntime(hitRef->GetFormID()) && !hitRef->IsDisabled() && !hitRef->IsDeleted())) {
+                a_frac = at;
+                return true;
+            }
+            start = at + 2.0f / len;  // past the actor or the camp piece
+        }
+        return false;
+    }
+
     float SurfaceAbove(float a_x, float a_y, float a_landZ, float a_maxRise)
     {
         float best = a_landZ;
@@ -508,7 +548,7 @@ namespace HW::Ground
             // ordinary trees, logs and stumps persistent (0.5.1 left TreePineForestCutLog01 and pine_cut_stump01
             // standing for that). Quest items and alias refs are still protected, and persistent furniture and
             // activators still are (AI and quests use them).
-            if (const auto* file = ref->GetFile(0); file && file->GetFilename() == "Renzo-Hearthward.esp") {
+            if (const auto* file = ref->GetFile(0); file && file->GetFilename() == "Hearthward.esp") {
                 return;  // our own records (Lair Storage)
             }
             if (ref->HasQuestObject() || ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) {

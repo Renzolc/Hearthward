@@ -1,10 +1,10 @@
-Renzo-Hearthward (C) 2026 Renzo - GPL-3.0-or-later.
+Hearthward (C) 2026 Renzo - GPL-3.0-or-later.
 
 Complete corresponding source for this release (0.37.4):
-- the optional file "Hearthward 0.37.4 Source (GPL-3.0)" (Renzo-Hearthward-0.37.4-source.zip) on the same
+- the optional file "Hearthward 0.37.4 Source (GPL-3.0)" (Hearthward-0.37.4-source.zip) on the same
   Nexus Mods page as this download: text source only (C++, CMake, the Python build scripts and the
   CommonLibSSE-NG source the plugin was built against, under external/CommonLibSSE-NG), and
-- the source repository: https://github.com/Renzolc/Renzo-Hearthward (tag 0.37.4).
+- the source repository: https://github.com/Renzolc/Hearthward (tag 0.37.4).
 Build instructions: BUILDING.txt (next to this file, and in the source file).
 
 This game download contains only the compiled plugin, the plugin (.esp), the INI, the dome mesh and textures

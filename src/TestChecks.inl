@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -127,7 +127,7 @@ namespace
     bool TNear(std::size_t a_i, Frame& f)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
-        auto* ws = player ? player->GetWorldspace() : nullptr;
+        const auto ws = PlaceOf(player);
         return HostFrame(kSites[a_i], f) && ws && ws->GetFormID() == f.worldspace && Dist2D(player->GetPosition(), f.center) <= 8000.0f && f.anchor;
     }
 
@@ -222,7 +222,7 @@ std::vector<TestLine> TestChain(const ChainSnap& a_atLoad, bool& a_settled)
     const RE::FormID qid = C2B() ? BD::kCampQuest : BD::kMainQuest;  // 0.29.0: HW_CampRoad in camp-to-base mode
     auto*            q = Own<RE::TESQuest>(qid);
     if (!q) {
-        out.push_back(Mk("FAIL", "The Hearthward Road quest", std::format("quest {:03X} is not in Renzo-Hearthward.esp", qid)));
+        out.push_back(Mk("FAIL", "The Hearthward Road quest", std::format("quest {:03X} is not in Hearthward.esp", qid)));
         a_settled = true;
         return out;
     }

@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Arrange.h"
+#include "PlaceId.h"
 #include "KeyMap.h"
 #include "Sounds.h"
 #include "Catalog.h"
@@ -131,7 +132,7 @@ namespace HW::Arrange
         std::unordered_map<std::uint32_t, Frame>  g_frames;  // owners seen by the scan (not saved)
         std::array<RE::FormID, 7>                 g_benches{};
         std::vector<std::uint16_t>                g_kitPending;  // 0.33.0: built at the workbench, held one after another (in the stash meanwhile)
-        DebugCamp                                 g_debug;  // 0.32.2: debug menu, per save (HWD1)  // Renzo-Hearthward.esp bench bases (0x870-0x876)
+        DebugCamp                                 g_debug;  // 0.32.2: debug menu, per save (HWD1)  // Hearthward.esp bench bases (0x870-0x876)
         std::unordered_map<std::uint32_t, float>  g_reach;    // 0.30.0: owners whose pieces may stand farther out (not saved)
         Change                                    g_change;   // 0.30.0
 
@@ -399,7 +400,7 @@ namespace HW::Arrange
         constexpr float kLeanToSink = 36.0f;
         constexpr RE::FormID kFirePitBase = 0x0C3D36;  // 0.37.3 Skyrim.esm Whfirepit01 (Architecture\Windhelm\Whfirepit01.nif)
         constexpr float      kFirePitScale = 2.0f;     // inner opening 128 x 160 (the fire's flames stay inside 100), outer 208 x 240, rim 16 up
-        // 0.36.3 the ward bubbles: the lair dome (Renzo-Hearthward.esp HW_DomeRestoration, a sphere of radius 296 centred on its
+        // 0.36.3 the ward bubbles: the lair dome (Hearthward.esp HW_DomeRestoration, a sphere of radius 296 centred on its
         // origin) scaled to the tier's radius; the soul gem decides how wide. Radii in game units (70 = 1 m).
         constexpr float kDomeModelRadius = 296.0f;
         struct WardTier
@@ -430,7 +431,7 @@ namespace HW::Arrange
             static RE::FormID dome = 0;
             if (!dome) {
                 if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-                    dome = dh->LookupFormID(0x850, "Renzo-Hearthward.esp");
+                    dome = dh->LookupFormID(0x850, "Hearthward.esp");
                 }
             }
             return dome && a_base && a_base->GetFormID() == dome;
@@ -1263,7 +1264,7 @@ namespace HW::Arrange
     {
         if (auto* dh = RE::TESDataHandler::GetSingleton()) {
             for (std::size_t i = 0; i < g_benches.size(); ++i) {
-                g_benches[i] = dh->LookupFormID(static_cast<RE::FormID>(0x870 + i), "Renzo-Hearthward.esp");
+                g_benches[i] = dh->LookupFormID(static_cast<RE::FormID>(0x870 + i), "Hearthward.esp");
             }
         }
         // 0.37.0: the move key is back (Fallout 4 style: the piece follows your view, turn it, set it down where it shows).
@@ -1605,7 +1606,7 @@ namespace HW::Arrange
     {
         auto* dh = RE::TESDataHandler::GetSingleton();
         auto* player = RE::PlayerCharacter::GetSingleton();
-        auto* kw = dh ? dh->LookupForm<RE::BGSKeyword>(0x880, "Renzo-Hearthward.esp") : nullptr;
+        auto* kw = dh ? dh->LookupForm<RE::BGSKeyword>(0x880, "Hearthward.esp") : nullptr;
         if (!kw || !player) {
             return 0;
         }

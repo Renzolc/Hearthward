@@ -20,9 +20,9 @@ GPL = """//
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 """
-OWN = ("// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)\n"
+OWN = ("// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)\n"
        "// Copyright (C) 2026 Renzo\n" + GPL)
-SKYBUILD = ("// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)\n"
+SKYBUILD = ("// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)\n"
             "// Copyright (C) 2026 Renzo (port and modifications)\n"
             "// Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816\n" + GPL)
 MARK = "// SPDX-License-Identifier: GPL-3.0-or-later"

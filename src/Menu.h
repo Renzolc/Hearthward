@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -18,7 +18,7 @@
 
 #pragma once
 // 0.7.0: the "Hearthward" section in SKSE Menu Framework (Lairs, Camp Bundles, Status). It edits the live
-// settings and saves them to Renzo-Hearthward.ini, which is what loads at start-up. No hotkey of its own.
+// settings and saves them to Hearthward.ini, which is what loads at start-up. No hotkey of its own.
 // 0.7.2: a Debug page (off until ticked each session) adds/removes the powers, camp bundles, items and buffs.
 
 namespace HW::Menu

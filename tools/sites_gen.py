@@ -1,4 +1,4 @@
-# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 # Copyright (C) 2026 Renzo
 #
 # This program is free software: you can redistribute it and/or modify
@@ -51,7 +51,7 @@ def form(ed):
     if ed is None:
         return '{}'
     if ed in BOARDS:
-        return f'{{ "Renzo-Hearthward.esp", 0x{BOARDS[ed]:03X} }}'
+        return f'{{ "Hearthward.esp", 0x{BOARDS[ed]:03X} }}'
     d = IDS[ed]
     return f'{{ {cstr(d["p"])}, 0x{d["id"]:06X} }}'
 
@@ -153,7 +153,7 @@ def site(w, s):
         npc = q.get('npc')
         quests.append(f'{{ {cstr(q["name"])}, {q["start"]}, {form(npc[0]) if npc else "{}"}, {cstr(npc[1]) if npc else "nullptr"}, '
                       f'{w.arr("Step", steps)}, {cstr(q["done"])}, {w.arr("Reward", rewards)}, 0x{(b + o["reward"] + qi) if has_buff else 0:03X} }}')
-    uniques = [f'{{ {form(u["base"])}, {cstr(u["name"])}, {fl(u["scale"])}, {fl(u["hp"])}, {{ "Renzo-Hearthward.esp", 0x{b + o["misc"] + u["trophy"]:03X} }} }}'
+    uniques = [f'{{ {form(u["base"])}, {cstr(u["name"])}, {fl(u["scale"])}, {fl(u["hp"])}, {{ "Hearthward.esp", 0x{b + o["misc"] + u["trophy"]:03X} }} }}'
                for u in s['uniques'].values()]
     offers = [f'{{ {form(e)}, {n}, {p} }}' for e, n, p in s['offer']]
     kills = [f'{{ {form(e)}, {"true" if t == "fac" else "false"}, {p} }}' for t, e, p in s['kill_points']]
@@ -182,7 +182,7 @@ def bench(s):
     if key not in SD.BENCH_AT:
         return '{ {}, 0.0f, 0.0f, 0.0f, 0.0f, 1.00f, false }, false'
     x, y, mul = PLACED[f'{key}/bench/0']
-    return f'{{ {{ "Renzo-Hearthward.esp", 0x{SD.INST_BLOCK["bench_furn"]:03X} }}, {fl(x)}, {fl(y)}, 0.0f, {fl(SD.BENCH_AT[key]["yaw"])}, {fl(mul)}, false }}, true'
+    return f'{{ {{ "Hearthward.esp", 0x{SD.INST_BLOCK["bench_furn"]:03X} }}, {fl(x)}, {fl(y)}, 0.0f, {fl(SD.BENCH_AT[key]["yaw"])}, {fl(mul)}, false }}, true'
 
 
 def cosmetic(s, slot):

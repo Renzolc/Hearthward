@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo (port and modifications)
 // Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816
 //
@@ -18,7 +18,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
-// Renzo-Hearthward shim (new file): replaces SkyBuild's src/SkyBuildPaths.h.
+// Hearthward shim (new file): replaces SkyBuild's src/SkyBuildPaths.h.
 // Navmesh diagnostics go next to the SKSE log instead of Data/SkyBuild/logs.
 #pragma once
 #include <filesystem>
@@ -30,7 +30,7 @@ inline std::optional<std::filesystem::path> DiagnosticsDirectory() {
   if (!base)
     return std::nullopt;
   std::error_code error;
-  const auto directory = *base / "Renzo-Hearthward-navmesh";
+  const auto directory = *base / "Hearthward-navmesh";
   std::filesystem::create_directories(directory, error);
   if (error)
     return std::nullopt;

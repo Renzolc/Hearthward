@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -34,9 +34,23 @@ namespace HW
         }
     }
 
+    // 0.42.0: the mod is "Hearthward" now: Hearthward.ini first, the old Hearthward.ini when only that one is there
+    // (read and written in place, so a hardlinked deployment stays linked)
+    std::filesystem::path Settings::IniPath()
+    {
+        const std::filesystem::path cur{ "Data/SKSE/Plugins/Hearthward.ini" };
+        const std::filesystem::path legacy{ "Data/SKSE/Plugins/Renzo-Hearthward.ini" };  // kLegacyIni
+        std::error_code             ec;
+        if (std::filesystem::exists(cur, ec) || !std::filesystem::exists(legacy, ec)) {
+            return cur;
+        }
+        return legacy;
+    }
+
     void Settings::Load()
     {
-        const std::filesystem::path path{ "Data/SKSE/Plugins/Renzo-Hearthward.ini" };
+        const std::filesystem::path path = IniPath();
+        logger::info("Settings: reading {}", path.string());
         std::ifstream in(path);
         if (!in) {
             logger::info("No {} found, using defaults", path.string());
@@ -121,6 +135,8 @@ namespace HW
             else if (key == "fbundlerampunits") bundleRampUnits = std::clamp(f, 64.0f, 768.0f);
             else if (key == "ifollowerbedrolls") followerBedrolls = std::clamp(static_cast<int>(f), 0, 2);
             else if (key == "fcampradiusmeters") campRadiusMeters = std::clamp(f, 3.0f, 30.0f);
+            else if (key == "fpitchhostileradius") pitchHostileRadius = std::clamp(f, 0.0f, 4096.0f);
+            else if (key == "binteriorcamps") interiorCamps = b;
             else if (key == "fhunterskintimemult") hunterSkinTimeMult = std::clamp(f, 0.1f, 1.0f);
             else if (key == "bwolffollow") wolfFollow = b;
             else if (key == "bhunterquests") hunterQuests = b;
@@ -270,6 +286,7 @@ namespace HW
         logger::info("Settings: clearObjects {} margin {:.0f} max size {:.0f} prepareUninstall {} lairFollowerAssist {}", clearObjects, objectClearMarginUnits, maxClearObjectUnits, prepareUninstall, lairFollowerAssist);
         logger::info("Settings: bundle ramp {:.0f} follower bedrolls {} camp radius {}m skin x{} jerky {}h rack {} camp buff {}h", bundleRampUnits,
             followerBedrolls, campRadiusMeters, hunterSkinTimeMult, jerkyHours, dryingRackCapacity, bundleCampBuffHours);
+        logger::info("Settings: pitch hostile radius {:.0f} interior camps {}", pitchHostileRadius, interiorCamps);
         logger::info("Settings: lean-to turn {} war tent style {} turn {} rack display {} dummy xp {} max skill {} hits/hour {}", hunterLeanToYaw, warTentStyle, warTentYaw,
             warRackDisplay, dummyXP, dummyMaxSkill, dummyHitsPerHour);
         logger::info("Settings: shapeTerrain {} maxEarthwork {:.0f} ramp {:.0f} lockObjects {} refuseUnevenGround {} blockInSettlements {}", shapeTerrain, maxEarthworkUnits, terrainRampUnits, lockObjects, refuseUnevenGround, blockInSettlements);
@@ -280,7 +297,7 @@ namespace HW
     // The file is rewritten through the same inode, so a hardlinked deployment stays linked.
     bool Settings::Save() const
     {
-        const std::filesystem::path path{ "Data/SKSE/Plugins/Renzo-Hearthward.ini" };
+        const std::filesystem::path path = IniPath();
         auto fb = [](bool v) { return std::string(v ? "1" : "0"); };
         auto ff = [](float v) {
             auto s = std::format("{:.2f}", v);

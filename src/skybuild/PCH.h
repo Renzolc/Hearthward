@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo (port and modifications)
 // Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816
 //
@@ -18,7 +18,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // From SkyBuild (c) Sokco, GPL-3.0-or-later (src/PCH.h), used unmodified
-// apart from this notice and the extra includes below for Renzo-Hearthward.
+// apart from this notice and the extra includes below for Hearthward.
 #pragma once
 
 #include "RE/Skyrim.h"

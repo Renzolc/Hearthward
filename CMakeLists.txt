@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(RenzoHearthward VERSION 0.41.0 LANGUAGES C CXX)
+project(Hearthward VERSION 0.42.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,7 +11,7 @@ add_subdirectory("${COMMONLIB_PATH}" _commonlibsse)
 include("${COMMONLIB_PATH}/cmake/CommonLibSSE.cmake")
 
 add_commonlibsse_plugin(${PROJECT_NAME}
-    NAME "Renzo-Hearthward"
+    NAME "Hearthward"
     AUTHOR "Renzo"
     VERSION ${PROJECT_VERSION}
     USE_ADDRESS_LIBRARY
@@ -36,7 +36,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Arrange.cpp
         src/Sounds.cpp
 )
-set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Renzo-Hearthward")
+set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "Hearthward")
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h")
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # 0.7.0: SKSE Menu Framework 3 API header (LGPL-2.1, QTR-Modding/SKSE-Menu-Framework-3-API); loads the framework at run time, no link library.

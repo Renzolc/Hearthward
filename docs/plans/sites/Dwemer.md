@@ -88,7 +88,7 @@ Reward (SPEL 0xDE3 while rested): rested effect Spare Parts (SmithingMod +5); +1
 |---|---|---|---|
 | 10 | enter 1 distinct locations with `LocTypeDwarvenAutomatons` (Skyrim 0130E3) | A tonal lexicon could tune the station. Search a Dwemer ruin. | Enter a Dwemer ruin |
 | 20 | unique foe `Centurion` at the end of a 3-marker trail | A rogue centurion carries a lexicon in its chest. Track its tremors. | Destroy the Rogue Centurion |
-| 30 | 1x `HW_TrophyDwemer` (Renzo-Hearthward 000DD3) | Fit the lexicon into the ledger. | Bring the Tonal Lexicon to the Salvage Ledger |
+| 30 | 1x `HW_TrophyDwemer` (Hearthward 000DD3) | Fit the lexicon into the ledger. | Bring the Tonal Lexicon to the Salvage Ledger |
 | 100 | done | The station sings in tune. | - |
 
 Reward (SPEL 0xDE4 while rested): rested effect Tonal Tuning (ResistShock +20); rested effect Tonal Tuning (HeavyArmorMod +10).

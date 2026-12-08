@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo (port and modifications)
 // Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816
 //
@@ -18,7 +18,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
-// Renzo-Hearthward: replaces SkyBuild's navmesh/diagnostics/DebugVisualization.cpp.
+// Hearthward: replaces SkyBuild's navmesh/diagnostics/DebugVisualization.cpp.
 // SkyBuild draws the generated navmesh with ImGui; Hearthward has no ImGui
 // overlay, so these are no-ops (generation results are logged instead).
 #include "navmesh/diagnostics/DebugVisualization.h"

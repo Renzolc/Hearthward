@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -36,7 +36,7 @@ bool                                          g_kitLogged{ false };
 RE::TESGlobal* KitGlob(std::uint32_t a_local)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? dh->LookupForm<RE::TESGlobal>(a_local, "Renzo-Hearthward.esp") : nullptr;
+    return dh ? dh->LookupForm<RE::TESGlobal>(a_local, "Hearthward.esp") : nullptr;
 }
 void SyncBenchGlobs(RE::PlayerCharacter* a_p);  // 0.37.0 Foundation.inl
 // 0.37.1 quest gates (esp/build_menu_records.py GATES): a piece of a faction or a story shows in the list once the player's quest
@@ -144,34 +144,34 @@ void InstallKits()
         return;
     }
     for (std::size_t i = 0; i < kKitTokens.size() && i < Catalog::kPieces.size(); ++i) {
-        if (const auto id = dh->LookupFormID(kKitTokens[i], "Renzo-Hearthward.esp")) {
+        if (const auto id = dh->LookupFormID(kKitTokens[i], "Hearthward.esp")) {
             g_kitOf[id] = static_cast<std::uint16_t>(i);
         }
     }
     for (std::size_t i = 0; i < kTakeTokens.size(); ++i) {
-        if (const auto id = dh->LookupFormID(kTakeTokens[i], "Renzo-Hearthward.esp")) {
+        if (const auto id = dh->LookupFormID(kTakeTokens[i], "Hearthward.esp")) {
             g_takeOf[id] = kTakeGroups[i];
         }
     }
     for (const auto& d : kFoundDefs) {  // 0.37.0
-        if (const auto id = dh->LookupFormID(d.token, "Renzo-Hearthward.esp")) {
+        if (const auto id = dh->LookupFormID(d.token, "Hearthward.esp")) {
             g_foundOf[id] = d.tier;
         }
     }
     for (std::size_t i = 0; i < kWardColourTokens.size(); ++i) {
-        if (const auto id = dh->LookupFormID(kWardColourTokens[i], "Renzo-Hearthward.esp")) {
+        if (const auto id = dh->LookupFormID(kWardColourTokens[i], "Hearthward.esp")) {
             g_colourOf[id] = static_cast<std::uint8_t>(i);
         }
     }
-    g_takeAllTok = dh->LookupFormID(kTakeEverythingToken, "Renzo-Hearthward.esp");
-    g_takeFoundTok = dh->LookupFormID(kTakeFoundationToken, "Renzo-Hearthward.esp");
+    g_takeAllTok = dh->LookupFormID(kTakeEverythingToken, "Hearthward.esp");
+    g_takeFoundTok = dh->LookupFormID(kTakeFoundationToken, "Hearthward.esp");
     logger::info("Building menu: {} of {} foundation recipes, {} of {} ward colours, take down everything {}, foundation back to dirt {}", g_foundOf.size(), kFoundDefs.size(),
         g_colourOf.size(), kWardColourTokens.size(), g_takeAllTok ? "found" : "missing", g_takeFoundTok ? "found" : "missing");
     if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
         holder->AddEventSink<RE::TESContainerChangedEvent>(KitSink::Get());
     }
     logger::info("Building menu: {} of {} take-down recipes found", g_takeOf.size(), kTakeTokens.size());
-    logger::info("Building menu: {} of {} kit recipes found in Renzo-Hearthward.esp{}", g_kitOf.size(), kKitTokens.size(),
+    logger::info("Building menu: {} of {} kit recipes found in Hearthward.esp{}", g_kitOf.size(), kKitTokens.size(),
         g_kitOf.empty() ? " (the esp is older than the DLL: the workbench shows no camp pieces)" : "");
 }
 std::string SlotText(std::uint16_t a_piece);  // Slots.inl
@@ -312,7 +312,7 @@ void GuideTick(RE::PlayerCharacter* a_p)
     }
     auto* dh = RE::TESDataHandler::GetSingleton();
     auto* gl = KitGlob(kGuideGlob);
-    auto* book = dh ? dh->LookupForm<RE::TESObjectBOOK>(kGuideBook, "Renzo-Hearthward.esp") : nullptr;
+    auto* book = dh ? dh->LookupForm<RE::TESObjectBOOK>(kGuideBook, "Hearthward.esp") : nullptr;
     if (!a_p || !gl || !book) {
         return;  // not ready yet: stays wanted
     }

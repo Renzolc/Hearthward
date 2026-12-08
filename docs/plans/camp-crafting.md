@@ -33,7 +33,7 @@ raised to the highest ground under its footprint after set-up.
 - Each recipe is a vanilla COBJ at the Builder Workbench (keyword `HW_LairBuilderKeyword`) that makes a kit token
   (`HW_Kit_*`, one per catalog piece). The DLL takes the token back (every 2 s, and when the menu closes) and builds
   the piece (`src/Slots.inl`, `SlotBuild`).
-- Categories come from Crafting Categories (Exit-9B): `SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`,
+- Categories come from Crafting Categories (Exit-9B): `SKSE/Plugins/CraftingCategories/Hearthward.json`,
   generated with the recipes by `esp/build_menu_records.py`. Without that mod the recipes sit under MISC.
 - Spots are in the camp's own frame (units, y forward, x right, the fire at (0,-60)), so they turn with the camp.
   A founded base uses the same table around its centre. A spot with no yaw faces the fire.

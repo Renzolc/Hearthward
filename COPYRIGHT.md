@@ -1,6 +1,6 @@
 # Copyright and license
 
-Renzo-Hearthward - portable lairs for Skyrim Special Edition.
+Hearthward - portable lairs for Skyrim Special Edition.
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify

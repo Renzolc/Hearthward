@@ -53,7 +53,7 @@ Changes (Renzo, 2026), each marked `Hearthward:` in the source:
 - `diagnostics/DebugVisualization.cpp`: replaced by no-ops (SkyBuild draws the navmesh with ImGui).
 - New shims: `building/BuildingManager.h` (placed objects = the lair's references, implemented in
   `src/NavmeshBridge.cpp`) and `SkyBuildPaths.h` (diagnostics next to the SKSE log, in
-  `Renzo-Hearthward-navmesh/`).
+  `Hearthward-navmesh/`).
 - Not used: `SaveCache`/`LoadCache`. Hearthward does not keep generated navmesh in the co-save; a lair
   standing in a save gets its navmesh rebuilt after the load.
 

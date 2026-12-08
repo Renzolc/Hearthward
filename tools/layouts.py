@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renzo-Hearthward 0.2.1 lair layouts: single source of truth.
+"""Hearthward 0.2.1 lair layouts: single source of truth.
 
 Every lair is a small room built on a real vanilla/DLC floor platform. This script
   * resolves every base form (Skyrim/DLC by EditorID, Wintersun by local ID, our own esp records),
@@ -28,7 +28,7 @@ for f in FORMS:
         BY_ED.setdefault(f['ed'], f)
 PLUG = {'Skyr': 'Skyrim.esm', 'Upda': 'Update.esm', 'Dawn': 'Dawnguard.esm', 'Drag': 'Dragonborn.esm', 'Hear': 'HearthFires.esm'}
 WINTERSUN = 'Wintersun - Faiths of Skyrim.esp'
-ESP = 'Renzo-Hearthward.esp'
+ESP = 'Hearthward.esp'
 # Wintersun shrine activators (soft dependency: resolved at runtime, skipped if Wintersun is absent).
 WSN = {
     'WSN_Altar_Misc_Magnus_Activator': (0x065C05, r'Clutter\Ruins\Ruins_Altar01.nif', 'Shrine of Magnus'),

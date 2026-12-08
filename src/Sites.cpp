@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -22,6 +22,7 @@
 // unique foes at the end of marker trails, and a companion. Rested gating: the site's ranks/rewards/upgrade
 // spells ride on the host's own sleep buff (Lair/Bundles add and remove it), so they last exactly as long.
 #include "Sites.h"
+#include "PlaceId.h"
 #include "PlacementMath.h"
 #include "Arrange.h"
 #include "Sounds.h"
@@ -50,7 +51,7 @@ namespace HW::Sites
         using clock = std::chrono::steady_clock;
         using namespace Data;
 
-        constexpr const char* kPlugin = "Renzo-Hearthward.esp";
+        constexpr const char* kPlugin = "Hearthward.esp";
         constexpr std::uint32_t kRecord = 'HWS1';
         constexpr std::uint32_t kVersion = 15;  // 0.37.2: + camp points earned at the camp  // 0.31.0: + home defense  // 0.30.0: + bases built piece by piece  // 0.29.0: + the camp ledger and the camp-to-base migration report  // 0.26.0: + decor, cross-path slots, the sleep-buff stack  // 0.25.0: + objectives (kill banks, lifetime counts, places, nights, earned pets, rank floors)  // 0.24.0: + per-site customization (pet, light, container sets)  // 0.23.0: + staff, pets, wanderers, Horse's Rest  // 0.22.0: + portal stones  // 0.21.0: + permanent bases  // 0.20.0: + First Ward casts, attunement  // 0.17.0: + comfort, bounty, cosmetics; 0.18.0: + 6th quest, raid, trophies, dreams; 0.19.0: + site instances
         constexpr std::int32_t  kRankPoints[5] = { 5, 15, 30, 50, 80 };  // 0.37.2: was 10, 35, 80, 150, 260
@@ -540,7 +541,7 @@ namespace HW::Sites
             if (!player || !HostFrame(d, f)) {
                 return false;
             }
-            auto* ws = player->GetWorldspace();
+            const auto ws = PlaceOf(player);  // 0.42.0: the cell indoors
             return ws && ws->GetFormID() == f.worldspace && Dist2D(player->GetPosition(), f.center) < f.radius + a_extra;
         }
         RE::NiPoint3 SitePoint(const Frame& f, float a_x, float a_y, float a_z, bool a_yard)
@@ -1216,7 +1217,7 @@ namespace HW::Sites
                 return;
             }
             auto* player = RE::PlayerCharacter::GetSingleton();
-            auto* ws = player ? player->GetWorldspace() : nullptr;
+            const auto ws = PlaceOf(player);  // 0.42.0: the cell indoors
             if (!ws || ws->GetFormID() != f.worldspace || Dist2D(player->GetPosition(), f.center) > 8000.0f || !f.anchor) {
                 return;  // build when the player is near (pieces go into the dome's / camp's cell)
             }
@@ -2715,7 +2716,7 @@ namespace HW::Sites
                 }
                 Bundles::CampInfo ci;
                 auto*             rank = Own<RE::TESGlobal>(kHunterRankGlobal);
-                auto*             ws = a_player->GetWorldspace();
+                const auto        ws = PlaceOf(a_player);
                 if (here == 0 && rank && rank->value >= static_cast<float>(kRecipeRank) && Bundles::CampFrame(0, ci) && ws && ws->GetFormID() == ci.worldspace &&
                     Dist2D(a_player->GetPosition(), ci.center) < ci.radius + 200.0f) {
                     here = kRecipeHunter;  // the Hunter's Camp (Bundles kind 0)
@@ -4193,7 +4194,7 @@ namespace HW::Sites
         const bool home = Bundles::AtYourCamp(player);
         out.push_back(Mk("INFO", "at your camp or base", home ? "yes" : "not standing in a camp or founded base"));
         auto* dh = RE::TESDataHandler::GetSingleton();
-        const char* kPlugin = "Renzo-Hearthward.esp";
+        const char* kPlugin = "Hearthward.esp";
         struct Probe { RE::FormID id; const char* plug; const char* name; };
         const Probe probes[] = {
             { 0xE64, kPlugin, "trophy board" },
@@ -4249,6 +4250,15 @@ namespace HW::Sites
     {
         std::vector<TestLine> out;
         for (const auto& l : Arrange::TestGarden()) {
+            out.push_back(Mk(l[0] == "PASS" ? "PASS" : l[0] == "SKIP" ? "SKIP" : l[0] == "INFO" ? "INFO" : "FAIL", l[1], l[2]));
+        }
+        return out;
+    }
+    // 0.42.0: the Set up Camp rules (Bundles TestPitchRules, CampRules.h)
+    std::vector<TestLine> TestPitch()
+    {
+        std::vector<TestLine> out;
+        for (const auto& l : Bundles::TestPitchRules()) {
             out.push_back(Mk(l[0] == "PASS" ? "PASS" : l[0] == "SKIP" ? "SKIP" : l[0] == "INFO" ? "INFO" : "FAIL", l[1], l[2]));
         }
         return out;

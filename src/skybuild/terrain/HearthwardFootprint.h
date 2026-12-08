@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo (port and modifications)
 // Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816
 //
@@ -17,7 +17,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Renzo-Hearthward addition to the SkyBuild terrain port. Derived from
+// Hearthward addition to the SkyBuild terrain port. Derived from
 // SkyBuild's ApplyDensitySurface (src/terrain/TerrainDensity.h, (c) Sokco,
 // GPL-3.0-or-later). Written by Renzo, 2026; distributed under
 // GPL-3.0-or-later.

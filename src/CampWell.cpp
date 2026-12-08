@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -25,7 +25,7 @@ namespace HW::CampWell
     namespace
     {
         using namespace std::literals;
-        constexpr auto          kPlugin = "Renzo-Hearthward.esp"sv;
+        constexpr auto          kPlugin = "Hearthward.esp"sv;
         constexpr auto          kTok = "Tears of Kyne.esp"sv;
         constexpr auto          kTokKeywordEdid = "IvyRefillActivator"sv;  // Tears of Kyne src/Utils.cpp REFILL_ACTIVATOR_KEYWORD_EDITOR_ID
         constexpr std::uint32_t kTokKeywordId = 0xA12;                     // KYWD IvyRefillActivator in Tears of Kyne.esp (ESL: local id)

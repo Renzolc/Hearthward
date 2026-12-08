@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo (port and modifications)
 // Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816
 //
@@ -17,7 +17,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Renzo-Hearthward port of SkyBuild's terrain tool (src/terrain/TerrainTool.cpp).
+// Hearthward port of SkyBuild's terrain tool (src/terrain/TerrainTool.cpp).
 // SkyBuild (c) Sokco, GPL-3.0-or-later: https://github.com/Sokco/SkyBuild
 // (upstream commit 802b7a1). Modified by Renzo, 2026: the interactive brush,
 // camera ray, HUD/ImGui UI, input bindings, brush overlay, undo/redo and

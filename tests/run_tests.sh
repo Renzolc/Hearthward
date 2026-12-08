@@ -28,6 +28,8 @@ CXXFLAGS=${HW_CXXFLAGS:-}   # e.g. -stdlib=libc++ -I<llvm>/include/c++/v1 -L<llv
 /tmp/hw_test_benchguard
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_campwell test_campwell.cpp
 /tmp/hw_test_campwell
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_camprules test_camprules.cpp
+/tmp/hw_test_camprules
 python3 ../tools/check_records.py
 python3 test_guide.py
 python3 test_preset_overlap.py

@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -274,7 +274,7 @@ std::vector<RE::FormID> SlotOccupants(const SlotGroup& a_g, std::uint32_t a_owne
 // the home you stand at and its frame (seen by the scan)
 bool SlotHome(RE::PlayerCharacter* a_p, Sites::CraftHome& a_h, Frame& a_f)
 {
-    auto* ws = a_p ? a_p->GetWorldspace() : nullptr;
+    const auto ws = PlaceOf(a_p);  // 0.42.0: the cell indoors
     if (!ws || !Sites::CraftHomeAt(a_p->GetPosition(), ws->GetFormID(), a_h)) {
         return false;
     }
@@ -655,7 +655,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     if (!g_slotStorageChecked) {
         g_slotStorageChecked = true;
         auto* dh = RE::TESDataHandler::GetSingleton();
-        if (const auto id = dh ? dh->LookupFormID(0x809, "Renzo-Hearthward.esp") : 0) {
+        if (const auto id = dh ? dh->LookupFormID(0x809, "Hearthward.esp") : 0) {
             if (auto* store = Ref(id); store && store->GetBaseObject() && store->GetBaseObject()->Is(RE::FormType::Container)) {
                 if (const auto n = EmptyInto(store, a_p); n > 0) {
                     Notify(std::format("The workbench storage is gone: {} item{} from it are back in your pack.", n, n == 1 ? "" : "s"));

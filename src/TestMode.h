@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -20,7 +20,7 @@
 // 0.24.2 built-in test mode. [Test] bAutoTest=1 (default 0): from the main menu it loads a save with the game's own save-load call
 // (BGSSaveLoadManager::Load: no key presses or mouse input are sent), waits for the save to settle, runs the in-save checks of
 // Sites.h (TestChain, TestCounts, TestCustomize, TestRefs, TestDome) and writes PASS / FAIL / WARN / SKIP / INFO lines plus a
-// RESULT line to Renzo-Hearthward-Test.log next to the Hearthward log. Optionally it saves and reloads to round-trip the Customize
+// RESULT line to Hearthward-Test.log next to the Hearthward log. Optionally it saves and reloads to round-trip the Customize
 // choices (bAutoTestRoundTrip) and quits the game to the desktop afterwards (bAutoTestQuit). With bAutoTest=0 every entry point
 // below returns at once: no thread, no files, no calls into the game.
 namespace HW::Test

@@ -58,7 +58,7 @@ def esp_records(path):
     return out
 
 
-OWN = esp_records(R / 'esp' / 'Renzo-Hearthward.esp')
+OWN = esp_records(R / 'esp' / 'Hearthward.esp')
 OWNED = {d['ed']: (i, d) for i, d in OWN.items() if d.get('ed')}
 
 

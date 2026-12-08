@@ -87,7 +87,7 @@ Reward (SPEL 0xEC3 while rested): rested effect Hunter Hunted (SneakMod +5); +10
 |---|---|---|---|
 | 10 | 2x `vampireDust` (Skyrim 03AD76) | An elder sleeps somewhere in the wild. Vampire dust will show the way. | Bring 2 vampire dust |
 | 20 | unique foe `Elder` at the end of a 3-marker trail | Follow the blood trail. | Destroy the Elder Vampire |
-| 30 | 1x `HW_TrophyRoost` (Renzo-Hearthward 000EB3) | Pour its blood on the altar. | Bring the Ancient Blood to the Blood Altar |
+| 30 | 1x `HW_TrophyRoost` (Hearthward 000EB3) | Pour its blood on the altar. | Bring the Ancient Blood to the Blood Altar |
 | 100 | done | The old blood is yours. | - |
 
 Reward (SPEL 0xEC4 while rested): rested effect Old Blood (ResistFrost +20); rested effect Old Blood (Magicka +20).

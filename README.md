@@ -1,4 +1,4 @@
-# Renzo-Hearthward
+# Hearthward
 
 Summoned shelters and camps for Skyrim SE/AE: one DLL for SE 1.5.97, AE 1.6.640+ (incl. 1.6.1170 and GOG 1.6.1179) and 1.7.x (1.7.104), Address Library. Inspired by Tentapalooza.
 
@@ -50,7 +50,7 @@ Summoned shelters and camps for Skyrim SE/AE: one DLL for SE 1.5.97, AE 1.6.640+
 
 **0.24.3: the test mode can spawn its own sites.** `[Test] bAutoTestSpawnSite=1` (default 0): when the loaded save has no site near the player, the test raises a temporary lair with its dome, a War Camp and the neutral camp with Hearthward's own set-up code, applies two sets of Customize choices to them, re-applies, and checks the placed refs, orphans, duplicates and the dome NIF. It never saves: it forces `bAutoTestQuit`, ignores `bAutoTestRoundTrip` and quits to the desktop, so the temporary sites vanish.
 
-**0.24.2: a built-in test mode.** `[Test] bAutoTest=1` (default 0; with 0 it does nothing at all) loads a save from the main menu with the game's own load-game call (no key presses or mouse input are sent), waits for it to settle and writes PASS / FAIL lines to `Renzo-Hearthward-Test.log` next to the Hearthward log: The Hearthward Road quest at the step its ownership gives (this also proves the native Quest.Start works on it), site, ledger and co-save v9 counts, every site's Customize choices (read back, re-applied and compared with the placed refs), the dome, and orphaned or duplicated refs. Optional: `sAutoTestSave` (a named save, else the newest), `iAutoTestSettleSeconds`, `bAutoTestReapply`, `bAutoTestRoundTrip` (save, reload, compare), `bAutoTestQuit` (quit to the desktop when done). See "Test mode" below.
+**0.24.2: a built-in test mode.** `[Test] bAutoTest=1` (default 0; with 0 it does nothing at all) loads a save from the main menu with the game's own load-game call (no key presses or mouse input are sent), waits for it to settle and writes PASS / FAIL lines to `Hearthward-Test.log` next to the Hearthward log: The Hearthward Road quest at the step its ownership gives (this also proves the native Quest.Start works on it), site, ledger and co-save v9 counts, every site's Customize choices (read back, re-applied and compared with the placed refs), the dome, and orphaned or duplicated refs. Optional: `sAutoTestSave` (a named save, else the newest), `iAutoTestSettleSeconds`, `bAutoTestReapply`, `bAutoTestRoundTrip` (save, reload, compare), `bAutoTestQuit` (quit to the desktop when done). See "Test mode" below.
 
 **0.24.1: customize piece by piece.** Site care > Customize > Furniture lists every built upgrade with swappable pieces (tables, shelves, storage, braziers, candles...); each cycles through its variants. A permanent base's Home > Furnishings sets the bed style and each stage's banners. Only variants that passed the overlap and area checks (`tools/sites_layout.py --variants`, `tools/basecheck.py --variants`) are offered, and in linear mode variant n opens with the (n-1)th style you unlock. Customize and Furnishings are paged, so Done is always in reach. The plugin's own pieces (stations, chests, boards), workbenches, real thrones, coffins, tents, palisades and towers stay as built. Saves: co-save v9.
 
@@ -125,7 +125,7 @@ Summoned shelters and camps for Skyrim SE/AE: one DLL for SE 1.5.97, AE 1.6.640+
   - **On arrival:** Survival Mode exhaustion for the hours on the road, or Road-Weary (Stamina regen -10%, carry weight -10 for 4 hours) without Survival. Each horse rests 24 game hours between trips.
   - Not in combat or near enemies, mounted, over-encumbered or in beast form. `bSummonHorseToPost=1` calls a nearby horse to the post; `bAnyFoodAsFeed=1` takes any raw vegetable or fruit.
 - **Uninstalling with camps standing:** `bPrepareUninstall=1` and a load packs up every camp (cleared objects, grass and ground put back), gives back the weapon rack's and the caravan trunk's contents and any meat on the drying rack, lifts the Night Roost sun shelter, and removes camp buffs and Road-Weary. Wait a few seconds, save, then remove the mod.
-- **"Hearthward" in SKSE Menu Framework:** Lairs, Camp Bundles and Status pages; Save to INI writes the values back into `Renzo-Hearthward.ini` (comments kept), Reload from INI reads it again. New `[Bundles]` INI section.
+- **"Hearthward" in SKSE Menu Framework:** Lairs, Camp Bundles and Status pages; Save to INI writes the values back into `Hearthward.ini` (comments kept), Reload from INI reads it again. New `[Bundles]` INI section.
 
 **0.6.1:** Sanctuary polish from in-game testing. The rugs lie flush (the dark round rugs by the bed are wholly on the raised dais, the entrance rug wholly on the entrance level; the layout check now refuses any rug or floor piece across a step edge). The entrance braziers have a visible fire and a warm light each. The hearth's embers are centred in the fire ring.
 
@@ -149,7 +149,7 @@ Summoned shelters and camps for Skyrim SE/AE: one DLL for SE 1.5.97, AE 1.6.640+
 - **Save/load:** the edited cells (SkyBuild's TRRN record) and the grass mask (GCLR) are in Hearthward's co-save, with the lair's stroke and footprint (HWG1). Edited cells are rebuilt whenever they stream in, after a load, fast travel or a cell change. A lair raised by 0.4.x, or saved before its level finished, is levelled on the first load.
 - **Navmesh:** 0.16.4 ports SkyBuild's runtime navmesh too (see above and `src/skybuild/README.md`). Before 0.16.4 NPCs and followers pathed over the world's original navmesh under the lair.
 - Limits: up to 64 edited cells at once (SkyBuild's limit; a lair touches 1 to 4); one level or restore runs at a time (they queue). Uninstalling with a lair standing leaves the game's own ground (nothing is written to the plugin).
-- **License:** because SkyBuild's code is included, Renzo-Hearthward as a whole is now **GPL-3.0-or-later** (`LICENSE`, `COPYRIGHT.md`). The archive carries the licenses and `SOURCE.txt` in `SKSE/Plugins/Renzo-Hearthward-licenses/`.
+- **License:** because SkyBuild's code is included, Hearthward as a whole is now **GPL-3.0-or-later** (`LICENSE`, `COPYRIGHT.md`). The archive carries the licenses and `SOURCE.txt` in `SKSE/Plugins/Hearthward-licenses/`.
 
 **0.4.0: earning the powers** (plan: `docs/plans/power-unlocks.md`)
 
@@ -217,7 +217,7 @@ Summoned shelters and camps for Skyrim SE/AE: one DLL for SE 1.5.97, AE 1.6.640+
 
 A standing lair costs a small Magicka upkeep while you're away.
 
-No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Renzo-Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`.
+No Papyrus scripts, no MCM, no new hotkeys. Settings: `SKSE/Plugins/Hearthward.ini`. Log: `Documents/My Games/Skyrim Special Edition/SKSE/Hearthward.log`.
 
 ## Camp crafting (0.36.0)
 Building is Hearthfire-style crafting. There is no build mode, nothing to carry or place by hand, and no build keys.
@@ -228,7 +228,7 @@ Building is Hearthfire-style crafting. There is no build mode, nothing to carry 
 
 **Swapping variants:** pieces that share a spot (the three shelters, rugs and floors, chests, seats, tables, lights...) swap. A new piece takes the first free spot of its group; if every spot is taken, it replaces the first one holding a different piece, and the old piece is taken down with **its full materials (and anything stored in it) given back to your pack**. Crafting a piece that already fills every spot of its group is refused and its materials are given back.
 
-**Categories** (with Crafting Categories by Exit-9B, under a HEARTHWARD section; without it everything is under MISC): Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons (Ward totem, Lair Hearts). File: `SKSE/Plugins/CraftingCategories/Renzo-Hearthward.json`.
+**Categories** (with Crafting Categories by Exit-9B, under a HEARTHWARD section; without it everything is under MISC): Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons (Ward totem, Lair Hearts). File: `SKSE/Plugins/CraftingCategories/Hearthward.json`.
 
 **Progression:** the basic camp is a campfire, three hide floors and the workbench (more rugs, plank floors and platforms are Camp-tier recipes). The bedroll, hide lean-to, chest and trophy board are rank-0 recipes; camp ranks I-V unlock the rest, one list. Recipes are conditioned on two GLOBs the DLL keeps: `HW_BuildRank` (camp rank; 99 with the debug "ignore rank gates") and `HW_BuildFree` (1 with debug free crafting). Records: `esp/build_menu_records.py`.
 
@@ -327,7 +327,7 @@ Your camp at rank III or more, and a base where your spouse or a child lives, ca
 | `bSpouseCanDie` | 0 | 1 = a fighting spouse can die (children never can). |
 
 ## Test mode
-For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (all off or inert by default):
+For checking a build without playing. `Hearthward.ini`, section `[Test]` (all off or inert by default):
 
 | Key | Default | What it does |
 |---|---|---|
@@ -343,25 +343,25 @@ For checking a build without playing. `Renzo-Hearthward.ini`, section `[Test]` (
 | `bAutoTestFlatSite` | 0 | 0.31.3: 1 = before the base build check, move the test camp and you to a spot where a base may be founded (the normal founding check; nothing is loosened). Only with `bAutoTest=1`. |
 | `fAutoTestFlatX`, `fAutoTestFlatY` | 0 | That spot in world units (your worldspace); both 0 = search the loaded land up to 7200 units around the camp, then (0.31.4) up to three carriage stops on open land (Whiterun, Morthal, Dawnstar). |
 
-Output, next to `Renzo-Hearthward.log`: `Renzo-Hearthward-Test.log` (one `PASS`, `FAIL`, `WARN`, `SKIP` or `INFO` line per check and a final `RESULT:` line), `HW-test-done.txt` (the RESULT line, written last), `HW-test-stage.txt` (progress) and `HW-test-snapshot.txt` (the Customize choices of the last run; the next run of the same, unchanged save must read back the same). Checks that need a site standing near the player (placed refs, orphans, the dome) report `SKIP` when the loaded save is elsewhere; use a save made at a site.
+Output, next to `Hearthward.log`: `Hearthward-Test.log` (one `PASS`, `FAIL`, `WARN`, `SKIP` or `INFO` line per check and a final `RESULT:` line), `HW-test-done.txt` (the RESULT line, written last), `HW-test-stage.txt` (progress) and `HW-test-snapshot.txt` (the Customize choices of the last run; the next run of the same, unchanged save must read back the same). Checks that need a site standing near the player (placed refs, orphans, the dome) report `SKIP` when the loaded save is elsewhere; use a save made at a site.
 
 ## Credits and license
 - **SkyBuild** by Sokco (Nexus 196275, https://github.com/Sokco/SkyBuild): the terrain levelling, collision, grass clearing and load recovery are SkyBuild's code, ported in `src/skybuild/` (GPL-3.0-or-later). Thank you, Sokco.
 - MC33++ (MIT, David E. Vega M.), MinHook (BSD-2-Clause, Tsuda Kageyu), CommonLibSSE-NG. See `THIRD_PARTY_NOTICES.md` and `CREDITS.md`.
-- Renzo-Hearthward (C) 2026 Renzo, GPL-3.0-or-later (`COPYRIGHT.md`). Source: https://github.com/Renzolc/Renzo-Hearthward
+- Hearthward (C) 2026 Renzo, GPL-3.0-or-later (`COPYRIGHT.md`). Source: https://github.com/Renzolc/Hearthward
 
 ## Requirements
 SKSE64 for your game version (SE 1.5.97: 2.0.20; AE 1.6.640+ / 1.7: the matching build, GOG build on GOG), Address Library for SKSE Plugins (SE file on 1.5.97, AE / All in One on 1.6 and 1.7), Dawnguard and Dragonborn (both are in every SE/AE install). Nothing else is required; Hearthward has no master but Skyrim.esm. Optional: Tentapalooza (with its plugin loaded, sleeping in its Conjure Lair or Memory of Spring also gives Campfire Camping XP; the dome is Hearthward's own since 0.16.1), Survival Mode Improved (warmth) and Wintersun (32 more centre-shrine deities).
 
 ## Build
 1. `./build.sh` (Linux: clang-cl + lld-link + xwin sysroot + the vcpkg packages in `vcpkg.json`). In the source download, `external/CommonLibSSE-NG` is the exact CommonLibSSE-NG source used and is picked up automatically.
-2. `python3 tools/iddb_check.py build/Renzo-Hearthward.dll <versionlib-1-7-104-0.bin> <CommonLibSSE-NG>` (strict 1.7.104 Address Library check), and `python3 tools/iddb_multi.py <linker map> <CommonLibSSE-NG> version-1-5-97-0.bin versionlib-1-6-640-0.bin versionlib-1-6-1170-0.bin versionlib-1-6-1179-0.bin versionlib-1-7-104-0.bin` (every runtime; see BUILDING.txt).
+2. `python3 tools/iddb_check.py build/Hearthward.dll <versionlib-1-7-104-0.bin> <CommonLibSSE-NG>` (strict 1.7.104 Address Library check), and `python3 tools/iddb_multi.py <linker map> <CommonLibSSE-NG> version-1-5-97-0.bin versionlib-1-6-640-0.bin versionlib-1-6-1170-0.bin versionlib-1-6-1179-0.bin versionlib-1-7-104-0.bin` (every runtime; see BUILDING.txt).
 3. Layouts live in `tools/layouts.py`. It checks overlaps, floor levels and reachability, and writes:
    - `src/Layouts.h`;
    - `esp/generated.json`;
    - `tools/sizes.json`;
    - with `--plans`, the plans in `docs/plans/`.
-4. `python3 esp/build_esp.py esp/Renzo-Hearthward.esp`.
+4. `python3 esp/build_esp.py esp/Hearthward.esp`.
 5. `python3 tools/verify_ids.py <Data>` checks every layout form against the real masters.
 6. `tools/package.sh` makes the Vortex archive in `dist/`, with `LICENSE.txt`, `README.txt` and the complete source (`Source/`, from `tools/source_tree.sh`) at its root.
 

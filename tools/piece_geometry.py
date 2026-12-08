@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Renzo-Hearthward: measure the real mesh surfaces of the camp's preset pieces (0.36.3).
+# Hearthward: measure the real mesh surfaces of the camp's preset pieces (0.36.3).
 # Reads the vanilla NIFs from the game's Data folder (loose or BSA) and writes tools/piece_geometry.json.gz:
 #   per model, its OBND-style bounds and a thinned cloud of points sampled over every triangle (units, model space).
 # tests/test_preset_overlap.py checks the preset spots against that data, so the game is only needed to refresh it.

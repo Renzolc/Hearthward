@@ -87,7 +87,7 @@ Reward (SPEL 0xE93 while rested): rested effect Road Warden (OneHandedMod +5); +
 |---|---|---|---|
 | 10 | kill 5 (fac `BanditFaction` (Skyrim 01BCC0)) | A bandit warlord flies a stolen war banner. Draw him out. | Defeat 5 more bandits |
 | 20 | unique foe `Warlord` at the end of a 3-marker trail | His raiders left a trail. | Defeat the Bandit Warlord |
-| 30 | 1x `HW_TrophyWar` (Renzo-Hearthward 000E83) | Hang his banner on the muster roll. | Bring the Warlord's Banner to the Muster Roll |
+| 30 | 1x `HW_TrophyWar` (Hearthward 000E83) | Hang his banner on the muster roll. | Bring the Warlord's Banner to the Muster Roll |
 | 100 | done | The banner flies over your camp now. | - |
 
 Reward (SPEL 0xE94 while rested): rested effect Captured Banner (AttackDamageMult +5); rested effect Captured Banner (Stamina +20).

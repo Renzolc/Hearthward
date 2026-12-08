@@ -72,7 +72,7 @@ Facts were checked against the live load order on 2026-11-23: 2,157 active plugi
 
 ## Gating (powers removed from the start)
 
-- `Renzo-Hearthward.ini`: `bGiveTestPowers` defaults to **0**. It is still available for testing.
+- `Hearthward.ini`: `bGiveTestPowers` defaults to **0**. It is still available for testing.
 - New: `bRelockUnearnedPowers=1` and `bUnlockDwemerWithoutDawnguard=0`.
 - A new game starts with no lair powers. Each power is added only by its unlock.
 - Cooldown, upkeep and the sleep buffs are unchanged.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+# Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 # Copyright (C) 2026 Renzo
 #
 # This program is free software: you can redistribute it and/or modify
@@ -66,7 +66,7 @@ def parse_block(text, name):
         if up >= 0 or (m2 and m2.group(1) == 'true'):
             continue  # Hunter upgrade pieces / alternates are not part of these camps' tier 0
         id_ = KCONST[i] if i in KCONST else int(i, 16)  # 0.19.0: own pieces named by a BundleLayouts constant count too
-        b = OWNB.get(id_) if p == 'Renzo-Hearthward.esp' else B.get((p, id_))
+        b = OWNB.get(id_) if p == 'Hearthward.esp' else B.get((p, id_))
         out.append(dict(ed=ed, x=float(x), y=float(y), z=float(z), yaw=float(yaw), s=float(sc), role=role, opt=opt, b=b))
     return out
 

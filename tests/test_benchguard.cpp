@@ -1,4 +1,4 @@
-// Renzo-Hearthward 0.40.2: the bench exit guard and the diagnostic limiter (src/BenchGuardMath.h).
+// Hearthward 0.40.2: the bench exit guard and the diagnostic limiter (src/BenchGuardMath.h).
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../src/BenchGuardMath.h"
 #include <cstdio>

@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo (port and modifications)
 // Based on SkyBuild by Sokco, https://github.com/Sokco/SkyBuild - Copyright (C) 2026 sokco816
 //
@@ -17,7 +17,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// 0.39.0 (Renzo-Hearthward): which runtime family the native terrain patches are tried on. One DLL loads on SE 1.5.97, AE 1.6.x
+// 0.39.0 (Hearthward): which runtime family the native terrain patches are tried on. One DLL loads on SE 1.5.97, AE 1.6.x
 // (1.6.629 and later: 1.6.640, 1.6.659, 1.6.1130, 1.6.1170, 1.6.1179) and 1.7.x. Each patch still checks the bytes at its site (call
 // target, instruction prefixes, function prologue) before it writes anything, and skips itself with a log line when they differ, so a
 // runtime whose layout was not verified only loses that one terrain refinement; nothing is patched blind.

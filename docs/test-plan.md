@@ -41,7 +41,7 @@ Setup: load a save outdoors in the wilderness, not in a town. The Powers menu li
 9. **Upkeep.** Walk away from the lair and wait a few hours: about 2% of max Magicka per game hour, never below 25%.
 
 ## Log lines to send if something looks wrong
-`Documents/My Games/Skyrim Special Edition/SKSE/Renzo-Hearthward.log`:
+`Documents/My Games/Skyrim Special Edition/SKSE/Hearthward.log`:
 - `Self-test: N/N layout pieces resolve … optional Wintersun shrines 3/3 - OK`
 - `Summon <Lair>: centre … floor origin z … dome … rim z … (edge X above lowest ground, N probes) … placed N missing 0 optional skipped 0`
 
@@ -62,7 +62,7 @@ Test outdoors on a gentle slope with grass (e.g. the plains around Whiterun), wi
 7. NPC/follower pathing over the levelled ground uses the old navmesh (not rebuilt): followers may take a
    slightly odd route on the ramp. Report anything worse (stuck followers).
 
-Log lines (Renzo-Hearthward.log): `Installed edited-terrain below-ground recovery query hook.`,
+Log lines (Hearthward.log): `Installed edited-terrain below-ground recovery query hook.`,
 `Summon <Lair>: ... ground level queued 1 grass cleared 1 (stroke N)`, `Terrain: levelling footprint N at
 (...) z ..., flat radius ... + ramp ..., K cell(s).`, `Dismiss <Lair>: ... ground restore queued for stroke N`,
 `Terrain: restoring footprint N: K loaded cell(s) rebuilt, ...`, and on load `Co-save: terrain ...` and

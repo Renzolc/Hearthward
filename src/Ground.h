@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -50,6 +50,9 @@ namespace HW::Ground
     std::vector<SurfaceHit> CastDown(const RE::NiPoint3& a_from, float a_length, int a_maxHits);
     // the ground to stand on at (x, y): the higher of the land height and a static's top within a_maxRise above it
     float SurfaceAbove(float a_x, float a_y, float a_landZ, float a_maxRise = 90.0f);
+    // 0.42.0 (interior camps): the first solid thing on the segment from -> to in the player's cell (actors, Hearthward's own
+    // run-time pieces and disabled refs are looked past). a_frac: 0 at from, 1 at to. False: the way is clear.
+    bool CastSegment(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to, float& a_frac);
 
     // Grass cull prototype. Walks the loaded cells' ExtraCellGrassData instance groups and moves every
     // grass instance inside the footprint 30000 units underground (CPU copy + GPU buffer upload).

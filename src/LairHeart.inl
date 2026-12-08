@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -76,13 +76,13 @@ std::int32_t HeartSchoolOfForm(RE::FormID a_full)
 }
 std::size_t LairSiteOf(std::int32_t a_l) { return static_cast<std::size_t>(kTypeSite[5 + std::clamp(a_l, 0, 5)]); }
 
-// the ward bubble's dome form (Renzo-Hearthward.esp, 0.36.3)
+// the ward bubble's dome form (Hearthward.esp, 0.36.3)
 RE::FormID WardBubbleForm()
 {
     static RE::FormID f = 0;
     if (!f) {
         if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-            f = dh->LookupFormID(0x850, "Renzo-Hearthward.esp");
+            f = dh->LookupFormID(0x850, "Hearthward.esp");
         }
     }
     return f;

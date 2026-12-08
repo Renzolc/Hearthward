@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -152,7 +152,7 @@ bool FoundPartsMissing(const FoundState& a_s)
 bool FoundTopAt(float a_x, float a_y, float& a_z)
 {
     auto*      p = RE::PlayerCharacter::GetSingleton();
-    const auto ws = p && p->GetWorldspace() ? p->GetWorldspace()->GetFormID() : 0;
+    const auto ws = PlaceOf(p).id;
     for (const auto& [owner, s] : g_found) {
         if (!s.up || s.ws != ws || FM::Lift(s.tier) <= 0.0f || s.parts.size() != FM::Parts(s.tier).size()) {
             continue;  // (no platform standing: pieces stand on the ground, never in the air over a platform that is not there)
@@ -314,7 +314,7 @@ bool FoundCraft(int a_tier)
     }
     auto& s = g_found[h.owner];
     if (!s.up) {  // a camp pitched before 0.37.0: it stands on the dirt pad from now on
-        FoundPitchedImpl(h.owner, fr.center, fr.heading, p->GetWorldspace() ? p->GetWorldspace()->GetFormID() : 0);
+        FoundPitchedImpl(h.owner, fr.center, fr.heading, PlaceOf(p).id);
     }
     const int old = s.tier;
     if (old == a_tier) {
@@ -614,6 +614,10 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
     if (!a_campUp || !p) {
         return;
     }
+    // 0.42.0: only in the camp's own worldspace or cell (an interior camp's coordinates mean nothing outside its cell)
+    if (const auto it = g_found.find(owner); it != g_found.end() && it->second.up && it->second.ws && it->second.ws != PlaceOf(p).id) {
+        return;
+    }
     const auto f = g_frames.find(owner);
     if (f == g_frames.end()) {
         return;
@@ -636,7 +640,7 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
     }
     if (!s.up) {
         logger::info("Foundation: your camp (pitched before 0.37.0) gets its dirt pad");
-        FoundPitchedImpl(owner, f->second.center, f->second.heading, p->GetWorldspace() ? p->GetWorldspace()->GetFormID() : 0);
+        FoundPitchedImpl(owner, f->second.center, f->second.heading, PlaceOf(p).id);
     } else if (FoundPartsMissing(s) && p->GetPosition().GetDistance(s.center) < 6000.0f) {
         if (a_now - g_foundSpawnedAt > 4s) {  // not a spawn that failed seconds ago over and over
             logger::info("Foundation: piece(s) missing; placed again");

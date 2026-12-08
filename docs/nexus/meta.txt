@@ -1,8 +1,8 @@
 Name: Hearthward - Summoned Lairs
 Author: Renzo
 Version: 0.7.0
-File: Renzo-Hearthward-0.7.0.zip (main file; Vortex/MO2 installable, Data layout)
-Source file: Renzo-Hearthward-0.7.0-source.zip (optional/misc file; required by the GPL because the DLL includes SkyBuild code)
+File: Hearthward-0.7.0.zip (main file; Vortex/MO2 installable, Data layout)
+Source file: Hearthward-0.7.0-source.zip (optional/misc file; required by the GPL because the DLL includes SkyBuild code)
 Game: Skyrim Special Edition (SE/AE 1.7.104)
 Category suggestion: Camping (alternative: Magic - Gameplay)
 

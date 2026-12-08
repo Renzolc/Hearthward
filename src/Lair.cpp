@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -42,7 +42,7 @@ namespace HW::Lair
     {
         using clock = std::chrono::steady_clock;
 
-        constexpr std::string_view kPlugin = "Renzo-Hearthward.esp"sv;
+        constexpr std::string_view kPlugin = "Hearthward.esp"sv;
         constexpr RE::FormID       kM0Spell = 0x801;
         constexpr RE::FormID       kChestRef = 0x805;
         constexpr RE::FormID       kHoldMarker = 0x806;

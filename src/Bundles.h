@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -50,6 +50,7 @@ namespace HW::Bundles
     struct TestPiece { RE::FormID ref; RE::FormID base; std::string editor; bool bench; };
     std::vector<TestPiece>                 TestCampPieces(std::int32_t a_kind);
     std::vector<std::array<std::string, 3>> TestPlacement(std::int32_t a_kind);  // main thread
+    std::vector<std::array<std::string, 3>> TestPitchRules();  // 0.42.0, main thread: where and when Set up Camp is allowed (CampRules.h)
     std::vector<std::array<std::string, 3>> TestReplaceCamp();  // 0.31.6, main thread: pack the neutral camp and pitch it again where you stand
     // 0.21.0 permanent bases: hand a standing camp's refs to a base (its kit bundle comes back to you) and forget them.
     bool DetachForBase(std::int32_t a_kind, HW::DetachedHost& a_out, bool a_allowNeutral = false);  // 0.30.0: the neutral camp too (camp-to-base founding)

@@ -89,7 +89,7 @@ Reward (SPEL 0xD83 while rested): rested effect Thirteen Voices (ResistMagic +10
 |---|---|---|---|
 | 10 | 1x `VoidSalts` (Skyrim 03AD60), 1x `FireSalts` (Skyrim 03AD5E), 1x `FrostSalts` (Skyrim 03AD5F) | The resonance needs the salts of the three storms. | Bring Fire, Frost and Void Salts |
 | 20 | unique foe `StormShard` at the end of a 3-marker trail | Something answered: a storm atronach bound to a fallen sky-shard. Track it down. | Break the Storm-Bound Shard |
-| 30 | 1x `HW_TrophyAlteration` (Renzo-Hearthward 000D73) | Set the shard in the Resonance Stone. | Bring the Sky-Shard to the Resonance Stone |
+| 30 | 1x `HW_TrophyAlteration` (Hearthward 000D73) | Set the shard in the Resonance Stone. | Bring the Sky-Shard to the Resonance Stone |
 | 100 | done | The shard sings in the stone. | - |
 
 Reward (SPEL 0xD84 while rested): rested effect Sky-Shard (ResistShock +20); rested effect Sky-Shard (MagickaRateMult +10).
@@ -111,7 +111,7 @@ Reward (SPEL 0xD85 while rested): rested effect Fair Winds (StaminaRateMult +15)
 |---|---|---|---|
 | 10 | kill 5 (fac `WarlockFaction` (Skyrim 026724)) | A transmuter is stripping standing stones for gold. Thin out the mages who work for him. | Defeat 5 hostile mages |
 | 20 | unique foe `Transmuter` at the end of a 3-marker trail | His trail leads into the wild. | Stop the Rogue Transmuter |
-| 30 | 1x `HW_TrophyAlteration2` (Renzo-Hearthward 000D74) | Return his stolen stone to the ring. | Bring the Transmuter's Stone to the Resonance Stone |
+| 30 | 1x `HW_TrophyAlteration2` (Hearthward 000D74) | Return his stolen stone to the ring. | Bring the Transmuter's Stone to the Resonance Stone |
 | 100 | done | The stone is returned. | - |
 
 Reward (SPEL 0xD86 while rested): rested effect Stolen Secrets (AlterationMod +10); provisions every 7 day(s): 1x `IngotGold` (Skyrim 05AD9E).

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Vortex-ready archive: Data-relative layout (SKSE/Plugins/..., Renzo-Hearthward.esp at the root).
+# Vortex-ready archive: Data-relative layout (SKSE/Plugins/..., Hearthward.esp at the root).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # 0.35.1: the version defaults to the project version in CMakeLists.txt (it was a stale 0.7.2)
@@ -8,11 +8,11 @@ VER="${1:-$(sed -n 's/^project([^)]*VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeList
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/SKSE/Plugins"
 # DLL=<path> packages a specific, already-shipped DLL (doc-only re-releases keep the binary byte-identical).
-cp "${DLL:-$ROOT/build/Renzo-Hearthward.dll}" "$STAGE/SKSE/Plugins/Renzo-Hearthward.dll"
-cp "$ROOT/Renzo-Hearthward.ini" "$STAGE/SKSE/Plugins/"
-cp "$ROOT/esp/Renzo-Hearthward.esp" "$STAGE/"
+cp "${DLL:-$ROOT/build/Hearthward.dll}" "$STAGE/SKSE/Plugins/Hearthward.dll"
+cp "$ROOT/Hearthward.ini" "$STAGE/SKSE/Plugins/"
+cp "$ROOT/esp/Hearthward.esp" "$STAGE/"
 # 0.5.0: GPL-3.0-or-later (SkyBuild terrain port): licenses and where the source is
-LIC="$STAGE/SKSE/Plugins/Renzo-Hearthward-licenses"
+LIC="$STAGE/SKSE/Plugins/Hearthward-licenses"
 mkdir -p "$LIC"
 cp "$ROOT/LICENSE" "$LIC/LICENSE-GPL-3.0.txt"
 cp "$ROOT/COPYRIGHT.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/CREDITS.md" "$LIC/"
@@ -27,12 +27,12 @@ bash "$ROOT/tools/source_tree.sh" "$STAGE/Source"
 # 0.16.1: own meshes and textures (the lair dome: tools/art/dome.py) ship from assets/
 if [ -d "$ROOT/assets" ]; then cp -r "$ROOT/assets/." "$STAGE/"; fi
 mkdir -p "$ROOT/dist"
-OUT="$ROOT/dist/Renzo-Hearthward-$VER.zip"
+OUT="$ROOT/dist/Hearthward-$VER.zip"
 rm -f "$OUT"
 python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1][:-4], 'zip', sys.argv[2])" "$OUT" "$STAGE"
 # 0.7.0: a deploy copy for the scripted test install (game files and the licenses folder only: no Source/, and no
 # LICENSE.txt/README.txt at the Data root, where they would collide with other mods' files).
-DEP="$ROOT/dist/Renzo-Hearthward-$VER-deploy.zip"
+DEP="$ROOT/dist/Hearthward-$VER-deploy.zip"
 rm -f "$DEP"
 python3 - "$OUT" "$DEP" <<'PY'
 import sys, zipfile

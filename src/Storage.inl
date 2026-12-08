@@ -1,4 +1,4 @@
-// Renzo-Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
 // Copyright (C) 2026 Renzo
 //
 // This program is free software: you can redistribute it and/or modify
@@ -20,7 +20,7 @@
 // 0.37.3 persistent per-site storage and crafting from it (docs/plans/0.37.3.md, "Storage"). Included in Arrange.cpp's
 // private namespace after Foundation.inl.
 //
-// Storage: every camp and lair (a site owner) has one hidden holding container (Renzo-Hearthward.esp HW_WorkshopStorage,
+// Storage: every camp and lair (a site owner) has one hidden holding container (Hearthward.esp HW_WorkshopStorage,
 // a plain non-respawning chest, placed persistent and disabled in the holding cell). The storage chests you build are its
 // front: packing the site up, taking a chest down at the bench or a lair folding away moves a chest's contents into the
 // holding container instead of your pack, and the next storage chest standing at that site takes them out again. Every move
@@ -81,7 +81,7 @@ RE::TESObjectREFR* HoldFor(std::uint32_t a_owner, bool a_create)
     }
     auto* p = RE::PlayerCharacter::GetSingleton();
     auto* dh = RE::TESDataHandler::GetSingleton();
-    auto* base = dh ? dh->LookupForm<RE::TESObjectCONT>(kHoldBase, "Renzo-Hearthward.esp") : nullptr;
+    auto* base = dh ? dh->LookupForm<RE::TESObjectCONT>(kHoldBase, "Hearthward.esp") : nullptr;
     auto  ref = p && base ? p->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
     if (!ref) {
         logger::error("Storage: no holding container could be made for site {:08X} ({})", a_owner, base ? "the game refused to place it" : "HW_WorkshopStorage missing");
@@ -93,7 +93,7 @@ RE::TESObjectREFR* HoldFor(std::uint32_t a_owner, bool a_create)
         }
     }
     ref->Disable();
-    if (auto* marker = dh->LookupFormID(kHoldMarkerId, "Renzo-Hearthward.esp") ? Ref(dh->LookupFormID(kHoldMarkerId, "Renzo-Hearthward.esp")) : nullptr) {
+    if (auto* marker = dh->LookupFormID(kHoldMarkerId, "Hearthward.esp") ? Ref(dh->LookupFormID(kHoldMarkerId, "Hearthward.esp")) : nullptr) {
         ref->MoveTo(marker);
     }
     g_hold[a_owner] = ref->GetFormID();

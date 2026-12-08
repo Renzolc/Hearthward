@@ -32,7 +32,7 @@ Reasons:
 - A few sizes cover the house stages we already have: a small hall (Hall), a winged house (Wings), a larger
   house (Walls / Keep). Three shells, maybe four if a keep tower needs its own floor, are enough.
 
-Each shell is an empty interior CELL in Renzo-Hearthward.esp (or a small cluster of cells if a later keep needs
+Each shell is an empty interior CELL in Hearthward.esp (or a small cluster of cells if a later keep needs
 an upper floor), with:
 
 - a navmesh covering the floor;
