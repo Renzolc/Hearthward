@@ -22,6 +22,8 @@
 // tests/test_foundation.cpp. Coordinates are in the camp's frame (units, +y forward, the fire at 0,-60), z up from the
 // camp's ground (Bundles' groundZ, the level the basic camp's ground is flattened to).
 //
+// 0.44.0: every foundation is Hearthward's own round raised foundation mesh (src/PlinthMath.h), one per material and size;
+// the floor is the material (the pelt-covered one is the wood floor with hides laid on it). Before 0.44.0:
 // 0.37.3: every foundation is a disc, a material in one of three sizes (Small 435, Medium 696, Large 1044 units of radius).
 // The Small dirt pad comes with the basic camp. The others are vanilla floor tiles (Skyrim.esm statics with a flat
 // two-triangle havok floor, checked with tools/preview/cmsd.py), laid as a 12-sided rosette: two rings of twelve square
@@ -52,8 +54,8 @@ namespace FoundationMath
     };
     constexpr int                    kSizes = 3;
     constexpr std::array<float, 3>   kRadius{ { 435.0f, 696.0f, 1044.0f } };  // 6.2, 9.9, 14.9 m
-    constexpr float                  kTopLift = 3.0f;                         // the tiles' top above the levelled ground
-    constexpr float                  kCentreLift = kTopLift + 0.35f * 6.0f;   // 0.37.4: the middle tile, above every ring tile (the rings stay within 1.75)
+    constexpr float                  kTopLift = 3.0f;                         // 0.44.0: indoors, the foundation's floor above the cave floor
+    constexpr float                  kRugLift = 0.6f;                         // a hide above the floor (no flicker)
     constexpr int                    kTierBase = 16;                          // 0.37.3 tiers: kTierBase + material * 3 + size
     constexpr int                    kTierMax = kTierBase + kMaterials * kSizes;
 
@@ -122,10 +124,10 @@ namespace FoundationMath
     inline int   MaterialOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? m : 0; }
     inline int   SizeOf(int a_tier) { int m = 0, z = 0; return Decode(Migrate(a_tier), m, z) ? z : 0; }
     inline float Radius(int a_tier) { return kRadius[static_cast<std::size_t>(SizeOf(a_tier))]; }
-    // 0.43.0: above the plinth's dirt top (src/PlinthMath.h): 0 on the dirt foundation, the middle tile's top on a tiled one
-    inline float Lift(int a_tier) { return MaterialOf(a_tier) == kDirt ? 0.0f : kCentreLift; }  // the walking top (the middle tile; the rest within 2.1)
-    // the tiles' disc: inside the plinth's wooden rim
-    inline float TileRadius(int a_tier) { return Plinth::InnerRadius(Radius(a_tier)) - 2.0f; }
+    // 0.44.0: the walking top is the foundation mesh's own floor (flush with its timber ring) on every material
+    inline float Lift(int) { return 0.0f; }
+    // the floor's disc: inside the timber ring
+    inline float TileRadius(int a_tier) { return Plinth::InnerRadius(Radius(a_tier)); }
     inline std::string Label(int a_tier)
     {
         const int m = MaterialOf(a_tier), z = SizeOf(a_tier);
@@ -144,65 +146,27 @@ namespace FoundationMath
         return v;
     }
 
-    // 0.37.4: the rim is a 24-gon (0.37.3's 12-gon read as straight sides): two outer rings of 24 square tiles, then one of 12, then
-    // the middle tile. A ring's tiles have side 2 o tan(180/n), their outer edge on the n-gon of apothem o.
-    struct RingDef
-    {
-        float outer, inner, side;
-        int   n;
-    };
-    constexpr int kRingSides[3] = { 24, 24, 12 };
-    inline std::vector<RingDef> Rings(float a_r)
-    {
-        std::vector<RingDef> v;
-        float                o = a_r;
-        for (const int n : kRingSides) {
-            const float side = 2.0f * o * std::tan(3.14159265f / static_cast<float>(n));
-            v.push_back({ o, o - side, side, n });
-            o -= side;
-        }
-        return v;
-    }
-    inline float CentreSide(float a_r)
-    {
-        const auto last = Rings(a_r).back();
-        return 2.0f * last.inner / std::cos(3.14159265f / static_cast<float>(last.n));
-    }
-    // the pieces of a tier, in the camp's frame (z: the piece's origin above the camp's ground)
+    // the pieces laid on a tier's floor, in the camp's frame (z: the piece's origin above the floor). 0.44.0: the floor is the
+    // foundation mesh's own; only the pelt-covered one adds hides (3, 5 or 7 round the middle, away from the fire)
     inline std::vector<Part> Parts(int a_tier)
     {
         const int         tier = Migrate(a_tier);
-        const int         mat = MaterialOf(tier);
-        const float       R = TileRadius(tier);  // 0.43.0: laid on the plinth's top, inside its rim
         std::vector<Part> v;
-        if (mat == kDirt) {
-            return v;  // 0.43.0: the plinth's own dirt top is the dirt foundation (the 0.37.0 road-dirt pad is gone)
+        if (MaterialOf(tier) != kPelt) {
+            return v;
         }
-        const auto& md = kMaterialDefs[static_cast<std::size_t>(mat)];
-        const auto  rings = Rings(R);
-        for (std::size_t k = 0; k < rings.size(); ++k) {
-            const float rc = rings[k].outer - rings[k].side / 2.0f;
-            for (int i = 0; i < rings[k].n; ++i) {
-                const float deg = 360.0f * static_cast<float>(i) / static_cast<float>(rings[k].n);
-                const float a = deg * 3.14159265f / 180.0f;
-                const float z = kTopLift + 0.35f * static_cast<float>(2 * k + (i & 1));
-                v.push_back({ md.tile, rc * std::sin(a), rc * std::cos(a), z, deg, rings[k].side / md.size });
-            }
-        }
-        v.push_back({ md.tile, 0.0f, 0.0f, kCentreLift, 0.0f, CentreSide(R) / md.size });
-        if (mat == kPelt) {  // hides laid on the planks, away from the fire: 3, 5 or 7 round the middle
-            const int   n = 3 + 2 * SizeOf(tier);
-            const float rr = 0.62f * R, rs = 0.34f * R / 192.0f;  // a hide a third of the radius across
-            for (int i = 0; i < n; ++i) {
-                const float deg = 360.0f * (static_cast<float>(i) + 0.5f) / static_cast<float>(n);
-                const float a = deg * 3.14159265f / 180.0f;
-                v.push_back({ kPeltRugs[static_cast<std::size_t>(i % 3)], rr * std::sin(a), rr * std::cos(a), kTopLift + 2.4f, deg + 20.0f, rs });
-            }
+        const float R = TileRadius(tier);
+        const int   n = 3 + 2 * SizeOf(tier);
+        const float rr = 0.62f * R, rs = 0.34f * R / 192.0f;  // a hide a third of the radius across
+        for (int i = 0; i < n; ++i) {
+            const float deg = 360.0f * (static_cast<float>(i) + 0.5f) / static_cast<float>(n);
+            const float a = deg * 3.14159265f / 180.0f;
+            v.push_back({ kPeltRugs[static_cast<std::size_t>(i % 3)], rr * std::sin(a), rr * std::cos(a), kRugLift, deg + 20.0f, rs });
         }
         return v;
     }
-    // the walking surface under a point of the camp's frame: true and its height above the plinth's dirt top inside the rim
-    // (a margin in from it), false off it. 0.43.0: the dirt foundation is raised too (its top is the plinth's dirt).
+    // the walking surface under a point of the camp's frame: true and its height above the foundation's floor inside the ring
+    // (a margin in from it), false off it
     inline bool TopAt(int a_tier, float a_x, float a_y, float& a_z, float a_margin = 12.0f)
     {
         const int tier = Migrate(a_tier);

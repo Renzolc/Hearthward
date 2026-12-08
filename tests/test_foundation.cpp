@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Host test for 0.37.0 camp foundations and saved layouts (src/FoundationMath.h): the platform pieces cover the whole
-// square at every raised tier, the walking surface is the foundation's top on it and the ground off it, the stairs
-// reach the ground, and a remembered spot comes back at the same place relative to a camp pitched somewhere else.
+// Host test for camp foundations and saved layouts (src/FoundationMath.h): 0.44.0 the floor is in the foundation's own mesh
+// (only a pelt floor's hides are laid on it, inside its edge), the walking surface is the foundation's top on it and the
+// ground off it, and a remembered spot comes back at the same place relative to a camp pitched somewhere else.
 #include "../src/FoundationMath.h"
 #include <cstdio>
 #include <numbers>
@@ -28,16 +28,6 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 static bool Near(float a, float b, float e = 0.01f) { return std::fabs(a - b) < e; }
 constexpr float kPi = std::numbers::pi_v<float>;
-
-// a tile's footprint (a square of side size*scale, turned by its yaw, at its spot)
-static bool Covers(const Part& p, float a_x, float a_y, float a_size)
-{
-    if (a_size <= 0) return false;
-    float lx = 0, ly = 0;
-    ToLocal(p.yawDeg * kPi / 180.0f, a_x - p.x, a_y - p.y, lx, ly);
-    const float h = a_size * p.scale / 2.0f + 0.5f;
-    return std::fabs(lx) <= h && std::fabs(ly) <= h;
-}
 
 int main()
 {
@@ -69,52 +59,20 @@ int main()
             CHECK(TopAt(tier, 0, 0, z) && Near(z, 0.0f));
             continue;
         }
-        const float TR = TileRadius(tier);  // 0.43.0: the tiles lie inside the plinth's rim
-        CHECK(TR < Plinth::InnerRadius(R) && TR > 0.8f * R);
-        const float tile = kMaterialDefs[static_cast<std::size_t>(mat)].size;
-        // every point of the disc is on a tile (a 15-unit polar grid out to the rim)
-        int holes = 0, tiles = 0;
-        for (const auto& p : parts) tiles += p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile ? 1 : 0;
-        CHECK(tiles == 24 + 24 + 12 + 1);  // 0.37.4: a 24-gon rim
-        for (float r = 0; r <= TR - 1.0f; r += 15.0f)
-            for (int i = 0; i < 96; ++i) {
-                const float a = 2 * kPi * i / 96.0f, x = r * std::sin(a), y = r * std::cos(a);
-                bool        on = false;
-                for (const auto& p : parts) on = on || (p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile && Covers(p, x, y, tile));
-                holes += on ? 0 : 1;
-            }
-        CHECK(holes == 0);
-        if (holes) std::printf("tier %d: %d hole(s) in the disc\n", tier, holes);
-        // nothing reaches far past the rim (the 24-gon's corners are at 1.009 R)
+        // 0.44.0: the floor is part of the foundation mesh (its own floor per material); the only parts are the hides of
+        // the pelt floor, laid inside the floor's edge just above it
+        const float TR = TileRadius(tier);
+        CHECK(Near(TR, Plinth::InnerRadius(R)));
+        if (mat != kPelt) CHECK(parts.empty());
         for (const auto& p : parts) {
-            const float far = 1.05f * TR + 2.0f;
-            CHECK(far < Plinth::InnerRadius(R) + 0.05f * R);
-            for (int i = 0; i < 36; ++i) {
-                const float a = 2 * kPi * i / 36.0f;
-                CHECK(!Covers(p, far * std::sin(a), far * std::cos(a), p.form == kMaterialDefs[static_cast<std::size_t>(mat)].tile ? tile : 0));
-            }
-            // tops at the walking surface (within 2 units) and overlapping tiles never coplanar with a neighbour of the same ring
-            CHECK(p.z >= kTopLift - 0.01f && p.z <= Lift(tier) + 2.5f);
+            CHECK(p.form == kPeltRugs[0] || p.form == kPeltRugs[1] || p.form == kPeltRugs[2]);
+            CHECK(Near(p.z, kRugLift) && std::hypot(p.x, p.y) + 96.0f * p.scale * 1.42f < TR);
+            CHECK(p.scale > 0.1f && p.scale < 2.5f);
         }
-        for (std::size_t i = 0; i + 1 < static_cast<std::size_t>(24 + 24 + 12); ++i)
-            if ((i + 1) != 24 && (i + 1) != 48) CHECK(!Near(parts[i].z, parts[i + 1].z, 0.2f));
-        {   // the rim is round: every tile of the outer ring has its outer edge within 1% of the circle's chord
-            const auto rings = Rings(TR);
-            CHECK(rings.size() == 3 && rings[0].n == 24 && rings[2].n == 12);
-            CHECK(Near(1.0f / std::cos(kPi / 24.0f), 1.0086f, 0.001f));
-            // the middle tile is above every ring tile and is the walking top
-            CHECK(parts[60].z > parts[59].z + 0.3f && Near(parts[60].z, Lift(tier)));
-        }
-        // tile scales stay sane (a tile is never shrunk below a tenth or blown up past 2.5x)
-        for (const auto& p : parts) CHECK(p.scale > 0.1f && p.scale < 2.5f);
-        if (mat == kPelt) {
-            int rugs = 0;
-            for (const auto& p : parts) rugs += (p.form == kPeltRugs[0] || p.form == kPeltRugs[1] || p.form == kPeltRugs[2]) ? 1 : 0;
-            CHECK(rugs == 3 + 2 * sz);
-        }
+        if (mat == kPelt) CHECK(parts.size() == static_cast<std::size_t>(3 + 2 * sz));
         // the top: on it inside (the fire, the bench, the hides), the ground outside
         CHECK(TopAt(tier, 0, 0, z) && Near(z, Lift(tier)));
-        CHECK(Lift(tier) > 0.0f && Lift(tier) < 8.0f);  // no step: no stairs needed
+        CHECK(Lift(tier) == 0.0f);  // 0.44.0: the floor is the foundation's top (flush with its ring)
         for (const auto& s : { std::pair{ 0.f, -60.f }, { 200.f, 20.f }, { 0.f, 185.f }, { -150.f, -140.f }, { 150.f, -140.f } }) {
             CHECK(TopAt(tier, s.first, s.second, z) && Near(z, Lift(tier)));
         }

@@ -91,6 +91,12 @@ namespace HW::Bundles
     RE::Actor*   FindPlayerHorse(RE::PlayerCharacter* a_player);  // 0.37.4: your horse (last ridden, remembered, owned, or the nearest tame one)
     void         GroundKeep();  // 0.37.4: a camp's clearing and levelling are kept for a while (late cells, late refs); logged
     bool         CampfireAt(RE::NiPoint3& a_pos);  // 0.37.3: where the basic camp's campfire stands (false: none)  // 0.37.3: the foundation changed size: level and clear the ground to its new radius
+    // 0.44.0 the campfire moves (Arrange's move key on it): which camp's fire a ref is, where a camp's fire stands, its
+    // flat radius, and laying the fire again at its (moved) spot (taken down and laid again, so its flames and light come too)
+    bool         CampfireKindOf(RE::FormID a_ref, std::int32_t& a_kind);
+    bool         CampfireAtKind(std::int32_t a_kind, RE::NiPoint3& a_pos);
+    float        CampFlatRadius(std::int32_t a_kind);
+    bool         RelayCampfire(std::int32_t a_kind);
     std::int32_t LiftCamp(float a_delta);  // 0.37.0: the basic camp's pieces up or down onto a new foundation top (the fire laid again); how many moved
     std::int32_t HunterPoints();
     bool         HunterLearned();

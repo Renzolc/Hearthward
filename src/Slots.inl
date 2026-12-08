@@ -110,7 +110,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "cooking", "over the fire", { "Cooking pot" }, { { 0, -48, 0 } } },  // 0.37.1: the cooking spit straddles the fire, roasts over the flames
         { "woodpile", "beside the fire", { "Firewood pile" }, { { -120, 30 } } },
         { "trophy board", "by the workbench", { "Trophy board" }, { { 330, -120 } } },
-        { "totem", "beside the trophy board", { "Cat's Eye totem" }, { { 390, -20, 0 } } },  // 0.37.1: a carved totem on the ground (was a wall trophy)
+        { "totem", "beside the trophy board", { "Cat's Eye totem" }, { { 385, 60, 0 } } },  // 0.37.1: a carved totem on the ground (was a wall trophy)
         { "lights", "at the corners of the camp", { "Lantern", "Candle stand", "Brazier", "Standing brazier" }, { { -330, -300, 0 }, { 330, -300, 0 }, { -380, 300, 0 }, { 380, 300, 0 } } },
         { "seats", "around the fire", { "Stool", "Chair", "Bench", "Rough bench", "Fine chair", "Fine bench", "Noble chair", "Jarl's chair" }, { { 150, -150 }, { -150, -150 }, { 0, -240 } } },
         { "table", "on the left, by the storage", { "Rough table", "Square table", "Round table", "Fine table", "Noble table", "Long hall table" }, { { -420, -120, 90 } } },

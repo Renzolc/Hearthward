@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Hearthward 0.43.0: render plinth plans (plan.cpp) over their synthetic terrain and check they sit flush.
+0.44.0: the foundation is Hearthward's own mesh now; tools/art/foundation_preview.py renders it (this script draws the 0.43 pieces).
 usage: preview.py <plan-binary> <out.png> [scenario ...]   scenario = R,slopeDeg,slopeYaw,bump,levelled
 SPDX-License-Identifier: GPL-3.0-or-later"""
 import sys, os, json, math, subprocess, numpy as np

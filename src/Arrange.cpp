@@ -671,9 +671,14 @@ namespace HW::Arrange
         }
         bool PinnedPiece(RE::FormID a_id, std::string& a_why);  // 0.37.0 Foundation.inl
         bool FoundIsPart(RE::FormID a_id);                      // 0.37.1 Foundation.inl
+        bool FireMoveBegin(RE::TESObjectREFR* a_ref);            // 0.44.0 Foundation.inl: the move key on a camp's fire
+        bool FireMoveFinish(RE::PlayerCharacter* a_player);      // 0.44.0: and again where you want it
         void PickUp(RE::PlayerCharacter* a_player)
         {
             Scan();
+            if (FireMoveFinish(a_player)) {  // 0.44.0: the campfire goes where you stand now
+                return;
+            }
             auto*      r = LookedAt();
             const bool crosshair = r != nullptr;
             if (!r) {
@@ -695,6 +700,9 @@ namespace HW::Arrange
                 crosshair ? "the crosshair" : "your line of sight");
             if (!ours && !r->IsDisabled() && FoundIsPart(r->GetFormID())) {  // 0.37.1: foundations are fixed under the camp
                 Notify("The foundation is fixed under your camp. Swap or take it down at the Builder Workbench.");
+                return;
+            }
+            if (!ours && !r->IsDisabled() && FireMoveBegin(r)) {  // 0.44.0: the campfire moves too (laid again where you want it)
                 return;
             }
             if (!ours || r->IsDisabled()) {
@@ -2048,7 +2056,20 @@ namespace HW::Arrange
         return FoundCheckImpl(a_owner, a_center, a_heading, a_ws, a_leveled);
     }
     void FoundationPacked(std::uint32_t a_owner) { FoundPackedImpl(a_owner); }
+    std::string FoundationClearAt(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws)
+    {
+        return FoundClearAtImpl(a_owner, a_center, a_heading, a_ws);
+    }
     bool FoundationTopAt(float a_x, float a_y, float& a_z) { return FoundTopAt(a_x, a_y, a_z); }
+    bool CampfireSpot(std::uint32_t a_owner, float& a_x, float& a_y)
+    {
+        const auto it = g_fireAt.find(a_owner);
+        if (it == g_fireAt.end()) {
+            return false;
+        }
+        a_x = it->second.first, a_y = it->second.second;
+        return true;
+    }
     // 0.37.4: a stone fire pit stands (a built piece of its base that is up and enabled)
     bool FirePitStanding()
     {

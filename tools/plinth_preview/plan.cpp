@@ -37,13 +37,13 @@ int main(int argc, char** argv)
     // what the game sees when it plans: levelled -> the planned shape (Vtx through the grid); else the land as it is
     const auto at = [](float x, float y) { return Land(x, y); };
     const auto g = Plinth::Probe(at, g_R);
-    const float yaw = Plinth::StairYaw(at, g_R);
-    const auto p = Plinth::Make(g_R, g, yaw);
+    const float yaw = Plinth::StairYaw(at, g_R, Plinth::TopFor(g.hi));
+    const auto p = Plinth::Make(g_R, g, yaw, 0xD9Du);  // 0.44.0: the medium-size dirt foundation mesh stands for any
     std::printf("{\"R\":%g,\"hi\":%g,\"lo\":%g,\"top\":%g,\"rimTop\":%g,\"bottom\":%g,\"rings\":%d,\"flights\":%d,\"stairYaw\":%g,\"stairScale\":%g,\"footDist\":%g,\"footGround\":%g,\"fail\":%d,\"pieces\":[",
         g_R, g.hi, g.lo, p.top, p.rimTop, p.bottom, p.rings, p.flights, p.stairYaw, p.stairScale, p.stairFootDist, p.stairFootGround, int(p.fail));
     for (std::size_t i = 0; i < p.pieces.size(); ++i) {
         const auto& q = p.pieces[i];
-        std::printf("%s{\"form\":%u,\"hf\":%d,\"x\":%g,\"y\":%g,\"z\":%g,\"yaw\":%g,\"s\":%g}", i ? "," : "", q.form, q.hearthfires, q.x, q.y, q.z, q.yawDeg, q.scale);
+        std::printf("%s{\"form\":%u,\"own\":%d,\"x\":%g,\"y\":%g,\"z\":%g,\"yaw\":%g,\"s\":%g}", i ? "," : "", q.form, int(q.own), q.x, q.y, q.z, q.yawDeg, q.scale);
     }
     std::printf("],\"grid\":{\"step\":32,\"half\":%d,\"h\":[", int(g_R + 900));
     const int half = int(g_R + 900);

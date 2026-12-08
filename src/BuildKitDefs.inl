@@ -211,6 +211,16 @@ constexpr std::array<FoundDef, 17> kFoundDefs{ {
     FoundDef{ 0xF0D, 33, "Pelt-covered wood foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x0DB5D2, 6 }, Catalog::Cost{ 0x03AD74, 5 } } },
 } };
 
+// 0.44.0 the foundation meshes (Hearthward.esp STAT) by material (FoundationMath::Material) and size
+constexpr std::array<std::array<std::uint32_t, 3>, 6> kFoundMeshes{ {
+    { { 0xD9C, 0xD9D, 0xD9E } },  // Dirt
+    { { 0xD9F, 0xFA9, 0xFAA } },  // Wood plank
+    { { 0xFAB, 0xFAC, 0xFAD } },  // Flagstone
+    { { 0xFAE, 0xFAF, 0x8F8 } },  // Dressed stone
+    { { 0x8F9, 0x8FA, 0x8FB } },  // Nordic carved stone
+    { { 0xD9F, 0xFA9, 0xFAA } },  // Pelt-covered wood
+} };
+
 constexpr std::uint32_t kHorsefeed = 0xE0E;  // 0.43.0 HW_Horsefeed (MISC): one per Route Planning Table trip
 
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide

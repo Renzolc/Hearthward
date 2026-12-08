@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Renzo
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Host test for the 0.43.0 plinth (src/PlinthMath.h) on sloped and bumpy ground, levelled the way the camp levels it
+// Host test for the 0.44.0 foundation (src/PlinthMath.h) on sloped and bumpy ground, levelled the way the camp levels it
 // (flat to R + kLevelMargin, a smoothstep ramp, drawn through the game's 128-unit LAND triangles) and not levelled:
-//  - the walking top is 64-128 units (3-6 ft) over the highest ground under it (80 by default)
-//  - the wall's foot is at least kSkirtMargin under the LOWEST ground round it (no floating edge, no underside on any side)
-//  - every stair flight that is placed meets the ground: no daylight under it, its foot at or under the ground
-//  - the main stairs face the lowest side
+//  - the walking top is 64-128 units (3-6 ft) over the highest ground under it (86 by default), the ring flush with it
+//  - the drum's foot is at least kSkirtMargin under the LOWEST ground round it (no floating edge, no underside on any side)
+//  - the built-in stairs meet the ground: no daylight under them, the ground at the foot near the last tread
+//  - the stairs face the camp's front on levelled ground; 20-unit rises, a ramp under 45 degrees
 //  - ground too steep to stand flush is refused (Fail), never placed with a gap
 #include "../src/PlinthMath.h"
 #include <cstdio>
@@ -48,65 +48,46 @@ static int Run(float R, float slope, float syaw, float bump, bool lev, bool expe
     std::snprintf(g_case, sizeof g_case, "R%.0f slope %.0f@%.0f bump %.0f %s", R, slope, syaw, bump, lev ? "levelled" : "unlevelled");
     const auto at = [](float x, float y) { return Land(x, y); };
     const auto g = Probe(at, R);
-    const float yaw = StairYaw(at, R);
-    const auto p = Make(R, g, yaw);
+    const float top = TopFor(g.hi);
+    const float yaw = StairYaw(at, R, top);
+    const auto p = Make(R, g, yaw, 0xD9Du);
     if (!expectOk) {
         CHECK(p.fail != Fail::kNone);
         return 0;
     }
     CHECK(p.fail == Fail::kNone);
-    // the top: 3-6 ft over the highest ground anywhere under the plinth (a fine scan, not only the probe's samples)
+    // the top: 3-6 ft over the highest ground anywhere under the foundation (a fine scan, not only the probe's samples)
     float hi = -1e9f, lo = 1e9f;
     for (float r = 0; r <= R + 0.5f; r += 16.0f)
         for (int i = 0; i < 128; ++i) { const float a = 2 * kPi * i / 128; hi = std::max(hi, Land(r * std::sin(a), r * std::cos(a))); }
-    for (const float r : { R - 30.0f, R, R + 24.0f })  // the wall's face and just outside it
+    for (const float r : { R - 30.0f, R, R + 24.0f })  // the drum's face and just outside it
         for (int i = 0; i < 256; ++i) { const float a = 2 * kPi * i / 256; lo = std::min(lo, Land(r * std::sin(a), r * std::cos(a))); }
     CHECK(p.top - hi >= kRiseMin - 4.0f && p.top - hi <= kRiseMax);
-    // the skirt: the wall's foot under the lowest ground round it, with the margin (allow the probe's sampling a few units)
+    CHECK(p.rimTop == p.top);  // the ring is flush with the floor
+    // the drum: its foot under the lowest ground round it, with the margin (allow the probe's sampling a few units)
     CHECK(p.bottom <= lo - kSkirtMargin + 8.0f);
-    // the wall: rings of two halves; every ring's halves centred on the camp
-    int walls = 0, stairs = 0;
-    for (const auto& q : p.pieces) {
-        if (q.form == kBaseForm) {
-            ++walls;
-            float cx, cy;
-            Rot(q.yawDeg, 0.0f, kBaseCy * q.scale, cx, cy);
-            CHECK(std::hypot(q.x + cx, q.y + cy) < 0.5f);
-        } else if (q.form == kStairForm) {
-            ++stairs;
-            CHECK(q.scale >= 1.0f - 1e-3f && q.scale <= kStairMaxScale + 1e-3f);
-        }
-    }
-    CHECK(walls == 2 * p.rings && p.rings >= 1 && p.rings <= kMaxRings);
-    CHECK(stairs >= 3 - p.sidesDropped && p.sidesDropped == 0);
-    // every flight: the step where it meets the ground is at or under the ground, its underside never shows before that
-    for (const auto& q : p.pieces) {
-        if (q.form != kStairForm) continue;
-        float dx, dy;
-        Dir(q.yawDeg + 180.0f, dx, dy);  // down the flight, outward
-        const float topZ = q.z + kStairTop * q.scale;
-        const float bottomZ = q.z + kStairBottom * q.scale;
-        const float d0 = std::hypot(q.x, q.y) - kStairLandingNear * q.scale;
-        bool        met = false;
-        for (int i = 0; i <= 32 && !met; ++i) {
-            const float t = i / 32.0f, d = d0 + (kStairLandingNear - kStairFootY) * q.scale * t;
-            const float gr = Land(dx * d, dy * d), step = topZ - kStairRise * q.scale * t;
-            met = gr >= step - 14.0f;
-            if (!met) CHECK(gr >= bottomZ - 14.0f);  // the flat underside is under the ground until then
-        }
-        // a chained (upper) flight ends on the next one's landing; only flights whose foot is near the ground must meet it
-        bool upper = false;
-        for (const auto& o : p.pieces)
-            upper = upper || (o.form == kStairForm && &o != &q && std::fabs(o.yawDeg - q.yawDeg) < 0.1f && std::hypot(o.x, o.y) > std::hypot(q.x, q.y));
-        if (!upper) CHECK(met);
-    }
-    // the main stairs face (one of) the lowest side(s)
+    // one piece: the foundation mesh itself, at the top, turned to the stairs
+    CHECK(p.pieces.size() == 1u && p.pieces[0].own && p.pieces[0].form == 0xD9Du);
+    CHECK(std::fabs(p.pieces[0].z - p.top) < 1e-3f && std::fabs(p.pieces[0].yawDeg - yaw) < 1e-3f);
+    // the stairs (built into the mesh): every tread's riser face reaches below the ground (solid to the drum's depth), and the
+    // ground at the foot lies no more than kFootDropMax under the last tread; on levelled ground the stairs face the front
     float dx, dy;
-    Dir(p.stairYaw, dx, dy);
-    const float gStairs = Land(dx * (R + 200), dy * (R + 200)), gFar = Land(-dx * (R + 200), -dy * (R + 200));
-    CHECK(gStairs <= gFar + 14.0f);
-    // the clearing reaches past each flight
-    CHECK(p.clear.size() == 3u);
+    Dir(yaw, dx, dy);
+    const float hw = StairHalfW(R);
+    for (int k = 0; k < kSteps; ++k) {
+        const float d = OuterRadius(R) + kLanding + kStepRun * (static_cast<float>(k) + 0.5f);
+        for (const float x : { -hw, 0.0f, hw }) {
+            float ox, oy;
+            Rot(yaw, x, d, ox, oy);
+            CHECK(Land(ox, oy) >= p.bottom);  // no daylight under the flight
+        }
+    }
+    CHECK(p.stairFootGround >= p.top - kStairDrop - kFootDropMax);
+    if (lev && slope <= 12.0f) CHECK(std::fabs(yaw - 180.0f) < 0.1f);
+    // the steps: under the 25-unit rise, a walkable ramp under them
+    CHECK(kStepRise <= 25.0f && std::atan2(kStepRise, kStepRun) * 180.0f / kPi < 45.0f);
+    // the clearing reaches past the flight
+    CHECK(p.clear.size() == 1u && std::hypot(p.clear[0].x, p.clear[0].y) + p.clear[0].r >= FootDist(R));
     return 1;
 }
 

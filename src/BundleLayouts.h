@@ -121,7 +121,7 @@ namespace HW::BundleLayouts
         { { "Hearthward.esp", kKitHunter, -70.0f, -195.0f, 0.0f, 340.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Hunter" }, false, -1, -1 },
         { { "Skyrim.esm", 0x036ED3, -195.0f, -155.0f, 3.0f, 50.0f, 1.000f, Role::kFollowerBed, Opt::kBed1, false, "Bedroll01" }, false, -1, -1 },
         { { "Skyrim.esm", 0x036ED3, 195.0f, -155.0f, 3.0f, 310.0f, 1.000f, Role::kFollowerBed, Opt::kBed2, false, "Bedroll01" }, false, -1, -1 },
-        { { "Hearthward.esp", kTrophyBoard, -85.0f, 150.0f, 0.0f, 200.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_TrophyBoard" }, false, 0, -1 },
+        { { "Hearthward.esp", kTrophyBoard, -300.0f, 40.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_TrophyBoard" }, false, 0, -1 },
         { { "Hearthward.esp", kHunterChest, -150.0f, -200.0f, 0.0f, 10.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_HunterChest" }, false, 1, -1 },
         { { "Skyrim.esm", 0x10C0E3, 95.0f, -200.0f, 0.0f, 0.0f, 1.000f, Role::kDecor, Opt::kCore, false, "Barrel02Static" }, false, 2, -1 },
         { { "Skyrim.esm", 0x07A603, 125.0f, -200.0f, 0.0f, 15.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CrateSmall01" }, false, 2, -1 },

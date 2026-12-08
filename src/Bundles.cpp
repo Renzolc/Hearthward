@@ -1012,6 +1012,12 @@ namespace HW::Bundles
                 y = d.tentY - rx * std::sin(a) + ry * std::cos(a);
                 yaw += turn;
             }
+            if (fire) {  // 0.44.0: where you moved it with the move key (kept through packing up and pitching again)
+                float fx = 0.0f, fy = 0.0f;
+                if (Arrange::CampfireSpot(Arrange::OwnerId('C', std::to_string(a_kind)), fx, fy)) {
+                    x = fx, y = fy;
+                }
+            }
             auto pos = Local(c.center, c.heading, x, y);
             pos.z = c.groundZ + it.z;
             if (a_kind == kNeutral) {  // 0.37.0: the basic camp stands on its foundation's top (0 on the dirt pad)
@@ -2111,6 +2117,36 @@ namespace HW::Bundles
                 }
                 if (!found) {
                     return refuse("There isn't room to make camp in here: the ceiling is too low or the floor too rough. Find a bigger chamber.");
+                }
+            }
+            // 0.44.0: something that must not be hidden or built over in the foundation's way (a building, a door, a quest object,
+            // a cliff over the centre, someone standing there): the camp is nudged up to 550 units off before it is refused
+            if (a_kind == kNeutral && !indoors) {
+                const auto owner = Arrange::OwnerId('C', "4");
+                const RE::NiPoint3 at{ center.x, center.y, ppos.z };
+                if (auto what = Arrange::FoundationClearAt(owner, at, heading, ws); !what.empty()) {
+                    bool moved = false;
+                    for (const float r : { 250.0f, 400.0f, 550.0f }) {
+                        for (int i = 0; i < 8 && !moved; ++i) {
+                            const float  a = static_cast<float>(i) * std::numbers::pi_v<float> / 4.0f;
+                            const RE::NiPoint3 cand{ center.x + r * std::sin(a), center.y + r * std::cos(a), ppos.z };
+                            if (Arrange::FoundationClearAt(owner, cand, heading, ws).empty()) {
+                                logger::info("{}: {} in the way; the camp is moved {:.0f} units to ({:.0f},{:.0f})", d.id, what, r, cand.x, cand.y);
+                                auto cap = what;
+                                cap[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(cap[0])));
+                                Notify(std::format("{} was in the way; your camp goes up a few steps over.", cap));
+                                center.x = cand.x, center.y = cand.y;
+                                moved = true;
+                            }
+                        }
+                        if (moved) {
+                            break;
+                        }
+                    }
+                    if (!moved) {
+                        what[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(what[0])));
+                        return refuse(std::format("{} stands where your camp would go, and there is no clear spot near. Pitch a little away from it.", what));
+                    }
                 }
             }
             // Ground: the median of a probe grid over the levelled disk (cut and fill balance).
@@ -4076,25 +4112,27 @@ namespace HW::Bundles
             return dh ? AsBound(dh->LookupForm(a_id, "Skyrim.esm"sv)) : nullptr;
         }
 
-        // ---- 0.37.2 hanging pelts on the trophy board ----
-        // The board shows what you have offered: a hide for each kind, in rows on its face. The meshes are vanilla statics by path (Skyrim.esm
-        // PeltHanging01-03 and PeltFarmWall01-03: Clutter\Pelts\*.nif), scaled to hang on the board; nothing is copied. They are plain static refs
-        // with no activation, so the board keeps "Offer Pelts". They follow the board when it is moved and go when it is packed up or taken down.
+        // ---- 0.37.2 hanging pelts on the trophy board (0.44.0: Hearthward's own board and hides) ----
+        // The board shows what you have offered: a hide for each kind, draped over its two crossbars. The board and the hides are Hearthward's
+        // own meshes (tools/art/trophyboard.py; the vanilla pelt texture by path), the hides lit like any static (no glow, no soft lighting).
+        // Each hide's origin is the crossbar's centre, so it stays wrapped on the bar at any scale. They are plain static refs with no
+        // activation, so the board keeps "Offer Pelts". They follow the board when it is moved and go when it is packed up or taken down.
+#include "PeltHides.inl"
         struct PeltLook
         {
             RE::FormID form;
             float      scale;
         };
         constexpr PeltLook kPeltLooks[9] = {  // kPelts order: wolf, ice wolf, fox, snow fox, bear, cave bear, snow bear, sabre, snowy sabre
-            { 0x05C035, 0.17f }, { 0x05C035, 0.17f }, { 0x05C036, 0.15f }, { 0x05C036, 0.15f }, { 0x05C037, 0.19f },
-            { 0x05C037, 0.19f }, { 0x05C037, 0.21f }, { 0x05C01C, 0.19f }, { 0x05C01F, 0.19f },
+            { kPeltHideGrey, 1.0f }, { kPeltHidePale, 1.0f }, { kPeltHideTawny, 0.93f }, { kPeltHidePale, 0.93f }, { kPeltHideDark, 1.15f },
+            { kPeltHideDark, 1.1f }, { kPeltHidePale, 1.15f }, { kPeltHideTawny, 1.1f }, { kPeltHidePale, 1.1f },
         };
-        constexpr PeltLook kPeltUnique[2] = { { 0x05C020, 0.23f }, { 0x05C036, 0.23f } };  // Greymantle, White Stag: the centre column
-        constexpr PeltLook kPeltDecor = { 0x05C037, 0.15f };                               // a plain hide
+        constexpr PeltLook kPeltUnique[2] = { { kPeltHideGrey, 1.25f }, { kPeltHidePale, 1.25f } };  // Greymantle, White Stag: the centre column
+        constexpr PeltLook kPeltDecor = { kPeltHideDark, 0.95f };                                     // a plain hide
         constexpr std::int8_t kPeltKindUnique = 20, kPeltKindDecor = 30;
-        constexpr float       kPeltSlotX[6] = { -30.0f, 0.0f, 30.0f, -30.0f, 0.0f, 30.0f };
-        constexpr float       kPeltSlotZ[6] = { 58.0f, 58.0f, 58.0f, 22.0f, 22.0f, 22.0f };
-        constexpr float       kPeltFace = -18.0f;  // in front of the board
+        constexpr float       kPeltSlotX[6] = { -50.0f, 0.0f, 50.0f, -50.0f, 0.0f, 50.0f };
+        constexpr float       kPeltSlotZ[6] = { 175.0f, 175.0f, 175.0f, 100.0f, 100.0f, 100.0f };  // the crossbars (trophyboard.py BAR_Z)
+        constexpr float       kPeltFace = -11.0f;                                                 // the crossbars' line (BAR_Y)
         struct PeltWant
         {
             std::uint8_t slot;
@@ -4209,6 +4247,11 @@ namespace HW::Bundles
                     const auto      at = Local({ board->GetPositionX(), board->GetPositionY(), board->GetPositionZ() + kPeltSlotZ[w.slot] }, h, kPeltSlotX[w.slot], kPeltFace);
                     auto            it = std::ranges::find_if(g_peltS.refs, [&](const PeltRef& p) { return p.board == bid && p.slot == w.slot; });
                     RE::TESObjectREFR* ref = it != g_peltS.refs.end() ? Ref(it->ref) : nullptr;
+                    auto* base = Bound(look.form, kPlugin);
+                    if (ref && ref->GetBaseObject() != base && !ref->IsDeleted()) {
+                        PeltDelete(it->ref);  // a 0.43 save's vanilla hide: swap it for ours
+                        ref = nullptr;
+                    }
                     if (ref && (ref->IsDeleted() || ref->IsDisabled())) {
                         ref = nullptr;
                     }
@@ -4216,7 +4259,6 @@ namespace HW::Bundles
                         if (it != g_peltS.refs.end()) {
                             g_peltS.refs.erase(it);
                         }
-                        auto* base = SkyrimBound(look.form);
                         if (!base) {
                             continue;
                         }
@@ -5669,6 +5711,63 @@ namespace HW::Bundles
     void CatsEyeTotemTakenDown() { CatsEyeTakenDown(); }
     bool CampStanding(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds && g_camps[a_kind].active; }
     std::int32_t LiftCamp(float a_delta) { return LiftNeutral(a_delta); }
+    bool CampfireKindOf(RE::FormID a_ref, std::int32_t& a_kind)
+    {
+        for (std::int32_t k = 0; k < kKinds; ++k) {
+            if (g_camps[k].active && a_ref && g_camps[k].campfireRef == a_ref) {
+                a_kind = k;
+                return true;
+            }
+        }
+        return false;
+    }
+    bool CampfireAtKind(std::int32_t a_kind, RE::NiPoint3& a_pos)
+    {
+        if (a_kind < 0 || a_kind >= kKinds) {
+            return false;
+        }
+        const auto& c = g_camps[a_kind];
+        auto*       r = c.active && c.campfireRef ? Ref(c.campfireRef) : nullptr;
+        if (!r || r->IsDeleted()) {
+            return false;
+        }
+        a_pos = r->GetPosition();
+        return true;
+    }
+    float CampFlatRadius(std::int32_t a_kind) { return a_kind >= 0 && a_kind < kKinds ? FlatR(a_kind) : 0.0f; }
+    bool  RelayCampfire(std::int32_t a_kind)
+    {
+        if (a_kind < 0 || a_kind >= kKinds) {
+            return false;
+        }
+        auto& c = g_camps[a_kind];
+        if (!c.active || !c.campfireRef) {
+            return false;
+        }
+        for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
+            if (c.objects[k] != c.campfireRef) {
+                continue;
+            }
+            const auto id = c.objects[k];
+            const auto item = c.items[k];
+            if (auto* fire = Ref(id)) {
+                if (CampfireTakeDown(fire)) {
+                    g_fireCleanup.push_back({ id, clock::now() + 5s });
+                } else {
+                    fire->Disable();
+                    fire->SetDelete(true);
+                }
+            }
+            c.objects.erase(c.objects.begin() + static_cast<std::ptrdiff_t>(k));
+            c.items.erase(c.items.begin() + static_cast<std::ptrdiff_t>(k));
+            c.campfireRef = 0;
+            bool       resolved = false;
+            const auto now = PlacePiece(a_kind, item, resolved);
+            logger::info("{}: the camp fire laid again at its moved spot ({:08X})", kDefs[a_kind].id, now);
+            return now != 0;
+        }
+        return false;
+    }
     bool CampfireAt(RE::NiPoint3& a_pos)
     {
         const auto& c = g_camps[kNeutral];

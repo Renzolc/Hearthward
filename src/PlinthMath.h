@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
-
-// 0.43.0: every camp foundation is a raised round plinth: the HearthFires tower base (HearthFires.esm 003766,
-// BYOHWRtowerBASEK01: a Whiterun stone wall, a wooden rim and a dirt top) laid twice, back to back, so its open back
-// is closed into a full circle, scaled to the foundation's radius. The top stands kRise (3-6 ft) above the highest
-// ground under it; the stone wall reaches kSkirtMargin below the lowest ground round it (more rings stacked under it
-// on a slope), so no edge floats and no underside shows from any side. Stairs (Skyrim.esm 0B39D5, MrkTreasuryStairs01)
-// run down from the rim on the lowest side to the ground there; a second flight follows when one is not enough.
+// 0.44.0: every camp foundation is Hearthward's own round raised foundation (tools/art/foundation.py, one Hearthward.esp
+// STAT per size and floor): a fieldstone drum under one closed timber ring, the floor flush with the ring's top, and a flight
+// of stairs built into the same mesh (ten 20-unit steps, 32 deep, a smooth collision ramp at 32 degrees under them). The
+// drum and the stairs reach kDepth below the top, so no underside shows. The top stands kRise over the highest ground under
+// it; the stairs face the camp's open front unless the ground there is too low for them (then the side nearest it that
+// works). The ground is levelled past the stairs' foot, so their lower steps stand in it.
 // Pure (no game types): tests/test_plinth.cpp checks it on the host and tools/plinth_preview renders its plans.
 #pragma once
 #include <algorithm>
@@ -35,47 +34,37 @@
 namespace Plinth
 {
     constexpr float kPi = 3.14159265f;
-    // the tower base, unscaled, in its own frame (measured from byohbyohwrtowerbasek01.nif: render and collision)
-    constexpr std::uint32_t kBaseForm = 0x003766;   // HearthFires.esm STAT BYOHBYOHWRtowerBASEK01
-    constexpr float kBaseCy = 901.2f;               // the wall's circle centre is (0, kBaseCy) from the origin
-    constexpr float kBaseOuter = 245.0f;            // the stone wall's outer radius (the end tabs reach 269)
-    constexpr float kBaseInner = 215.0f;            // the wooden rim's inner edge
-    constexpr float kBaseDirt = -1.5f;              // the dirt top
-    constexpr float kBaseRim = 8.0f;                // the rim's top
-    constexpr float kBaseBottom = -192.0f;          // the wall's foot
-    constexpr float kBaseStack = 184.0f;            // one ring under the other overlaps 8 units
-    constexpr float kPairScale = 1.012f;            // the second half a little wider (its wall covers the first's: no flicker)
-    constexpr float kPairLift = 0.6f;               // and its dirt a little higher
-    constexpr float kPairTurn = 232.0f;             // the second half's turn from the first
-    constexpr std::array<float, 3> kFlightYaws{ { 0.0f, 128.0f, 232.0f } };  // the three tabs, from the main stairs' side
-    // the stairs, unscaled (MrkTreasuryStairs01: the flat landing at the top from y 75 to 190, the foot step at y -130)
-    constexpr std::uint32_t kStairForm = 0x0B39D5;  // Skyrim.esm STAT MrkTreasuryStairs01
-    constexpr float kStairTop = 150.0f;
-    constexpr float kStairLandingNear = 75.0f;      // where the landing meets the top step
-    constexpr float kStairFootY = -130.0f;
-    constexpr float kStairFootZ = -40.0f;
-    constexpr float kStairBottom = -59.0f;
-    constexpr float kStairHalfW = 145.0f;
-    constexpr float kStairRise = kStairTop - kStairFootZ;  // 190
-    constexpr float kStairMaxScale = 2.8f;
+    // the mesh (tools/art/foundation.py: keep these the same)
+    constexpr float kBandOut = 4.0f;     // the timber ring stands this far proud of the stone
+    constexpr float kBandIn = 24.0f;     // the ring's top inside the stone face (the floor's radius is R - kBandIn)
+    constexpr std::array<float, 3> kDepth{ { 420.0f, 560.0f, 760.0f } };    // the drum's foot below the top, by size
+    constexpr std::array<float, 3> kStairHalfW{ { 88.0f, 104.0f, 120.0f } };
+    constexpr float kCheekW = 26.0f;
+    constexpr float kLanding = 20.0f;
+    constexpr int   kSteps = 10;
+    constexpr float kStepRise = 20.0f, kStepRun = 32.0f;
+    constexpr float kStairDrop = kStepRise * kSteps;  // 200: the last tread below the top
+    inline float StairRun() { return kLanding + kStepRun * static_cast<float>(kSteps); }  // from the ring's outer face to the foot
 
-    constexpr float kRise = 80.0f;            // the walking top above the highest ground (3.75 ft; Alex: 3-6 ft = 64-128)
+    constexpr float kRise = 86.0f;            // the walking top above the highest ground (the 4th tread 6 over level ground)
     constexpr float kRiseMin = 64.0f, kRiseMax = 128.0f;
-    constexpr float kSkirtMargin = 48.0f;     // the wall's foot this far under the lowest ground round it
-    constexpr int   kMaxRings = 5;
-    constexpr int   kMaxFlights = 2;
-    constexpr float kLevelMargin = 256.0f;    // the camp's ground is levelled this far past the wall (the stairs' feet stand on it)
+    constexpr float kSkirtMargin = 48.0f;     // the drum's foot at least this far under the lowest ground round it
+    constexpr float kFootDropMax = 96.0f;     // the ground at the stairs' foot may lie this far under the last tread
+    constexpr float kLevelMargin = 380.0f;    // the camp's ground is levelled this far past the wall (the stairs' foot stands on it)
     constexpr float kClearMargin = 40.0f;     // clutter is cleared this far past the wall (plus fObjectClearMarginUnits)
-    constexpr float kStaticRiseMax = 48.0f;   // a kept static (a road) higher than this over the ground blocks the camp
+    constexpr float kStaticRiseMax = 48.0f;   // a kept static (a road) higher than this over the ground raises the top no more
 
-    inline float Scale(float a_radius) { return a_radius / kBaseOuter; }
-    inline float InnerRadius(float a_radius) { return kBaseInner * Scale(a_radius); }
-    inline float RimLip(float a_radius) { return (kBaseRim - kBaseDirt) * Scale(a_radius); }
+    inline int   SizeIndex(float a_radius) { return a_radius < 560.0f ? 0 : (a_radius < 870.0f ? 1 : 2); }
+    inline float Depth(float a_radius) { return kDepth[static_cast<std::size_t>(SizeIndex(a_radius))]; }
+    inline float StairHalfW(float a_radius) { return kStairHalfW[static_cast<std::size_t>(SizeIndex(a_radius))]; }
+    inline float InnerRadius(float a_radius) { return a_radius - kBandIn; }   // the floor's edge
+    inline float OuterRadius(float a_radius) { return a_radius + kBandOut; }  // the ring's outer face
+    inline float FootDist(float a_radius) { return OuterRadius(a_radius) + StairRun(); }
 
     struct Piece
     {
-        std::uint32_t form;
-        bool          hearthfires;   // HearthFires.esm (else Skyrim.esm)
+        std::uint32_t form;      // Hearthward.esp local id (own) or Skyrim.esm
+        bool          own;
         float         x, y, z, yawDeg, scale;  // camp frame (z above the camp's ground)
     };
     // camp-frame rotation, the same as FoundationMath::ToWorld (yaw clockwise from +y)
@@ -98,24 +87,24 @@ namespace Plinth
     enum class Fail : std::uint8_t
     {
         kNone,
-        kTooSteep,   // more rings than kMaxRings would be needed
-        kNoStairs    // two flights at the largest scale do not reach the ground
+        kTooSteep,   // the ground round the wall falls below the drum's foot
+        kNoStairs    // on every side the ground at the stairs' foot lies too far under the last step
     };
     struct Plan
     {
-        float              top{ 0.0f };      // the dirt top above the camp's ground (where pieces and people stand)
-        float              rimTop{ 0.0f };
-        float              bottom{ 0.0f };   // the lowest wall foot
-        int                rings{ 0 };
+        float              top{ 0.0f };      // the floor above the camp's ground (where pieces and people stand)
+        float              rimTop{ 0.0f };   // (the ring is flush with the floor)
+        float              bottom{ 0.0f };   // the drum's foot
+        int                rings{ 1 };
         float              stairYaw{ 0.0f }; // the stairs face this way, down and out (camp frame)
-        int                flights{ 0 };
+        int                flights{ 1 };
         float              stairScale{ 1.0f };
-        float              stairFootDist{ 0.0f };  // the last flight's foot, from the centre
-        float              stairFootGround{ 0.0f };
+        float              stairFootDist{ 0.0f };   // the foot, from the centre
+        float              stairFootGround{ 0.0f }; // the ground there
         std::vector<Piece> pieces;
         Fail               fail{ Fail::kNone };
-        int                sidesDropped{ 0 };  // side flights left out (they could not reach the ground: no floating stairs)
-        // the stair corridors (camp frame x, y and a radius): cleared of clutter and mowed with the footprint
+        int                sidesDropped{ 0 };
+        // the stairs' corridor (camp frame x, y and a radius): cleared of clutter and mowed with the footprint
         struct Disc
         {
             float x, y, r;
@@ -125,19 +114,6 @@ namespace Plinth
 
     // the walking top over the highest ground, kRise up (clamped into 3-6 ft)
     inline float TopFor(float a_hi, float a_rise = kRise) { return a_hi + std::clamp(a_rise, kRiseMin, kRiseMax); }
-
-    // how many rings (each kBaseStack * scale tall) put the wall's foot kSkirtMargin under a_lo
-    inline int RingsFor(float a_radius, float a_top, float a_lo)
-    {
-        const float s = Scale(a_radius);
-        const float origin = a_top - kBaseDirt * s;
-        const float foot1 = origin + kBaseBottom * s;
-        const float need = a_lo - kSkirtMargin;
-        if (foot1 <= need) {
-            return 1;
-        }
-        return 1 + static_cast<int>(std::ceil((foot1 - need) / (kBaseStack * s)));
-    }
 
     // hi and lo from a polar probe of a_at: hi over the footprint (the wall's outer face included), lo over the wall's ring
     // and a little outside it (where the ground meets the stone)
@@ -156,7 +132,7 @@ namespace Plinth
                 g.lo = std::min(g.lo, h);
             }
         }
-        for (const float out : { 24.0f, 64.0f, 112.0f }) {  // just outside the wall: the ground the stone goes into
+        for (const float out : { 24.0f, 64.0f }) {  // just outside the wall: the ground the stone goes into
             for (int i = 0; i < 48; ++i) {
                 const float a = 2.0f * kPi * static_cast<float>(i) / 48.0f;
                 g.lo = std::min(g.lo, a_at((a_radius + out) * std::sin(a), (a_radius + out) * std::cos(a)));
@@ -164,151 +140,61 @@ namespace Plinth
         }
         return g;
     }
-    // the side the stairs go: the lowest ground a stair's length out; within a_tie of the lowest, the one nearest a_prefer
-    // (the camp's open front)
-    inline float StairYaw(const std::function<float(float, float)>& a_at, float a_radius, float a_prefer = 180.0f, float a_tie = 12.0f)
+    // the ground under the stairs' foot on a side (the lowest of the middle and both cheeks)
+    inline float FootGround(const std::function<float(float, float)>& a_at, float a_radius, float a_yawDeg)
     {
-        std::array<float, 36> h{};
-        float                 lo = 1.0e9f;
-        for (int i = 0; i < 36; ++i) {
-            const float yaw = 10.0f * static_cast<float>(i);
-            float       dx = 0.0f, dy = 0.0f;
-            Dir(yaw, dx, dy);
-            const float d = a_radius + 160.0f;
-            h[static_cast<std::size_t>(i)] = std::min(a_at(dx * d, dy * d), a_at(dx * (d + 100.0f), dy * (d + 100.0f)));
-            lo = std::min(lo, h[static_cast<std::size_t>(i)]);
+        const float d = FootDist(a_radius) - 12.0f, hw = StairHalfW(a_radius) + kCheekW;
+        float       lo = 1.0e9f;
+        for (const float x : { -hw, 0.0f, hw }) {
+            float ox = 0.0f, oy = 0.0f;
+            Rot(a_yawDeg, x, d, ox, oy);
+            lo = std::min(lo, a_at(ox, oy));
         }
-        float best = a_prefer, bestOff = 1.0e9f;
+        return lo;
+    }
+    // the side the stairs go: the camp's open front (a_prefer) when the ground at their foot is high enough there, else
+    // the working side nearest it; if no side works, the side whose foot ground is highest under the last step
+    inline float StairYaw(const std::function<float(float, float)>& a_at, float a_radius, float a_top, float a_prefer = 180.0f)
+    {
+        float best = a_prefer, bestOff = 1.0e9f, fallback = a_prefer, fallbackG = -1.0e9f;
         for (int i = 0; i < 36; ++i) {
-            if (h[static_cast<std::size_t>(i)] > lo + a_tie) {
-                continue;
-            }
-            const float yaw = 10.0f * static_cast<float>(i);
+            const float yaw = std::fmod(a_prefer + 10.0f * static_cast<float>(i), 360.0f);
+            const float g = FootGround(a_at, a_radius, yaw);
             float       off = std::fmod(std::abs(yaw - a_prefer), 360.0f);
             off = std::min(off, 360.0f - off);
-            if (off < bestOff) {
+            if (g >= a_top - kStairDrop - kFootDropMax && off < bestOff) {
                 bestOff = off, best = yaw;
             }
+            if (g > fallbackG) {
+                fallbackG = g, fallback = yaw;
+            }
         }
-        return best;
+        return bestOff < 1.0e8f ? best : fallback;
     }
 
-    // a_stairYaw: the direction (camp frame, degrees) of the lowest ground round the plinth
-    inline Plan Make(float a_radius, const Ground& a_g, float a_stairYaw, float a_rise = kRise)
+    // a_mesh: the foundation STAT (Hearthward.esp) for the tier's floor and size
+    inline Plan Make(float a_radius, const Ground& a_g, float a_stairYaw, std::uint32_t a_mesh, float a_rise = kRise)
     {
-        Plan        p;
-        const float s = Scale(a_radius);
+        Plan p;
         p.top = TopFor(a_g.hi, a_rise);
-        p.rimTop = p.top + RimLip(a_radius);
-        p.rings = RingsFor(a_radius, p.top, a_g.lo);
-        if (p.rings > kMaxRings) {
+        p.rimTop = p.top;
+        p.bottom = p.top - Depth(a_radius);
+        if (a_g.lo < p.bottom + kSkirtMargin) {
             p.fail = Fail::kTooSteep;
-            p.rings = kMaxRings;
         }
-        // the two halves: each is a circle's wall with an open back (its own -y, 122 degrees wide) and the wall's straight
-        // end tabs at +-116 degrees from its +y, 24 units proud of the circle (at scale 1). The second half turned 232 degrees
-        // closes the first's back and puts one of its tabs on one of the first's: three tabs in all, at the main stairs' side
-        // and kOtherFlights from it. A flight of stairs stands over each, so no tab shows (and the camp has three ways up).
-        const float pairYaw = a_stairYaw - 116.0f;
-        const float origin = p.top - kBaseDirt * s;
-        for (int k = 0; k < p.rings; ++k) {
-            const float dz = -static_cast<float>(k) * kBaseStack * s;
-            for (int h = 0; h < 2; ++h) {
-                const float yaw = pairYaw + (h ? kPairTurn : 0.0f);
-                const float sc = s * (h ? kPairScale : 1.0f);
-                float       ox = 0.0f, oy = 0.0f;
-                Rot(yaw, 0.0f, -kBaseCy * sc, ox, oy);  // the circle centre lands on the camp's centre
-                p.pieces.push_back({ kBaseForm, true, ox, oy, origin + dz + (h ? kPairLift : 0.0f) - kBaseDirt * (sc - s), yaw, sc });
-            }
-        }
-        p.bottom = origin - static_cast<float>(p.rings - 1) * kBaseStack * s + kBaseBottom * s;
-
-        // the stairs: the landing's inner edge (y kStairLandingNear) on the wall's outer face, down and out from the plinth.
-        // The stairs' own +y points up the flight (toward the plinth): their yaw is the side's yaw + 180.
         p.stairYaw = a_stairYaw;
-        for (std::size_t side = 0; side < kFlightYaws.size(); ++side) {
-            const float sideYaw = a_stairYaw + kFlightYaws[side];
-            float       dx = 0.0f, dy = 0.0f;
-            Dir(sideYaw, dx, dy);
-            float topZ = p.rimTop, startDist = a_radius, ss = 1.0f, dist = a_radius, g = 0.0f;
-            int   flights = 0;
-            const std::size_t first = p.pieces.size();
-            bool  reached = false;
-            for (int f = 0; f < kMaxFlights; ++f) {
-                // the ground under a point of the run (a fraction a_t from the landing's near edge to the foot): the lowest of
-                // the middle and both sides
-                const auto groundAt = [&](float a_ss, float a_t) {
-                    const float d = startDist + (kStairLandingNear - kStairFootY) * a_ss * a_t;
-                    float       lo = 1.0e9f;
-                    for (const float k : { -1.0f, 0.0f, 1.0f }) {
-                        lo = std::min(lo, a_g.at(dx * d + dy * k * kStairHalfW * a_ss, dy * d - dx * k * kStairHalfW * a_ss));
-                    }
-                    return lo;
-                };
-                // does the flight meet the ground: its flat underside under the ground from the plinth to the first step at
-                // or under the ground, and every step past that one under the ground too (none sticks out of a slope below)
-                const auto meets = [&](float a_ss, float& a_tMeet) {
-                    const float bottom = topZ - (kStairTop - kStairBottom) * a_ss;
-                    bool        met = false;
-                    for (int i = 0; i <= 16; ++i) {
-                        const float t = static_cast<float>(i) / 16.0f;
-                        const float gr = groundAt(a_ss, t);
-                        const float step = topZ - kStairRise * a_ss * t;
-                        if (!met) {
-                            if (gr < bottom) {
-                                return false;  // daylight under the stairs before they reach the ground
-                            }
-                            if (gr >= step - 1.0f) {
-                                met = true;
-                                a_tMeet = t;
-                            }
-                        } else if (gr < step - 12.0f) {
-                            return false;  // past the meeting step the slope falls away faster than the stairs
-                        }
-                    }
-                    return met;
-                };
-                float tMeet = 1.0f;
-                ss = 1.0f;
-                bool ok = meets(ss, tMeet);
-                for (float tryS = 1.2f; !ok && tryS <= kStairMaxScale + 0.01f; tryS += 0.2f) {  // a bigger flight
-                    ss = tryS;
-                    ok = meets(ss, tMeet);
-                }
-                if (!ok) {  // none fits all the way: the full-size flight that at least reaches lowest, and a second flight below
-                    ss = 1.0f;
-                    tMeet = 1.0f;
-                }
-                dist = startDist + (kStairLandingNear - kStairFootY) * ss * (ok ? tMeet : 1.0f);
-                g = groundAt(ss, ok ? tMeet : 1.0f);
-                // the origin lies kStairLandingNear * ss outward of the landing's near edge
-                const float od = startDist + kStairLandingNear * ss;
-                p.pieces.push_back({ kStairForm, false, dx * od, dy * od, topZ - kStairTop * ss, sideYaw + 180.0f, ss });
-                ++flights;
-                const float footTop = topZ - kStairRise * ss;
-                if (ok) {
-                    reached = true;
-                    break;
-                }
-                topZ = footTop;  // the next flight starts at this one's foot
-                startDist = startDist + (kStairLandingNear - kStairFootY) * ss;
-            }
-            if (side == 0) {
-                p.flights = flights;
-                p.stairScale = ss;
-                p.stairFootDist = dist;
-                p.stairFootGround = g;
-                if (!reached && p.fail == Fail::kNone) {
-                    p.fail = Fail::kNoStairs;
-                }
-            } else if (!reached) {  // a side way up that would hang in the air is left out (the wall's tab there shows instead)
-                p.pieces.resize(first);
-                ++p.sidesDropped;
-                continue;
-            }
-            const float mid = 0.5f * (a_radius + dist);
-            p.clear.push_back({ dx * mid, dy * mid, 0.5f * (dist - a_radius) + kStairHalfW * ss + 48.0f });
+        p.pieces.push_back({ a_mesh, true, 0.0f, 0.0f, p.top, a_stairYaw, 1.0f });
+        p.stairFootDist = FootDist(a_radius);
+        p.stairFootGround = a_g.at ? FootGround(a_g.at, a_radius, a_stairYaw) : 0.0f;
+        if (p.stairFootGround < p.top - kStairDrop - kFootDropMax && p.fail == Fail::kNone) {
+            p.fail = Fail::kNoStairs;
         }
+        // the stairs' corridor: cleared and mowed
+        float       dx = 0.0f, dy = 0.0f;
+        Dir(a_stairYaw, dx, dy);
+        const float half = 0.5f * (p.stairFootDist - a_radius);
+        const float mid = a_radius + half;
+        p.clear.push_back({ dx * mid, dy * mid, std::max(half, StairHalfW(a_radius) + kCheekW) + 64.0f });
         return p;
     }
 
@@ -318,7 +204,7 @@ namespace Plinth
         case Fail::kTooSteep:
             return "the ground falls away too steeply round it";
         case Fail::kNoStairs:
-            return "the stairs cannot reach the ground on any side";
+            return "on every side the ground falls away too far below the stairs";
         default:
             return "";
         }

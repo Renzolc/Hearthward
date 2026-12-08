@@ -465,7 +465,7 @@ def bundle_records():
              acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', (-18, -16, -16, 16, 16, 98), 'Hitch horse'),
              acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Clutter\\DeadAnimals\\FishRack01.nif', (-87, -144, 16, 87, 144, 194), 'Hang Meat'),
-             acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Clutter\\Common\\CommonCounterHanger01.nif', (-40, -16, 0, 40, 16, 80), 'Offer Pelts'),
+             acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Renzo\\Hearthward\\TrophyBoard.nif', (-116, -34, 0, 116, 34, 214), 'Offer Pelts'),
              acti(0xE67, 'HW_FletchingBench', 'Fletching Bench', 'Clutter\\Common\\CommonTableSquare01.nif', (-42, -42, 0, 42, 42, 44), 'Use'),
              # 0.38.0 garden planters (vanilla meshes by path: the Solitude dirt planter, the Hearthfire greenhouse planter; the DLL
              # shows the planted flora on the dirt and keeps what is planted per planter spot in the co-save, HWN1)
@@ -843,6 +843,7 @@ def main(out):
     import build_menu_records  # 0.33.0 the building menu: a kit recipe per catalog piece at the Builder Workbench
     bm = build_menu_records.records(sys.modules[__name__])
     kws += bm['KYWD']; globs += bm['GLOB']; toks += bm['MISC']; cobjs += bm['COBJ']; n_books = 1 + len(bm['BOOK'])
+    stats += bm['STAT']  # 0.44.0 the foundation meshes
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()] + bm['BOOK']), grup('LVLI', [tome_list()]), grup('CONT', [cont(), workshop_cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + n_books + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
