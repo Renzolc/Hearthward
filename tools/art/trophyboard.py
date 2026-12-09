@@ -14,6 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import foundation as F
+import havok_boxes as HB
 
 T = 'textures\\'
 TEX_POST = (T + 'architecture\\farmhouse\\WoodPost02.dds', T + 'architecture\\farmhouse\\WoodPost02_n.dds')
@@ -111,16 +112,16 @@ def board():
             p1 = (ex, 0.0, ROOF_RIDGE); p2 = (ex, sy * ROOF_HALF_D, ROOF_EAVE)
             plank.flat_quad([p1, p2, tuple(np.array(p2) + off), tuple(np.array(p1) + off)], (math.copysign(1, ex), 0, 0), lambda p: (p[1] / 192.0, p[2] / 192.0), WOOD_C)
     log(wood, (-ROOF_HALF_W - 4, 0, ROOF_RIDGE + 1.5), (ROOF_HALF_W + 4, 0, ROOF_RIDGE + 1.5), 4.0, DARK_C, n=8)
-    # collision: posts, bars, roof
+    # collision (0.44.4): boxes only, the vanilla stair chain (havok_boxes.py): posts, bars, the two roof slopes
     shapes = []
     for sx in (-1, 1):
         x = sx * POST_X
-        shapes.append((cube((x - POST_R, -POST_R, -24), (x + POST_R, POST_R, POST_TOP)), F.M_WOOD, 'hull'))
+        shapes.append(HB.aabb((x - POST_R, -POST_R, -24), (x + POST_R, POST_R, POST_TOP), HB.M_WOOD))
     for z in BAR_Z:
         y = -POST_R - BAR_R + 1.5
-        shapes.append((cube((-BAR_X, y - BAR_R, z - BAR_R), (BAR_X, y + BAR_R, z + BAR_R)), F.M_WOOD, 'hull'))
-    shapes.append(([(sx * ROOF_HALF_W, sy * ROOF_HALF_D, ROOF_EAVE - t) for sx in (-1, 1) for sy in (-1, 1)] +
-                   [(sx * ROOF_HALF_W, 0.0, ROOF_RIDGE + 5) for sx in (-1, 1)], F.M_WOOD, 'hull'))
+        shapes.append(HB.aabb((-BAR_X, y - BAR_R, z - BAR_R), (BAR_X, y + BAR_R, z + BAR_R), HB.M_WOOD))
+    shapes.append(HB.slab(-ROOF_HALF_W, ROOF_HALF_W, (-ROOF_HALF_D, ROOF_EAVE), (0.0, ROOF_RIDGE), 8.0, HB.M_WOOD))
+    shapes.append(HB.slab(-ROOF_HALF_W, ROOF_HALF_W, (0.0, ROOF_RIDGE), (ROOF_HALF_D, ROOF_EAVE), 8.0, HB.M_WOOD))
     return [wood, lash, plank], shapes
 
 

@@ -25,7 +25,7 @@ def terrain(path, R, top, slope_deg=14.0, flat_margin=380.0, ramp=512.0):  # fla
             ps = [(xs[i], xs[j], Z[j, i]), (xs[i + 1], xs[j], Z[j, i + 1]), (xs[i + 1], xs[j + 1], Z[j + 1, i + 1]), (xs[i], xs[j + 1], Z[j + 1, i])]
             a = np.array(ps); nrm = np.cross(a[1] - a[0], a[3] - a[0]); nrm /= np.linalg.norm(nrm)
             m.quad(ps, [tuple(nrm)] * 4, [(p[0] / 300, p[1] / 300) for p in ps], [(0.75, 0.8, 0.7, 1)] * 4)
-    F.write(path, 'Ground', [m], [([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)], F.M_DIRT, 'hull')])
+    F.write(path, 'Ground', [m], [])  # preview ground: no collision needed
 
 def views(info, top):
     R, yL, yE = info['R'], info['yL'], info['yEnd']

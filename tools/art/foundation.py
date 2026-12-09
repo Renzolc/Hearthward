@@ -11,6 +11,8 @@ Collision: bhkListShape of bhkConvexVerticesShapes (the drum, a ramp over the st
 MOPP needed. Every step rises STEP_RISE (20 units)."""
 import math, os, struct, sys
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import havok_boxes as HB
 
 HAVOK = 69.99125
 SIZES = [435.0, 696.0, 1044.0]
@@ -42,13 +44,7 @@ FLOORS = {
 STONE_C = (0.74, 0.71, 0.69)
 TIMBER_C = (0.52, 0.47, 0.42)
 
-# templates from vanilla (byohbyohwrtowerbasek01.nif): a static's rigid body, a lit opaque shader
-RIGID_HEX = ('040000000100000020838013014d7a130000000000000000000000800108ffff0008d1130100000020838013000000000100ffff000000'
-             '00000000000000000000000000000000000000000000000000ffff7f3f0000000000000000000000000000000000000000000000000000'
-             '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'
-             '000000000000000000000000000000000000000000cc3d00004c3d0000803f0000803f0000003f00000000cdcccc3ecdccd0425c8ffc41'
-             'cdcccc3d0501010000000300d5d1cdff7aaceab700e08044000000000000')  # all 250 bytes of the tower base's bhkRigidBody (0.44.1: 0.44.0's copy had lost 4 zero bytes)
-assert len(bytes.fromhex(RIGID_HEX)) == 250
+# template from vanilla (byohbyohwrtowerbasek01.nif): a lit opaque shader
 SHADER_HEX = ('00000000ffffffff00000000ffffffff010340822180000000000000000000000000803f0000803f090000000000000000000000000000'
               '000000803f030000000000803f000000000000a0420000803f0000803f0000803f0000803f9a99993e00000040')
 
@@ -222,16 +218,23 @@ def build(size, floor):
                 pts += [(x, y, ctop(y)), (x, y, -D)]
         cheek_boxes.append(pts)
 
-    # --- collision (game units here; written in havok units)
-    n = 48; rc = Ro / math.cos(math.pi / n)
-    drum = [P(rc, 2 * math.pi * k / n, z) for k in range(n) for z in (0.0, -D)]
+    # --- collision (0.44.4): boxes only, the vanilla stair chain (tools/art/havok_boxes.py); game units
+    # the drum: 12 turned boxes with their corners on the timber ring's outer circle, top flush with the floor (z 0)
+    boxes = HB.drum(Ro, -D, 0.0, fl[5])
+    # the landing: flat, from inside the ring to where the walking ramp starts
+    y0r = yL - RAMP_DROP * STEP_RUN / STEP_RISE
     yin = yArc(hw) - 30.0
-    ramp = []
-    for x in (-hw, hw):
-        # the walking ramp runs RAMP_DROP under the nosings (so a foot over a tread never hovers more than run*slope-RAMP_DROP)
-        y0r = yL - RAMP_DROP * STEP_RUN / STEP_RISE
-        ramp += [(x, yin, 0.0), (x, y0r, 0.0), (x, yEnd, -STEP_RISE * STEPS - RAMP_DROP), (x, yin, -D), (x, yEnd, -D)]
-    shapes = [(drum, fl[5], 'drum'), (ramp, M_STAIRS_WOOD, 'hull')] + [(c, M_STONE, 'hull') for c in cheek_boxes]
+    boxes.append(HB.aabb((-hw, yin, -60.0), (hw, y0r, 0.0), HB.M_STAIRS_WOOD))
+    # the walking ramp: one slab RAMP_DROP under the step nosings (32 degrees), as vanilla stairs do it
+    zb_r = -STEP_RISE * STEPS - RAMP_DROP
+    boxes.append(HB.slab(-hw, hw, (y0r, 0.0), (yEnd, zb_r), 90.0, HB.M_STAIRS_WOOD))
+    # the cheeks: flat CHEEK_UP over the ring to yL, then a slab down past every nosing
+    for sgn in (-1, 1):
+        xi, xo = sgn * hw, sgn * (hw + CHEEK_W); x0, x1 = min(xi, xo), max(xi, xo)
+        y0 = min(yArc(xi), yArc(xo)) - 2.0
+        boxes.append(HB.aabb((x0, y0, -BAND_H - 60.0), (x1, yL, CHEEK_UP), HB.M_STONE))
+        boxes.append(HB.slab(x0, x1, (yL, CHEEK_UP), (yEnd, CHEEK_UP - STEPS * STEP_RISE), 140.0, HB.M_STONE))
+    shapes = boxes
     meshes = [m for m in (floor_m, timber, stone)]
     return meshes, shapes, dict(R=R, Ro=Ro, Rf=Rf, D=D, W=W, yL=yL, yEnd=yEnd)
 
@@ -307,102 +310,43 @@ def texset_bytes(m):
     return struct.pack('<I', 9) + b''.join(_sized(t) for t in tex)
 
 
-def hull(points):
-    """the half spaces of a convex point set (brute force: fine for a few hundred points)"""
-    P_ = np.unique(np.round(np.array(points, float), 4), axis=0)
-    planes = []
-    n = len(P_)
-    c = P_.mean(0)
-    for i in range(n):
-        for j in range(i + 1, n):
-            for k in range(j + 1, n):
-                nrm = np.cross(P_[j] - P_[i], P_[k] - P_[i]); l = np.linalg.norm(nrm)
-                if l < 1e-6:
-                    continue
-                nrm /= l
-                if np.dot(nrm, c - P_[i]) > 0:
-                    nrm = -nrm
-                d = -np.dot(nrm, P_[i])
-                if np.all(P_ @ nrm + d <= 1e-3):
-                    if not any(np.allclose(nrm, q[:3], atol=1e-4) and abs(d - q[3]) < 1e-3 for q in planes):
-                        planes.append(np.array([*nrm, d]))
-    return P_, planes
+# 0.44.3 shipped without collision (DIAGNOSTIC) to prove the 0.44.0-0.44.2 crash was the convex-hull collision; it did not
+# crash. 0.44.4 writes box collision again (havok_boxes.chain).
+DIAG_NO_COLLISION = False
 
 
-def prism_planes(points):
-    """faster hull for our shapes: a prism along x (ramp, cheeks) or z (drum): use the generic hull on few points"""
-    return hull(points)
-
-
-def convex_bytes(points, material, kind='hull'):
-    Pg = np.array(points, float) / HAVOK
-    if kind == 'drum':  # an n-gon prism round z: its planes are known
-        P_ = np.unique(np.round(Pg, 5), axis=0)
-        top = Pg[:, 2].max(); bot = Pg[:, 2].min()
-        ring = sorted({(round(p[0], 5), round(p[1], 5)) for p in Pg}, key=lambda q: math.atan2(q[0], q[1]))
-        planes = [np.array([0, 0, 1, -top]), np.array([0, 0, -1, bot])]
-        for i in range(len(ring)):
-            a, b = np.array(ring[i]), np.array(ring[(i + 1) % len(ring)])
-            m = (a + b) / 2; nrm = np.array([m[0], m[1], 0]); nrm /= np.linalg.norm(nrm)
-            planes.append(np.array([*nrm, -np.dot(nrm[:2], m)]))
-    else:
-        P_, planes = hull(Pg)
-    P_ = P_[np.lexsort((P_[:, 2], P_[:, 1], P_[:, 0]))]
-    out = struct.pack('<If', material, 0.01)
-    out += struct.pack('<III', 0, 0, 0x80000000) * 2
-    out += struct.pack('<I', len(P_)) + b''.join(struct.pack('<4f', *p, 0.0) for p in P_)
-    out += struct.pack('<I', len(planes)) + b''.join(struct.pack('<4f', *q) for q in planes)
-    return out, P_, planes
-
-
-# 0.44.3 DIAGNOSTIC: 0.44.0-0.44.2 crashed on Set up Camp inside the engine's Havok loader (bhkRigidBody/bhkListShape/
-# bhkConvexVerticesShape on the stack, model HWFoundationSmallDirt.nif) although the files parse and round-trip byte-identical in
-# nifly. To confirm the cause in one test, the foundations and the Trophy Board ship with no collision at all (no bhk* blocks,
-# BSXFlags 0). Set to False to write the convex collision again.
-DIAG_NO_COLLISION = True
-
-
-def write(path, root_name, meshes, shapes):
+def write(path, root_name, meshes, boxes):
+    """root BSFadeNode, BSXFlags, the collision chain (vanilla order: shapes, list, body, collision object), then the meshes"""
     if DIAG_NO_COLLISION:
-        shapes = []
-    types = ['BSFadeNode', 'BSXFlags', 'BSTriShape', 'BSLightingShaderProperty', 'BSShaderTextureSet',
-             'bhkCollisionObject', 'bhkRigidBody', 'bhkListShape', 'bhkConvexVerticesShape', 'NiAlphaProperty']
+        boxes = []
     strings = [root_name, 'BSX'] + [m.name for m in meshes]
-    nm = len(meshes)
-    starts = []; k = 2
+    blocks = [None, None]
+    col = -1
+    if boxes:
+        ch, col = HB.chain(2, boxes)
+        blocks += ch
+    starts = []; k = len(blocks)
     for m in meshes:
         starts.append(k); k += 4 if m.alpha else 3
-    col = k
-    blocks = []
-    root = _avobj(0, 0x0008000E, extra=(1,), coll=col if shapes else -1)
-    root += struct.pack('<I', nm) + b''.join(struct.pack('<i', st) for st in starts) + struct.pack('<I', 0)
-    blocks.append((0, root))
-    blocks.append((1, struct.pack('<II', 1, 0x82 if shapes else 0)))
+    root = _avobj(0, 0x0008000E, extra=(1,), coll=col)
+    root += struct.pack('<I', len(meshes)) + b''.join(struct.pack('<i', st) for st in starts) + struct.pack('<I', 0)
+    blocks[0] = ('BSFadeNode', root)
+    blocks[1] = ('BSXFlags', struct.pack('<II', 1, 0x82 if boxes else 0))
     for i, m in enumerate(meshes):
         b = starts[i]
-        blocks.append((2, trishape_bytes(m, 2 + i, b + 1, b + 3 if m.alpha else -1)))
-        blocks.append((3, shader_bytes(m, b + 2)))
-        blocks.append((4, texset_bytes(m)))
+        blocks.append(('BSTriShape', trishape_bytes(m, 2 + i, b + 1, b + 3 if m.alpha else -1)))
+        blocks.append(('BSLightingShaderProperty', shader_bytes(m, b + 2)))
+        blocks.append(('BSShaderTextureSet', texset_bytes(m)))
         if m.alpha:  # alpha test (no blending): the hide's ragged edge
-            blocks.append((9, struct.pack('<IIiHB', 0xFFFFFFFF, 0, -1, 0x12EC, 128)))
-    if shapes:
-        blocks.append((5, struct.pack('<iHi', 0, 0x81, col + 1)))
-        rb = bytearray(bytes.fromhex(RIGID_HEX)); struct.pack_into('<i', rb, 0, col + 2)
-        blocks.append((6, bytes(rb)))
-        subs = [col + 3 + i for i in range(len(shapes))]
-        ls = struct.pack('<I', len(subs)) + b''.join(struct.pack('<i', s) for s in subs) + struct.pack('<I', M_STONE)
-        ls += struct.pack('<III', 0, 0, 0x80000000) * 2 + struct.pack('<I', len(subs)) + b'\0' * (4 * len(subs))
-        blocks.append((7, ls))
-        for pts, mat, kind in shapes:
-            blocks.append((8, convex_bytes(pts, mat, kind)[0]))
-    # 0.44.2: declare only the block types this file uses (vanilla files never list unused types)
-    used = sorted({t for t, _ in blocks}); remap = {t: i for i, t in enumerate(used)}
-    types = [types[t] for t in used]; blocks = [(remap[t], d) for t, d in blocks]
+            blocks.append(('NiAlphaProperty', struct.pack('<IIiHB', 0xFFFFFFFF, 0, -1, 0x12EC, 128)))
+    types = []
+    for t, _ in blocks:
+        if t not in types: types.append(t)
     out = b'Gamebryo File Format, Version 20.2.0.7\n'
     out += struct.pack('<IBII', 0x14020007, 1, 12, len(blocks)) + struct.pack('<I', 100)
     out += _short('Renzo') + _short('') + _short('')
     out += struct.pack('<H', len(types)) + b''.join(_sized(t) for t in types)
-    out += b''.join(struct.pack('<H', t) for t, _ in blocks) + b''.join(struct.pack('<I', len(d)) for _, d in blocks)
+    out += b''.join(struct.pack('<H', types.index(t)) for t, _ in blocks) + b''.join(struct.pack('<I', len(d)) for _, d in blocks)
     out += struct.pack('<II', len(strings), max(len(s) for s in strings)) + b''.join(_sized(s) for s in strings)
     out += struct.pack('<I', 0) + b''.join(d for _, d in blocks) + struct.pack('<Ii', 1, 0)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -419,7 +363,7 @@ def main(outdir):
             meshes, shapes, info = build(s, f)
             p = os.path.join(outdir, 'meshes', 'Renzo', 'Hearthward', 'Foundation', f'HWFoundation{SIZE_NAMES[s]}{f}.nif')
             write(p, f'HWFoundation{SIZE_NAMES[s]}{f}', meshes, shapes)
-            print(p, sum(len(m.V) for m in meshes), 'verts', sum(len(m.T) for m in meshes), 'tris', len(shapes), 'convex')
+            print(p, sum(len(m.V) for m in meshes), 'verts', sum(len(m.T) for m in meshes), 'tris', len(shapes), 'boxes')
 
 
 if __name__ == '__main__':
