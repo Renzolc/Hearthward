@@ -355,7 +355,16 @@ def convex_bytes(points, material, kind='hull'):
     return out, P_, planes
 
 
+# 0.44.3 DIAGNOSTIC: 0.44.0-0.44.2 crashed on Set up Camp inside the engine's Havok loader (bhkRigidBody/bhkListShape/
+# bhkConvexVerticesShape on the stack, model HWFoundationSmallDirt.nif) although the files parse and round-trip byte-identical in
+# nifly. To confirm the cause in one test, the foundations and the Trophy Board ship with no collision at all (no bhk* blocks,
+# BSXFlags 0). Set to False to write the convex collision again.
+DIAG_NO_COLLISION = True
+
+
 def write(path, root_name, meshes, shapes):
+    if DIAG_NO_COLLISION:
+        shapes = []
     types = ['BSFadeNode', 'BSXFlags', 'BSTriShape', 'BSLightingShaderProperty', 'BSShaderTextureSet',
              'bhkCollisionObject', 'bhkRigidBody', 'bhkListShape', 'bhkConvexVerticesShape', 'NiAlphaProperty']
     strings = [root_name, 'BSX'] + [m.name for m in meshes]

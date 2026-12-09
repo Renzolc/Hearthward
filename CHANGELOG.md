@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.3 (DIAGNOSTIC build)
+- **The foundations and the Trophy Board have no collision in this build** (report 2026-12-08 7:30 PM ET: "still crashed", with 0.44.2). You walk through them and stand on the levelled ground inside the drum; that is expected. The point is to confirm the cause in one test.
+- Evidence: 0.44.2 was the loaded build. It deployed at 7:18:44 PM ET, the game started at 7:24:37 PM ET, and it crashed at 7:30:04 PM ET. The crash moved: 0.44.0 and 0.44.1 crashed at `SkyrimSE.exe+1059277` and `+0EE53D7` (bad offsets inside the 246-byte rigid body). 0.44.2 crashed at `SkyrimSE.exe+10B467F` (`mov r8d,[rdx+0x18]`, rdx = 0, a null read). That fault is on the background model-loading thread, with `bhkListShape`, `bhkConvexVerticesShape` and `bhkRigidBody` on the stack, the model is still `HWFoundationSmallDirt.nif`, and no Hearthward.dll frame appears. So the rigid body now parses, and the engine fails while building the list or convex Havok shapes.
+- The files are valid NIFs: nifly (the library behind PyNifly and Outfit Studio) loads them and saves them back byte for byte, the same as a vanilla tower base. The fault is therefore in what the Havok data says, not in how the file is laid out.
+- No other change: the esp, the DLL (still 0.44.0), the pelts and the textures are as in 0.44.2. `tools/art/foundation.py` has `DIAG_NO_COLLISION = True`.
+
 ## 0.44.2
 - **Fix: the 0.44.1 crash fix never reached the game** (report 2026-12-08 7:13 PM ET: "skyrim crashed again on camp start"). The 7:12 PM crash is the same one as at 5:01 PM: `EXCEPTION_ACCESS_VIOLATION` at `SkyrimSE.exe+0EE53D7` with `bhkRigidBody`, `bhkConvexVerticesShape` and a loose-file `BSStream` on the stack, loading `HWFoundationSmallDirt.nif`. The installed foundation and Trophy Board meshes still had the 0.44.0 hashes: the 0.44.1 deploy job waited for the Skyrim launcher script and the Proton loader as well as the game, and after a crash those stay alive until the next launch cleans them up, so it never ran. The deploy now waits only for `SkyrimSE.exe`.
 - The meshes are the 0.44.1 ones (every block byte-identical, 250-byte rigid body), except that each NIF now lists only the block types it uses, as vanilla files do (0.44.1 also listed an unused `NiAlphaProperty` in the foundations). The DLL and esp are still 0.44.0's.
