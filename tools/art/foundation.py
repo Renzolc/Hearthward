@@ -386,6 +386,9 @@ def write(path, root_name, meshes, shapes):
         blocks.append((7, ls))
         for pts, mat, kind in shapes:
             blocks.append((8, convex_bytes(pts, mat, kind)[0]))
+    # 0.44.2: declare only the block types this file uses (vanilla files never list unused types)
+    used = sorted({t for t, _ in blocks}); remap = {t: i for i, t in enumerate(used)}
+    types = [types[t] for t in used]; blocks = [(remap[t], d) for t, d in blocks]
     out = b'Gamebryo File Format, Version 20.2.0.7\n'
     out += struct.pack('<IBII', 0x14020007, 1, 12, len(blocks)) + struct.pack('<I', 100)
     out += _short('Renzo') + _short('') + _short('')
