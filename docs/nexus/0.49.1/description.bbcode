@@ -1,0 +1,663 @@
+[center][img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/banner.jpg[/img]
+[size=6][b][color=#e8c36a]HearthWard[/color][/b][/size]
+[size=4][b][color=#f3d27a]Camping, Lairs and Shelters[/color][/b][/size]
+[size=3][i]Pitch a real camp anywhere in Skyrim. Craft it piece by piece. Wrap it in a ward. Break it down and carry it to the next hill.[/i][/size]
+[size=2]Version 0.49.1 · by Renzo · for Skyrim SE 1.5.97, AE 1.6.640+ and 1.7.x[/size][/center]
+
+[center][img]https://raw.githubusercontent.com/Renzolc/Hearthward/main/docs/nexus/0.49.1/ward-dusk.jpg[/img]
+[size=2][i]The 0.49.1 ward at dusk: a soft dome over a raised foundation, the well beside it. A real in-game screenshot.[/i][/size][/center]
+
+[line]
+
+[center][size=5][b][color=#ff9a5a]WORK IN PROGRESS: EXPECT FREQUENT UPDATES[/color][/b][/size][/center]
+[quote]HearthWard is under active development. This is a relaunch of an older mod page, with a great deal rebuilt since (see [b]Why a re-release?[/b] below). New versions will come often, and some of them will change how things work. Saves are carried forward where I can, but this is early software: back up your saves, keep a clean save from before you install, and read the [b]Updating[/b] section before you update. Bug reports with your log file are welcome and are how this gets better.[/quote]
+[quote][b]Updating from 0.39.0 or older?[/b] Since 0.42.0 the plugin and DLL are named [font=Courier New]Hearthward.esp[/font] and [font=Courier New]Hearthward.dll[/font] (they were Renzo-Hearthward.*). Uninstall the old version in your mod manager first so the old files are gone, and never run both. A save made with the old plugin name loses its HearthWard records: pack up your camp before you switch, or start a new game. Settings are read from [font=Courier New]Hearthward.ini[/font]; the old Renzo-Hearthward.ini is still read if there is no new one.[/quote]
+[center][youtube]wHzDEPulanc[/youtube]
+[size=2][i]Showcase video: pitching a camp, crafting foundations, wards and furniture at the workbench, and breaking camp.[/i][/size][/center]
+
+[line]
+
+[size=5][b][color=#e8c36a]Your camp, wherever the road ends[/color][/b][/size]
+You are a Dragonborn who sleeps in ditches. HearthWard gives you something better: a [b]Camp Kit[/b] in your pack and a lesser power that [b]pitches a camp in front of you[/b]. A campfire, a Builder Workbench and a raised round foundation with its own stairs appear. Everything else you earn and craft: beds, benches, a cooking pot, forges, a stake fence, tents, banners, trophy boards, a camp well, a hitching post for your horse, a Route Planning Table for horse trips, even a stone fire pit and a wood chopping block.
+
+Stand the camp on a [b]round foundation with built-in stairs[/b] in five materials and three sizes, up to 30 m across. Put a [b]ward[/b] over it: one soft dome that holds hostiles at the edge, keeps the rain and snow off, rings its foot with glowing runes, ripples where an arrow or spell strikes it, and glows in any of eight colors. Your storage chests [b]keep their contents[/b] when you pack up. Crafting at your camp [b]borrows from those chests[/b]. When it is time to move on, break camp: every piece you built is stowed with its place remembered, and the ground, the grass and the rocks come back the way they were. Pitch again at the next camp and everything stands up in place.
+
+[b]What you get, in one list:[/b]
+[list]
+[*]Camp Kit and the [b]Set up Camp[/b] power: pitch, break and re-pitch anywhere outdoors, and in caves, dungeons, mines, ruins and forts (never in towns, inns, houses or shops).
+[*][b]One Builder Workbench crafting list[/b], Hearthfire style, in neat categories. Craft a piece and it goes into your hands to set down where you like; the well and the hitching post place themselves at the foot of the stairs.
+[*][b]Camp rank I to V[/b] from camp points: building, sleeping at camp, quests and the pelts you hang on the Trophy Board.
+[*][b]Round foundations with stairs[/b]: dirt, wood plank, flagstone, dressed stone and Nordic carved stone, each in Small, Medium and Large. Pieces are set flush on the surface, never floating and never sunk.
+[*][b]The ward[/b]: a soft dome that fits your foundation, with a rune ring on the ground and ripples where it is struck, in eight colors. No flicker.
+[*][b]Persistent storage[/b] per camp, a [b]Supplies Chest[/b], and [b]crafting from storage[/b].
+[*]A [b]camp well[/b] (Tears of Kyne aware), a [b]stone fire pit[/b], a [b]wood chopping block[/b] and a real [b]hitching post[/b] that finds your horse, with [b]A Horse's Life[/b] support. The campfire can be moved like any piece.
+[*][b]Route Planning Table[/b]: fast travel by horse from the world map (Survival Mode included), paid in [b]Horsefeed[/b].
+[*][b]Trophy Board[/b] with hanging pelts; the [b]Cat's Eye totem[/b] (night vision, Predator Vision aware); the [b]Alchemy totem[/b] (+200-500 gold and Alchemy experience on camp brews); [b]Garden planters[/b] with CACO-style soil; a [b]training dummy[/b].
+[*][b]Furniture tiers[/b] Rough to Noble, with real sleep bonuses; warmth at camp for Survival players.
+[*]Quest-gated pieces, [b]rested blessings[/b], a [b]Ward totem[/b] and six school [b]Lair Hearts[/b].
+[*]A [b]Camper's Guide[/b] book, an SKSE Menu Framework settings page, rebindable keys and an INI for everything.
+[/list]
+[size=2][i]Art note: the banner art on this page is AI-generated. Every in-game image on this page is a real screenshot.[/i][/size]
+
+[line]
+
+[size=5][b][color=#e8c36a]Why a re-release?[/color][/b][/size]
+This is the same project as the old [b]Hearthward - Summoned Lairs[/b] page, relaunched under a new name and a new page, because it has become a different mod. The old page described four prebuilt lairs raised by powers. Since then I have rebuilt almost all of it, and the old description no longer fits:
+[list]
+[*][b]Hearthfire-style crafting.[/b] The Fallout-style workshop and the prebuilt lairs are gone. One Builder Workbench, one crafting list, and every piece is a recipe.
+[*][b]Round material foundations with built-in stairs[/b] in five materials and three sizes, priced and ranked by both.
+[*][b]Level-free wards.[/b] One ward, a soft dome that fits your foundation, in eight colors. No more Lesser or Greater.
+[*][b]Persistent storage and crafting from storage[/b]: your chests keep their things through pack-up, and crafting stations use them.
+[*][b]Camp rank and points[/b] (5 / 15 / 30 / 50 / 80) with real ways to earn them, and cheap rank-0 basics so you can start at once.
+[*][b]The stone fire pit, the wood chopping block and a real hitching post[/b] that finds your horse.
+[*][b]Trophy Board pelts, furniture tiers with sleep bonuses, the Cat's Eye totem, the Camper's Guide book[/b] and a cleaned-up settings menu with rebindable keys.
+[*]Many fixes: ground and grass clearing, saved layouts, take-down recipes, pack-up and re-pitch that put every piece back.
+[/list]This is a different mod from the old page and it replaces it: [b]do not install both[/b]. The plugin is now [b]Hearthward.esp[/b] (it was Renzo-Hearthward.esp before 0.42.0), so saves made with the old plugin name do not carry over their HearthWard records.
+
+[b]If you have the old Hearthward installed (0.7.x from the old page):[/b] the cleanest way is to start a [b]new character or a clean save[/b], which is what I recommend while the mod is changing quickly. If you want to bring a save across, get [b]0.39.0[/b] from the Old files on the Files tab first (it still carries the old plugin name and does the migration): in your [b]old[/b] save pack up any standing lair or camp and empty the lair storage and any site chests, install 0.39.0 over the old mod, load the save (lair powers are taken away, standing lairs and styled camps are retired, their pieces go to a stash, styled bundles are refunded and old ledger points become camp rank), pack up your camp, save, then uninstall 0.39.0 and install this version. Make a backup save first.
+
+Updating HearthWard itself later: pack up your camp first when you can, install the new version over the old, and read the changelog on the Files tab for anything that affects saves. I will say so loudly when a version needs a clean save.
+
+[line]
+
+[size=5][b][color=#e8c36a]Help shape HearthWard[/color][/b][/size]
+[b]This mod is very much a work in progress, and I am looking for your input.[/b] What gets built next depends on what players want. New versions come often, and the roadmap near the bottom of this page is a list of ideas, not a promise: it will change with what you tell me.
+
+Tell me what you think:
+[list]
+[*][b]Posts tab[/b] on this page: feature ideas, how you play, what you would like a camp to do.
+[*][b]Bugs tab[/b]: anything broken. Please attach your [font=Courier New]Documents&#92;My Games&#92;Skyrim Special Edition&#92;SKSE&#92;Hearthward.log[/font] (a short description of what you did helps most).
+[*][b]GitHub Issues[/b]: [url=https://github.com/Renzolc/Hearthward/issues]github.com/Renzolc/Hearthward/issues[/url] for bug reports and feature requests.
+[/list]Some questions I would love answers to:
+[list]
+[*]Which [b]new lair types or camp themes[/b] would you want (a hunter's camp, a mage's retreat, a smith's forge, a vampire's roost, something else)?
+[*]Which [b]camp pieces[/b] are missing? What would make your camp feel like home?
+[*]Which [b]mods should it work with[/b]: horse mods, follower mods, survival mods, building mods, weather mods?
+[*]Which of the [b]planned features[/b] below do you want first: pets, raids, companions, hired staff, portal stones, permanent bases?
+[*]What feels [b]too fiddly, too expensive or too cheap[/b]: costs, ranks, points, the controls?
+[/list]Thank you for trying it. I read every report and every idea.
+
+[line]
+
+[size=5][b][color=#e8c36a]How it works, step by step[/color][/b][/size]
+
+[size=4][b][color=#f3d27a]1. Getting the Camp Kit and setting up camp[/color][/b][/size]
+[list=1]
+[*]Craft a [b]Camp Kit[/b] at [b]any tanning rack[/b]: 2 Leather, 2 Leather Strips, 2 Firewood.
+[*]The first time a Camp Kit enters your pack it teaches you the lesser power [b]Set up Camp[/b] (Magic menu, Powers) and gives you the [b]Camper's Guide[/b] book. The kit stays in your pack; you carry one at most.
+[*]Cast [b]Set up Camp[/b]. The camp is pitched [b]in front of you[/b], far enough out for the whole foundation, with the stairs (the camp's open front) facing you: a campfire, a [b]Builder Workbench[/b] and a free Small [b]dirt foundation[/b]. The campfire is laid unlit (with Campfire it is Campfire's own fire; without it, lighting costs 1 Firewood). The ground under the camp is levelled and blended back into the land; grass, plants, bushes, small and medium rocks and loose clutter inside it are hidden for as long as the camp stands and given back when you pack up.
+[*]What stops a camp: buildings, doors, big boulders or cliffs covering a fifth or more of the middle, people (your followers and horse do not count) and quest objects, and the refusal names them. Also a fight, or a hostile that detects you close by. Ground too steep for [font=Courier New]fCampMaxSlopeDegrees[/font] (12 by default) puts the camp on a flatter spot a short way off, or refuses if none is found. Not allowed inside walled cities, in towns, inns, houses and shops, or on ground under water. Caves, dungeons, mines, ruins, barrows and forts are fine.
+[*]Cast the power at your camp again and it asks one question: [b]Break camp?[/b] (Break camp or Cancel). Break camp and every piece you built is stowed with its spot remembered, the ground goes back, the hidden grass and rocks come back, and your storage keeps its contents. Pitch again anywhere and everything stands up in its place.
+[/list]
+[size=4][b][color=#f3d27a]2. The Builder Workbench: one crafting list[/color][/b][/size]
+Walk up to the workbench and use it (E). It opens the game's own crafting menu, in the Hearthfire style: [b]every piece of your camp is a recipe[/b], shown with its materials and a short description of what it does and where it will stand. With the mod [b]Crafting Categories[/b] (Exit-9B) the list is under a HEARTHWARD section; without it everything is under MISC.
+[list]
+[*][b]Categories:[/b] Rugs, Structures, Foundations, Ward Colors, Furniture (Rough, Common, Fine, Noble), Storage, Crafting Stations, Farming, Camp Utilities, Decor, Lighting, Wards, Quest Items, Camper's Guide and Take down. Every Take down category lists the take-down entries for its own pieces.
+[*][b]Rank gates what you see.[/b] A recipe shows only when your camp rank allows it. Rank 0 basics are always there. The Ward bubble and Ward totem are always listed; below camp rank II they show as locked, with the rank they need, and crafting one builds nothing and gives the materials back.
+[*][b]Craft, then place.[/b] A placeable piece closes the menu and goes into your hands: look where you want it, turn and raise it, and set it down. Insert or Esc puts it back. [b]The camp well and the hitching post are not held:[/b] crafting one places it at once at the foot of the stairs (well on the left, post on the right). Foundations, wards, ward colors and take-downs are not placed by hand either.
+[*][b]Swapping.[/b] Pieces that share a spot (the shelters, rugs, chests, seats, tables, lights) swap. A new piece takes the first free spot of its group; if every spot is taken it replaces the first one holding a different piece, and [b]the old piece's materials come back to your pack[/b], along with whatever it held. Storage works the same way: crafting another storage style swaps it and everything inside moves across.
+[*][b]Take down.[/b] Every group of pieces has a [b]Take down: group[/b] recipe that appears only while something of that group stands. "Take down: (everything)" clears every piece you built; the fire, bench and foundation stay.
+[*][b]Saved layout.[/b] Where you set a piece down is remembered relative to the camp. Crafting that piece again, or pitching camp somewhere new, puts it back there. [b]Reset camp layout[/b] in the menu forgets every saved place; [b]Re-snap camp[/b] (Camp options) puts every floor piece back onto the surface under it.
+[/list][b]Rank-0 basics, ready from your first camp:[/b] Bedroll (1 Leather, 2 Leather Strips), Cooking pot (1 Firewood, 1 Iron Ingot), Storage chest (4 Firewood, 1 Leather Strips), Firewood pile (4 Firewood), Lantern (1 Iron Ingot), Candle stand (1 Firewood, 1 Leather Strips), Tanning rack (3 Firewood, 2 Leather Strips), Trophy board (2 Firewood, 1 Leather Strips), Hitching post (3 Firewood, 1 Leather Strips), Wood chopping block (1 Firewood, 1 Iron Ingot), Camp well (6 Firewood, 2 Iron Ingot, 1 Bucket), Supplies chest (6 Firewood, 2 Iron Ingot, 2 Leather Strips), Lamp post (2 Iron Ingot, 2 Firewood), Candelabra (2 Iron Ingot), Fire bowl (2 Iron Ingot, 1 Firewood), rugs and fur rugs.
+
+[size=4][b][color=#f3d27a]3. Placing and moving pieces[/color][/b][/size]
+Look at a piece of your camp and press the [b]move key[/b] (K by default): the piece follows your view onto the ground, the foundation or another piece. All of these keys can be rebound in the menu or the INI.
+[list]
+[*][b]K[/b]: pick up the piece you are looking at. [b]Mouse wheel[/b], or [b]Z / X[/b]: turn it.
+[*][b]Alt + wheel[/b], or [b]Page Up / Page Down[/b]: raise or lower. [b]Ctrl + wheel[/b], or [b]Home / End[/b]: nearer or farther.
+[*][b]B[/b]: snap to a grid and angle on or off. [b]N[/b]: lean with the surface on or off.
+[*][b]Click, E or K[/b]: set it down. [b]Insert[/b] (or Esc): put it back where it was. [b]/[/b]: send it to its own spot. [b]Delete or Backspace[/b] while holding a piece you built: delete it, with its materials and contents coming back to you.
+[*]The [b]campfire can be moved too[/b] (look at it, K, K again where you want it); the fire pit, the cooking spit and the fire's flames and light follow it. The ward and foundations cannot be moved. Pieces are held by the game's own physics lock, so nothing gets knocked over or picked up by accident, and a piece let go stays where you put it.
+[/list]
+[size=4][b][color=#f3d27a]4. Camp rank and points[/color][/b][/size]
+Your camp ranks up by earning points: [b]rank I at 5, II at 15, III at 30, IV at 50, V at 80[/b]. Rank is never lost, and a higher rank opens more of the list (each piece's rank is in the list of every workbench piece below). Points come from:
+[list]
+[*]Building a [b]kind of piece for the first time[/b]: 2 each.
+[*][b]Sleeping at camp[/b] for 6 hours or more: 1 a day.
+[*]Finishing a [b]quest that opens a piece[/b]: 5.
+[*][b]Offering pelts[/b] at the Trophy Board: wolf or fox 2, ice wolf 3, bear 4, snow bear or sabre cat 6, snowy sabre cat 8. [b]Greymantle and White Stag pelts: 25.[/b]
+[/list]Notices tell you what you earned and how far it is to the next rank.
+
+[size=4][b][color=#f3d27a]5. Foundations[/color][/b][/size]
+Every camp stands on a [b]round foundation[/b]: a fieldstone drum under one closed timber ring, the floor flush with the ring, with [b]stairs built in[/b] (20-unit steps over a 32-degree walkable ramp) on the side that faced you when you pitched. It starts as a free Small dirt foundation. Under [b]Foundations[/b] you can lay another, [b]one at a time[/b]: crafting one swaps it in and gives the old one's materials back; your pieces stay standing and are re-seated on the new floor. A foundation is fixed (no move key); [b]Take down: foundation[/b] returns it to the dirt foundation.
+[list]
+[*][b]Sizes:[/b] Small about 12 m across, Medium 20 m, Large 30 m.
+[*][b]Materials:[/b] Dirt, Wood plank, Flagstone, Dressed stone and Nordic carved stone, each with checked walkable collision. (Pelt-covered foundations were retired in 0.47.0; a saved one becomes the wood plank foundation of the same size.)
+[*][b]Ground:[/b] the ground under and around the foundation is levelled, the stair corridor is cleared, and plants, rocks and clutter in the way are hidden and restored when you pack up or swap to a smaller size. Ground too rough is refused with a message.
+[*][b]Everything sits on the surface.[/b] Every piece that rests on the foundation or the ground is measured after it appears and set flush, never floating above and never sunk into it. The camp is built in order on each pitch and load: ground, then foundation, then everything else.
+[/list][code]
+Material             Small                      Medium                     Large
+Dirt                 free (default pad)         0:  4 FW, 1 Fe             I:  8 FW, 2 Fe
+Wood plank           0:  10 FW, 2 Fe            I:  18 FW, 4 Fe            II:  30 FW, 6 Fe, 2 St
+Flagstone            I:  6 Qr, 6 Fe             II:  10 Qr, 10 Fe, 2 St    III:  16 Qr, 14 Fe, 6 St
+Dressed stone        II:  8 Fe, 4 St, 1 Qs      III:  12 Fe, 8 St, 2 Qs    IV:  14 St, 3 Qs, 4 Cor
+Nordic carved stone  II:  12 Qr, 6 Fe, 4 St     III:  20 Qr, 10 Fe, 8 St   IV:  30 Qr, 16 St, 4 Cor
+FW firewood, Fe iron ingot, St steel ingot, Qr quarried stone, Qs quicksilver ingot, Cor corundum ingot.
+The numeral is the camp rank needed (0 = none).
+[/code]
+[size=4][b][color=#f3d27a]6. The ward[/color][/b][/size]
+The [b]Ward bubble[/b] (Wards, camp rank II) is made from a filled Common soul gem, 2 Void Salts and 2 Refined Moonstone. It has [b]no levels and no sizes[/b]: its radius is your foundation's plus a margin (about 7, 11 or 16 m for a small, medium or large foundation), and it grows or shrinks when you swap the foundation. Since 0.49.0 it is one calm, soft dome:
+[list]
+[*]a clean pale shell, nearly clear face-on, glowing only at its edge and where it meets the ground. Nothing scrolls, pulses or redraws at rest, so it does not flicker;
+[*]glowing [b]Elder Futhark runes[/b] ring its foot on the ground, with faint wisps rising;
+[*]where an arrow, a spell or an enemy meets the ward, a round [b]ripple of hexagons[/b] flares on the dome and fades within a second;
+[*]hostiles are held at the edge of your camp; rain and snow are hidden (the sky and light stay the same), and it is warm inside;
+[*]you choose its color at the bench under [b]Ward Colors[/b] (free): [b]Azure, Sun gold, Emerald, Crimson, Violet, Frost, Ember, Dusk[/b]. The color changes at once and is saved per save.
+[/list]The [b]Ward totem[/b] (Wards, camp rank II: 4 Iron Ingot, 4 Steel Ingot, 2 Leather Strips) also holds hostiles at the edge of the place while you are there. The lair dome from the Lair Hearts uses the same new look.
+
+[size=4][b][color=#f3d27a]7. Persistent storage and crafting from storage[/color][/b][/size]
+[b]Storage that stays.[/b] Each camp keeps a hidden holding container. When you break camp, take a storage chest down at the bench, or summon your camp again, the contents of your chests (Storage chest, Chest of drawers, Hunter's chest, Caravan trunk) go into it instead of your pack. The next storage chest you build at that camp takes them out again. Every move is logged. A chest that is still standing keeps what it holds. (Off: [font=Courier New]bCampStorage=0[/font], contents go to your pack as before.)
+
+[b]Crafting from storage.[/b] When you use a crafting station at your camp (forge, smelter, tanning rack, cooking, alchemy, enchanting, the Builder Workbench), the plain materials in that camp's storage are [b]lent to you[/b] while the crafting menu is open, and what is left goes back to its container when you close it. Storage is used before your own items.
+[list]
+[*]Only [b]plain[/b] things: miscellaneous items, ingredients, soul gems and food with no extra data. Never stolen, quest or named items, and, since 0.46.0, with no carry limit while the crafting menu is open ([font=Courier New]bLoanCarryLimit=1[/font] brings the old limit back).
+[*]The loan is saved while the menu is open: a game saved with the menu open settles it on load, and a crash loses nothing.
+[*]It switches itself off when another craft-from-containers mod (Linked Crafting Storage, Crafting Inventory Extender, Craft From Containers) is installed. Switch: [font=Courier New]bCraftFromStorage[/font].
+[/list]
+[size=4][b][color=#f3d27a]8. Camp well, chopping block, stone fire pit, hitching post[/color][/b][/size]
+[b]Camp well[/b] (rank 0: 6 Firewood, 2 Iron Ingots, 1 Bucket). The vanilla farm well, standing at the foot of the stairs on the left. With [b]Tears of Kyne[/b] it is one of that mod's wells: activate it to refill a waterskin, fill your empty bottles and drink your fill. Without Tears of Kyne it gives a CACO Jug of Water, or with neither mod a drink. Crafting it places it at once; it is set on the lowest ground under its footprint with a stone skirt that matches its base, so on a slope the high side sinks into the hill and the low side never hangs in the air.
+
+[b]Wood chopping block[/b] (rank 0: 1 Firewood, 1 Iron). The vanilla chopping block, with its own chopping and its own Woodcutter's Axe check. When you get up, the firewood you chopped goes into a storage chest at your camp ("+N Firewood to camp storage"), or stays in your pack if you have no chest standing.
+
+[b]Stone fire pit[/b] (camp rank I: 4 Firewood, 2 Iron). A ring of squared stone blocks laid round your campfire. Your campfire is untouched: it keeps its fire, light, cooking, warmth, the Campfire mod's functions and crafting from storage. While the pit stands, the campfire's own round ring of stones is hidden so the two do not overlap. It follows the fire when you move it, packs up with the camp and "Take down: fire pit" gives the materials back.
+
+[b]Hitching post[/b] (rank 0: 3 Firewood, 1 Strip). It stands at the foot of the stairs on the right, and a hitched horse stands on the land on the side away from the camp, never on the foundation. Activate it ("Hitch horse") and your horse (within about 115 m) is brought to the post and held there until you mount it, walk off leading it, activate the post again, or the post is taken down. How it finds [i]your[/i] horse, in this order, first match wins:
+[list=1]
+[*]the horse the game says you rode last;
+[*]the horse HearthWard saw you mount (remembered in your save);
+[*]a loaded horse that is yours: you are its owner, or it is in the vanilla player-horse faction, or in a horse mod's player-horse faction or list. Built in: [b]A Horse's Life[/b] (2.2 supported; its wild and for-sale horses are never taken). Other horse mods can be added in the INI: [font=Courier New]sHorseFactions=Plugin.esp|0xLocalFormID, ...[/font];
+[*]failing all that, the nearest loaded horse within about 34 m that is not hostile, not someone else's and not wild.
+[/list]No masters are needed: these mods are looked up by name while the game runs and skipped if they are not installed. With A Horse's Life the hitched horse is told to Wait through that mod's own function, so its follow package no longer walks it off the post; with other horse mods the post lets go after three put-backs and hands the horse back. If it cannot find a horse, the log lists every horse nearby with its owner and factions. [font=Courier New]bSummonHorseToPost=1[/font] makes a horse that is nearby walk over.
+[b]Horse's Rest:[/b] sleep an hour or more at your camp with your horse within 40 m and it gets Horse's Rest for 12 game hours (+50 Stamina and +50% stamina regeneration; it does not stack) ([font=Courier New]bHorseRest[/font]).
+
+[size=4][b][color=#f3d27a]9. Trophy Board and hanging pelts[/color][/b][/size]
+The [b]Trophy Board[/b] (rank 0) is where you [b]Offer Pelts[/b] for camp points (see the table above). Each kind of pelt you have offered then [b]hangs on the board[/b], best first, in two rows of three: 3 / 3 / 4 / 5 / 6 / 6 hides by camp rank. The top row always has a plain hide, and the Greymantle and White Stag trophies hang in the centre column. They follow the board and go when it does.
+
+[size=4][b][color=#f3d27a]10. Furniture tiers and sleep[/color][/b][/size]
+Beds, chairs, benches, tables and shelves come in four tiers: [b]Rough, Common, Fine, Noble[/b] (Bedroll / Bed / Fine bed / Noble bed; Stool / Chair / Fine chair / Noble chair; and so on). Higher tiers cost more and need a higher rank. [b]Noble[/b] pieces are made only after you own a house (read from your house keys). What sleeping does depends on the bed:
+[list]
+[*]Rough (Bedroll): no bonus.
+[*]Common (Bed): [b]Rested[/b], 8 hours.
+[*]Fine bed: [b]Well Rested[/b], 8 hours.
+[*]Noble bed: Well Rested for [b]12 hours[/b], and you wake with Health, Magicka and Stamina full.
+[/list]Sleeping again at camp refreshes the timer. Only Hearthward beds at your camp give these.
+
+[size=4][b][color=#f3d27a]11. Cat's Eye totem[/color][/b][/size]
+Build the [b]Cat's Eye totem[/b] (rank I, Quest Items: 2 Leather, 1 Wolf Pelt), a carved Falmer totem beside your Trophy Board. While it is built you have [b]night sight for good[/b]; packing up does not take it away and it stands again when you pitch. Only taking it down at the bench removes it. With [b]Predator Vision[/b] installed it grants exactly what that mod's own cheats give (Night Vision and Predator Vision), and you use the mod's own keys and settings; a cheat you ticked yourself is never touched. Without the mod you get the vanilla Night Eye power.
+
+[size=4][b][color=#f3d27a]12. Unlockables: pieces that wait for you[/color][/b][/size]
+Some pieces stay hidden at the bench until you have done something in the world, and a notification tells you when one opens:
+[list]
+[*][b]Joined the Imperial Legion[/b] (Joining the Legion): Imperial tent, large Imperial tent, Imperial wall and gate, gate tower, keep tower, Imperial banner.
+[*][b]Joined the Stormcloaks:[/b] Stormcloak banner.
+[*][b]Finished The Bloodstone Chalice[/b] (Dawnguard): Blood chalice.
+[*][b]Own a house:[/b] the Noble furniture tier.
+[/list]
+[size=4][b][color=#f3d27a]13. Ward totem and Lair Hearts[/color][/b][/size]
+Your camp can take on the feel of a school of magic. The [b]Wards[/b] category holds the [b]Ward totem[/b] (rank II; while you are there hostiles are held at the edge of the place) and [b]Quest Items[/b] holds six [b]Lair Hearts[/b] (rank III, one per school: [b]Mercy[/b], [b]Stone[/b], [b]Sigils[/b], [b]Tonal[/b], [b]Flame[/b], [b]Veils[/b]). A Heart's recipe appears once you are attuned to its school (attunement opens at camp rank III, using the same skill rules as in earlier versions). Place a Heart and your camp is attuned: you get the school's ability while you are there (Mercy heals you and your allies; Stone holds the ground and returns stamina; Sigils returns magicka and heals your summons; Tonal returns stamina and magicka; Flame burns hostiles inside; Veils makes far-off hostiles lose your trail) and the school's [b]rested blessing[/b] when you sleep there. One Heart attunes a place; to change schools, store the Heart and place another.
+
+[size=4][b][color=#f3d27a]14. The Camper's Guide[/color][/b][/size]
+A book, [b]Hearthward: A Camper's Guide[/b], arrives with your first Camp Kit: 14 short pages covering the camp, the bench, controls, foundations, wards, storage, furniture, sleeping, take-down, unlockables, the Cat's Eye, the Alchemy totem and planters, and rank. If you lose it, it is free in the bench's [b]Camper's Guide[/b] category.
+
+[size=4][b][color=#f3d27a]15. Alchemy totem, garden planters and the training dummy[/color][/b][/size]
+Build the [b]Alchemy totem[/b] (rank II, [b]Quest Items[/b]: 2 Firewood, 2 Leather Strips, 1 Ectoplasm), a hagraven's pole that stands beside your alchemy lab. While it is built at a site, potions and poisons you brew at an alchemy lab standing at that site are [b]worth more[/b]: each boosted brew gains a random [b]200-500 gold[/b] of value and an Alchemy experience bonus of [b]100-500%[/b] of the brew's own experience, by tier (the higher the gold roll, the bigger the bonus). The limit is [b]5 boosted brews[/b], then the totem rests [b]30 minutes of real time[/b] (brews while it rests are ordinary; the wall clock is kept in your save, so the rest runs on with the game closed). Each boosted brew says the gold and how many are left. Brews made anywhere else, and potions you already carry, are not changed. Packing up keeps it; only taking it down at the workbench withdraws it. Settings: [font=Courier New]bAlchemyTotem, iAlchemyTotemGoldMin/Max, iAlchemyTotemPotions, fAlchemyTotemCooldownMinutes, iAlchemyTotemXPMinPct/MaxPct[/font].
+
+The two [b]garden planters[/b] list under [b]Farming[/b] and share three spots down the right of the camp (either kind in each spot). The [b]Garden planter[/b] (rank I: 4 Firewood, 1 Leather Strips) has one plot; the [b]Large garden planter[/b] (rank II: 8 Firewood, 2 Iron Ingot, 2 Leather Strips) has three. They work like CACO's soil: activate one and choose [b]Do nothing / Plant crop / Clear planter / Fertilize soil[/b]. [b]Plant crop[/b] opens the planter's Soil with the seeds and ingredients you carry that can be planted; each one you take is planted in the next empty row ("Item planted."). [b]Fertilize soil[/b] takes one Bone Meal and speeds growth for a while. Anything a flora or tree in your load order yields counts; dead animals, fish, eggs, nests and clams do not. A plot is ready [b]12 in-game hours[/b] later ([font=Courier New]fPlanterHours[/font]); activate the planter to harvest [b]3[/b] of that ingredient per ripe plot ([font=Courier New]iPlanterYield[/font]). The plant stays and grows again. What is planted is kept with the spot, not the piece: packing up and re-pitching keep it, and the clock keeps running. Taking a planter down gives back what was planted, plus the yield if it was ripe.
+
+The [b]training dummy[/b] (Camp Utilities, rank II) teaches a little One-Handed, Two-Handed or Block, up to 5 skill level-ups, then it rests 30 minutes of real time.
+
+[size=4][b][color=#f3d27a]16. Route Planning Table and Horsefeed[/color][/b][/size]
+The [b]Route Planning Table[/b] (Camp Utilities, camp rank II: 6 Firewood, 2 Leather Strips, 1 Iron Ingot) is the vanilla war-room table with its campaign map. Activate it ("Plan route") with [b]your own horse nearby[/b] (within about 110 m) and horse feed, and the world map opens: you can fast travel from it, [b]Survival Mode included[/b] (it works from this map only; Survival Mode Improved's block is lifted just for it and put back). Your horse comes along, the trip costs [b]Horsefeed[/b] (one per 6 map cells, scaled by A Horse's Life's needs rate when installed, at least one; camp storage first, then your pack), and the horse then rests 24 game hours. When you arrive, the camp you rode away from is broken down and its bundle is back in your pack.
+
+[b]Horsefeed[/b] is cooked at any cooking pot from vanilla vegetables and fruit: for example 3 carrots, 2 red apples, 3 potatoes or 3 leeks make one; 2 wheat, a carrot and an apple make two.
+
+[size=4][b][color=#f3d27a]17. Supplies Chest, loans and warmth[/color][/b][/size]
+The [b]Supplies Chest[/b] (Storage, rank 0: 6 Firewood, 2 Iron Ingots, 2 Leather Strips) is a camp storage piece like the others. Activating any storage piece asks: [b]Open[/b], [b]Store all supplies[/b] (everything you carry that a crafting recipe in your load order uses, plus every ingredient and horse feed; favorites, quest items and gold stay with you) or, without Campfire, [b]Light the camp fire (1 Firewood)[/b]. There is [b]one storage container per camp[/b] with one shared inventory; crafting stations at the camp borrow from it. [b]Warmth at camp:[/b] inside the camp (its ward, foundation or levelled ground) or near its fire your Survival cold recovers gradually, so you are never colder there ([font=Courier New]bCampWarmth[/font]). The Camp ledger (Camp options) shows the camp styles and what each needs.
+
+[size=5][b][color=#e8c36a]Items, buffs and effects[/color][/b][/size]
+The lists below are for [b]version 0.49.1[/b], taken from the plugin records (Hearthward.esp) and the source at tag 0.49.1. Every magnitude, cost, weight, value and duration is a default from that data. A few durations and toggles can be changed in the HearthWard menu; that is noted where it matters.
+
+Older leftover recipes still sit in the plugin from earlier versions (the five themed camp bundles, site-upgrade teas and wines, Hunter's Jerky, shrine tokens, a prebuilt-lair spell tome, and the old named camp-sleep buffs). They are gated off for a new 0.49.1 camp and are not listed here.
+
+[size=4][b][color=#f3d27a]Kits, the guide, and Set up Camp[/color][/b][/size]
+[list]
+[*][b]Camp Kit[/b] — weight 6, value 60. Crafted at a tanning rack from 2 Leather, 2 Leather Strips and 2 Firewood. You can hold one in the pack. The recipe also needs a free camp slot (one by default) and will not craft a second kit while you already have one, or while a camp of this kind is already standing. The first kit teaches the lesser power [b]Set up Camp[/b]. Packing the camp returns the kit.
+[*][b]Set up Camp[/b] — a lesser power, no weight or value. Cast it outdoors: a campfire, a Builder Workbench and a small dirt foundation appear. The dirt foundation has no recipe. The workbench itself has no second recipe; the one that appears with the camp is the bench you use.
+[*][b]Hearthward: A Camper's Guide[/b] — a book, weight 1, value 0. It arrives with your first Camp Kit (short pages on the camp, the bench, controls, foundations, wards, storage, furniture, totems and planters). If you lose it, it is free in the Builder Workbench category [b]Camper's Guide[/b] (no ingredients).
+[/list]Workbench kit tokens are consumed as soon as you craft them: the piece is placed at once, so their inventory weight and value do not matter. Take-down recipes in the [b]Take down[/b] category are not items; each one removes a group of standing pieces and returns their materials.
+
+[size=4][b][color=#f3d27a]Foundations[/color][/b][/size]
+Every camp stands on one round foundation at a time. Crafting a new foundation at the Builder Workbench (category [b]Foundations[/b]) swaps it in and returns the old foundation's materials. Sizes: Small, radius 435 units (about 12 m across); Medium, 696 (about 20 m); Large, 1044 (about 30 m). Each has stairs built in.
+
+[spoiler]
+[list]
+[*][b]Dirt foundation, small[/b] — the starter pad that appears with Set up Camp. No recipe, no materials. About 12 m across. No rank needed.
+[*][b]Dirt foundation, medium[/b] — 4 Firewood, 1 Iron Ingot. Requires no camp rank needed. About 20 m across.
+[*][b]Dirt foundation, large[/b] — 8 Firewood, 2 Iron Ingot. Requires camp rank I. About 30 m across.
+[*][b]Wood plank foundation, small[/b] — 10 Firewood, 2 Iron Ingot. Requires no camp rank needed. About 12 m across.
+[*][b]Wood plank foundation, medium[/b] — 18 Firewood, 4 Iron Ingot. Requires camp rank I. About 20 m across.
+[*][b]Wood plank foundation, large[/b] — 30 Firewood, 6 Iron Ingot, 2 Steel Ingot. Requires camp rank II. About 30 m across.
+[*][b]Flagstone foundation, small[/b] — 6 Quarried Stone, 6 Iron Ingot. Requires camp rank I. About 12 m across.
+[*][b]Flagstone foundation, medium[/b] — 10 Quarried Stone, 10 Iron Ingot, 2 Steel Ingot. Requires camp rank II. About 20 m across.
+[*][b]Flagstone foundation, large[/b] — 16 Quarried Stone, 14 Iron Ingot, 6 Steel Ingot. Requires camp rank III. About 30 m across.
+[*][b]Dressed stone foundation, small[/b] — 8 Iron Ingot, 4 Steel Ingot, 1 Quicksilver Ingot. Requires camp rank II. About 12 m across.
+[*][b]Dressed stone foundation, medium[/b] — 12 Iron Ingot, 8 Steel Ingot, 2 Quicksilver Ingot. Requires camp rank III. About 20 m across.
+[*][b]Dressed stone foundation, large[/b] — 14 Steel Ingot, 3 Quicksilver Ingot, 4 Corundum Ingot. Requires camp rank IV. About 30 m across.
+[*][b]Nordic carved stone foundation, small[/b] — 12 Quarried Stone, 6 Iron Ingot, 4 Steel Ingot. Requires camp rank II. About 12 m across.
+[*][b]Nordic carved stone foundation, medium[/b] — 20 Quarried Stone, 10 Iron Ingot, 8 Steel Ingot. Requires camp rank III. About 20 m across.
+[*][b]Nordic carved stone foundation, large[/b] — 30 Quarried Stone, 16 Steel Ingot, 4 Corundum Ingot. Requires camp rank IV. About 30 m across.
+[/list]
+[/spoiler]
+
+[size=4][b][color=#f3d27a]Ward bubble, ward colors, and the ward totem[/color][/b][/size]
+[list]
+[*][b]Ward bubble[/b] — 1 Filled Common Soul Gem, 2 Void Salts, 2 Refined Moonstone. Requires camp rank II (listed as locked below that). Crafted in [b]Wards[/b]. One recipe, no levels: the dome fits the foundation you are standing on (foundation radius plus 60 units). Hostiles are held at the edge of the ward. The notice is: "The ward holds them at the edge of your camp." Colors do not change the hold.
+[*][b]Ward Colors[/b] — eight free recipes (no ingredients) in the [b]Ward Colors[/b] category: [b]Azure[/b], [b]Sun gold[/b], [b]Emerald[/b], [b]Crimson[/b], [b]Violet[/b], [b]Frost[/b], [b]Ember[/b], [b]Dusk[/b]. They are shown while a ward stands (the current color is hidden). Appearance only.
+[*][b]Ward totem[/b] — 4 Iron Ingots, 4 Steel Ingots, 2 Leather Strips. Requires camp rank II. A standing totem that holds hostiles at the camp edge the same way the ward does (a Heart of Stone, below, also extends hold).
+[/list]The Lesser and Greater ward-bubble recipes were retired in 0.37.3.
+
+[size=4][b][color=#f3d27a]Storage, trophy board, totems, and camp tools[/color][/b][/size]
+Containers list under [b]Storage[/b] at the workbench (chests, trunks and racks). Other tools are in their own categories; full costs are also in the workbench table.
+[list]
+[*][b]Storage chest[/b] — 4 Firewood, 1 Leather Strips. Rank 0. Camp storage: if a chest stands here and camp storage is on (the default), firewood you chop at the camp's chopping block is moved into the chest when you get up; otherwise it stays in your pack. The amount is whatever the vanilla chopping action just added, not a fixed number.
+[*][b]Hunter's chest[/b] — a second chest (Furniture I rank, camp rank I). [b]Caravan trunk[/b] (camp rank I) and [b]Chest of drawers[/b] (camp rank IV) are further containers in the same category.
+[*][b]Weapon rack[/b] and [b]Bow rack[/b] — camp rank II. Containers, listed under Storage.
+[*][b]Trophy board[/b] — 2 Firewood, 1 Leather Strips. Rank 0, [b]Quest Items[/b]. Activate it to offer pelts from your pack (see Pelts below). Offered hides hang on the board's crossbars.
+[*][b]Cat's Eye totem[/b] — 2 Leather, 1 Wolf Pelt. Requires camp rank I, [b]Quest Items[/b]. Once built it stays with the camp until you take it down at the workbench; packing up does not withdraw it. With [font=Courier New]Predator Vision.esp[/font] it grants that mod's [b]Night Vision[/b] and [b]Predator Vision[/b] the same way the mod's own MCM cheats do, and it will not touch a cheat you already ticked. Without that mod it grants the vanilla lesser power [b]Night Eye[/b] (the code comments the vanilla duration as 60 seconds; this was not re-read from Skyrim.esm).
+[*][b]Alchemy totem[/b] — 2 Firewood, 2 Leather Strips, 1 Ectoplasm. Requires camp rank II, [b]Quest Items[/b]. Stands beside the alchemy lab. While it is built at a site, brews at that site's alchemy lab gain a random 200-500 gold of value and an Alchemy experience bonus of 100-500% by tier, 5 boosted brews, then a 30-minute real-time rest. Brews made anywhere else, and potions you already carry, are not changed. Packing up keeps it; only taking it down at the workbench withdraws it.
+[*][b]Garden planter[/b] — 4 Firewood, 1 Leather Strips. Requires camp rank I, [b]Farming[/b]. One plot. Activate it to plant a crop or ingredient from your pack (anything a flora or tree in your load order yields; dead animals, fish, eggs, nests and clams do not count). A plot is ready 12 in-game hours later ([font=Courier New]fPlanterHours[/font]); harvest gives 3 of that ingredient ([font=Courier New]iPlanterYield[/font]), and the plant grows again. What is planted is kept with the spot when you pack up, and the clock keeps running. Empty the planter, or take it down, to get back what was planted (plus the yield if it was ripe).
+[*][b]Large garden planter[/b] — 8 Firewood, 2 Iron Ingot, 2 Leather Strips. Requires camp rank II, [b]Farming[/b]. Three plots, each planted on its own; otherwise the same as the garden planter. The two planters share three spots down the right of the camp (either kind in each).
+[*][b]Hitching post[/b] — 3 Firewood, 1 Leather Strips. Rank 0, Camp Utilities. Stands at the foot of the stairs on the right. Activate it to hitch your horse (last ridden, or the horse the finder chooses). The horse waits there until you mount it.
+[*][b]Camp well[/b] — 6 Firewood, 2 Iron Ingot, 1 Bucket. Rank 0, Camp Utilities. Stands at the foot of the stairs on the left; "Draw water" (Tears of Kyne refill, CACO Jug of Water, or a drink).
+[*][b]Route Planning Table[/b] — 6 Firewood, 2 Leather Strips, 1 Iron Ingot. Camp rank II, Camp Utilities. "Plan route": horse fast travel from the world map for Horsefeed.
+[*][b]Supplies Chest[/b] — 6 Firewood, 2 Iron Ingot, 2 Leather Strips. Rank 0, Storage. Open, or Store all supplies.
+[*][b]Horsefeed[/b] — cooked at any cooking pot from vanilla vegetables and fruit.
+[*][b]Wood chopping block[/b] — 1 Firewood, 1 Iron Ingot. Rank 0. Use it with a Woodcutter's Axe in your pack. Chopped firewood goes to a standing storage chest, or stays in the pack.
+[*][b]Stone fire pit[/b] — 4 Firewood, 2 Iron Ingots. Requires camp rank I, Camp Utilities.
+[*][b]Cooking pot[/b] — 1 Firewood, 1 Iron Ingot. Rank 0. A cooking station for vanilla recipes, and where Horsefeed is cooked.
+[*][b]Training dummy[/b] — 6 Firewood, 2 Leather. Camp rank II, Camp Utilities. Hits on a dummy you placed at camp can teach a little skill: [b]One-Handed[/b] or [b]Two-Handed[/b] from the matching weapons, or [b]Block[/b] from a shield bash. Defaults: +1.5 skill experience per rewarded hit, at most 40 rewarded hits per game hour, 5 skill level-ups and then a 30-minute real-time rest, and nothing once that skill's base is 50 or higher. Fists, bows, staffs and spells teach nothing.
+[*][b]Tents[/b] and other shelters — crafted at the workbench under Structures (costs in the table below). A placed tent shelter, and the inside of the ward, restore warmth (see Warmth below).
+[/list]
+[size=4][b][color=#f3d27a]Furniture tiers and sleep[/color][/b][/size]
+Beds, chairs, benches, tables and shelves come in four tiers, each in its own workbench category. Sleep bonuses apply only when you sleep in a Hearthward bed at your camp or base, for at least 6 game hours (the default minimum). A new sleep refreshes the bonus; it does not stack with an earlier one from this system. The spells are vanilla [b]Rested[/b] and [b]Well Rested[/b]; this mod applies them and sets how long they last. Vanilla skill-XP percentages were not re-read from Skyrim.esm, so they are not quoted here. If you already have the game's own Well Rested, the mod does not retimer that existing spell.
+
+[list]
+[*][b]Bedroll[/b] (Furniture: Rough, rank 0) — 1 Leather, 2 Leather Strips. Rough tier: no sleep bonus from the bed itself.
+[*][b]Bed[/b] (Furniture: Common) — 4 Firewood, 2 Leather, 1 Linen Wrap. The workbench recipe requires camp rank IV. Sleep: vanilla [b]Rested[/b] for 8 game hours.
+[*][b]Fine bed[/b] (Furniture: Fine) — 6 Firewood, 4 Leather, 3 Linen Wrap. Requires camp rank IV. Sleep: vanilla [b]Well Rested[/b] for 8 game hours.
+[*][b]Noble bed[/b] (Furniture: Noble) — 8 Firewood, 3 Steel Ingots, 6 Linen Wrap. Requires camp rank IV, and only if you own a house. Sleep: vanilla [b]Well Rested[/b] for 12 game hours, and Health, Magicka and Stamina are fully restored on waking.
+[/list]The other furniture in those tiers is seating, tables and shelves (stool / chair / fine chair / noble chair, and the matching benches, tables and shelves). Costs and ranks are in the workbench table. Noble chair, bench, table and shelf use the same house-ownership gate as the noble bed. The Common [b]Bed[/b] and the [b]Fine bed[/b] both take camp rank IV because their catalog category is Furniture II; that is the rank on the recipes, not a typo.
+
+[size=4][b][color=#f3d27a]Lair Hearts[/color][/b][/size]
+Six hearts in the workbench category [b]Quest Items[/b] (the attunement notice still calls this category "Lair"). Each recipe requires camp rank III [b]and[/b] that school's attunement. Attunement opens at camp rank III. Once it is open, you attune automatically when you meet that school's condition, with the notice "Attuned: &lt;name&gt;. Craft its &lt;heart&gt; at your builder workbench (Lair) and set it at your camp or base."
+
+[list]
+[*][b]Mara's Vigil[/b] — Restoration skill 30 or higher. Unlocks [b]Heart of Mercy[/b] (3 Steel Ingots, 2 Iron Ingots, 2 Linen Wrap). Presence, while you remain within the camp ring plus 600 units (about 8.6 m past the edge), once per second: +3 Health per second to you and to teammates or commanded allies in range.
+[*][b]Stone Answers[/b] — Alteration skill 30 or higher. Unlocks [b]Heart of Stone[/b] (6 Iron Ingots, 3 Steel Ingots). +2 Stamina per second. If no ward stands, it holds hostiles at a radius of max(600, ring × 0.75) units; with a ward, hold stays at the bubble edge, or at max(800, ring) × 1.25 if this is the Stone school heart.
+[*][b]Sigil Oath[/b] — Conjuration skill 50 or higher. Unlocks [b]Heart of Sigils[/b] (4 Steel Ingots, 3 Iron Ingots). +3 Magicka per second; commanded summons in range also gain +4 Health per second.
+[*][b]The Tonal Key[/b] — finish the Dawnguard quest [b]Lost to the Ages[/b] (or reach stage 255). A setting can skip the Dawnguard requirement; it is off by default. Unlocks [b]Tonal Heart[/b] (4 Iron Ingots, 4 Steel Ingots). +3 Stamina per second and +1.5 Magicka per second.
+[*][b]Three Flames[/b] — Destruction skill 30 or higher. Unlocks [b]Heart of Flame[/b] (6 Iron Ingots, 4 Firewood). 6 Health per second damage to hostiles in range.
+[*][b]Unseen[/b] — Illusion skill 30 or higher, or Sneak skill 40 or higher. Unlocks [b]Heart of Veils[/b] (4 Steel Ingots, 3 Linen Wrap). Hostiles that are in combat more than 1400 units (20 m) from the heart stop combat.
+[/list]You attune one heart to a place; if two stand, one rules. Store any spare. These presence effects are applied by the plugin while you stay in range; they are not separately named spells in the Effects menu. Sleeping at an attuned place can also grant that school's after-sleep blessing (below).
+
+[size=4][b][color=#f3d27a]Every workbench piece (0.49.1)[/color][/b][/size]
+99 craftable pieces, grouped as the Builder Workbench shows them (with Crafting Categories), plus the free ward colors, the Camper's Guide and the Take down entries. Costs and ranks are read straight from the plugin (Hearthward.esp 0.49.1). "Requires" is the camp rank on the recipe. Imperial pieces unlock after you join the Legion; the Stormcloak banner after you join the Stormcloaks; the Blood chalice after The Bloodstone Chalice; noble furniture if you own a house. Opening a gate also awards camp points once (see Camp rank). Heart recipes also need that school's attunement, as above.
+
+[spoiler]
+[b]Rugs[/b] (7)
+[list]
+[*][b]Small rug[/b] — 2 Linen Wrap. Requires no camp rank needed.
+[*][b]Rug[/b] — 2 Linen Wrap, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Long runner[/b] — 3 Linen Wrap, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Round rug[/b] — 3 Linen Wrap. Requires no camp rank needed.
+[*][b]Fur rug[/b] — 1 Wolf Pelt, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Fur rug, dark[/b] — 1 Wolf Pelt, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Fur rug, large[/b] — 2 Wolf Pelt, 1 Leather Strips. Requires no camp rank needed.
+[/list]
+[b]Structures[/b] (17)
+[list]
+[*][b]Nordic tent[/b] — 4 Firewood, 4 Leather. Requires camp rank II.
+[*][b]Imperial tent[/b] — 4 Firewood, 4 Leather. Requires camp rank II; after you join the Imperial Legion.
+[*][b]Plank fence[/b] — 3 Firewood. Requires camp rank III.
+[*][b]Plank fence gate[/b] — 4 Firewood, 1 Iron Ingot. Requires camp rank III.
+[*][b]Woven fence[/b] — 2 Firewood. Requires camp rank III.
+[*][b]Stake fence[/b] — 2 Firewood, 1 Leather Strips. Requires camp rank III.
+[*][b]Stake[/b] — 1 Firewood. Requires camp rank III.
+[*][b]Large Imperial tent (hall)[/b] — 8 Firewood, 8 Leather, 2 Leather Strips. Requires camp rank IV; after you join the Imperial Legion.
+[*][b]Large Nordic tent (hall)[/b] — 8 Firewood, 8 Leather, 2 Leather Strips. Requires camp rank IV.
+[*][b]Imperial wall[/b] — 4 Iron Ingot, 2 Steel Ingot, 6 Firewood. Requires camp rank V; after you join the Imperial Legion.
+[*][b]Imperial wall gate[/b] — 4 Iron Ingot, 3 Steel Ingot, 6 Firewood. Requires camp rank V; after you join the Imperial Legion.
+[*][b]Stockade wall[/b] — 10 Firewood, 2 Iron Ingot. Requires camp rank V.
+[*][b]Stockade corner[/b] — 8 Firewood, 1 Iron Ingot. Requires camp rank V.
+[*][b]Timber wall[/b] — 12 Firewood, 2 Iron Ingot. Requires camp rank V.
+[*][b]Stockade tower[/b] — 20 Firewood, 4 Iron Ingot, 4 Leather Strips. Requires camp rank V.
+[*][b]Imperial gate tower[/b] — 6 Steel Ingot, 6 Iron Ingot, 10 Firewood. Requires camp rank V; after you join the Imperial Legion.
+[*][b]Imperial keep tower[/b] — 12 Steel Ingot, 10 Iron Ingot, 20 Firewood. Requires camp rank V; after you join the Imperial Legion.
+[/list]
+[b]Furniture: Rough[/b] (5)
+[list]
+[*][b]Bedroll[/b] — 1 Leather, 2 Leather Strips. Requires no camp rank needed.
+[*][b]Stool[/b] — 1 Firewood. Requires camp rank I.
+[*][b]Rough bench[/b] — 2 Firewood. Requires camp rank I.
+[*][b]Rough table[/b] — 2 Firewood. Requires camp rank I.
+[*][b]Rough shelf[/b] — 2 Firewood. Requires camp rank I.
+[/list]
+[b]Furniture: Common[/b] (6)
+[list]
+[*][b]Chair[/b] — 2 Firewood. Requires camp rank I.
+[*][b]Bench[/b] — 3 Firewood. Requires camp rank I.
+[*][b]Square table[/b] — 3 Firewood, 1 Iron Ingot. Requires camp rank I.
+[*][b]Round table[/b] — 3 Firewood, 1 Iron Ingot. Requires camp rank I.
+[*][b]Bed[/b] — 4 Firewood, 2 Leather, 1 Linen Wrap. Requires camp rank IV.
+[*][b]Common shelf[/b] — 3 Firewood, 1 Iron Ingot. Requires camp rank I.
+[/list]
+[b]Furniture: Fine[/b] (5)
+[list]
+[*][b]Fine table[/b] — 4 Firewood, 1 Steel Ingot. Requires camp rank IV.
+[*][b]Fine bed[/b] — 6 Firewood, 4 Leather, 3 Linen Wrap. Requires camp rank IV.
+[*][b]Fine chair[/b] — 3 Firewood, 1 Leather. Requires camp rank IV.
+[*][b]Fine bench[/b] — 5 Firewood, 1 Leather. Requires camp rank IV.
+[*][b]Fine shelf[/b] — 5 Firewood, 1 Iron Ingot, 1 Steel Ingot. Requires camp rank IV.
+[/list]
+[b]Furniture: Noble[/b] (7)
+[list]
+[*][b]Noble shelf[/b] — 6 Firewood, 2 Steel Ingot, 1 Leather. Requires camp rank IV; once you own a house.
+[*][b]Jarl's chair[/b] — 6 Firewood, 2 Steel Ingot. Requires camp rank V.
+[*][b]Long hall table[/b] — 6 Firewood, 1 Iron Ingot. Requires camp rank IV.
+[*][b]Noble bed[/b] — 8 Firewood, 3 Steel Ingot, 6 Linen Wrap. Requires camp rank IV; once you own a house.
+[*][b]Noble chair[/b] — 4 Firewood, 1 Steel Ingot, 2 Leather. Requires camp rank IV; once you own a house.
+[*][b]Noble bench[/b] — 6 Firewood, 2 Steel Ingot, 2 Leather. Requires camp rank IV; once you own a house.
+[*][b]Noble table[/b] — 6 Firewood, 3 Steel Ingot, 2 Linen Wrap. Requires camp rank IV; once you own a house.
+[/list]
+[b]Storage[/b] (5)
+[list]
+[*][b]Storage chest[/b] — 4 Firewood, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Chest of drawers[/b] — 4 Firewood, 1 Iron Ingot. Requires camp rank IV.
+[*][b]Hunter's chest[/b] — 4 Firewood, 2 Iron Ingot. Requires camp rank I.
+[*][b]Caravan trunk[/b] — 4 Firewood, 2 Leather. Requires camp rank I.
+[*][b]Supplies chest[/b] — 6 Firewood, 2 Iron Ingot, 2 Leather Strips. Requires no camp rank needed.
+[/list]
+[b]Crafting Stations[/b] (11)
+[list]
+[*][b]Cooking pot[/b] — 1 Firewood, 1 Iron Ingot. Requires no camp rank needed.
+[*][b]Tanning rack[/b] — 3 Firewood, 2 Leather Strips. Requires no camp rank needed.
+[*][b]Grindstone[/b] — 2 Firewood, 2 Iron Ingot. Requires camp rank II.
+[*][b]Workbench[/b] — 3 Firewood, 2 Iron Ingot. Requires camp rank II.
+[*][b]Alchemy lab[/b] — 2 Firewood, 2 Iron Ingot, 1 Steel Ingot. Requires camp rank II.
+[*][b]Arcane enchanter[/b] — 2 Firewood, 2 Steel Ingot. Requires camp rank II.
+[*][b]Anvil[/b] — 4 Iron Ingot, 2 Steel Ingot. Requires camp rank V.
+[*][b]Smelter[/b] — 4 Firewood, 6 Iron Ingot. Requires camp rank V.
+[*][b]Drying rack[/b] — 4 Firewood, 1 Iron Ingot. Requires camp rank II.
+[*][b]Arcane altar[/b] — 4 Steel Ingot. Requires camp rank II.
+[*][b]Wood chopping block[/b] — 1 Firewood, 1 Iron Ingot. Requires no camp rank needed.
+[/list]
+[b]Farming[/b] (2)
+[list]
+[*][b]Garden planter[/b] — 4 Firewood, 1 Leather Strips. Requires camp rank I.
+[*][b]Large garden planter[/b] — 8 Firewood, 2 Iron Ingot, 2 Leather Strips. Requires camp rank II.
+[/list]
+[b]Camp Utilities[/b] (5)
+[list]
+[*][b]Training dummy[/b] — 6 Firewood, 2 Leather. Requires camp rank II.
+[*][b]Hitching post[/b] — 3 Firewood, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Stone fire pit[/b] — 4 Firewood, 2 Iron Ingot. Requires camp rank I.
+[*][b]Route planning table[/b] — 6 Firewood, 2 Leather Strips, 1 Iron Ingot. Requires camp rank II.
+[*][b]Camp well[/b] — 6 Firewood, 2 Iron Ingot, 1 Bucket. Requires no camp rank needed.
+[/list]
+[b]Decor[/b] (7)
+[list]
+[*][b]Firewood pile[/b] — 4 Firewood. Requires no camp rank needed.
+[*][b]Crate[/b] — 2 Firewood. Requires camp rank I.
+[*][b]Imperial banner[/b] — 2 Linen Wrap, 1 Leather Strips, 1 Firewood. Requires camp rank V; after you join the Imperial Legion.
+[*][b]Stormcloak banner[/b] — 2 Linen Wrap, 1 Leather Strips, 1 Firewood. Requires camp rank V; after you join the Stormcloaks.
+[*][b]Banner post[/b] — 2 Linen Wrap, 2 Firewood. Requires camp rank V.
+[*][b]Weapon rack[/b] — 4 Firewood, 2 Iron Ingot. Requires camp rank II.
+[*][b]Bow rack[/b] — 4 Firewood, 1 Iron Ingot. Requires camp rank II.
+[/list]
+[b]Lighting[/b] (10)
+[list]
+[*][b]Lantern[/b] — 1 Iron Ingot. Requires no camp rank needed.
+[*][b]Candle stand[/b] — 1 Firewood, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Brazier[/b] — 2 Iron Ingot. Requires camp rank II.
+[*][b]Standing brazier[/b] — 3 Iron Ingot. Requires camp rank II.
+[*][b]Lamp post[/b] — 2 Iron Ingot, 2 Firewood. Requires no camp rank needed.
+[*][b]Standing sconce[/b] — 2 Iron Ingot, 2 Steel Ingot. Requires camp rank II.
+[*][b]Candelabra[/b] — 2 Iron Ingot. Requires no camp rank needed.
+[*][b]Tall candelabra[/b] — 3 Iron Ingot. Requires camp rank II.
+[*][b]Fire bowl[/b] — 2 Iron Ingot, 1 Firewood. Requires no camp rank needed.
+[*][b]Windhelm brazier[/b] — 4 Iron Ingot, 1 Firewood. Requires camp rank II.
+[/list]
+[b]Wards[/b] (2)
+[list]
+[*][b]Ward totem[/b] — 4 Iron Ingot, 4 Steel Ingot, 2 Leather Strips. Requires camp rank II.
+[*][b]Ward bubble[/b] — 1 Filled Common Soul Gem, 2 Void Salts, 2 Refined Moonstone. Requires camp rank II.
+[/list]
+[b]Quest Items[/b] (10)
+[list]
+[*][b]Trophy board[/b] — 2 Firewood, 1 Leather Strips. Requires no camp rank needed.
+[*][b]Blood chalice[/b] — 2 Firewood, 1 Iron Ingot. Requires camp rank II; after you finish The Bloodstone Chalice.
+[*][b]Cat's Eye totem[/b] — 2 Leather, 1 Wolf Pelt. Requires camp rank I.
+[*][b]Heart of Mercy[/b] — 3 Steel Ingot, 2 Iron Ingot, 2 Linen Wrap. Requires camp rank III; once you are attuned to that school.
+[*][b]Heart of Stone[/b] — 6 Iron Ingot, 3 Steel Ingot. Requires camp rank III; once you are attuned to that school.
+[*][b]Heart of Sigils[/b] — 4 Steel Ingot, 3 Iron Ingot. Requires camp rank III; once you are attuned to that school.
+[*][b]Tonal Heart[/b] — 4 Iron Ingot, 4 Steel Ingot. Requires camp rank III; once you are attuned to that school.
+[*][b]Heart of Flame[/b] — 6 Iron Ingot, 4 Firewood. Requires camp rank III; once you are attuned to that school.
+[*][b]Heart of Veils[/b] — 4 Steel Ingot, 3 Linen Wrap. Requires camp rank III; once you are attuned to that school.
+[*][b]Alchemy totem[/b] — 2 Firewood, 2 Leather Strips, 1 Ectoplasm. Requires camp rank II.
+[/list]
+[/spoiler]
+
+[size=4][b][color=#f3d27a]Pelts and trophies[/color][/b][/size]
+Offer pelts at a standing [b]Trophy board[/b]. Vanilla pelts are removed from the pack and add camp / hunt points (the board can hold back a few if an older Ledger setting asks it to). Points by pelt, from the 0.39.0 tables:
+
+[list]
+[*]Wolf Pelt — 2
+[*]Fox Pelt — 2
+[*]Snow Fox Pelt — 2
+[*]Ice Wolf Pelt — 3
+[*]Bear Pelt — 4
+[*]Cave Bear Pelt — 4
+[*]Snow Bear Pelt — 6
+[*]Sabre Cat Pelt — 6
+[*]Snowy Sabre Cat Pelt — 8
+[/list]Two unique pelts exist in this plugin and award [b]+25[/b] each when offered:
+
+[list]
+[*][b]Greymantle's Pelt[/b] — weight 2, value 250
+[*][b]White Stag Pelt[/b] — weight 2, value 300
+[/list]A path that produces those two unique pelts in a fresh 0.39.0 game was not confirmed (they belong to the older Hunter's Ledger quests). They are listed because offering them does award the points if they are in the pack.
+
+On a rank-up from offering, the notice still uses the older titles for ranks I–V: Tracker, Hunter, Stalker, Warden of the Wild, Master of the Hunt. The Status line and other camp-rank notices use Roman numerals I–V for the same rank number.
+
+[size=4][b][color=#f3d27a]Buffs and effects[/color][/b][/size]
+
+[b]After-sleep blessings (Lair Hearts)[/b]
+Sleep at least 6 game hours (default) at a camp or base whose Lair Heart is attuned, and you gain that school's blessing. Default duration is [b]24 game hours[/b] (HearthWard menu: 1 to 240). The ability records themselves have a duration of 0; the plugin expires them. The notice is of the form "Mara's Mercy: you wake rested in the Mercy (24 hours)." (and the same pattern for the other five, with the heart's short layout name).
+
+[list]
+[*][b]Mara's Mercy[/b] (Heart of Mercy) — Health regenerates 25% faster; Restoration is 10% stronger; Resist Disease +25%.
+[*][b]Stoneward Repose[/b] (Heart of Stone) — +40 armor; Alteration spells cost 10% less.
+[*][b]Oblivion's Pact[/b] (Heart of Sigils) — Conjuration is 25% more potent (summons last longer); Conjuration spells cost 10% less.
+[*][b]Tonal Attunement[/b] (Tonal Heart) — Smithing improvements are 10% better; Stamina regenerates 20% faster.
+[*][b]Kindled Will[/b] (Heart of Flame) — Destruction spells cost 10% less; Resist Fire +25%.
+[*][b]Veil of Quiet[/b] (Heart of Veils) — Illusion spells cost 10% less; sneaking is 15% better.
+[/list]Stacking: one HearthWard after-sleep blessing is applied from a given sleep, but earlier blessings from different sites can be kept. The default stack is 3 (setting [font=Courier New]iSleepBuffStack[/font], minimum 1, maximum 6). A later sleep at the same kind of place refreshes that blessing rather than adding a second copy.
+
+[b]Bed rest[/b] is listed under Furniture tiers: [b]Rested[/b] (Common bed, 8 game hours) or [b]Well Rested[/b] (Fine bed, 8 game hours; Noble bed, 12 game hours plus a full Health, Magicka and Stamina restore on waking). It is separate from the school blessings.
+
+[b]Horse's Rest[/b]
+Exact name: [b]Horse's Rest[/b]. After you sleep at least [b]1 game hour[/b] at camp or a base with your horse within 2800 units (40 m), the horse — not you — gains Stamina +50 and Stamina regeneration +50% for [b]12 game hours[/b]. Sleeping again refreshes it; it never stacks. Toggle: [font=Courier New]bHorseRest[/font] (on by default). Notice: "&lt;horse name&gt; rested too: Horse's Rest (more stamina) for 12 hours."
+
+[b]Warmth[/b] has no separately named spell. Inside the camp (its ward, foundation or levelled ground) or within about 8 m of the fire your Survival cold recovers gradually ([font=Courier New]fCampWarmthPerSecond=6[/font], about 2.5 minutes from freezing, scaled by season, through Survival Mode Improved when present), so you are never colder there; cold resumes outside. The ward's own warmth and a placed tent shelter use the same gradual rate.
+
+[b]Ward hold and Cat's Eye[/b] are described with those pieces. The eight ward colors have no combat magnitudes.
+
+[b]Heart presence[/b] (the per-second Health, Stamina, Magicka, damage and combat-drop effects) is described with the Lair Hearts. It is not a timed buff; it ends when you leave the range or the heart is taken down.
+
+[size=4][b][color=#f3d27a]Camp rank, points and notices[/color][/b][/size]
+Camp rank is never lost. Thresholds: rank I at 5 points, II at 15, III at 30, IV at 50, V at 80. Rank opens workbench categories and recipes. It is not a combat perk with its own magnitudes for the 0.49.1 camp.
+
+Points:
+[list]
+[*]+2 the first time you build each kind of piece
+[*]+1 for a sleep of 6 or more game hours at camp, once per game day (this 6 is fixed in the points code)
+[*]+5 the first time each quest gate opens (joining the Legion, joining the Stormcloaks, finishing The Bloodstone Chalice, or owning a house)
+[*]pelt points as above, including +25 for each unique pelt if offered
+[/list]When points are earned the notice is: "Camp points +N: &lt;reason&gt;. &lt;total&gt; of &lt;next threshold&gt; for rank &lt;next&gt;." When the rank itself increases: "Your camp is now rank II." (or I–V). The Status line is of the form: "Camp rank II: 15 points (next rank at 30). Earned by: first build of each piece (2), sleeping 6+ hours at camp (1 a day), quests that open pieces (5), offering pelts at the Trophy Board and your other ledgers."
+
+[line]
+
+[size=5][b][color=#e8c36a]Screenshots[/color][/b][/size]
+[i]Real in-game captures. The first is from 0.49.1; the rest are from the 0.37.4 showcase recording and show the older foundations and ward, which have since been redrawn.[/i]
+
+[center]
+[img]https://raw.githubusercontent.com/Renzolc/Hearthward/main/docs/nexus/0.49.1/ward-dusk.jpg[/img]
+[i]The new ward at dusk (0.49.1): a soft dome over the raised foundation with its stairs, the well on the left. The ward is pink here (Crimson).[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/02-workbench-crafting-list.jpg[/img]
+[i]The Builder Workbench opens one crafting list in the game's own menu, with every camp piece as a recipe and a HearthWard section of categories.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/03-nordic-stone-recipe.jpg[/img]
+[i]Foundations are recipes too: a round foundation in several materials and three sizes (the page's first screenshot shows today's). Here, the Nordic carved stone foundation, large.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/05-plank-foundation.jpg[/img]
+[i]A medium wood plank foundation under the workbench: crafting one swaps it in and returns the old one's materials.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/07-ward-bubble-preview.jpg[/img]
+[i]The Ward bubble recipe previews its dome. One recipe, no levels: it fits your foundation.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/08-heart-of-mercy.jpg[/img]
+[i]The Heart of Mercy, one of six school Lair Hearts in Quest Items, previewed before you craft it.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/09-campfire-lit.jpg[/img]
+[i]The campfire lit on the stone foundation, the camp's first pieces around it.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/14-bed-appears.jpg[/img]
+[i]A freshly built bed appears in its own place in the camp.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/16-ward-colors.jpg[/img]
+[i]Ward Colors: pick the bubble's color from the bench, with a live preview (Crimson shown).[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/17-pink-ward-braziers.jpg[/img]
+[i]Inside a Crimson ward bubble: braziers lit, fire going, the camp glowing.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/18-ward-from-inside.jpg[/img]
+[i]The whole dome from inside, a lantern on the open grass.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/20-break-camp-prompt.jpg[/img]
+[i]Cast Set up Camp at your camp again and it asks one question: Break camp?[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/21-camp-packed-up.jpg[/img]
+[i]Camp broken: the foundation, pieces and ward are stowed with their places remembered and the ground and grass are back.[/i]
+
+[img]https://raw.githubusercontent.com/Renzolc/Renzo-Hearthward/d1294bd53e9bf9853ba992456597eaf923c0f332/docs/nexus/0.37.4/22-return-to-camp.jpg[/img]
+[i]Heading back across the grass: your camp waits as a landmark.[/i]
+[/center]
+
+[line]
+
+[size=5][b][color=#e8c36a]Requirements[/color][/b][/size]
+[list]
+[*]One download for every supported game version: the same DLL and plugin load on all of them.
+[list]
+[*][b]Skyrim Special Edition 1.5.97[/b]: [b]SKSE64 2.0.20[/b] and [b]Address Library for SKSE Plugins[/b] (the Special Edition file).
+[*][b]Anniversary Edition 1.6.640 and later[/b], including [b]1.6.1170[/b] (Steam) and [b]1.6.1179[/b] (GOG): the [b]SKSE64[/b] build for your game version (the GOG build on GOG) and [b]Address Library for SKSE Plugins[/b] (the Anniversary Edition / All in One file).
+[*][b]Skyrim 1.7.x[/b] (1.7.104): the [b]SKSE64[/b] build for 1.7 and [b]Address Library for SKSE Plugins[/b] (the All in One file with 1.7 support).
+[/list][*][b]Not supported:[/b] Skyrim VR (it needs a separate build), Legendary Edition, and Anniversary Edition 1.6.317 to 1.6.353.
+[*]How it was checked: every game address the plugin uses was checked in the Address Library for 1.5.97, 1.6.640, 1.6.659, 1.6.1130, 1.6.1170, 1.6.1179, 1.7.99 and 1.7.104. In-game testing so far is on 1.7.104; on the other versions, please report anything odd with your log.
+[*][b]On SE 1.5.97[/b] the runtime lair navmesh is off, so followers use the follower assist to reach the camp instead. Everything else is the same.
+[*]Dawnguard and Dragonborn (included in every SE/AE install).
+[/list][b]Optional:[/b]
+[list]
+[*][b]SKSE Menu Framework[/b]: the in-game settings pages and key rebinding (everything also lives in the INI).
+[*][b]Crafting Categories[/b] (Exit-9B): puts the workbench list under a HEARTHWARD section with tidy categories.
+[*][b]Campfire[/b]: interactive campfire and the Campfire functions.
+[*][b]A Horse's Life[/b]: the hitching post knows its horses.
+[*][b]Predator Vision[/b]: the Cat's Eye totem uses its night vision and predator vision.
+[*]Wintersun, Survival Mode Improved, Simple Hunting Overhaul and Better Vampires are recognised where they apply.
+[/list]The plugin is ESL-flagged and its only master is Skyrim.esm. It overrides no vanilla records.
+
+[size=5][b][color=#e8c36a]Installation[/color][/b][/size]
+[list=1]
+[*]Install the main file with Vortex or Mod Organizer 2 (the installer shows the supported game versions; there is nothing to choose), or extract it into your Data folder.
+[*]Enable [font=Courier New]Hearthward.esp[/font] (it was Renzo-Hearthward.esp before 0.42.0: remove the old files first if you are updating).
+[*]Everything under [font=Courier New]SKSE/Plugins/Hearthward-licenses/[/font] is documentation (licenses and notices); the game ignores it.
+[*]Load a save outdoors, craft a Camp Kit at a tanning rack, and cast [b]Set up Camp[/b].
+[/list][b]Updating:[/b] pack up your camp (cast Set up Camp at it, answer Yes) before you install a newer version when you can. Read the Files tab changelog; I will say clearly when a version needs a clean save. [b]Uninstalling:[/b] pack up, empty your storage chests, set [font=Courier New]bPrepareUninstall=1[/font] in [font=Courier New]SKSE/Plugins/Hearthward.ini[/font], load your save, wait a few seconds, save, then remove the mod.
+
+[size=5][b][color=#e8c36a]Settings, menu and keys[/color][/b][/size]
+With SKSE Menu Framework, open its menu and find the [b]Hearthward[/b] section: [b]Camp and Building[/b] (hotkeys, rebinding, reset layout), [b]Ward and Defense[/b], [b]Rest and Buffs[/b], [b]Lairs[/b], [b]Camp Styles[/b], [b]Status[/b] and [b]Advanced and Debug[/b]. Labels are in plain English with units and recommended values in the tooltips. Every setting is also in [font=Courier New]SKSE/Plugins/Hearthward.ini[/font], commented line by line. Highlights:
+[list]
+[*][font=Courier New]fCampMaxSlopeDegrees=12[/font]: how steep a camp may be before it shifts to flatter ground (0 = off).
+[*][font=Courier New]iMoveKey=37[/font]: the move key (K). All move keys can be rebound.
+[*][font=Courier New]bCampStorage=1[/font], [font=Courier New]bCraftFromStorage=1[/font]: persistent storage and crafting from it.
+[*][font=Courier New]iWardBubbleColour=0[/font]: the color a new save starts with.
+[*][font=Courier New]bClearGrass=1[/font], [font=Courier New]bClearObjects=1[/font], [font=Courier New]bClearLooseItems=1[/font]: what a camp hides while it stands.
+[*][font=Courier New]bDomeBlocksWeather=1[/font]: rain and snow hidden inside the bubble.
+[*][font=Courier New]sHorseFactions[/font], [font=Courier New]bSummonHorseToPost[/font], [font=Courier New]bHorseRest[/font]: the horse settings.
+[*][font=Courier New]bVerboseLog=1[/font]: detailed log at [font=Courier New]Documents&#92;My Games&#92;Skyrim Special Edition&#92;SKSE&#92;Hearthward.log[/font].
+[/list]
+[size=5][b][color=#e8c36a]Compatibility[/color][/b][/size]
+[list]
+[*]No vanilla record is overridden. Perk overhauls, creature mods, grass mods, tent and camping mods and quest or merchant mods work alongside.
+[*]Crafting-from-containers mods (Linked Crafting Storage, Crafting Inventory Extender, Craft From Containers): HearthWard's own crafting from storage steps aside.
+[*]Horse mods: A Horse's Life (2.2) is built in; for others add their player-horse faction to [font=Courier New]sHorseFactions[/font].
+[*]Campfire: the fire pit rings the Campfire mod's fire and keeps all of its functions. Without Campfire the camp fire is laid cold and costs 1 Firewood to light.
+[*]Predator Vision (the Cat's Eye totem), Tears of Kyne (the camp well), Gourmet and Complete Alchemy & Cooking Overhaul (their cooking recipes and ingredients count as camp supplies) and Survival Mode and Survival Mode Improved (warmth, and the Route Planning Table's fast travel) are found at run time; none of them is a master.
+[*]If SkyBuild itself is installed, HearthWard's copy of its terrain and navmesh code switches itself off.
+[*]Unsure about a mod? Ask in the Posts tab. That is exactly the kind of thing I want to hear about.
+[/list]
+[size=5][b][color=#e8c36a]Known issues and recent fixes[/color][/b][/size]
+[b]New in 0.49.1:[/b]
+[list]
+[*][b]The well and the bench sit on the ground.[/b] The well's stone footing is the same octagon as its base and follows a slope; the Builder Workbench no longer floats half a metre.
+[*]A crafted well or hitching post places itself at the foot of the stairs; nothing goes into your hands.
+[/list][b]New in 0.49.0:[/b]
+[list]
+[*][b]A calm ward.[/b] The flicker is gone: one soft dome, a rune ring on the ground and ripples where it is struck. Ward bubbles are a little wider than before.
+[/list][b]New in 0.48.x:[/b]
+[list]
+[*]Pieces rest exactly on the surface (no more sinking into the foundation), the camp is built in stages, the planter's Plant crop opens the soil, the campfire moves as one with its fire pit and spit, stone foundations cost Quarried Stone, and Rugs are the only floor pieces now (the plank floors, platforms and crafted lean-to were retired; ones already built can be taken down for their materials).
+[/list][b]New in 0.40 to 0.47:[/b]
+[list]
+[*]Route Planning Table, Horsefeed, camp well, Supplies Chest, six new lights, the Alchemy totem fixed and reworked, the training dummy limit, camping indoors, a less restrictive camp, HearthWard's own foundation with stairs, a new Trophy Board, a movable campfire, camp warmth, the camp ledger, and A Horse's Life 2.2, Predator Vision and CACO-style soil support. See the changelog on the Files tab for everything.
+[/list][b]Things to know:[/b]
+[list]
+[*]The plugin was renamed in 0.42.0: see the update note at the top of this page.
+[*]Grass that streams in a moment after you pitch is cleared on a timer (every 8 seconds for about 2.5 minutes), so a few blades may show briefly.
+[*]Levelled ground is put back when you pack up, not when you swap to a smaller foundation.
+[*]Supported game versions: SE 1.5.97, AE 1.6.640 and later (1.6.1170, GOG 1.6.1179) and 1.7.x. Not VR. On 1.5.97 the lair navmesh is off (follower assist instead). Tested in-game on 1.7.104 so far.
+[*]This is a work in progress. If you find something broken, please tell me: see [b]Help shape HearthWard[/b] above.
+[/list]
+[line]
+
+[size=5][b][color=#e8c36a]Planned features: where HearthWard is going[/color][/b][/size]
+[b]None of this is promised or dated.[/b] It is a list of ideas that have been designed, some of them partly built and set aside while the camp itself is made solid. [b]Which ones come first depends on you[/b]: tell me what you want in the Posts tab or on GitHub.
+[list]
+[*][b]Your camp grows into a base.[/b] Found your camp as a permanent base: a palisade compound that grows through a Hall, Wings, Walls and a Keep, in Imperial, Nordic or Wild style, with a theme and its own pieces.
+[*][b]A family at home.[/b] Residents: your spouse, adopted children and followers living at your base, with beds that count for them. Later: a private interior cell behind your door.
+[*][b]Home defense.[/b] Raids on camps and bases (attackers matched to who you are, defenses you place, no losing items or people if you lose, children never killable).
+[*][b]Hired staff[/b] (a cook, a guard, a smith), [b]pets[/b] (a wolf, a fox, a familiar), [b]companion life[/b] at camp and visiting [b]wanderers[/b] who trade and tell news.
+[*][b]Bounties[/b] from a board at camp, [b]site upkeep[/b] (a camp you neglect gets cold) and [b]rested dreams[/b].
+[*][b]Portal stones[/b]: link top-rank camps by touch.
+[*][b]More lair types and camp themes[/b]: the Heart of Mercy, Stone, Sigils, Tonal, Flame and Veils are the start; hunter, war, vampire and caravan themes are designed and waiting to be rebuilt as piece sets.
+[*][b]More foundation materials, more furniture and decor, more ward looks.[/b]
+[/list]Have a better idea? Or want something at the top of the list? See [b]Help shape HearthWard[/b].
+
+[size=5][b][color=#e8c36a]What changed since the old page[/color][/b][/size]
+[list]
+[*][b]0.40 to 0.49.1:[/b] Route Planning Table and Horsefeed, camp well, Supplies Chest, Hearthward's own round foundation with stairs, a calm redesigned ward, everything set flush on the surface, the plugin renamed to Hearthward. [b]0.39.0:[/b] one download for SE 1.5.97, AE 1.6.640+ and 1.7.x. [b]0.38.0:[/b] Alchemy totem and garden planters.
+[*][b]0.37.x:[/b] round foundations (6 materials x 3 sizes), level-free wards in eight colors, move key and rebindable keys, persistent storage, crafting from storage, chopping block, stone fire pit, hitching post that finds your horse (A Horse's Life), hanging pelts on the Trophy Board, furniture tiers with sleep bonuses, Cat's Eye totem, Camper's Guide, quest-gated pieces, cleaned-up settings menu.
+[*][b]0.36.x:[/b] building rebuilt as Hearthfire-style crafting at the Builder Workbench; saved layouts; ward bubble keeps rain and snow out.
+[*][b]0.27 to 0.35:[/b] the camp-to-base direction: no more prebuilt lairs, camp rank I to V, a Fallout-style workshop (replaced again in 0.36), home defense and permanent bases (now set aside).
+[*][b]0.8 to 0.26:[/b] camp bundles (hunter, war, vampire roost, caravan), site ledgers and ranks, study stations, raids, bounties, upkeep, companions, pets and more.
+[*][b]The full changelog[/b] is on the GitHub repository ([font=Courier New]CHANGELOG.md[/font]).
+[/list]
+[size=5][b][color=#e8c36a]Source, license and credits[/color][/b][/size]
+[b]Credits:[/b] [b]Renzo[/b]: author.
+
+HearthWard is free software under the [b]GNU General Public License v3.0[/b] (GPL-3.0-or-later). Copyright (C) 2026 Renzo. The complete source is on GitHub: [url=https://github.com/Renzolc/Hearthward]github.com/Renzolc/Hearthward[/url], and in the optional source file on this page. The plugin includes GPL-3.0 code from CommonLibSSE-NG and SkyBuild (by Sokco) and zlib-licensed Recast; their notices are installed in [font=Courier New]SKSE/Plugins/Hearthward-licenses[/font]. If you modify and share it, keep it GPL and keep those notices.
+
+[b]AI disclosure:[/b] the code was checked with AI, and some assets were generated with AI, including the banner image on this page. Every in-game image is a real screenshot. I test it myself and I am responsible for it.
+
+[center][size=4][b][color=#e8c36a]Thank you for camping with me. Tell me what to build next.[/color][/b][/size][/center]
