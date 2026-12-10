@@ -104,7 +104,7 @@ namespace HW::Unlocks
         bool ForceUnlock(const std::string& a_lair)
         {
             const auto& s = Settings::Get();
-            if (a_lair == "Dwemer" && s.unlockDwemerWithoutDawnguard && !RE::TESDataHandler::GetSingleton()->LookupModByName("Dawnguard.esm")) {
+            if (a_lair == "Dwemer" && s.unlockDwemerWithoutDawnguard && !::HW::Integrations::LookupModByName(RE::TESDataHandler::GetSingleton(), "Dawnguard.esm")) {
                 return true;
             }
             std::string k = a_lair;
@@ -284,7 +284,7 @@ namespace HW::Unlocks
             p.lair = rule.lair;
             p.rule = &rule;
             p.spell = Lair::PowerFor(rule.lair, &p.name);
-            if (auto* f = dh->LookupForm(rule.quest, rule.plugin)) {
+            if (auto* f = ::HW::Integrations::LookupForm(dh, rule.quest, rule.plugin)) {
                 p.quest = f->As<RE::TESQuest>();
             }
             logger::info("Unlocks: {} <- {} ({} {:06X}, stage {}): quest {}", p.name, rule.questName, rule.plugin, rule.quest, rule.stage,
@@ -298,18 +298,18 @@ namespace HW::Unlocks
             g_tomePower = p.spell;
             g_powers.push_back(std::move(p));
         }
-        g_tome = dh->LookupForm<RE::TESObjectBOOK>(kTome, kPlugin);
-        g_chanceNone = dh->LookupForm<RE::TESGlobal>(kTomeChanceNone, kPlugin);
-        g_necroFaction = dh->LookupForm<RE::TESFaction>(kNecromancerFaction, "Skyrim.esm");
-        g_necroClass = dh->LookupForm<RE::TESClass>(kNecroClass, "Skyrim.esm");
-        auto* list = dh->LookupForm<RE::TESLevItem>(kTomeList, kPlugin);
+        g_tome = ::HW::Integrations::LookupForm<RE::TESObjectBOOK>(dh, kTome, kPlugin);
+        g_chanceNone = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, kTomeChanceNone, kPlugin);
+        g_necroFaction = ::HW::Integrations::LookupForm<RE::TESFaction>(dh, kNecromancerFaction, "Skyrim.esm");
+        g_necroClass = ::HW::Integrations::LookupForm<RE::TESClass>(dh, kNecroClass, "Skyrim.esm");
+        auto* list = ::HW::Integrations::LookupForm<RE::TESLevItem>(dh, kTomeList, kPlugin);
         if (g_chanceNone) {
             g_chanceNone->value = 100.0f;
         }
         int added = 0;
         if (list) {
             for (const auto& [id, who] : kVendorChests) {
-                auto* chest = dh->LookupForm<RE::TESObjectCONT>(id, "Skyrim.esm");
+                auto* chest = ::HW::Integrations::LookupForm<RE::TESObjectCONT>(dh, id, "Skyrim.esm");
                 if (chest && chest->AddObjectToContainer(list, 1, nullptr)) {
                     ++added;
                 } else {

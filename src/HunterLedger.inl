@@ -79,7 +79,7 @@
         T* Own(RE::FormID a_local)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* f = dh ? dh->LookupForm(a_local, kPlugin) : nullptr;  // 0.31.1: As<> (LookupForm<T> fails for TESBoundObject)
+            auto* f = dh ? ::HW::Integrations::LookupForm(dh, a_local, kPlugin) : nullptr;  // 0.31.1: As<> (LookupForm<T> fails for TESBoundObject)
             return f ? f->As<T>() : nullptr;
         }
         RE::TESQuest* QuestOf(std::int32_t a_q) { return Own<RE::TESQuest>(kQuest0 + static_cast<RE::FormID>(a_q - 1)); }
@@ -904,7 +904,7 @@
         RE::VMHandle PVQuestHandle()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* q = dh && dh->LookupModByName(kPVPlugin) ? dh->LookupForm<RE::TESQuest>(0x000800, kPVPlugin) : nullptr;
+            auto* q = dh && ::HW::Integrations::LookupModByName(dh, kPVPlugin) ? ::HW::Integrations::LookupForm<RE::TESQuest>(dh, 0x000800, kPVPlugin) : nullptr;
             auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
             auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
             if (!q || !policy) {
@@ -1028,7 +1028,7 @@
         RE::EffectSetting* PVDispelEffect()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh && dh->LookupModByName(kPVPlugin) ? dh->LookupForm<RE::EffectSetting>(0x017372, kPVPlugin) : nullptr;
+            return dh && ::HW::Integrations::LookupModByName(dh, kPVPlugin) ? ::HW::Integrations::LookupForm<RE::EffectSetting>(dh, 0x017372, kPVPlugin) : nullptr;
         }
         bool PVBoolVar(const RE::BSTSmartPointer<RE::BSScript::Object>& a_o, const char* a_name, bool& a_out)
         {
@@ -1160,11 +1160,11 @@
         void PVClearNoRecast()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            if (!dh || !dh->LookupModByName(kPVPlugin)) {
+            if (!dh || !::HW::Integrations::LookupModByName(dh, kPVPlugin)) {
                 return;
             }
             for (const RE::FormID id : { 0x019925u, 0x019926u }) {
-                if (auto* e = dh->LookupForm<RE::EffectSetting>(id, kPVPlugin)) {
+                if (auto* e = ::HW::Integrations::LookupForm<RE::EffectSetting>(dh, id, kPVPlugin)) {
                     const bool had = e->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kNoRecast);
                     e->data.flags.reset(RE::EffectSetting::EffectSettingData::Flag::kNoRecast);
                     logger::info("Predator Vision: {} ({:08X}) No Recast {}", e->GetName(), e->GetFormID(), had ? "cleared" : "already clear");
@@ -1192,10 +1192,10 @@
         {
             static std::set<std::string> s_warned;
             auto* dh = RE::TESDataHandler::GetSingleton();
-            if (!dh || !dh->LookupModByName(a_plugin)) {
+            if (!dh || !::HW::Integrations::LookupModByName(dh, a_plugin)) {
                 return nullptr;
             }
-            auto* f = dh->LookupForm<T>(a_id, a_plugin);
+            auto* f = ::HW::Integrations::LookupForm<T>(dh, a_id, a_plugin);
             if (f && PVNameIs(f, a_edid, a_name)) {
                 return f;
             }
@@ -1224,7 +1224,7 @@
             }
             s_known = 0;
             auto* dh = RE::TESDataHandler::GetSingleton();
-            const auto* file = dh ? dh->LookupModByName(kSenseDeadPlugin) : nullptr;
+            const auto* file = dh ? ::HW::Integrations::LookupModByName(dh, kSenseDeadPlugin) : nullptr;
             auto* sp = file ? PVForm<RE::SpellItem>(0x00182B, kPredatorVisionPlugin, "GophersThermalVisionSpell", "Thermal Vision") : nullptr;
             if (sp) {
                 for (auto* e : sp->effects) {
@@ -1248,7 +1248,7 @@
             }
             // the piece is a carved Falmer totem (0x08E5E1); a sabre-cat plaque raised by an older version (0x0D928D) still counts. Both
             // lookups go through AsBound: TESDataHandler::LookupForm<TESBoundObject> never matches (its FORMTYPE is kNONE).
-            return AddonStandingOf(AsBound(dh->LookupForm(0x08E5E1, "Skyrim.esm"sv))) || AddonStandingOf(AsBound(dh->LookupForm(0x0D928D, "Skyrim.esm"sv)));
+            return AddonStandingOf(AsBound(::HW::Integrations::LookupForm(dh, 0x08E5E1, "Skyrim.esm"sv))) || AddonStandingOf(AsBound(::HW::Integrations::LookupForm(dh, 0x0D928D, "Skyrim.esm"sv)));
         }
         bool CatsEyeOn()
         {
@@ -1282,7 +1282,7 @@
             auto* eye = RE::TESForm::LookupByID<RE::SpellItem>(kNightEyePower);
             // 0.48.0 (GGMA-197 #7): the Cat's Eye Night Eye effect (a MagicNightEye effect that dispels by keyword) only without Predator
             // Vision: with it, applying that effect dispels Predator Vision's own check effect and switches its vision off
-            const bool pvLoaded = RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kPVPlugin);
+            const bool pvLoaded = RE::TESDataHandler::GetSingleton() && ::HW::Integrations::LookupModByName(RE::TESDataHandler::GetSingleton(), kPVPlugin);
             if (auto* fb = Own<RE::TESGlobal>(kCatsEyeFallback); fb && fb->value != ((mod || pvLoaded) ? 0.0f : 1.0f)) {
                 fb->value = (mod || pvLoaded) ? 0.0f : 1.0f;
                 logger::info("Cat's Eye: HW_CatsEyeFallback {} ({})", fb->value, (mod || pvLoaded) ? "Predator Vision is loaded: its own night vision, no second Night Eye effect" : "no Predator Vision");
@@ -1366,7 +1366,7 @@
                         a_player->AddSpell(eye);
                         g_catsEye.addedNightEye = true;
                         logger::info("Cat's Eye: Predator Vision not found ({}{}); the fallback, the vanilla Night Eye power (HW_CatsEye_NightEye: PowerKhajiitNightEye), is given",
-                            RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kPVPlugin) ? "loaded, but its forms did not check out" : "not loaded",
+                            RE::TESDataHandler::GetSingleton() && ::HW::Integrations::LookupModByName(RE::TESDataHandler::GetSingleton(), kPVPlugin) ? "loaded, but its forms did not check out" : "not loaded",
                             "");
                     } else if (!want && has && g_catsEye.addedNightEye) {
                         a_player->RemoveSpell(eye);  // only the one the totem gave

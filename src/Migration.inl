@@ -127,7 +127,7 @@ std::int32_t ItemsIn(RE::TESObjectREFR* a_ref)
 bool OurForm(RE::FormID a_id)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh && (a_id & 0xFFF) >= 0x800 && dh->LookupFormID(a_id & 0xFFF, kPlugin) == a_id;
+    return dh && (a_id & 0xFFF) >= 0x800 && ::HW::Integrations::LookupFormID(dh, a_id & 0xFFF, kPlugin) == a_id;
 }
 // a placed form worth keeping as a style piece: it has a model; Hearthward's own boards, workbenches, chests and
 // tokens stay behind (they belong to the retired site), its plain decor statics and lights come along

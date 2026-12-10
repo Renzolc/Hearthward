@@ -38,7 +38,7 @@ namespace
         a_ours = 0;
         std::int32_t gold = 0;
         auto*        dh = RE::TESDataHandler::GetSingleton();
-        const auto*  file = dh ? dh->LookupModByName(kPlugin) : nullptr;
+        const auto*  file = dh ? ::HW::Integrations::LookupModByName(dh, kPlugin) : nullptr;
         if (!dh || !file) {
             return -1;
         }

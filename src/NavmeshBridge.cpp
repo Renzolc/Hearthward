@@ -354,7 +354,7 @@ namespace HW::Navmesh
             logger::info("Navmesh: off (bLairNavmesh=0)");
             return;
         }
-        if (GetModuleHandleW(L"SkyBuild.dll")) {
+        if (::HW::Integrations::DllLoaded(L"SkyBuild.dll")) {
             g_enabled = false;
             logger::warn("Navmesh: SkyBuild.dll is loaded; it already rebuilds navmesh. Hearthward's copy of its navmesh code stays off to avoid running it twice.");
             return;

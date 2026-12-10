@@ -39,6 +39,7 @@
 #include "BorrowLedger.h"
 #include "Quota.h"
 #include "BenchGuardMath.h"
+#include "Shrines.h"
 #include <random>
 #include <filesystem>
 
@@ -181,6 +182,15 @@ namespace HW::Arrange
         // record. tests/test_preset_overlap.py and hw_model_bounds.json agree with these numbers.
         bool KnownMeshZ(RE::TESForm* a_base, float& a_minZ, float& a_maxZ)
         {
+            // 0.50.0: a camp shrine (a Divine's or a Wintersun shrine activator) stands where the lair's centre shrine does: its origin
+            // kDeities z above the ground (a Divine's on its pedestal's foot: the shrine mesh starts at the pedestal's top, 55), whatever
+            // its record's bound says (Molag Bal's altar: -198)
+            if (float sc = 1.0f, z = 0.0f; [&] { bool ped = false; return Shrines::ShrineGeom(a_base, sc, z, ped); }()) {
+                auto* bo = a_base->As<RE::TESBoundObject>();
+                a_minZ = -z / std::max(sc, 0.01f);
+                a_maxZ = bo ? std::max(static_cast<float>(bo->boundData.boundMax.z), a_minZ + 1.0f) : a_minZ + 1.0f;
+                return true;
+            }
             if (a_base && a_base->GetFormID() == 0x08278D) {
                 a_minZ = -80.0f;
                 a_maxZ = 41.0f;
@@ -209,7 +219,7 @@ namespace HW::Arrange
             static RE::FormID bench = 0;
             if (!bench) {
                 if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-                    bench = dh->LookupFormID(0x874, "Hearthward.esp");
+                    bench = ::HW::Integrations::LookupFormID(dh, 0x874, "Hearthward.esp");
                 }
             }
             if (bench && a_base && a_base->GetFormID() == bench) {
@@ -242,6 +252,20 @@ namespace HW::Arrange
             auto  p = a_piece->GetPosition();
             p.z += PieceMaxZ(a_piece->GetBaseObject()) * a_piece->GetScale() + a_dz;
             return p;
+        }
+        // 0.50.0: a camp shrine's pedestal (Skyrim.esm ShrineBaseStatic) stands on the ground under the shrine, turned with it
+        constexpr std::uint32_t kShrinePedestal = 0x0D8277;
+        bool IsShrinePedestal(const Catalog::Extra& a_e) { return a_e.id == kShrinePedestal; }
+        RE::NiPoint3 ExtraPos(RE::TESObjectREFR* a_piece, const Catalog::Extra& a_e)
+        {
+            float sc = 1.0f, z = 0.0f;
+            bool  ped = false;
+            if (IsShrinePedestal(a_e) && Shrines::ShrineGeom(a_piece->GetBaseObject(), sc, z, ped)) {
+                auto p = a_piece->GetPosition();
+                p.z -= z * a_piece->GetScale() / std::max(sc, 0.01f);
+                return p;
+            }
+            return ExtraPos(a_piece, a_e.dz);
         }
         // 0.32.1: TESObjectREFR::SetPosition and SetAngle only change the reference's stored position; a piece whose 3D is
         // loaded stays where it is drawn (and where its collision is) until the cell reloads. This is why a held piece
@@ -276,10 +300,10 @@ namespace HW::Arrange
             const auto& ex = Catalog::kPieces[a_f.piece].extras;
             for (std::size_t k = 0; k < ex.size(); ++k) {
                 if (auto* r = a_f.extras[k] ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_f.extras[k]) : nullptr) {
-                    if (ex[k].id & Catalog::kHW) {  // 0.40.0: a shaped extra (the route table's map) turns with its piece; lights need not
+                    if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k])) {  // 0.40.0: a shaped extra (the route table's map) turns with its piece; lights need not
                         r->SetAngle(a_piece->GetAngle());
                     }
-                    r->SetPosition(ExtraPos(a_piece, ex[k].dz));
+                    r->SetPosition(ExtraPos(a_piece, ex[k]));
                     Sync3D(r);
                 }
             }
@@ -300,13 +324,13 @@ namespace HW::Arrange
                 if (have && !have->IsDeleted()) {
                     continue;
                 }
-                auto* base = AsBound(dh->LookupForm(Catalog::LocalOf(ex[k].id), Catalog::PluginOf(ex[k].id)));  // 0.40.0: kHW extras (the route table's map)
+                auto* base = AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(ex[k].id), Catalog::PluginOf(ex[k].id)));  // 0.40.0: kHW extras (the route table's map)
                 auto  ref = base ? a_piece->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
                 if (ref) {
-                    if (ex[k].id & Catalog::kHW) {  // 0.48.1: a shaped extra (the well's skirt) is turned with its piece from the start
+                    if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k])) {  // 0.48.1: a shaped extra (the well's skirt) is turned with its piece from the start
                         ref->SetAngle(a_piece->GetAngle());
                     }
-                    ref->SetPosition(ExtraPos(a_piece, ex[k].dz));
+                    ref->SetPosition(ExtraPos(a_piece, ex[k]));
                     a_f.extras[k] = ref->GetFormID();
                 }
             }
@@ -315,7 +339,7 @@ namespace HW::Arrange
         {
             if (IsCat(a_piece)) {
                 auto* dh = RE::TESDataHandler::GetSingleton();
-                return dh ? AsBound(dh->LookupForm(Catalog::LocalOf(Catalog::kPieces[a_piece].id), Catalog::PluginOf(Catalog::kPieces[a_piece].id))) : nullptr;
+                return dh ? AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(Catalog::kPieces[a_piece].id), Catalog::PluginOf(Catalog::kPieces[a_piece].id))) : nullptr;
             }
             return a_form ? RE::TESForm::LookupByID<RE::TESBoundObject>(a_form) : nullptr;
         }
@@ -480,7 +504,7 @@ namespace HW::Arrange
             static RE::FormID dome = 0;
             if (!dome) {
                 if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-                    dome = dh->LookupFormID(0x850, "Hearthward.esp");
+                    dome = ::HW::Integrations::LookupFormID(dh, 0x850, "Hearthward.esp");
                 }
             }
             return dome && a_base && a_base->GetFormID() == dome;
@@ -1068,6 +1092,9 @@ namespace HW::Arrange
             if (IsCat(a_piece) && std::string_view(Catalog::kPieces[a_piece].label) == "Garden planter") {
                 ref->SetScale(0.75f);  // 0.38.0: the Solitude planter (97 tall) at waist height (Garden.inl kSmallPlanterScale)
             }
+            if (float sc = 1.0f, z = 0.0f; [&] { bool ped = false; return Shrines::ShrineGeom(base, sc, z, ped); }() && sc != 1.0f) {
+                ref->SetScale(sc);  // 0.50.0: a camp shrine at the lair's centre-shrine size (kDeities: Azura's statue at 0.3, the Redguard bowls at 2)
+            }
             Sync3D(ref.get());
             if (base->Is(RE::FormType::Container)) {
                 auto inv = ref->GetInventory();
@@ -1361,7 +1388,7 @@ namespace HW::Arrange
     {
         if (auto* dh = RE::TESDataHandler::GetSingleton()) {
             for (std::size_t i = 0; i < g_benches.size(); ++i) {
-                g_benches[i] = dh->LookupFormID(static_cast<RE::FormID>(0x870 + i), "Hearthward.esp");
+                g_benches[i] = ::HW::Integrations::LookupFormID(dh, static_cast<RE::FormID>(0x870 + i), "Hearthward.esp");
             }
         }
         // 0.37.0: the move key is back (Fallout 4 style: the piece follows your view, turn it, set it down where it shows).
@@ -1587,7 +1614,7 @@ namespace HW::Arrange
         // a catalog form becomes that catalog piece (a migrated lantern gets its light)
         if (auto* dh = RE::TESDataHandler::GetSingleton()) {
             for (std::size_t i = 0; i < Catalog::kPieces.size(); ++i) {
-                if (dh->LookupFormID(Catalog::LocalOf(Catalog::kPieces[i].id), Catalog::PluginOf(Catalog::kPieces[i].id)) == a_base) {
+                if (::HW::Integrations::LookupFormID(dh, Catalog::LocalOf(Catalog::kPieces[i].id), Catalog::PluginOf(Catalog::kPieces[i].id)) == a_base) {
                     st.piece = static_cast<std::uint16_t>(i);
                     st.form = 0;
                     break;
@@ -1743,7 +1770,7 @@ namespace HW::Arrange
     {
         auto* dh = RE::TESDataHandler::GetSingleton();
         auto* player = RE::PlayerCharacter::GetSingleton();
-        auto* kw = dh ? dh->LookupForm<RE::BGSKeyword>(0x880, "Hearthward.esp") : nullptr;
+        auto* kw = dh ? ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, 0x880, "Hearthward.esp") : nullptr;
         if (!kw || !player) {
             return 0;
         }
@@ -1780,6 +1807,29 @@ namespace HW::Arrange
         return g_holding;
     }
 
+    // 0.50.0: a built Prayer mat (Rug12, 66 x 153, flat) under this point: within its outline (in its own frame, a hand's width of slack) and
+    // close to its surface. Wintersun's prayer furniture is put down where you stand, so its position is where you pray.
+    bool PrayerMatUnder(const RE::NiPoint3& a_pos)
+    {
+        constexpr float kHalfX = 33.0f + 24.0f, kHalfY = 77.0f + 24.0f, kDz = 64.0f;
+        for (const auto& [id, f] : g_free) {
+            if (!IsCat(f.piece) || std::string_view(Catalog::kPieces[f.piece].label) != "Prayer mat") {
+                continue;
+            }
+            auto* r = Ref(id);
+            if (!r || r->IsDisabled() || r->IsDeleted()) {
+                continue;
+            }
+            const auto  c = r->GetPosition();
+            const float yaw = r->GetAngleZ(), dx = a_pos.x - c.x, dy = a_pos.y - c.y;
+            const float lx = dx * std::cos(yaw) - dy * std::sin(yaw), ly = dx * std::sin(yaw) + dy * std::cos(yaw);
+            if (std::abs(lx) <= kHalfX && std::abs(ly) <= kHalfY && std::abs(a_pos.z - c.z) <= kDz) {
+                logger::info("Prayer mat {:08X} under the prayer (local {:.0f}, {:.0f}, dz {:.0f})", id, lx, ly, a_pos.z - c.z);
+                return true;
+            }
+        }
+        return false;
+    }
     std::int32_t CountWithin(const RE::NiPoint3& a_center, float a_radius)
     {
         std::int32_t n = 0;

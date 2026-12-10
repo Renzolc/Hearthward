@@ -1272,5 +1272,215 @@
    18,
    30
   ]
+ },
+ "ingotSilver": {
+  "p": "Skyrim.esm",
+  "id": 371939,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotSilver.nif",
+  "b": [
+   -12,
+   -5,
+   -2,
+   12,
+   5,
+   2
+  ]
+ },
+ "IngotOrichalcum": {
+  "p": "Skyrim.esm",
+  "id": 372121,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotOrichalcum.nif",
+  "b": [
+   -12,
+   -5,
+   -2,
+   12,
+   5,
+   2
+  ]
+ },
+ "IngotEbony": {
+  "p": "Skyrim.esm",
+  "id": 372125,
+  "t": "MISC",
+  "m": "Dungeons\\Mines\\Ore\\IngotEbony.nif",
+  "b": [
+   -12,
+   -5,
+   -2,
+   12,
+   5,
+   2
+  ]
+ },
+ "SoulGemBlack": {
+  "p": "Skyrim.esm",
+  "id": 189696,
+  "t": "SLGM",
+  "m": "Clutter\\SoulGem\\SoulGemBlack01.nif",
+  "b": [
+   -3,
+   -3,
+   -11,
+   3,
+   3,
+   11
+  ]
+ },
+ "FoodWineAlto": {
+  "p": "Skyrim.esm",
+  "id": 201531,
+  "t": "ALCH",
+  "m": "Clutter\\Wine\\WineBottle01B.nif",
+  "b": [
+   -8,
+   -8,
+   0,
+   8,
+   8,
+   27
+  ]
+ },
+ "FoodWineBottle02": {
+  "p": "Skyrim.esm",
+  "id": 201532,
+  "t": "ALCH",
+  "m": "Clutter\\Wine\\WineBottle02B.nif",
+  "b": [
+   -7,
+   -6,
+   0,
+   7,
+   6,
+   29
+  ]
+ },
+ "FoodCheeseWheel01A": {
+  "p": "Skyrim.esm",
+  "id": 412467,
+  "t": "ALCH",
+  "m": "Clutter\\Food\\CheeseWheel01A.nif",
+  "b": [
+   -15,
+   -15,
+   0,
+   15,
+   15,
+   15
+  ]
+ },
+ "Nightshade": {
+  "p": "Skyrim.esm",
+  "id": 193612,
+  "t": "INGR",
+  "m": "Plants\\Nightshade01.nif",
+  "b": [
+   -5,
+   -7,
+   -13,
+   4,
+   3,
+   15
+  ]
+ },
+ "BoneMeal": {
+  "p": "Skyrim.esm",
+  "id": 216285,
+  "t": "INGR",
+  "m": "Clutter\\Ingredients\\Bonemeal01.nif",
+  "b": [
+   -6,
+   -6,
+   -4,
+   6,
+   6,
+   1
+  ]
+ },
+ "BoneHumanSkullFull": {
+  "p": "Skyrim.esm",
+  "id": 718333,
+  "t": "MISC",
+  "m": "Clutter\\Bones\\HumanSkullFull.nif",
+  "b": [
+   -5,
+   -8,
+   -8,
+   5,
+   8,
+   8
+  ]
+ },
+ "MammothTusk": {
+  "p": "Skyrim.esm",
+  "id": 241004,
+  "t": "MISC",
+  "m": "Clutter\\Ingredients\\MammothTusk.nif",
+  "b": [
+   -6,
+   -10,
+   -10,
+   33,
+   64,
+   5
+  ]
+ },
+ "BearClaws": {
+  "p": "Skyrim.esm",
+  "id": 441346,
+  "t": "INGR",
+  "m": "Clutter\\Ingredients\\BearClaws.nif",
+  "b": [
+   -6,
+   -5,
+   -6,
+   6,
+   5,
+   6
+  ]
+ },
+ "HagravenFeathers": {
+  "p": "Skyrim.esm",
+  "id": 240998,
+  "t": "INGR",
+  "m": "Clutter\\Ingredients\\HagFeathers.nif",
+  "b": [
+   -9,
+   -11,
+   -1,
+   9,
+   11,
+   1
+  ]
+ },
+ "RuinedBook": {
+  "p": "Skyrim.esm",
+  "id": 845579,
+  "t": "MISC",
+  "m": "Clutter\\Books\\BookRuined01.nif",
+  "b": [
+   -9,
+   -12,
+   -2,
+   9,
+   11,
+   2
+  ]
+ },
+ "MoonSugar": {
+  "p": "Skyrim.esm",
+  "id": 888383,
+  "t": "INGR",
+  "m": "Clutter\\Ingredients\\Moonsugar01.nif",
+  "b": [
+   -8,
+   -9,
+   -3,
+   8,
+   9,
+   4
+  ]
  }
 }

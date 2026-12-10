@@ -272,6 +272,18 @@ namespace HW
             else if (key == "broutetable") routeTable = b;
             else if (key == "bpredatorvisioncastfix") pvCastFix = b;
             else if (key == "froutecellsperfeed") routeCellsPerFeed = std::clamp(f, 1.0f, 100.0f);
+            else if (key == "bwintersuncampshrines") wintersunShrines = b;
+            else if (key == "bwintersunprayermat") wintersunMat = b;
+            else if (key == "fwintersunmatfavormult") wintersunMatMult = std::clamp(f, 1.0f, 50.0f);
+            else if (key.rfind("bmod", 0) == 0 && key.size() > 4) {  // 0.50.0 [Integrations] bMod<Key>
+                for (const auto& d : Integrations::Defs()) {
+                    std::string k = d.key;
+                    std::transform(k.begin(), k.end(), k.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                    if (key.substr(4) == k) {
+                        integration[static_cast<std::size_t>(d.mod)] = b;
+                    }
+                }
+            }
             else if (key.rfind("bforceunlock", 0) == 0 && key.size() > 12) {
                 if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
             }
@@ -328,7 +340,7 @@ namespace HW
             return s;
         };
         auto fi = [](int v) { return std::to_string(v); };
-        const std::vector<std::array<std::string, 3>> values = {
+        std::vector<std::array<std::string, 3>> values = {
             { "General", "bTestMode", fb(testMode) },
             { "General", "bBlockInSettlements", fb(blockInSettlements) },
             { "General", "fResummonCooldownGameHours", ff(resummonCooldownHours) },
@@ -502,6 +514,13 @@ namespace HW
             { "Bundles", "bPredatorVisionCastFix", fb(pvCastFix) },
             { "Bundles", "fRouteCellsPerFeed", ff(routeCellsPerFeed) },
         };
+        // 0.50.0 the Mod Support page
+        for (const auto& d : Integrations::Defs()) {
+            values.push_back({ "Integrations", std::string("bMod") + d.key, fb(integration[static_cast<std::size_t>(d.mod)]) });
+        }
+        values.push_back({ "Integrations", "bWintersunCampShrines", fb(wintersunShrines) });
+        values.push_back({ "Integrations", "bWintersunPrayerMat", fb(wintersunMat) });
+        values.push_back({ "Integrations", "fWintersunMatFavorMult", ff(wintersunMatMult) });
         auto lower = [](std::string s) {
             std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
             return s;

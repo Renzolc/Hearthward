@@ -49,6 +49,9 @@ CATS = [
     # 0.34.0 the lair as add-ons (camp-to-base.md section 2.1; appended)
     ('Lair ward', 2),
     ('Lair heart', 3),
+    # 0.50.0 (appended): Wintersun camp shrines and the prayer mat. Each shrine shows once you have prayed at that deity's shrine
+    # in the world (src/Shrines.cpp keeps HW_Shrine_<deity>), and only with Wintersun loaded and its integration on
+    ('Shrines', 1),
 ]
 C = {n: i for i, (n, _) in enumerate(CATS)}
 
@@ -56,8 +59,12 @@ MATS = ['Firewood01', 'Leather01', 'LeatherStrips', 'IngotIron', 'IngotSteel', '
         # 0.36.3 the ward bubbles: a filled soul gem a tier, with the salts and metals that hold a ward (appended)
         'SoulGemLesserFilled', 'SoulGemCommonFilled', 'SoulGemGreaterFilled', 'Ectoplasm', 'VoidSalts', 'IngotQuicksilver', 'IngotIMoonstone', 'IngotGold',
         # 0.41.0 the camp well's bucket (appended)
-        'Bucket01']
-FW, LE, LS, IR, ST, WP, LN, GL, GC, GG, EC, VS, QS, MS, GO, BK = MATS
+        'Bucket01',
+        # 0.50.0 the camp shrines' offerings (Wintersun): every one a Skyrim.esm record (checked against the master)
+        'ingotSilver', 'IngotOrichalcum', 'IngotEbony', 'SoulGemBlack', 'FoodWineAlto', 'FoodWineBottle02', 'FoodCheeseWheel01A', 'Nightshade',
+        'BoneMeal', 'BoneHumanSkullFull', 'MammothTusk', 'BearClaws', 'HagravenFeathers', 'RuinedBook', 'MoonSugar']
+FW, LE, LS, IR, ST, WP, LN, GL, GC, GG, EC, VS, QS, MS, GO, BK = MATS[:16]
+SV, OR, EB, BSG, WINE, WINE2, CHEESE, NSH, BM, SKULL, TUSK, CLAW, HAG, BOOK, MSUG = MATS[16:]
 
 # (EDID, label, category, [(material, n)...])
 PIECES = [
@@ -228,6 +235,67 @@ EXTRA_PIECES = [
     (0x093A89, 'Skyrim.esm', 'WHfirebrazier01', 'Windhelm brazier', 'Lights II', [(IR, 4), (FW, 1)], 'STAT', 'Architecture\\Windhelm\\WHfirebrazier01.nif',
      [(0x0CD824, -10), (0x0BBAE5, 40)]),
 ]
+# 0.50.0 (Alex: "upon praying to a shrine unlocks it for crafting at camp, also unlock a prayer mat for wintersun that boosts favor gain
+# when praying on it by 10x"). A camp shrine is the deity's real shrine activator (the Nine Divines' from Skyrim.esm, the rest Wintersun's
+# own, looked up by name at run time: no master), so worship, blessings and favor go through Wintersun exactly as at a shrine in the world.
+# Same deities, ids, scale and height as the lair's centre shrine (src/Layouts.h kDeities). A pedestal shrine stands on the vanilla
+# ShrineBaseStatic (an extra at the shrine's own ground point, src/Arrange.cpp ShrineGround). Appended: catalog indices are saved.
+WS_PLUGIN = 'Wintersun - Faiths of Skyrim.esp'
+WS_FLAG = 0x40000000
+SHRINE_PEDESTAL = 0x0D8277  # Skyrim.esm ShrineBaseStatic (Clutter\Shrines\ShrineBase.nif, 0..55)
+DIVINE = [(SV, 1), (LN, 2), (IR, 2)]  # the Nine: a silver offering, an altar cloth, an iron frame
+# (deity, plugin, local id, EDID, cost, model) in kDeities order
+SHRINES = [
+    ('Akatosh', 'Skyrim.esm', 0x0D9883, 'ShrineofAkatosh', DIVINE, 'Clutter\\Shrines\\ShrineAkatosh.nif'),
+    ('Arkay', 'Skyrim.esm', 0x071854, 'ShrineofArkay', DIVINE, 'Clutter\\Shrines\\ShrineArkay.nif'),
+    ('Dibella', 'Skyrim.esm', 0x0D9881, 'ShrineofDibella', DIVINE, 'Clutter\\Shrines\\ShrineDibella.nif'),
+    ('Julianos', 'Skyrim.esm', 0x0D9885, 'ShrineofJulianos', DIVINE, 'Clutter\\Shrines\\ShrineJulianos.nif'),
+    ('Kynareth', 'Skyrim.esm', 0x0D987F, 'ShrineOfKynareth', DIVINE, 'Clutter\\Shrines\\ShrineKynareth.nif'),
+    ('Mara', 'Skyrim.esm', 0x0D9887, 'ShrineofMara', DIVINE, 'Clutter\\Shrines\\ShrineMara.nif'),
+    ('Stendarr', 'Skyrim.esm', 0x0D987D, 'ShrineofStendarr', DIVINE, 'Clutter\\Shrines\\ShrineStendarr.nif'),
+    ('Talos', 'Skyrim.esm', 0x100780, 'ShrineofTalos', DIVINE, 'Clutter\\Shrines\\ShrineTalos.nif'),
+    ('Zenithar', 'Skyrim.esm', 0x0D987B, 'ShrineOfZenithar', DIVINE, 'Clutter\\Shrines\\ShrineZenithar.nif'),
+    ('Azura', WS_PLUGIN, 0x2D00B0, 'WSN_Altar_Daedra_Azura_Activator_Idol', [(MS, 1), (GC, 1), (IR, 2)], 'Wintersun\\Nickorasu\\AzuraStatue01.nif'),
+    ('Molag Bal', WS_PLUGIN, 0x0C6099, 'WSN_Altar_Daedra_MolagBal_Activator', [(IR, 4), (BSG, 1)], 'Clutter\\Statues\\AltarOfMolagBal\\AltarOfMolagBal01.nif'),
+    ('Malacath', WS_PLUGIN, 0x0C60C4, 'WSN_Altar_Daedra_Malacath_Activator', [(OR, 2), (IR, 2)], 'Landscape\\Rocks\\Cairns\\RockCairnEvil04.nif'),
+    ('Sanguine', WS_PLUGIN, 0x0C60C5, 'WSN_Altar_Daedra_Sanguine_Activator', [(WINE, 2), (IR, 1)], 'Clutter\\Hagraven\\HagravenBloodbowl01.nif'),
+    ('Peryite', WS_PLUGIN, 0x0FDD3E, 'WSN_Altar_Daedra_Peryite_Activator', [(TUSK, 1), (BM, 2)], 'Clutter\\Bones\\MammothSkull3.nif'),
+    ('Hircine', WS_PLUGIN, 0x107FC5, 'WSN_Altar_Daedra_Hircine_Activator', [(WP, 2), (CLAW, 1)], 'Clutter\\Statues\\ShrineofHircine.nif'),
+    ('Jyggalag', WS_PLUGIN, 0x107FC6, 'WSN_Altar_Daedra_Jyggalag_Activator', [(ST, 3), (SV, 1)], 'Wintersun\\Runspect\\statue_fem_warrior.nif'),
+    ('Namira', WS_PLUGIN, 0x107FC7, 'WSN_Altar_Daedra_Namira_Activator', [(SKULL, 1), (BM, 2)], 'Clutter\\Bones\\HumanSkullFullStatic.nif'),
+    ('Sheogorath', WS_PLUGIN, 0x107FC8, 'WSN_Altar_Daedra_Sheogorath_Activator', [(CHEESE, 1), (WINE2, 1)], 'Clutter\\Food\\CheeseWheel01B.nif'),
+    ('Vaermina', WS_PLUGIN, 0x09D7FA, 'WSN_Altar_Daedra_Vaermina_Activator', [(SKULL, 1), (NSH, 2)], 'Clutter\\Bones\\HumanSkullFullStatic.nif'),
+    ('Hermaeus Mora', WS_PLUGIN, 0x107FC4, 'WSN_Altar_Daedra_Herma_Activator', [(BOOK, 1), (EC, 1)], 'Wintersun\\Nickorasu\\DiscourseAmaranthineBook.nif'),
+    ('Shor', WS_PLUGIN, 0x107FCB, 'WSN_Altar_Divine_Shor_Activator', [(ST, 2), (SV, 1)], 'Wintersun\\Oaristys\\StatueWarrior_silver.nif'),
+    ('Sithis', WS_PLUGIN, 0x107FCC, 'WSN_Altar_Misc_Sithis_Activator', [(NSH, 3), (IR, 1)], 'Wintersun\\Runspect\\darkpriest_statue.nif'),
+    ('Trinimac', WS_PLUGIN, 0x107FCD, 'WSN_Altar_Misc_Trinimac_Activator', [(ST, 2), (IR, 2)], 'Clutter\\Ruins\\Ruins_Altar01.nif'),
+    ('Magnus', WS_PLUGIN, 0x065C05, 'WSN_Altar_Misc_Magnus_Activator', [(GO, 1), (GL, 1), (IR, 2)], 'Clutter\\Ruins\\Ruins_Altar01.nif'),
+    ('Mannimarco', WS_PLUGIN, 0x3D283F, 'WSN_Altar_Misc_Mannimarco_Activator', [(SKULL, 1), (BSG, 1)], 'Clutter\\Bones\\HumanSkullFullStatic.nif'),
+    ('Phynaster', WS_PLUGIN, 0x0935B3, 'WSN_Altar_Misc_Phynaster_Activator', [(SV, 1), (IR, 3)], 'Wintersun\\Oaristys\\StatueWithBird.nif'),
+    ('Xarxes', WS_PLUGIN, 0x0F8C25, 'WSN_Altar_Misc_Xarxes_Activator', [(BOOK, 1), (SV, 1), (IR, 2)], 'Wintersun\\Oaristys\\StatueWithBird.nif'),
+    ('Syrabane', WS_PLUGIN, 0x019B85, 'WSN_Altar_Misc_Syrabane_Activator', [(GL, 1), (MS, 1), (IR, 2)], 'Clutter\\Ruins\\Ruins_Altar01.nif'),
+    ('Satakal', WS_PLUGIN, 0x1B964C, 'WSN_Altar_Redguard_Satakal_Activator', [(GO, 1), (LS, 1)], 'Wintersun\\Runspect\\goldenbowl.nif'),
+    ('the HoonDing', WS_PLUGIN, 0x1B964D, 'WSN_Altar_Redguard_HoonDing_Activator', [(GO, 1), (LS, 1)], 'Wintersun\\Runspect\\goldenbowl.nif'),
+    ('Tall Papa', WS_PLUGIN, 0x1B964E, 'WSN_Altar_Redguard_TallPapa_Activator', [(GO, 1), (LS, 1)], 'Wintersun\\Runspect\\goldenbowl.nif'),
+    ('Morwha', WS_PLUGIN, 0x1C89C7, 'WSN_Altar_Redguard_Morwha_Activator', [(GO, 1), (LS, 1)], 'Wintersun\\Runspect\\goldenbowl.nif'),
+    ('Leki', WS_PLUGIN, 0x26FD37, 'WSN_Altar_Redguard_Leki_Activator', [(GO, 1), (LS, 1)], 'Wintersun\\Runspect\\goldenbowl.nif'),
+    ('Sai', WS_PLUGIN, 0x1B964F, 'WSN_Altar_Misc_Sai_Activator', [(IR, 1), (SV, 1)], 'Clutter\\Hagraven\\HagravenBloodbowl01.nif'),
+    ('the Old Ways', WS_PLUGIN, 0x1B964B, 'WSN_Altar_Misc_Totems_Activator', [(HAG, 1), (CLAW, 1), (IR, 1)], 'Clutter\\Hagraven\\HagravenBloodbowl01.nif'),
+    ('Baan Dar', WS_PLUGIN, 0x1B9650, 'WSN_Altar_Misc_BaanDar_Activator', [(LS, 2), (IR, 2)], 'Clutter\\Tombstones\\Tombstone01.nif'),
+    ('Rajhin', WS_PLUGIN, 0x1B9652, 'WSN_Altar_Khajiit_Rajhin_Activator', [(MSUG, 1), (IR, 2)], 'Clutter\\Tombstones\\Tombstone01.nif'),
+    ("Riddle'Thar", WS_PLUGIN, 0x1B9653, 'WSN_Altar_Khajiit_RiddleThar_Activator', [(MSUG, 2), (IR, 2)], 'Clutter\\Tombstones\\Tombstone02.nif'),
+    ('Ebonarm', WS_PLUGIN, 0x1B9651, 'WSN_Altar_Misc_Ebonarm_Activator', [(EB, 1), (IR, 2)], 'Wintersun\\Oaristys\\Bird_stone.nif'),
+    ('Jephre', WS_PLUGIN, 0x2D0116, 'WSN_Altar_Misc_Jephre_Activator', [(FW, 6), (LS, 1)], 'Clutter\\WoodFires\\Campfire01Burning.nif'),
+    ('the Magna-Ge', WS_PLUGIN, 0x3F5FA1, 'WSN_Altar_Misc_TheMagnaGe_Activator_Altar', [(MS, 1), (GL, 1), (IR, 2)], 'Clutter\\Ruins\\RuinsFurnitureRubble15.nif'),
+]
+# the deities whose shrine stands on the pedestal (src/Layouts.h kDeities pedestal=true)
+SHRINE_ON_PEDESTAL = {'Akatosh', 'Arkay', 'Dibella', 'Julianos', 'Kynareth', 'Mara', 'Stendarr', 'Talos', 'Zenithar', 'Sanguine', 'Namira', 'Sheogorath',
+                      'Vaermina', 'Hermaeus Mora', 'Mannimarco', 'Satakal', 'the HoonDing', 'Tall Papa', 'Morwha', 'Leki', 'Sai', 'the Old Ways'}
+for _d, _plug, _id, _ed, _cost, _m in SHRINES:
+    EXTRA_PIECES.append((_id, _plug, _ed, f'Shrine of {_d}', 'Shrines', _cost, 'ACTI', _m, [(SHRINE_PEDESTAL, 0)] if _d in SHRINE_ON_PEDESTAL else []))
+# the prayer mat (vanilla Rug12, a narrow woven mat, flat on the ground): praying on it at your camp multiplies that prayer's favor
+# (src/Shrines.cpp; [Integrations] fWintersunMatFavorMult, default 10). Unlocked by your first prayer or first shrine unlock.
+EXTRA_PIECES.append((0x0BF9D1, 'Skyrim.esm', 'Rug12', 'Prayer mat', 'Shrines', [(LN, 2), (LS, 1)], 'STAT', 'Clutter\\Common\\Rug12.nif'))
 
 
 def refresh_ids():
@@ -250,7 +318,7 @@ def main():
         refresh_ids()
     ids = json.loads(IDS_PATH.read_text())
     for ed in MATS:
-        assert ids[ed]['t'] in ('MISC', 'INGR', 'SLGM'), (ed, ids[ed]['t'])
+        assert ids[ed]['t'] in ('MISC', 'INGR', 'SLGM', 'ALCH'), (ed, ids[ed]['t'])  # 0.50.0: wine and cheese (shrine offerings)
     lines = []
     for ed, label, cat, cost in PIECES:
         v = ids[ed]
@@ -264,7 +332,7 @@ def main():
         lines.append(f'    Piece{{ 0x{v["id"]:06X}, {c_str(label)}, {C[cat]}, {{ {cs} }}, {{ {es} }}, {ro} }},  // {ed} ({v["t"]}) {v["m"]}')
     for lid, plug, ed, label, cat, cost, t, note, *rest in EXTRA_PIECES:
         cs = ', '.join(f'Cost{{ 0x{ids[m]["id"]:06X}, {n} }}' for m, n in cost)
-        fid = lid | (HW_FLAG if plug == 'Hearthward.esp' else 0)
+        fid = lid | (HW_FLAG if plug == 'Hearthward.esp' else WS_FLAG if plug == WS_PLUGIN else 0)
         ex = rest[0] if rest else []  # 0.40.0: extras by id (kHW: a Hearthward.esp form)
         assert len(ex) <= 2
         es = ', '.join(f'Extra{{ 0x{e:08X}, {dz} }}' for e, dz in ex)

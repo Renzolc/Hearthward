@@ -103,7 +103,7 @@ constexpr std::uint32_t kBrewVersion = 2;                 // 0.40.1 v2: + twin g
 RE::TESForm* HWForm(RE::FormID a_local)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? dh->LookupForm(a_local, "Hearthward.esp"sv) : nullptr;
+    return dh ? ::HW::Integrations::LookupForm(dh, a_local, "Hearthward.esp"sv) : nullptr;
 }
 std::uint16_t PieceByLabel(std::string_view a_label)
 {
@@ -1806,7 +1806,7 @@ std::vector<std::array<std::string, 3>> GardenTests()
     auto*      smallPl = HWForm(0xE6B);
     auto*      largePl = HWForm(0xE6C);
     auto*      dh = RE::TESDataHandler::GetSingleton();
-    auto*      totem = dh ? dh->LookupForm(kAlchemyTotemBase, "Skyrim.esm"sv) : nullptr;
+    auto*      totem = dh ? ::HW::Integrations::LookupForm(dh, kAlchemyTotemBase, "Skyrim.esm"sv) : nullptr;
     out.push_back({ mark && smallPl && largePl && totem ? "PASS" : "FAIL", "Alchemy totem and planter forms resolve",
         std::format("mark {}, planters {} / {}, totem static {}", mark ? "ok" : "missing", smallPl ? "ok" : "missing", largePl ? "ok" : "missing", totem ? "ok" : "missing") });
     {  // 0.47.0 (GGMA-196 #2): CACO's soil flow: the planters read "Soil"; Bone Meal shortens growth by count while it lasts

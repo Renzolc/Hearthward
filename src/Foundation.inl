@@ -409,7 +409,7 @@ std::size_t       FoundSpawnParts(FoundState& a_s)
     }
     g_foundWant = want.size();
     for (const auto& w : want) {
-        auto* base = AsBound(dh->LookupForm(w.form, w.plugin));
+        auto* base = AsBound(::HW::Integrations::LookupForm(dh, w.form, w.plugin));
         auto  ref = base ? p->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
         if (!ref) {
             logger::warn("Foundation: {} {:06X} could not be placed ({})", w.plugin, w.form, base ? "the game refused to place it" : "no such form");
@@ -587,7 +587,7 @@ bool StairFoot(std::uint32_t a_owner, RE::NiPoint3& a_foot, float& a_yaw, float&
     }
     const auto& s = it->second;
     auto*       dh = RE::TESDataHandler::GetSingleton();
-    const auto  mesh = dh ? dh->LookupFormID(FoundMeshOf(s.tier), "Hearthward.esp") : 0;
+    const auto  mesh = dh ? ::HW::Integrations::LookupFormID(dh, FoundMeshOf(s.tier), "Hearthward.esp") : 0;
     RE::TESObjectREFR* m = nullptr;
     for (const auto id : s.parts) {
         auto* r = Ref(id);
@@ -1485,14 +1485,14 @@ std::size_t       FoundSweepOrphans(const FoundState& a_s, clock::time_point a_n
     if (dh) {
         for (const auto& row : kFoundMeshes) {
             for (const auto id : row) {
-                if (const auto f = dh->LookupFormID(id, "Hearthward.esp")) {
+                if (const auto f = ::HW::Integrations::LookupFormID(dh, id, "Hearthward.esp")) {
                     plinthForms.insert(f);
                 }
             }
         }
         for (const auto& [id, plugin] : { std::pair{ 0x003766u, "HearthFires.esm" }, std::pair{ 0x0B39D5u, "Skyrim.esm" }, std::pair{ FM::kWoodTile, "Skyrim.esm" },
                  std::pair{ FM::kStoneTile, "Skyrim.esm" }, std::pair{ FM::kFineTile, "Skyrim.esm" }, std::pair{ FM::kNordicTile, "Skyrim.esm" } }) {
-            if (const auto f = dh->LookupFormID(id, plugin)) {
+            if (const auto f = ::HW::Integrations::LookupFormID(dh, id, plugin)) {
                 plinthForms.insert(f);
             }
         }

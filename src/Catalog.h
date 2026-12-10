@@ -29,7 +29,11 @@ namespace HW::Arrange::Catalog
     constexpr const char* kPlugin = "Skyrim.esm";
     // 0.32.2: a piece id with kHW is a Hearthward.esp form (the builder workbench, the trophy board)
     constexpr std::uint32_t kHW = 0x80000000u;
-    constexpr const char*   PluginOf(std::uint32_t a_id) { return (a_id & kHW) ? "Hearthward.esp" : kPlugin; }
+    // 0.50.0: a piece id with kWS is a Wintersun form (a camp shrine's activator), looked up by name at run time: no master. With
+    // Wintersun missing (or its integration off, src/Integrations.h) the lookup finds nothing and the piece is not offered.
+    constexpr std::uint32_t kWS = 0x40000000u;
+    constexpr const char*   kWintersunPlugin = "Wintersun - Faiths of Skyrim.esp";
+    constexpr const char*   PluginOf(std::uint32_t a_id) { return (a_id & kHW) ? "Hearthward.esp" : (a_id & kWS) ? kWintersunPlugin : kPlugin; }
     constexpr std::uint32_t LocalOf(std::uint32_t a_id) { return a_id & 0x00FFFFFFu; }
     struct Cost
     {

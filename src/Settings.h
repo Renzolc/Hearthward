@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include <array>
 
 namespace HW
 {
@@ -261,6 +262,16 @@ namespace HW
         bool  pvCastFix{ true };             // bPredatorVisionCastFix (0.48.0): a Predator Vision power that changed nothing is done for it
         bool  routeTable{ true };            // bRouteTable: the Route Planning Table opens the map for a horse trip (fast travel, Survival Mode too)
         float routeCellsPerFeed{ 6.0f };     // fRouteCellsPerFeed: 0.48.0 a trip eats one horse feed per this many cells (at least one)
+        // 0.50.0 [Integrations] (the Mod Support page, src/Integrations.h): bMod<Key> per supported mod (1 = use it when installed, 0 = act
+        // as if it were not installed), indexed by Integrations::Mod
+        std::array<bool, 32> integration = [] {
+            std::array<bool, 32> a{};
+            a.fill(true);
+            return a;
+        }();
+        bool  wintersunShrines{ true };      // bWintersunCampShrines: praying at a shrine unlocks that deity's camp shrine
+        bool  wintersunMat{ true };          // bWintersunPrayerMat: the prayer mat (unlock and favor boost)
+        float wintersunMatMult{ 10.0f };     // fWintersunMatFavorMult: a prayer said on the prayer mat earns this many times the favor (1-50)
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

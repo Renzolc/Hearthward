@@ -455,7 +455,7 @@ void ObjKill(RE::Actor* a_dead, bool a_byPlayer)
     m[kFDragonPriest] = RaceIs(race, std::array{ kRDragonPriest });
     m[kFVampire] = InFaction(a_dead, kFacVampire);
     if (auto* dh = RE::TESDataHandler::GetSingleton(); dh && race) {
-        if (const auto id = dh->LookupFormID(kDGVampireBeastRace, "Dawnguard.esm"); id && race->GetFormID() == id) {
+        if (const auto id = ::HW::Integrations::LookupFormID(dh, kDGVampireBeastRace, "Dawnguard.esm"); id && race->GetFormID() == id) {
             m[kFVampireLord] = true;
             m[kFVampire] = true;
         }

@@ -26,6 +26,7 @@
 #include "Sites.h"
 #include "Unlocks.h"
 #include "Quota.h"
+#include "Shrines.h"  // 0.50.0 the Mod Support page
 #include "RE/C/CraftingMenu.h"
 #include "RE/C/ConstructibleObjectMenu.h"
 #include "SKSEMenuFramework.h"  // SKSE Menu Framework 3 API header (LGPL-2.1; third_party/skse-menu-framework)
@@ -445,7 +446,7 @@ namespace HW::Menu
             RE::TESForm* Form(const Entry& a_e)
             {
                 auto* dh = RE::TESDataHandler::GetSingleton();
-                return dh ? dh->LookupForm(a_e.id, a_e.plugin) : nullptr;
+                return dh ? ::HW::Integrations::LookupForm(dh, a_e.id, a_e.plugin) : nullptr;
             }
 
             int ItemCount(RE::PlayerCharacter* a_player, RE::TESForm* a_form)
@@ -856,6 +857,46 @@ namespace HW::Menu
             }
         }
 
+        // ---- 0.50.0 Mod Support: every mod Hearthward works with, whether it is here, its switch and its own settings ----
+        void __stdcall RenderMods()
+        {
+            Note("Hearthward finds these mods by themselves, with no patches or masters. Switch one off and Hearthward behaves as if it were not installed (its own default), without touching the mod itself.");
+            auto& s = Settings::Get();
+            const auto& defs = Integrations::Defs();
+            for (std::size_t i = 0; i < defs.size(); ++i) {
+                const auto& d = defs[i];
+                ImGui::PushID(static_cast<int>(i) + 9100);
+                ImGui::SeparatorText(d.name);
+                const auto found = Integrations::FoundAs(d.mod);
+                if (found.empty()) {
+                    ImGui::TextDisabled("Not installed.");
+                } else {
+                    ImGui::TextWrapped("Detected: %.*s", static_cast<int>(found.size()), found.data());
+                }
+                bool on = Integrations::Enabled(d.mod);
+                if (ImGui::Checkbox(d.atLoad ? "Use it (applies on the next save load)" : "Use it", &on)) {
+                    Integrations::SetEnabled(d.mod, on);
+                    g_saved = s.Save() ? "Saved to Data/SKSE/Plugins/Hearthward.ini." : "Could not write the INI (see Hearthward.log).";
+                }
+                Help(std::format("With it: {}\n\nSwitched off: {}", d.what, d.off).c_str());
+                if (d.mod == Integrations::Mod::kWintersun) {
+                    ImGui::BeginDisabled(!Integrations::On(d.mod));
+                    Check("Camp shrines (unlocked by praying at a shrine)", s.wintersunShrines,
+                        "Pray at a shrine (a Divine's or any Wintersun deity's) and that deity's shrine can be built at camp (Shrines category of the camp crafting menu). The camp shrine is the real shrine: you worship, pray and get blessings there as at any other.");
+                    Check("Prayer mat (favor boost)", s.wintersunMat,
+                        "Unlocked by your first prayer or first shrine unlock. Pray (Wintersun's prayer) standing on a Hearthward Prayer mat and the favor you gain is multiplied. Off: no boost, the mat is a rug.");
+                    SliderF("Prayer mat favor multiplier", s.wintersunMatMult, 1.0f, 50.0f, "x%.0f",
+                        "How much more favor a prayer on the Prayer mat gives (default 10). Wintersun's own favor settings are only scaled while you pray on the mat and are put back after.");
+                    ImGui::EndDisabled();
+                    ImGui::TextWrapped("%s", Shrines::Status().c_str());
+                    if (Dbg::g_enabled && Integrations::On(d.mod) && ImGui::Button("DEBUG: unlock every camp shrine and the mat")) {
+                        Shrines::UnlockAllForDebug();
+                    }
+                }
+                ImGui::PopID();
+            }
+            SaveButtons();
+        }
         void __stdcall RenderStatus()
         {
             const auto lair = Lair::StandingLair();
@@ -1021,10 +1062,11 @@ namespace HW::Menu
         SKSEMenuFramework::AddSectionItem("Rest and Buffs", RenderRest);
         SKSEMenuFramework::AddSectionItem("Lairs", RenderLairs);
         SKSEMenuFramework::AddSectionItem("Camp Styles", RenderTypes);
+        SKSEMenuFramework::AddSectionItem("Mod Support", RenderMods);  // 0.50.0
         SKSEMenuFramework::AddSectionItem("Status", RenderStatus);
         SKSEMenuFramework::AddSectionItem("Advanced and Debug", RenderAdvanced);
         static auto* s_craftDesc = SKSEMenuFramework::AddHudElement(&RenderCraftDesc);
         (void)s_craftDesc;
-        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Camp and Building, Ward and Defense, Rest and Buffs, Lairs, Camp Styles, Status, Advanced and Debug)");
+        logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Camp and Building, Ward and Defense, Rest and Buffs, Lairs, Camp Styles, Mod Support, Status, Advanced and Debug)");
     }
 }

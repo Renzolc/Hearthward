@@ -47,3 +47,4 @@ namespace logger = SKSE::log;
 // 0.31.1: TESDataHandler::LookupForm<T> compares the form type with T::FORMTYPE, which is kNONE for abstract bases such
 // as TESBoundObject, so LookupForm<RE::TESBoundObject> always returned null. Cast with As<> instead.
 inline RE::TESBoundObject* AsBound(RE::TESForm* a_form) { return a_form ? a_form->As<RE::TESBoundObject>() : nullptr; }
+#include "Integrations.h"  // 0.50.0: every lookup of another mod goes through its switch

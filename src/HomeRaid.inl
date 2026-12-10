@@ -239,8 +239,8 @@ const std::vector<std::pair<RE::FormID, RE::NiPoint3>>& Cities()
         return g_hrl.cities;
     }
     auto* dh = RE::TESDataHandler::GetSingleton();
-    auto* city = dh ? dh->LookupForm<RE::BGSKeyword>(HR::kLocCity.id, HR::kLocCity.plugin) : nullptr;
-    auto* town = dh ? dh->LookupForm<RE::BGSKeyword>(HR::kLocTown.id, HR::kLocTown.plugin) : nullptr;
+    auto* city = dh ? ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, HR::kLocCity.id, HR::kLocCity.plugin) : nullptr;
+    auto* town = dh ? ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, HR::kLocTown.id, HR::kLocTown.plugin) : nullptr;
     if (!dh || (!city && !town)) {
         return g_hrl.cities;
     }
@@ -303,16 +303,16 @@ HR::Who WhoNow(const HomeAt& h)
         return w;
     }
     auto fac = [&](const Form& f) {
-        auto* x = dh->LookupForm<RE::TESFaction>(f.id, f.plugin);
+        auto* x = ::HW::Integrations::LookupForm<RE::TESFaction>(dh, f.id, f.plugin);
         return x && player->IsInFaction(x);
     };
-    auto* kw = dh->LookupForm<RE::BGSKeyword>(HR::kVampireKw.id, HR::kVampireKw.plugin);
+    auto* kw = ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, HR::kVampireKw.id, HR::kVampireKw.plugin);
     auto* race = player->GetRace();
     w.vampire = kw && race && race->HasKeyword(kw);
-    auto* wc = dh->LookupForm<RE::SpellItem>(HR::kWerewolfChange.id, HR::kWerewolfChange.plugin);
+    auto* wc = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, HR::kWerewolfChange.id, HR::kWerewolfChange.plugin);
     w.werewolf = wc && player->HasSpell(wc);
     w.circle = fac(HR::kCircle);
-    w.dawnguardEsm = dh->LookupLoadedModByName("Dawnguard.esm") != nullptr;
+    w.dawnguardEsm = ::HW::Integrations::LookupLoadedModByName(dh, "Dawnguard.esm") != nullptr;
     w.dawnguard = w.dawnguardEsm && fac(HR::kDawnguardFac);
     w.sons = fac(HR::kSons);
     w.legion = fac(HR::kLegion);

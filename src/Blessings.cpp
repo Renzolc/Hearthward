@@ -115,7 +115,7 @@ namespace HW::Blessings
                     changed |= Mark(static_cast<std::size_t>(d), std::format("Wintersun follower spell '{}' {:08X}", spell->GetName(), spell->GetFormID()));
                 }
             }
-            if (g_maraLastPrayed && g_maraLastPrayed->value > 0.0f) {
+            if (g_maraLastPrayed && !::HW::Integrations::Blocked("Wintersun - Faiths of Skyrim.esp") && g_maraLastPrayed->value > 0.0f) {  // 0.50.0: the Wintersun switch
                 if (const auto d = DeityIn("mara"); d >= 0) {
                     changed |= Mark(static_cast<std::size_t>(d), std::format("WSN_Effect_Global_MaraLastPrayed {:.2f}", g_maraLastPrayed->value));
                 }
@@ -141,7 +141,7 @@ namespace HW::Blessings
         auto* dh = RE::TESDataHandler::GetSingleton();
         std::size_t found = 0;
         for (std::size_t i = 0; i < kN; ++i) {
-            g_globs[i] = dh ? dh->LookupForm<RE::TESGlobal>(kGlobBase + static_cast<RE::FormID>(i), kPlugin) : nullptr;
+            g_globs[i] = dh ? ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, kGlobBase + static_cast<RE::FormID>(i), kPlugin) : nullptr;
             found += g_globs[i] != nullptr;
         }
         g_maraLastPrayed = RE::TESForm::LookupByEditorID<RE::TESGlobal>("WSN_Effect_Global_MaraLastPrayed"sv);

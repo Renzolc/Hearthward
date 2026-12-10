@@ -79,7 +79,7 @@ namespace HW::Sounds
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
             if (a_b.softPlugin && *a_b.softPlugin && a_b.softEdid && *a_b.softEdid && dh) {
-                if (auto* file = dh->LookupLoadedModByName(a_b.softPlugin); file) {
+                if (auto* file = ::HW::Integrations::LookupLoadedModByName(dh, a_b.softPlugin); file) {
                     if (auto* d = AsDesc(RE::TESForm::LookupByEditorID(a_b.softEdid))) {
                         return d;
                     }
@@ -91,7 +91,7 @@ namespace HW::Sounds
                 }
             }
             if (dh && a_b.vanillaId) {
-                if (auto* d = AsDesc(dh->LookupForm(a_b.vanillaId, "Skyrim.esm"))) {
+                if (auto* d = AsDesc(::HW::Integrations::LookupForm(dh, a_b.vanillaId, "Skyrim.esm"))) {
                     return d;
                 }
             }
@@ -150,7 +150,7 @@ namespace HW::Sounds
         handle.Play();
         if (!g_logged) {
             logger::info("Sounds: camp cues ready (Campfire soft forms {}, volume {:.2f})",
-                RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupLoadedModByName("Campfire.esm") ? "on" : "off",
+                RE::TESDataHandler::GetSingleton() && ::HW::Integrations::LookupLoadedModByName(RE::TESDataHandler::GetSingleton(), "Campfire.esm") ? "on" : "off",
                 st.campSoundVolume);
             g_logged = true;
         }

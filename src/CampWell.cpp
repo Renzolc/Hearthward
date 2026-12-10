@@ -44,7 +44,7 @@ namespace HW::CampWell
         bool Loaded(std::string_view a_name)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh && (dh->LookupLoadedModByName(a_name) || dh->LookupLoadedLightModByName(a_name));
+            return dh && (::HW::Integrations::LookupLoadedModByName(dh, a_name) || ::HW::Integrations::LookupLoadedLightModByName(dh, a_name));
         }
         double NowS()
         {
@@ -69,12 +69,12 @@ namespace HW::CampWell
         if (!dh) {
             return;
         }
-        g_well = dh->LookupForm<RE::TESObjectACTI>(kWellId, kPlugin);
+        g_well = ::HW::Integrations::LookupForm<RE::TESObjectACTI>(dh, kWellId, kPlugin);
         g_tokLoaded = Loaded(kTok);
         if (g_tokLoaded) {
             g_tokKw = RE::TESForm::LookupByEditorID<RE::BGSKeyword>(kTokKeywordEdid);
             if (!g_tokKw) {
-                g_tokKw = dh->LookupForm<RE::BGSKeyword>(kTokKeywordId, kTok);
+                g_tokKw = ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, kTokKeywordId, kTok);
             }
             if (g_tokKw && std::string_view(g_tokKw->GetFormEditorID()) != kTokKeywordEdid) {
                 logger::warn("Camp well: Tears of Kyne keyword {:08X} has editor id '{}', not {}; not used", g_tokKw->GetFormID(), g_tokKw->GetFormEditorID(), kTokKeywordEdid);
@@ -85,7 +85,7 @@ namespace HW::CampWell
             }
         }
         if (Loaded(kCaco)) {
-            g_jug = dh->LookupForm<RE::AlchemyItem>(kCacoJug, "Update.esm"sv);
+            g_jug = ::HW::Integrations::LookupForm<RE::AlchemyItem>(dh, kCacoJug, "Update.esm"sv);
         }
         g_mode = CampWellMath::Pick(WellHasTokKeyword(), g_jug != nullptr);
         logger::info("Camp well: base {}, Tears of Kyne {} (keyword {}{}), CACO jug {} -> {}", g_well != nullptr, g_tokLoaded,
@@ -149,8 +149,8 @@ namespace HW::CampWell
         // end to end: a well beside you, an empty waterskin, the player's activation; Tears of Kyne's sink runs inside ActivateRef
         auto* player = RE::PlayerCharacter::GetSingleton();
         auto* dh = RE::TESDataHandler::GetSingleton();
-        auto* empty = dh ? dh->LookupForm<RE::AlchemyItem>(kTokEmptySkin, kTok) : nullptr;
-        auto* full = dh ? dh->LookupForm<RE::AlchemyItem>(kTokFullSkin, kTok) : nullptr;
+        auto* empty = dh ? ::HW::Integrations::LookupForm<RE::AlchemyItem>(dh, kTokEmptySkin, kTok) : nullptr;
+        auto* full = dh ? ::HW::Integrations::LookupForm<RE::AlchemyItem>(dh, kTokFullSkin, kTok) : nullptr;
         if (!player || !g_well || !empty || !full || !player->Is3DLoaded()) {
             out.push_back({ "SKIP", "a waterskin refilled at a placed well", "player, well or Tears of Kyne waterskins not ready" });
             return out;

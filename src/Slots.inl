@@ -158,6 +158,11 @@ const std::vector<SlotGroup>& SlotGroups()
         { "route table", "by the hitching post", { "Route planning table" }, { { -900, -560, 90 } } },
         // 0.41.0 (appended): the camp well, out on the left of the camp past the drying rack
         { "well", "out on the left of the camp", { "Camp well" }, { { -1000, 280, 90 } } },
+        // 0.50.0 (appended): the Wintersun camp shrines out on the right behind the planters, each facing the fire, and the prayer mat
+        // laid in front of the first shrine, its length toward it (src/Shrines.cpp: praying while you stand on it multiplies the favor)
+        { "shrines", "out on the right, behind the planters", { "Shrine of Akatosh", "Shrine of Arkay", "Shrine of Dibella", "Shrine of Julianos", "Shrine of Kynareth", "Shrine of Mara", "Shrine of Stendarr", "Shrine of Talos", "Shrine of Zenithar", "Shrine of Azura", "Shrine of Molag Bal", "Shrine of Malacath", "Shrine of Sanguine", "Shrine of Peryite", "Shrine of Hircine", "Shrine of Jyggalag", "Shrine of Namira", "Shrine of Sheogorath", "Shrine of Vaermina", "Shrine of Hermaeus Mora", "Shrine of Shor", "Shrine of Sithis", "Shrine of Trinimac", "Shrine of Magnus", "Shrine of Mannimarco", "Shrine of Phynaster", "Shrine of Xarxes", "Shrine of Syrabane", "Shrine of Satakal", "Shrine of the HoonDing", "Shrine of Tall Papa", "Shrine of Morwha", "Shrine of Leki", "Shrine of Sai", "Shrine of the Old Ways", "Shrine of Baan Dar", "Shrine of Rajhin", "Shrine of Riddle'Thar", "Shrine of Ebonarm", "Shrine of Jephre", "Shrine of the Magna-Ge" },
+            { { 820, 720 }, { 1060, 560 }, { 580, 940 } } },
+        { "prayer mat", "in front of the first shrine", { "Prayer mat" }, { { 700, 615 } } },
     };
     return g;
 }
@@ -220,7 +225,7 @@ std::vector<std::pair<float, float>> SlotPlaces(const SlotGroup& a_g, std::size_
 RE::TESBoundObject* SlotMat(std::uint32_t a_id)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? AsBound(dh->LookupForm(a_id, "Skyrim.esm")) : nullptr;
+    return dh ? AsBound(::HW::Integrations::LookupForm(dh, a_id, "Skyrim.esm")) : nullptr;
 }
 // a piece's full materials back into your pack (none under debug free crafting: it cost nothing)
 std::string SlotRefund(std::uint16_t a_piece)
@@ -852,7 +857,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     if (!g_slotStorageChecked) {
         g_slotStorageChecked = true;
         auto* dh = RE::TESDataHandler::GetSingleton();
-        if (const auto id = dh ? dh->LookupFormID(0x809, "Hearthward.esp") : 0) {
+        if (const auto id = dh ? ::HW::Integrations::LookupFormID(dh, 0x809, "Hearthward.esp") : 0) {
             if (auto* store = Ref(id); store && store->GetBaseObject() && store->GetBaseObject()->Is(RE::FormType::Container)) {
                 if (const auto n = EmptyInto(store, a_p); n > 0) {
                     Notify(std::format("The workbench storage is gone: {} item{} from it are back in your pack.", n, n == 1 ? "" : "s"));

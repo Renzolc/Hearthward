@@ -109,6 +109,12 @@
         "HW_BuildCat_Quest"
       ]
     },
+    "Shrines": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Shrines"
+      ]
+    },
     "Camper's Guide": {
       "section": "HEARTHWARD",
       "keywords": [

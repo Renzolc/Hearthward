@@ -21,6 +21,7 @@
 #include "Arrange.h"
 #include "Sites.h"
 #include "Blessings.h"
+#include "Shrines.h"  // 0.50.0 Wintersun camp shrines and prayer mat
 #include "Quota.h"
 #include "CampingXP.h"
 #include "Bundles.h"
@@ -206,7 +207,7 @@ namespace HW::Lair
                 }
             }
             if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-                if (const auto chest = dh->LookupFormID(kChestRef, kPlugin)) {
+                if (const auto chest = ::HW::Integrations::LookupFormID(dh, kChestRef, kPlugin)) {
                     out.insert(chest);
                 }
             }
@@ -304,7 +305,7 @@ namespace HW::Lair
         RE::TESBoundObject* LookupBase(const Layouts::Item& a_item)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* form = dh ? dh->LookupForm(a_item.id, a_item.plugin) : nullptr;
+            auto* form = dh ? ::HW::Integrations::LookupForm(dh, a_item.id, a_item.plugin) : nullptr;
             return (form && form->IsBoundObject()) ? static_cast<RE::TESBoundObject*>(form) : nullptr;
         }
 
@@ -319,7 +320,7 @@ namespace HW::Lair
                 for (std::size_t i = 0; i < L.count; ++i) {
                     const auto& it = L.items[i];
                     const bool  good = it.role == Layouts::Role::kChest ?
-                                           (dh && RE::TESForm::LookupByID<RE::TESObjectREFR>(dh->LookupFormID(it.id, it.plugin)) != nullptr) :
+                                           (dh && RE::TESForm::LookupByID<RE::TESObjectREFR>(::HW::Integrations::LookupFormID(dh, it.id, it.plugin)) != nullptr) :
                                            LookupBase(it) != nullptr;
                     if (it.optional) {
                         ++optTotal;
@@ -358,10 +359,10 @@ namespace HW::Lair
             }
             std::size_t builders = 0, tokens = 0;
             for (const auto& L : Layouts::kLairs) {
-                builders += dh && dh->LookupForm(L.builder, kPlugin) != nullptr;
+                builders += dh && ::HW::Integrations::LookupForm(dh, L.builder, kPlugin) != nullptr;
             }
             for (std::uint32_t t = 0; t < kFirstShrine + std::size(Layouts::kDeities); ++t) {
-                tokens += dh && dh->LookupForm(kTokenBase + t, kPlugin) != nullptr;
+                tokens += dh && ::HW::Integrations::LookupForm(dh, kTokenBase + t, kPlugin) != nullptr;
             }
             if (builders != std::size(Layouts::kLairs) || tokens != kFirstShrine + std::size(Layouts::kDeities)) {
                 missing += std::format("{}builder records {}/{} tokens {}/{}", missing.empty() ? "" : ", ", builders, std::size(Layouts::kLairs), tokens,
@@ -424,7 +425,7 @@ namespace HW::Lair
             }
             const auto& d = Layouts::kDeities[a_i];
             auto*       dh = RE::TESDataHandler::GetSingleton();
-            auto*       f = dh ? dh->LookupForm(d.id, d.plugin) : nullptr;
+            auto*       f = dh ? ::HW::Integrations::LookupForm(dh, d.id, d.plugin) : nullptr;
             return f && f->IsBoundObject();
         }
 
@@ -488,7 +489,7 @@ namespace HW::Lair
         RE::TESBoundObject* CampfireBase()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* f = dh ? dh->LookupForm(kCampfireBase, kCampfirePlugin) : nullptr;
+            auto* f = dh ? ::HW::Integrations::LookupForm(dh, kCampfireBase, kCampfirePlugin) : nullptr;
             return f && f->GetFormType() == RE::FormType::Furniture ? static_cast<RE::TESBoundObject*>(f) : nullptr;
         }
         bool IsHearthBase(const Layouts::Item& a_it)
@@ -576,7 +577,7 @@ namespace HW::Lair
         void SetGlobal(RE::FormID a_id, float a_v)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            if (auto* gl = dh ? dh->LookupForm<RE::TESGlobal>(a_id, kPlugin) : nullptr) {
+            if (auto* gl = dh ? ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, a_id, kPlugin) : nullptr) {
                 gl->value = a_v;
             }
         }
@@ -590,6 +591,7 @@ namespace HW::Lair
             SetGlobal(kGlobLights, o.lights ? 1.0f : 0.0f);
             SetGlobal(kGlobBeds, static_cast<float>(o.beds));
             SetGlobal(kGlobShrine, static_cast<float>(g.shrine));
+            g_hasWintersun = Integrations::On(Integrations::Mod::kWintersun);  // 0.50.0: the Mod Support switch applies at once
             SetGlobal(kGlobHasWintersun, g_hasWintersun ? 1.0f : 0.0f);
         }
 
@@ -868,7 +870,7 @@ namespace HW::Lair
             const RE::NiPoint3 angle{ 0.0f, 0.0f, g.heading + it.yaw * std::numbers::pi_v<float> / 180.0f };
             auto*              dh = RE::TESDataHandler::GetSingleton();
             if (it.role == Layouts::Role::kChest) {
-                auto* chest = Ref(dh->LookupFormID(kChestRef, kPlugin));
+                auto* chest = Ref(::HW::Integrations::LookupFormID(dh, kChestRef, kPlugin));
                 if (!chest) {
                     return 0;
                 }
@@ -946,7 +948,7 @@ namespace HW::Lair
             const auto* ped = PedestalOf(L);
             const auto& d = Layouts::kDeities[g.shrine];
             auto*       dh = RE::TESDataHandler::GetSingleton();
-            auto*       form = dh ? dh->LookupForm(d.id, d.plugin) : nullptr;
+            auto*       form = dh ? ::HW::Integrations::LookupForm(dh, d.id, d.plugin) : nullptr;
             if (!form || !form->IsBoundObject() || !ped) {
                 logger::warn("Centre shrine {} ({} {:06X}) not available", d.key, d.plugin, d.id);
                 return;
@@ -1033,7 +1035,7 @@ namespace HW::Lair
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto* dh = RE::TESDataHandler::GetSingleton();
-            if (auto* tok = dh ? AsBound(dh->LookupForm(kTokenBase + a_token, kPlugin)) : nullptr; tok && player) {
+            if (auto* tok = dh ? AsBound(::HW::Integrations::LookupForm(dh, kTokenBase + a_token, kPlugin)) : nullptr; tok && player) {
                 player->RemoveItem(tok, a_count, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);  // virtual; the count the event reported
             }
             if (!g.active || g.lair < 0) {
@@ -1297,8 +1299,8 @@ namespace HW::Lair
         void StowChest()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* chest = Ref(dh->LookupFormID(kChestRef, kPlugin));
-            auto* marker = Ref(dh->LookupFormID(kHoldMarker, kPlugin));
+            auto* chest = Ref(::HW::Integrations::LookupFormID(dh, kChestRef, kPlugin));
+            auto* marker = Ref(::HW::Integrations::LookupFormID(dh, kHoldMarker, kPlugin));
             if (chest && marker) {
                 chest->MoveTo(marker);
             }
@@ -1806,7 +1808,7 @@ namespace HW::Lair
                 }
                 static const RE::FormID first = [] {
                     auto* dh = RE::TESDataHandler::GetSingleton();
-                    return dh ? dh->LookupFormID(kTokenBase, kPlugin) : 0;
+                    return dh ? ::HW::Integrations::LookupFormID(dh, kTokenBase, kPlugin) : 0;
                 }();
                 if (!first || a_event->baseObj < first || a_event->baseObj >= first + kFirstShrine + std::size(Layouts::kDeities)) {
                     return RE::BSEventNotifyControl::kContinue;
@@ -1952,6 +1954,7 @@ namespace HW::Lair
             Unlocks::Save(a_intfc);
             Blessings::Save(a_intfc);
             Quota::Save(a_intfc);  // 0.40.0 HWJ1
+            Shrines::Save(a_intfc);  // 0.50.0 HWW1
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
                 a_intfc->WriteRecordData(gp.dismissedAtHours);
                 a_intfc->WriteRecordData(gp.buffSpell);
@@ -2050,6 +2053,8 @@ namespace HW::Lair
                     Unlocks::Load(a_intfc, version);
                 } else if (type == Blessings::kRecord) {
                     Blessings::Load(a_intfc, version);
+                } else if (type == Shrines::kRecord) {
+                    Shrines::Load(a_intfc, version);  // 0.50.0
                 } else if (Quota::LoadRecord(a_intfc, type, version)) {
                     // 0.40.0 HWJ1: the Alchemy totem's and training dummy's real-time limits
                 } else if (type == Terrain::kRecord) {
@@ -2114,6 +2119,7 @@ namespace HW::Lair
             Unlocks::Revert();
             Blessings::Revert();
             Quota::Revert();  // 0.40.0
+            Shrines::Revert();  // 0.50.0
             Bundles::Revert();
             Sites::Revert();
             Arrange::Revert();  // 0.27.0
@@ -2126,15 +2132,17 @@ namespace HW::Lair
         if (!dh) {
             return false;
         }
-        g_m0Spell = dh->LookupForm<RE::SpellItem>(kM0Spell, kPlugin);
+        ::HW::Integrations::LogState();  // 0.50.0: which supported mods are here, which are switched off
+        Shrines::Install();
+        g_m0Spell = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, kM0Spell, kPlugin);
         g_defs.clear();
         for (const auto& L : Layouts::kLairs) {
             Def d;
             d.layout = &L;
-            d.power = dh->LookupForm<RE::SpellItem>(L.power, kPlugin);
+            d.power = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, L.power, kPlugin);
             d.effect = (d.power && !d.power->effects.empty() && d.power->effects[0]) ? d.power->effects[0]->baseEffect : nullptr;
-            d.buff = dh->LookupForm<RE::SpellItem>(L.buff, kPlugin);
-            d.dome = dh->LookupForm<RE::TESObjectSTAT>(L.dome, kPlugin);
+            d.buff = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, L.buff, kPlugin);
+            d.dome = ::HW::Integrations::LookupForm<RE::TESObjectSTAT>(dh, L.dome, kPlugin);
             logger::info("Lair {}: power {} effect {} buff {} dome {} pieces {} (barrier {:.0f} units, clear {:.0f}, rim {:.0f} above the floor origin, lift {:.0f})",
                 L.id, d.power != nullptr, d.effect != nullptr, d.buff != nullptr, d.dome != nullptr, L.count, L.rimRadius, L.clearRadius, L.domeZ, L.lift);
             g_defs.push_back(d);
@@ -2279,9 +2287,10 @@ namespace HW::Lair
         }
         Unlocks::OnGameReady(a_newGame);
         Blessings::OnGameReady();
+        Shrines::OnGameReady();  // 0.50.0
         Bundles::OnGameReady();
         Sites::OnGameReady();
-        g_hasWintersun = RE::TESDataHandler::GetSingleton()->LookupModByName(kWintersun) != nullptr;
+        g_hasWintersun = Integrations::On(Integrations::Mod::kWintersun);
         g.locked.clear();
         g.tinted = nullptr;
         g_fx = DomeFx{};  // 0.16.1: 3D and materials of the old session are gone
@@ -2347,7 +2356,7 @@ namespace HW::Lair
             // The chest's model swap lives in memory only: put the standing lair's chest model back after a load.
             if (const auto* def = Current(); def && g.active) {
                 auto* dh = RE::TESDataHandler::GetSingleton();
-                if (auto* chest = Ref(dh->LookupFormID(kChestRef, kPlugin))) {
+                if (auto* chest = Ref(::HW::Integrations::LookupFormID(dh, kChestRef, kPlugin))) {
                     DressChest(chest, *def->layout, true);
                     logger::info("Lair Storage model restored for the standing {}", def->layout->id);
                 }

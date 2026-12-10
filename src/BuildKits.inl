@@ -36,7 +36,7 @@ bool                                          g_kitLogged{ false };
 RE::TESGlobal* KitGlob(std::uint32_t a_local)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? dh->LookupForm<RE::TESGlobal>(a_local, "Hearthward.esp") : nullptr;
+    return dh ? ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, a_local, "Hearthward.esp") : nullptr;
 }
 void SyncBenchGlobs(RE::PlayerCharacter* a_p);  // 0.37.0 Foundation.inl
 // 0.37.1 quest gates (esp/build_menu_records.py GATES): a piece of a faction or a story shows in the list once the player's quest
@@ -45,7 +45,7 @@ void SyncBenchGlobs(RE::PlayerCharacter* a_p);  // 0.37.0 Foundation.inl
 bool QuestStageDone(const char* a_plugin, std::uint32_t a_quest, std::uint16_t a_stage)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    auto* q = dh ? dh->LookupForm<RE::TESQuest>(a_quest, a_plugin) : nullptr;
+    auto* q = dh ? ::HW::Integrations::LookupForm<RE::TESQuest>(dh, a_quest, a_plugin) : nullptr;
     if (!q || !q->executedStages) {
         return false;
     }
@@ -151,7 +151,7 @@ bool RefundLockedKit(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::int32
     auto*      dh = RE::TESDataHandler::GetSingleton();
     const bool free = Debug().freeCost;
     for (const auto& c : Catalog::kPieces[a_piece].cost) {
-        auto* m = dh && c.id && c.n && !free ? AsBound(dh->LookupForm(c.id, "Skyrim.esm")) : nullptr;
+        auto* m = dh && c.id && c.n && !free ? AsBound(::HW::Integrations::LookupForm(dh, c.id, "Skyrim.esm")) : nullptr;
         if (m) {
             a_p->AddObjectToContainer(m, nullptr, c.n * a_n, nullptr);
         }
@@ -161,9 +161,55 @@ bool RefundLockedKit(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::int32
     Notify(std::format("{} is locked: it {}. Your materials are back in your pack.", label, KitLockReason(a_piece)));
     return true;
 }
+// 0.50.0 the Wintersun camp shrines and the prayer mat: a recipe is listed while Wintersun is on (HW_HasWintersun) and its deity is unlocked
+// (HW_Shrine_<deity>, HW_PrayerMatUnlocked; Shrines.cpp keeps who is unlocked, in the co-save)
+bool ShrinePieceUnlocked(std::uint16_t a_piece)
+{
+    if (!IsCat(a_piece) || a_piece >= kKitUnlockGlob.size() || !kKitUnlockGlob[a_piece]) {
+        return true;  // not a shrine piece
+    }
+    if (std::string_view(Catalog::kPieces[a_piece].label) == "Prayer mat") {
+        return Shrines::MatOn() && Shrines::MatUnlocked();
+    }
+    auto* base = BaseOf(a_piece, 0);
+    const auto d = base ? Shrines::DeityOfBase(base->GetFormID()) : -1;
+    return Shrines::ShrinesOn() && d >= 0 && Shrines::ShrineUnlocked(static_cast<std::size_t>(d));
+}
+void SyncShrineGlobs()
+{
+    Shrines::Tick();
+    if (auto* g = KitGlob(kHasWintersunGlob)) {
+        g->value = Shrines::Active() ? 1.0f : 0.0f;
+    }
+    for (std::uint16_t i = 0; i < kKitUnlockGlob.size(); ++i) {
+        if (kKitUnlockGlob[i]) {
+            if (auto* g = KitGlob(kKitUnlockGlob[i])) {
+                g->value = ShrinePieceUnlocked(i) ? 1.0f : 0.0f;
+            }
+        }
+    }
+}
+// a shrine piece crafted while locked (Wintersun switched off with the menu open): nothing is built, the materials come back
+bool RefundLockedShrine(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::int32_t a_n)
+{
+    if (ShrinePieceUnlocked(a_piece) || a_n <= 0) {
+        return false;
+    }
+    auto* dh = RE::TESDataHandler::GetSingleton();
+    for (const auto& c : Catalog::kPieces[a_piece].cost) {
+        if (auto* m = dh && c.id && c.n ? AsBound(::HW::Integrations::LookupForm(dh, c.id, "Skyrim.esm")) : nullptr) {
+            a_p->AddObjectToContainer(m, nullptr, c.n * a_n, nullptr);
+        }
+    }
+    const auto label = LabelOf(a_piece, 0);
+    logger::info("Camp crafting: {} x{} crafted while locked (Wintersun off or not unlocked): nothing built, materials given back", label, a_n);
+    Notify(std::format("{} is locked (it needs Wintersun and a prayer at that shrine). Your materials are back in your pack.", label));
+    return true;
+}
 // the recipes' conditions: HW_BuildRank (categories above the camp rank are hidden) and HW_BuildFree (debug free crafting)
 void SyncKitGlobals()
 {
+    SyncShrineGlobs();  // 0.50.0
     const auto& d = Debug();
     const float rank = d.freeRank ? 99.0f : static_cast<float>(Sites::CampRankNow());
     const float free = d.freeCost ? 1.0f : 0.0f;
@@ -206,7 +252,7 @@ void InstallKits()
         return;
     }
     for (std::size_t i = 0; i < kKitTokens.size() && i < Catalog::kPieces.size(); ++i) {
-        if (const auto id = dh->LookupFormID(kKitTokens[i], "Hearthward.esp")) {
+        if (const auto id = ::HW::Integrations::LookupFormID(dh, kKitTokens[i], "Hearthward.esp")) {
             g_kitOf[id] = static_cast<std::uint16_t>(i);
             if (i < kKitListedLocked.size() && kKitListedLocked[i]) {  // 0.46.0
                 auto* f = RE::TESForm::LookupByID(id);
@@ -216,22 +262,22 @@ void InstallKits()
         }
     }
     for (std::size_t i = 0; i < kTakeTokens.size(); ++i) {
-        if (const auto id = dh->LookupFormID(kTakeTokens[i], "Hearthward.esp")) {
+        if (const auto id = ::HW::Integrations::LookupFormID(dh, kTakeTokens[i], "Hearthward.esp")) {
             g_takeOf[id] = kTakeGroups[i];
         }
     }
     for (const auto& d : kFoundDefs) {  // 0.37.0
-        if (const auto id = dh->LookupFormID(d.token, "Hearthward.esp")) {
+        if (const auto id = ::HW::Integrations::LookupFormID(dh, d.token, "Hearthward.esp")) {
             g_foundOf[id] = d.tier;
         }
     }
     for (std::size_t i = 0; i < kWardColourTokens.size(); ++i) {
-        if (const auto id = dh->LookupFormID(kWardColourTokens[i], "Hearthward.esp")) {
+        if (const auto id = ::HW::Integrations::LookupFormID(dh, kWardColourTokens[i], "Hearthward.esp")) {
             g_colourOf[id] = static_cast<std::uint8_t>(i);
         }
     }
-    g_takeAllTok = dh->LookupFormID(kTakeEverythingToken, "Hearthward.esp");
-    g_takeFoundTok = dh->LookupFormID(kTakeFoundationToken, "Hearthward.esp");
+    g_takeAllTok = ::HW::Integrations::LookupFormID(dh, kTakeEverythingToken, "Hearthward.esp");
+    g_takeFoundTok = ::HW::Integrations::LookupFormID(dh, kTakeFoundationToken, "Hearthward.esp");
     logger::info("Building menu: {} of {} foundation recipes, {} of {} ward colours, take down everything {}, foundation back to dirt {}", g_foundOf.size(), kFoundDefs.size(),
         g_colourOf.size(), kWardColourTokens.size(), g_takeAllTok ? "found" : "missing", g_takeFoundTok ? "found" : "missing");
     if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
@@ -247,7 +293,7 @@ std::string CostText(const std::array<Catalog::Cost, 3>& a_cost)
     auto*       dh = RE::TESDataHandler::GetSingleton();
     std::string out;
     for (const auto& c : a_cost) {
-        auto* m = dh && c.id && c.n ? AsBound(dh->LookupForm(c.id, "Skyrim.esm")) : nullptr;
+        auto* m = dh && c.id && c.n ? AsBound(::HW::Integrations::LookupForm(dh, c.id, "Skyrim.esm")) : nullptr;
         if (m) {
             out += std::format("{}{} {}", out.empty() ? "" : ", ", c.n, m->GetName());
         }
@@ -357,7 +403,7 @@ void TakeKits(RE::PlayerCharacter* a_p)
             continue;
         }
         a_p->RemoveItem(f, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-        if (RefundLockedKit(a_p, piece, n)) {  // 0.46.0: listed while locked, crafted while locked
+        if (RefundLockedKit(a_p, piece, n) || RefundLockedShrine(a_p, piece, n)) {  // 0.46.0: listed while locked, crafted while locked (0.50.0: a shrine)
             continue;
         }
         logger::info("Camp crafting: {} x{} crafted", LabelOf(piece, 0), n);
@@ -396,7 +442,7 @@ void GuideTick(RE::PlayerCharacter* a_p)
     }
     auto* dh = RE::TESDataHandler::GetSingleton();
     auto* gl = KitGlob(kGuideGlob);
-    auto* book = dh ? dh->LookupForm<RE::TESObjectBOOK>(kGuideBook, "Hearthward.esp") : nullptr;
+    auto* book = dh ? ::HW::Integrations::LookupForm<RE::TESObjectBOOK>(dh, kGuideBook, "Hearthward.esp") : nullptr;
     if (!a_p || !gl || !book) {
         return;  // not ready yet: stays wanted
     }

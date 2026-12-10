@@ -40,7 +40,7 @@ namespace HW::Warmth
 
     void Detect()
     {
-        if (REX::W32::GetModuleHandleW(L"SurvivalModeImproved.dll")) {
+        if (::HW::Integrations::DllLoaded(L"SurvivalModeImproved.dll")) {
             g_kind = Kind::kSMI;
         } else {
             g_coldGlobal = RE::TESForm::LookupByEditorID<RE::TESGlobal>("Survival_ColdNeedValue"sv);

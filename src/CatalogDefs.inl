@@ -38,6 +38,7 @@ inline constexpr std::array kCats{
     Cat{ "Keep", 5 },
     Cat{ "Lair ward", 2 },
     Cat{ "Lair heart", 3 },
+    Cat{ "Shrines", 1 },
 };
 inline constexpr std::array kPieces{
     Piece{ 0x036ED3, "Bedroll", 0, { Cost{ 0x0DB5D2, 1 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // Bedroll01 (FURN) Furniture\Bedroll\Bedroll01.nif
@@ -150,4 +151,46 @@ inline constexpr std::array kPieces{
     Piece{ 0x000CE026, "Tall candelabra", 6, { Cost{ 0x05ACE4, 3 } }, { Extra{ 0x0005C677, -8 } }, 0 },  // ImpCandelabraCandle02 (STAT, Skyrim.esm) Clutter\Imperial\ImpCandelabraCandle02.nif
     Piece{ 0x0008278C, "Fire bowl", 1, { Cost{ 0x05ACE4, 2 }, Cost{ 0x06F993, 1 } }, { Extra{ 0x000CD824, -6 }, Extra{ 0x000BBAE5, 40 } }, 0 },  // WRBrazierBowl01 (STAT, Skyrim.esm) Architecture\WhiteRun\WRClutter\WRBrazierBowl01.nif
     Piece{ 0x00093A89, "Windhelm brazier", 6, { Cost{ 0x05ACE4, 4 }, Cost{ 0x06F993, 1 } }, { Extra{ 0x000CD824, -10 }, Extra{ 0x000BBAE5, 40 } }, 0 },  // WHfirebrazier01 (STAT, Skyrim.esm) Architecture\Windhelm\WHfirebrazier01.nif
+    Piece{ 0x000D9883, "Shrine of Akatosh", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineofAkatosh (ACTI, Skyrim.esm) Clutter\Shrines\ShrineAkatosh.nif
+    Piece{ 0x00071854, "Shrine of Arkay", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineofArkay (ACTI, Skyrim.esm) Clutter\Shrines\ShrineArkay.nif
+    Piece{ 0x000D9881, "Shrine of Dibella", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineofDibella (ACTI, Skyrim.esm) Clutter\Shrines\ShrineDibella.nif
+    Piece{ 0x000D9885, "Shrine of Julianos", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineofJulianos (ACTI, Skyrim.esm) Clutter\Shrines\ShrineJulianos.nif
+    Piece{ 0x000D987F, "Shrine of Kynareth", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineOfKynareth (ACTI, Skyrim.esm) Clutter\Shrines\ShrineKynareth.nif
+    Piece{ 0x000D9887, "Shrine of Mara", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineofMara (ACTI, Skyrim.esm) Clutter\Shrines\ShrineMara.nif
+    Piece{ 0x000D987D, "Shrine of Stendarr", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineofStendarr (ACTI, Skyrim.esm) Clutter\Shrines\ShrineStendarr.nif
+    Piece{ 0x00100780, "Shrine of Talos", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineofTalos (ACTI, Skyrim.esm) Clutter\Shrines\ShrineTalos.nif
+    Piece{ 0x000D987B, "Shrine of Zenithar", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x034CD6, 2 }, Cost{ 0x05ACE4, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // ShrineOfZenithar (ACTI, Skyrim.esm) Clutter\Shrines\ShrineZenithar.nif
+    Piece{ 0x402D00B0, "Shrine of Azura", 19, { Cost{ 0x05AD9F, 1 }, Cost{ 0x02E4F3, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Daedra_Azura_Activator_Idol (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Nickorasu\AzuraStatue01.nif
+    Piece{ 0x400C6099, "Shrine of Molag Bal", 19, { Cost{ 0x05ACE4, 4 }, Cost{ 0x02E500, 1 } }, {  }, 0 },  // WSN_Altar_Daedra_MolagBal_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Statues\AltarOfMolagBal\AltarOfMolagBal01.nif
+    Piece{ 0x400C60C4, "Shrine of Malacath", 19, { Cost{ 0x05AD99, 2 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Daedra_Malacath_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Landscape\Rocks\Cairns\RockCairnEvil04.nif
+    Piece{ 0x400C60C5, "Shrine of Sanguine", 19, { Cost{ 0x03133B, 2 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Sanguine_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Hagraven\HagravenBloodbowl01.nif
+    Piece{ 0x400FDD3E, "Shrine of Peryite", 19, { Cost{ 0x03AD6C, 1 }, Cost{ 0x034CDD, 2 } }, {  }, 0 },  // WSN_Altar_Daedra_Peryite_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Bones\MammothSkull3.nif
+    Piece{ 0x40107FC5, "Shrine of Hircine", 19, { Cost{ 0x03AD74, 2 }, Cost{ 0x06BC02, 1 } }, {  }, 0 },  // WSN_Altar_Daedra_Hircine_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Statues\ShrineofHircine.nif
+    Piece{ 0x40107FC6, "Shrine of Jyggalag", 19, { Cost{ 0x05ACE5, 3 }, Cost{ 0x05ACE3, 1 } }, {  }, 0 },  // WSN_Altar_Daedra_Jyggalag_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\statue_fem_warrior.nif
+    Piece{ 0x40107FC7, "Shrine of Namira", 19, { Cost{ 0x0AF5FD, 1 }, Cost{ 0x034CDD, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Namira_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Bones\HumanSkullFullStatic.nif
+    Piece{ 0x40107FC8, "Shrine of Sheogorath", 19, { Cost{ 0x064B33, 1 }, Cost{ 0x03133C, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Sheogorath_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Food\CheeseWheel01B.nif
+    Piece{ 0x4009D7FA, "Shrine of Vaermina", 19, { Cost{ 0x0AF5FD, 1 }, Cost{ 0x02F44C, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Vaermina_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Bones\HumanSkullFullStatic.nif
+    Piece{ 0x40107FC4, "Shrine of Hermaeus Mora", 19, { Cost{ 0x0CE70B, 1 }, Cost{ 0x03AD63, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Herma_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Nickorasu\DiscourseAmaranthineBook.nif
+    Piece{ 0x40107FCB, "Shrine of Shor", 19, { Cost{ 0x05ACE5, 2 }, Cost{ 0x05ACE3, 1 } }, {  }, 0 },  // WSN_Altar_Divine_Shor_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Oaristys\StatueWarrior_silver.nif
+    Piece{ 0x40107FCC, "Shrine of Sithis", 19, { Cost{ 0x02F44C, 3 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // WSN_Altar_Misc_Sithis_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\darkpriest_statue.nif
+    Piece{ 0x40107FCD, "Shrine of Trinimac", 19, { Cost{ 0x05ACE5, 2 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_Trinimac_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Ruins\Ruins_Altar01.nif
+    Piece{ 0x40065C05, "Shrine of Magnus", 19, { Cost{ 0x05AD9E, 1 }, Cost{ 0x02E4E5, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_Magnus_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Ruins\Ruins_Altar01.nif
+    Piece{ 0x403D283F, "Shrine of Mannimarco", 19, { Cost{ 0x0AF5FD, 1 }, Cost{ 0x02E500, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Misc_Mannimarco_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Bones\HumanSkullFullStatic.nif
+    Piece{ 0x400935B3, "Shrine of Phynaster", 19, { Cost{ 0x05ACE3, 1 }, Cost{ 0x05ACE4, 3 } }, {  }, 0 },  // WSN_Altar_Misc_Phynaster_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Oaristys\StatueWithBird.nif
+    Piece{ 0x400F8C25, "Shrine of Xarxes", 19, { Cost{ 0x0CE70B, 1 }, Cost{ 0x05ACE3, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_Xarxes_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Oaristys\StatueWithBird.nif
+    Piece{ 0x40019B85, "Shrine of Syrabane", 19, { Cost{ 0x02E4E5, 1 }, Cost{ 0x05AD9F, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_Syrabane_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Ruins\Ruins_Altar01.nif
+    Piece{ 0x401B964C, "Shrine of Satakal", 19, { Cost{ 0x05AD9E, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Redguard_Satakal_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\goldenbowl.nif
+    Piece{ 0x401B964D, "Shrine of the HoonDing", 19, { Cost{ 0x05AD9E, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Redguard_HoonDing_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\goldenbowl.nif
+    Piece{ 0x401B964E, "Shrine of Tall Papa", 19, { Cost{ 0x05AD9E, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Redguard_TallPapa_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\goldenbowl.nif
+    Piece{ 0x401C89C7, "Shrine of Morwha", 19, { Cost{ 0x05AD9E, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Redguard_Morwha_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\goldenbowl.nif
+    Piece{ 0x4026FD37, "Shrine of Leki", 19, { Cost{ 0x05AD9E, 1 }, Cost{ 0x0800E4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Redguard_Leki_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\goldenbowl.nif
+    Piece{ 0x401B964F, "Shrine of Sai", 19, { Cost{ 0x05ACE4, 1 }, Cost{ 0x05ACE3, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Misc_Sai_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Hagraven\HagravenBloodbowl01.nif
+    Piece{ 0x401B964B, "Shrine of the Old Ways", 19, { Cost{ 0x03AD66, 1 }, Cost{ 0x06BC02, 1 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Misc_Totems_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Hagraven\HagravenBloodbowl01.nif
+    Piece{ 0x401B9650, "Shrine of Baan Dar", 19, { Cost{ 0x0800E4, 2 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_BaanDar_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Tombstones\Tombstone01.nif
+    Piece{ 0x401B9652, "Shrine of Rajhin", 19, { Cost{ 0x0D8E3F, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Khajiit_Rajhin_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Tombstones\Tombstone01.nif
+    Piece{ 0x401B9653, "Shrine of Riddle'Thar", 19, { Cost{ 0x0D8E3F, 2 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Khajiit_RiddleThar_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Tombstones\Tombstone02.nif
+    Piece{ 0x401B9651, "Shrine of Ebonarm", 19, { Cost{ 0x05AD9D, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_Ebonarm_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Oaristys\Bird_stone.nif
+    Piece{ 0x402D0116, "Shrine of Jephre", 19, { Cost{ 0x06F993, 6 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // WSN_Altar_Misc_Jephre_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\WoodFires\Campfire01Burning.nif
+    Piece{ 0x403F5FA1, "Shrine of the Magna-Ge", 19, { Cost{ 0x05AD9F, 1 }, Cost{ 0x02E4E5, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_TheMagnaGe_Activator_Altar (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Ruins\RuinsFurnitureRubble15.nif
+    Piece{ 0x000BF9D1, "Prayer mat", 19, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // Rug12 (STAT, Skyrim.esm) Clutter\Common\Rug12.nif
 };

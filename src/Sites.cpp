@@ -206,13 +206,13 @@ namespace HW::Sites
                 return nullptr;
             }
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? dh->LookupForm(a_f.id, a_f.plugin) : nullptr;
+            return dh ? ::HW::Integrations::LookupForm(dh, a_f.id, a_f.plugin) : nullptr;
         }
         template <class T>
         T* Own(RE::FormID a_local)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* f = dh ? dh->LookupForm(a_local, kPlugin) : nullptr;  // 0.31.1: As<> (LookupForm<T> fails for TESBoundObject)
+            auto* f = dh ? ::HW::Integrations::LookupForm(dh, a_local, kPlugin) : nullptr;  // 0.31.1: As<> (LookupForm<T> fails for TESBoundObject)
             return f ? f->As<T>() : nullptr;
         }
         RE::TESBoundObject* Bound(const Form& a_f)
@@ -321,9 +321,9 @@ namespace HW::Sites
                 g_seasonSrc.months[m] = kSeasonMonths[m];
             }
             if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-                g_seasonSrc.landscapes = dh->LookupLoadedModByName("Seasonal Landscapes.esp"sv) != nullptr;
+                g_seasonSrc.landscapes = ::HW::Integrations::LookupLoadedModByName(dh, "Seasonal Landscapes.esp"sv) != nullptr;
             }
-            g_seasonSrc.po3 = REX::W32::GetModuleHandleW(L"po3_SeasonsOfSkyrim.dll") != nullptr;
+            g_seasonSrc.po3 = ::HW::Integrations::DllLoaded(L"po3_SeasonsOfSkyrim.dll");
             if (g_seasonSrc.po3) {
                 static constexpr const char* kMonthKeys[12] = { "Morning Star", "Sun's Dawn", "First Seed", "Rain's Hand", "Second Seed", "Mid Year",
                     "Sun's Height", "Last Seed", "Hearthfire", "Frost Fall", "Sun's Dusk", "Evening Star" };
@@ -562,12 +562,12 @@ namespace HW::Sites
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
             if (d.storage == 0) {
-                return Ref(dh->LookupFormID(kLairStorageRef, kPlugin));
+                return Ref(::HW::Integrations::LookupFormID(dh, kLairStorageRef, kPlugin));
             }
             if (d.storage == 2) {
-                return Ref(dh->LookupFormID(kCaravanTrunkRef, kPlugin));
+                return Ref(::HW::Integrations::LookupFormID(dh, kCaravanTrunkRef, kPlugin));
             }
-            return Ref(dh->LookupFormID(d.block + kOffChestRef, kPlugin));  // the site chest (persistent; waits in the holding cell)
+            return Ref(::HW::Integrations::LookupFormID(dh, d.block + kOffChestRef, kPlugin));  // the site chest (persistent; waits in the holding cell)
         }
         // ---- camp chests: one persistent ref per site, moved in with the camp and home again on pack-up (contents kept) ----
         bool IsChestPiece(const SiteDef& d, const Piece& p)
@@ -581,7 +581,7 @@ namespace HW::Sites
             }
             auto* dh = RE::TESDataHandler::GetSingleton();
             auto* chest = Storage(d);
-            auto* mark = Ref(dh->LookupFormID(kHoldingMarker, kPlugin));
+            auto* mark = Ref(::HW::Integrations::LookupFormID(dh, kHoldingMarker, kPlugin));
             if (!chest || !mark || chest->GetParentCell() == mark->GetParentCell()) {
                 return;
             }
@@ -3251,27 +3251,27 @@ namespace HW::Sites
                 }
                 static const RE::FormID first = [] {
                     auto* dh = RE::TESDataHandler::GetSingleton();
-                    return dh ? dh->LookupFormID(kUpToken, kPlugin) : 0;
+                    return dh ? ::HW::Integrations::LookupFormID(dh, kUpToken, kPlugin) : 0;
                 }();
                 static const RE::FormID heart = [] {
                     auto* dh = RE::TESDataHandler::GetSingleton();
-                    return dh ? dh->LookupFormID(kHeartToken, kPlugin) : 0;
+                    return dh ? ::HW::Integrations::LookupFormID(dh, kHeartToken, kPlugin) : 0;
                 }();
                 static const RE::FormID baseTok = [] {
                     auto* dh = RE::TESDataHandler::GetSingleton();
-                    return dh ? dh->LookupFormID(BaseData::kToken, kPlugin) : 0;
+                    return dh ? ::HW::Integrations::LookupFormID(dh, BaseData::kToken, kPlugin) : 0;
                 }();
                 static const RE::FormID baseTok2 = [] {
                     auto* dh = RE::TESDataHandler::GetSingleton();
-                    return dh ? dh->LookupFormID(BaseData::kToken2, kPlugin) : 0;
+                    return dh ? ::HW::Integrations::LookupFormID(dh, BaseData::kToken2, kPlugin) : 0;
                 }();
                 static const RE::FormID decorTok = [] {
                     auto* dh = RE::TESDataHandler::GetSingleton();
-                    return dh ? dh->LookupFormID(kDecorToken, kPlugin) : 0;
+                    return dh ? ::HW::Integrations::LookupFormID(dh, kDecorToken, kPlugin) : 0;
                 }();
                 static const RE::FormID crossTok = [] {
                     auto* dh = RE::TESDataHandler::GetSingleton();
-                    return dh ? dh->LookupFormID(kCrossToken, kPlugin) : 0;
+                    return dh ? ::HW::Integrations::LookupFormID(dh, kCrossToken, kPlugin) : 0;
                 }();
                 if ((decorTok && a_event->baseObj >= decorTok && a_event->baseObj < decorTok + 3 * kN) ||
                     (crossTok && a_event->baseObj >= crossTok && a_event->baseObj < crossTok + kN)) {  // 0.26.0 the building bench
@@ -4216,7 +4216,7 @@ namespace HW::Sites
         std::int32_t standing = 0, resolved = 0;
         std::string which;
         for (const auto& p : probes) {
-            auto* b = dh ? AsBound(dh->LookupForm(p.id, p.plug)) : nullptr;
+            auto* b = dh ? AsBound(::HW::Integrations::LookupForm(dh, p.id, p.plug)) : nullptr;
             if (!b) {
                 continue;
             }
@@ -4229,7 +4229,7 @@ namespace HW::Sites
         out.push_back(Mk(resolved == static_cast<std::int32_t>(std::size(probes)) ? "PASS" : "FAIL", "add-on forms resolve",
             std::format("{}/{} add-on bases found", resolved, std::size(probes))));
         out.push_back(Mk("INFO", "placed add-ons at camp or base", standing ? which : "none standing in this save"));
-        if (auto* g = dh ? dh->LookupForm<RE::TESGlobal>(0xF33, kPlugin) : nullptr) {  // HW reward Cat's Eye
+        if (auto* g = dh ? ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, 0xF33, kPlugin) : nullptr) {  // HW reward Cat's Eye
             out.push_back(Mk("INFO", "Cat's Eye already earned", g->value >= 1.0f ? "yes (power is kept)" : "not yet"));
         }
         // catalog grew by the new add-on pieces
@@ -4243,7 +4243,7 @@ namespace HW::Sites
         std::vector<TestLine> out;
         auto*                 dh = RE::TESDataHandler::GetSingleton();
         const auto&           p0 = Arrange::Catalog::kPieces[0];
-        auto*                 bf = dh ? AsBound(dh->LookupForm(p0.id, "Skyrim.esm"sv)) : nullptr;
+        auto*                 bf = dh ? AsBound(::HW::Integrations::LookupForm(dh, p0.id, "Skyrim.esm"sv)) : nullptr;
         out.push_back(Mk(bf && bf->Is(RE::FormType::Furniture) && p0.id == 0x036ED3 ? "PASS" : "FAIL", "the bedroll is the real Bedroll01 furniture (not the flat lay-down marker)",
             bf ? std::format("{:08X} {}", bf->GetFormID(), bf->GetName()) : "missing"));
         for (const auto& l : Arrange::TestSlots()) {
@@ -4290,8 +4290,8 @@ namespace HW::Sites
         out.push_back(Mk(st.campWarmth && st.campWarmthPerSecond > 0.0f ? "PASS" : "INFO", "#18 gradual camp warmth",
             std::format("bCampWarmth {}, fCampWarmthPerSecond {:.1f}", st.campWarmth, st.campWarmthPerSecond)));
         auto* dh = RE::TESDataHandler::GetSingleton();
-        const bool pv = dh && dh->LookupModByName("Predator Vision.esp"sv);
-        auto*      q = pv ? dh->LookupForm<RE::TESQuest>(0x000800, "Predator Vision.esp"sv) : nullptr;
+        const bool pv = dh && ::HW::Integrations::LookupModByName(dh, "Predator Vision.esp"sv);
+        auto*      q = pv ? ::HW::Integrations::LookupForm<RE::TESQuest>(dh, 0x000800, "Predator Vision.esp"sv) : nullptr;
         out.push_back(Mk(!pv ? "INFO" : q ? "PASS" : "FAIL", "#4 Predator Vision's quest (SetPowers, thermal toggle)",
             !pv ? std::string("Predator Vision not loaded: the Night-Eye fallback is used") : std::format("quest 0x000800 {}", q ? "found" : "missing")));
         return out;
@@ -4321,7 +4321,7 @@ namespace HW::Sites
         std::int32_t          forms = 0, pieces = 0;
         for (std::int32_t l = 0; l < 7; ++l) {
             const auto id = l < 6 ? kHeartForm[l] : kWardForm;
-            if (dh && AsBound(dh->LookupForm(id, "Skyrim.esm"sv))) {
+            if (dh && AsBound(::HW::Integrations::LookupForm(dh, id, "Skyrim.esm"sv))) {
                 ++forms;
             }
             for (const auto& p : Arrange::Catalog::kPieces) {
@@ -4359,7 +4359,7 @@ namespace HW::Sites
         std::vector<TestLine> out;
         auto*                 player = RE::PlayerCharacter::GetSingleton();
         auto*                 dh = RE::TESDataHandler::GetSingleton();
-        auto*                 ingot = dh ? AsBound(dh->LookupForm(0x05ACE4, "Skyrim.esm")) : nullptr;  // Iron Ingot
+        auto*                 ingot = dh ? AsBound(::HW::Integrations::LookupForm(dh, 0x05ACE4, "Skyrim.esm")) : nullptr;  // Iron Ingot
         if (!player || !ingot) {
             out.push_back(Mk("FAIL", "migration setup", "no player or Iron Ingot"));
             return out;
@@ -4427,7 +4427,7 @@ namespace HW::Sites
         }
         const auto standing = StandingOld();
         out.push_back(Mk(standing == 0 ? "PASS" : "FAIL", "old sites retired", std::format("{} standing before, {} now", g_migTest.standingBefore, standing)));
-        auto* q = RE::TESForm::LookupByID<RE::TESQuest>(RE::TESDataHandler::GetSingleton()->LookupFormID(BD::kCampQuest, kPlugin));
+        auto* q = RE::TESForm::LookupByID<RE::TESQuest>(::HW::Integrations::LookupFormID(RE::TESDataHandler::GetSingleton(), BD::kCampQuest, kPlugin));
         out.push_back(Mk(q && C2B() ? "PASS" : "FAIL", "The Hearthward Road is the camp road", q ? std::format("{} stage {}", q->GetFormEditorID(), q->GetCurrentStageID()) : "quest missing"));
         out.push_back(Mk(kVersion >= 12 ? "PASS" : "FAIL", "co-save HWS1 v12+", std::format("writes v{} (camp ledger rank {}, {} points)", kVersion, g_camp.rank, g_camp.points)));
         out.push_back(Mk(CampRank() >= g_migTest.rankBefore ? "PASS" : "FAIL", "camp rank kept", std::format("{} before, {} now", g_migTest.rankBefore, CampRank())));

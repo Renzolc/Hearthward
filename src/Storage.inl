@@ -81,7 +81,7 @@ RE::TESObjectREFR* HoldFor(std::uint32_t a_owner, bool a_create)
     }
     auto* p = RE::PlayerCharacter::GetSingleton();
     auto* dh = RE::TESDataHandler::GetSingleton();
-    auto* base = dh ? dh->LookupForm<RE::TESObjectCONT>(kHoldBase, "Hearthward.esp") : nullptr;
+    auto* base = dh ? ::HW::Integrations::LookupForm<RE::TESObjectCONT>(dh, kHoldBase, "Hearthward.esp") : nullptr;
     auto  ref = p && base ? p->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
     if (!ref) {
         logger::error("Storage: no holding container could be made for site {:08X} ({})", a_owner, base ? "the game refused to place it" : "HW_WorkshopStorage missing");
@@ -93,7 +93,7 @@ RE::TESObjectREFR* HoldFor(std::uint32_t a_owner, bool a_create)
         }
     }
     ref->Disable();
-    if (auto* marker = dh->LookupFormID(kHoldMarkerId, "Hearthward.esp") ? Ref(dh->LookupFormID(kHoldMarkerId, "Hearthward.esp")) : nullptr) {
+    if (auto* marker = ::HW::Integrations::LookupFormID(dh, kHoldMarkerId, "Hearthward.esp") ? Ref(::HW::Integrations::LookupFormID(dh, kHoldMarkerId, "Hearthward.esp")) : nullptr) {
         ref->MoveTo(marker);
     }
     g_hold[a_owner] = ref->GetFormID();
@@ -160,14 +160,14 @@ std::string FindCraftFromContainersMod()
     static constexpr std::array<const char*, 4> kDlls{ { "CraftFromContainers.dll", "CraftingFromContainers.dll", "LinkedCraftingStorage.dll", "CraftingInventoryExtender.dll" } };
     if (auto* dh = RE::TESDataHandler::GetSingleton()) {
         for (const auto* name : kPlugins) {
-            if (dh->LookupModByName(name)) {
+            if (::HW::Integrations::LookupModByName(dh, name)) {
                 return name;
             }
         }
     }
     for (const auto* name : kDlls) {
         std::error_code ec;
-        if (std::filesystem::exists(std::filesystem::path("Data/SKSE/Plugins") / name, ec)) {
+        if (!::HW::Integrations::Blocked(name) && std::filesystem::exists(std::filesystem::path("Data/SKSE/Plugins") / name, ec)) {
             return name;
         }
     }

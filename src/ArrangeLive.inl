@@ -308,7 +308,7 @@ RE::TESEffectShader* FitShader(int a_state)
     if (id <= 0 || !dh) {
         return nullptr;
     }
-    return dh->LookupForm<RE::TESEffectShader>(static_cast<RE::FormID>(id), "Skyrim.esm");
+    return ::HW::Integrations::LookupForm<RE::TESEffectShader>(dh, static_cast<RE::FormID>(id), "Skyrim.esm");
 }
 void StopShader(RE::TESObjectREFR* a_ref, RE::TESEffectShader* a_shader)
 {

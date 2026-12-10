@@ -21,7 +21,7 @@
 // Do not edit; change src/CatalogDefs.inl and rebuild the esp.
 #pragma once
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
-constexpr std::array<std::uint32_t, 110> kKitTokens{ {
+constexpr std::array<std::uint32_t, 152> kKitTokens{ {
     0x910,  // 0: Bedroll (FurnRough, rank 0, value 16, weight 2.2)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 12, weight 6.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 23, weight 20.1)
@@ -132,6 +132,48 @@ constexpr std::array<std::uint32_t, 110> kKitTokens{ {
     0xD69,  // 107: Tall candelabra (Lighting, rank 2, value 21, weight 3.0)
     0xD6C,  // 108: Fire bowl (Lighting, rank 0, value 19, weight 7.0)
     0xD6F,  // 109: Windhelm brazier (Lighting, rank 2, value 33, weight 9.0)
+    0x86B,  // 110: Shrine of Akatosh (Shrines, rank 1, value 66, weight 4.0)
+    0x86E,  // 111: Shrine of Arkay (Shrines, rank 1, value 66, weight 4.0)
+    0x99F,  // 112: Shrine of Dibella (Shrines, rank 1, value 66, weight 4.0)
+    0x818,  // 113: Shrine of Julianos (Shrines, rank 1, value 66, weight 4.0)
+    0x81B,  // 114: Shrine of Kynareth (Shrines, rank 1, value 66, weight 4.0)
+    0x81E,  // 115: Shrine of Mara (Shrines, rank 1, value 66, weight 4.0)
+    0x828,  // 116: Shrine of Stendarr (Shrines, rank 1, value 66, weight 4.0)
+    0x82B,  // 117: Shrine of Talos (Shrines, rank 1, value 66, weight 4.0)
+    0x82E,  // 118: Shrine of Zenithar (Shrines, rank 1, value 66, weight 4.0)
+    0x837,  // 119: Shrine of Azura (Shrines, rank 1, value 319, weight 3.5)
+    0x83A,  // 120: Shrine of Molag Bal (Shrines, rank 1, value 128, weight 5.0)
+    0x83D,  // 121: Shrine of Malacath (Shrines, rank 1, value 104, weight 4.0)
+    0x84D,  // 122: Shrine of Sanguine (Shrines, rank 1, value 57, weight 2.0)
+    0x856,  // 123: Shrine of Peryite (Shrines, rank 1, value 50, weight 2.0)
+    0x859,  // 124: Shrine of Hircine (Shrines, rank 1, value 32, weight 4.1)
+    0x85C,  // 125: Shrine of Jyggalag (Shrines, rank 1, value 110, weight 4.0)
+    0x85F,  // 126: Shrine of Namira (Shrines, rank 1, value 11, weight 3.0)
+    0x879,  // 127: Shrine of Sheogorath (Shrines, rank 1, value 47, weight 2.5)
+    0x87C,  // 128: Shrine of Vaermina (Shrines, rank 1, value 17, weight 2.2)
+    0x87F,  // 129: Shrine of Hermaeus Mora (Shrines, rank 1, value 20, weight 1.2)
+    0x889,  // 130: Shrine of Shor (Shrines, rank 1, value 90, weight 3.0)
+    0x88C,  // 131: Shrine of Sithis (Shrines, rank 1, value 31, weight 1.3)
+    0x88F,  // 132: Shrine of Trinimac (Shrines, rank 1, value 54, weight 4.0)
+    0x944,  // 133: Shrine of Magnus (Shrines, rank 1, value 214, weight 3.5)
+    0x971,  // 134: Shrine of Mannimarco (Shrines, rank 1, value 101, weight 3.0)
+    0x977,  // 135: Shrine of Phynaster (Shrines, rank 1, value 71, weight 4.0)
+    0x9A5,  // 136: Shrine of Xarxes (Shrines, rank 1, value 64, weight 4.0)
+    0x9CB,  // 137: Shrine of Syrabane (Shrines, rank 1, value 169, weight 3.5)
+    0x9CE,  // 138: Shrine of Satakal (Shrines, rank 1, value 103, weight 1.1)
+    0xABA,  // 139: Shrine of the HoonDing (Shrines, rank 1, value 103, weight 1.1)
+    0xABD,  // 140: Shrine of Tall Papa (Shrines, rank 1, value 103, weight 1.1)
+    0xBB8,  // 141: Shrine of Morwha (Shrines, rank 1, value 103, weight 1.1)
+    0xBBB,  // 142: Shrine of Leki (Shrines, rank 1, value 103, weight 1.1)
+    0xBBE,  // 143: Shrine of Sai (Shrines, rank 1, value 57, weight 2.0)
+    0xC4D,  // 144: Shrine of the Old Ways (Shrines, rank 1, value 29, weight 1.2)
+    0xC5A,  // 145: Shrine of Baan Dar (Shrines, rank 1, value 20, weight 2.2)
+    0xC5D,  // 146: Shrine of Rajhin (Shrines, rank 1, value 64, weight 2.2)
+    0xC6E,  // 147: Shrine of Riddle'Thar (Shrines, rank 1, value 114, weight 2.5)
+    0xC9E,  // 148: Shrine of Ebonarm (Shrines, rank 1, value 164, weight 3.0)
+    0xCA8,  // 149: Shrine of Jephre (Shrines, rank 1, value 33, weight 30.1)
+    0xCAB,  // 150: Shrine of the Magna-Ge (Shrines, rank 1, value 169, weight 3.5)
+    0xCAE,  // 151: Prayer mat (Shrines, rank 1, value 5, weight 1.1)
 } };
 
 struct GateDef { std::uint32_t glob; const char* plugin; std::uint32_t quest; std::uint16_t stage; const char* edid; const char* did; };
@@ -141,11 +183,11 @@ constexpr std::array<GateDef, 4> kGates{ {
     GateDef{ 0xE5F, "Dawnguard.esm", 0x00594C, 200, "DLC1VampireBaseIntro", "finished The Bloodstone Chalice" },
     GateDef{ 0xA35, "Skyrim.esm", 0x000000, 0, "HouseKey", "own a house" },
 } };
-constexpr std::array<std::int8_t, 110> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 3, 3, 3, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 } };
+constexpr std::array<std::int8_t, 152> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 3, 3, 3, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 } };
 
-constexpr std::array<std::uint8_t, 110> kKitListedLocked{ { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } };  // 0.46.0 listed while locked
+constexpr std::array<std::uint8_t, 152> kKitListedLocked{ { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } };  // 0.46.0 listed while locked
 
-constexpr std::array<std::uint32_t, 58> kTakeTokens{ {
+constexpr std::array<std::uint32_t, 60> kTakeTokens{ {
     0xD3E,  // Take down: shelter
     0xEE0,  // Take down: beds
     0xDCC,  // Take down: beds
@@ -204,9 +246,11 @@ constexpr std::array<std::uint32_t, 58> kTakeTokens{ {
     0xF27,  // Take down: planters
     0xF2D,  // Take down: route table
     0xE0B,  // Take down: well
+    0xCD5,  // Take down: shrines
+    0xD41,  // Take down: prayer mat
 } };
-constexpr std::array<const char*, 58> kTakeGroups{ { "shelter", "beds", "beds", "beds", "beds", "floors", "platform", "storage", "cooking", "woodpile", "trophy board", "totem", "lights", "seats", "seats", "seats", "seats", "table", "table", "table", "table", "shelf", "shelf", "shelf", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep", "long bench", "fire pit", "chopping block", "alchemy totem", "planters", "route table", "well" } };
-constexpr std::array<std::uint32_t, 58> kTakeVisGlobs{ { 0xFEB, 0xFEC, 0xFEC, 0xFEC, 0xFEC, 0xFED, 0xFEE, 0xFEF, 0xFF0, 0xFF1, 0xFF2, 0xFF3, 0xFF4, 0xFF5, 0xFF5, 0xFF5, 0xFF5, 0xFF6, 0xFF6, 0xFF6, 0xFF6, 0xFF7, 0xFF7, 0xFF7, 0xFF7, 0xFF8, 0xFF9, 0xFFA, 0xFFB, 0xFFC, 0xFFD, 0xFFE, 0xFFF, 0xC35, 0xC36, 0xC37, 0xC38, 0xC39, 0xC3A, 0xC3B, 0xC3C, 0xC3D, 0xC3E, 0xC3F, 0xE53, 0xE54, 0xE55, 0xE56, 0xE57, 0xE58, 0xE59, 0xE49, 0xFD6, 0xF18, 0xF26, 0xF29, 0xF2F, 0xE0D } };
+constexpr std::array<const char*, 60> kTakeGroups{ { "shelter", "beds", "beds", "beds", "beds", "floors", "platform", "storage", "cooking", "woodpile", "trophy board", "totem", "lights", "seats", "seats", "seats", "seats", "table", "table", "table", "table", "shelf", "shelf", "shelf", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep", "long bench", "fire pit", "chopping block", "alchemy totem", "planters", "route table", "well", "shrines", "prayer mat" } };
+constexpr std::array<std::uint32_t, 60> kTakeVisGlobs{ { 0xFEB, 0xFEC, 0xFEC, 0xFEC, 0xFEC, 0xFED, 0xFEE, 0xFEF, 0xFF0, 0xFF1, 0xFF2, 0xFF3, 0xFF4, 0xFF5, 0xFF5, 0xFF5, 0xFF5, 0xFF6, 0xFF6, 0xFF6, 0xFF6, 0xFF7, 0xFF7, 0xFF7, 0xFF7, 0xFF8, 0xFF9, 0xFFA, 0xFFB, 0xFFC, 0xFFD, 0xFFE, 0xFFF, 0xC35, 0xC36, 0xC37, 0xC38, 0xC39, 0xC3A, 0xC3B, 0xC3C, 0xC3D, 0xC3E, 0xC3F, 0xE53, 0xE54, 0xE55, 0xE56, 0xE57, 0xE58, 0xE59, 0xE49, 0xFD6, 0xF18, 0xF26, 0xF29, 0xF2F, 0xE0D, 0xCD4, 0xCD7 } };
 
 constexpr std::uint32_t kFoundTierGlob = 0xFCA, kTakeAnyGlob = 0xFCB, kWardBuiltGlob = 0xFCC, kWardColourGlob = 0xFCD;
 constexpr std::uint32_t kTakeEverythingToken = 0xFE7, kTakeFoundationToken = 0xFE9;
@@ -249,6 +293,9 @@ constexpr std::uint32_t kSoilCont = 0x868;  // 0.48.0 HW_Soil (CONT): the plante
 
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 
-constexpr std::array<const char*, 18> kKitFolders{ { "Rugs", "Structures", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Storage", "Crafting Stations", "Farming", "Camp Utilities", "Decor", "Lighting", "Wards", "Quest Items", "Camper's Guide", "Take down" } };
-constexpr std::array<std::uint8_t, 110> kKitFolderOf{ { 4, 9, 8, 12, 13, 13, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 12, 10, 9, 9, 9, 9, 9, 13, 13, 1, 1, 1, 1, 1, 0, 5, 7, 6, 8, 9, 9, 7, 1, 1, 1, 1, 1, 1, 1, 7, 1, 1, 1, 1, 1, 1, 1, 1, 12, 12, 12, 9, 15, 1, 9, 9, 12, 11, 15, 11, 15, 8, 12, 8, 9, 14, 15, 15, 15, 15, 15, 15, 14, 14, 14, 4, 4, 4, 4, 5, 6, 6, 6, 6, 7, 7, 7, 7, 9, 11, 15, 10, 10, 11, 11, 8, 13, 13, 13, 13, 13, 13 } };
-constexpr std::array<std::uint16_t, 110> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };
+constexpr std::array<const char*, 19> kKitFolders{ { "Rugs", "Structures", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Storage", "Crafting Stations", "Farming", "Camp Utilities", "Decor", "Lighting", "Wards", "Quest Items", "Shrines", "Camper's Guide", "Take down" } };
+constexpr std::array<std::uint8_t, 152> kKitFolderOf{ { 4, 9, 8, 12, 13, 13, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 12, 10, 9, 9, 9, 9, 9, 13, 13, 1, 1, 1, 1, 1, 0, 5, 7, 6, 8, 9, 9, 7, 1, 1, 1, 1, 1, 1, 1, 7, 1, 1, 1, 1, 1, 1, 1, 1, 12, 12, 12, 9, 15, 1, 9, 9, 12, 11, 15, 11, 15, 8, 12, 8, 9, 14, 15, 15, 15, 15, 15, 15, 14, 14, 14, 4, 4, 4, 4, 5, 6, 6, 6, 6, 7, 7, 7, 7, 9, 11, 15, 10, 10, 11, 11, 8, 13, 13, 13, 13, 13, 13, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16 } };
+constexpr std::array<std::uint16_t, 152> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };
+
+constexpr std::array<std::uint16_t, 152> kKitUnlockGlob{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x86D, 0x99E, 0x817, 0x81A, 0x81D, 0x827, 0x82A, 0x82D, 0x836, 0x839, 0x83C, 0x83F, 0x84F, 0x858, 0x85B, 0x85E, 0x878, 0x87B, 0x87E, 0x888, 0x88B, 0x88E, 0x941, 0x948, 0x975, 0x9A4, 0x9CA, 0x9CD, 0xAB9, 0xABC, 0xABF, 0xBBA, 0xBBD, 0xC4C, 0xC59, 0xC5C, 0xC5F, 0xC9D, 0xCA7, 0xCAA, 0xCAD, 0xCBF } };
+constexpr std::uint32_t kHasWintersunGlob = 0x886;  // HW_HasWintersun

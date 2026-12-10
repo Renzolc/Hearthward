@@ -41,7 +41,7 @@ std::string RankWord(std::int32_t a_r) { return a_r <= 0 ? std::string("the camp
 RE::TESBoundObject* CatForm(std::uint32_t a_id)
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    return dh ? AsBound(dh->LookupForm(Arrange::Catalog::LocalOf(a_id), Arrange::Catalog::PluginOf(a_id))) : nullptr;
+    return dh ? AsBound(::HW::Integrations::LookupForm(dh, Arrange::Catalog::LocalOf(a_id), Arrange::Catalog::PluginOf(a_id))) : nullptr;
 }
 std::string CostText(const Arrange::Catalog::Piece& a_p)
 {

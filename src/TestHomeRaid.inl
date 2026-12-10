@@ -103,12 +103,12 @@ std::vector<TestLine> TestHomeRaid()
     std::size_t forms = 0, formsOk = 0;
     for (const auto& k : HR::kKind) {
         for (const auto& m : k.members) {
-            if (m.plugin && (std::string_view(m.plugin) == "Skyrim.esm" || RE::TESDataHandler::GetSingleton()->LookupLoadedModByName(m.plugin))) {
+            if (m.plugin && (std::string_view(m.plugin) == "Skyrim.esm" || ::HW::Integrations::LookupLoadedModByName(RE::TESDataHandler::GetSingleton(), m.plugin))) {
                 ++forms;
                 formsOk += Bound(m) ? 1 : 0;
             }
         }
-        if (k.boss.plugin && (std::string_view(k.boss.plugin) == "Skyrim.esm" || RE::TESDataHandler::GetSingleton()->LookupLoadedModByName(k.boss.plugin))) {
+        if (k.boss.plugin && (std::string_view(k.boss.plugin) == "Skyrim.esm" || ::HW::Integrations::LookupLoadedModByName(RE::TESDataHandler::GetSingleton(), k.boss.plugin))) {
             ++forms;
             formsOk += Bound(k.boss) ? 1 : 0;
         }

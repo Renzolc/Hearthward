@@ -41,7 +41,17 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              # written twice.
              (0x80B, 0x80F), (0x8CE, 0x8CF), (0xD69, 0xD6F), (0xDCA, 0xDCF), (0xE79, 0xE7E), (0xEDC, 0xEDE), (0xF05, 0xF07),
              # the unused tails before three site blocks (the 0x10-aligned *Board records): free in the esp and in no source
-             (0x96B, 0x96F), (0x99B, 0x99F), (0xE7F, 0xE7F)]
+             (0x96B, 0x96F), (0x99B, 0x99F), (0xE7F, 0xE7F),
+             # 0.50.0: the Wintersun camp shrines (42 kits, recipes and unlock GLOBs), the prayer mat and the Shrines category. Free in the
+             # built esp, in every esp/Hearthward.esp of the git history (72 revisions checked), in no esp/build_ids.json entry and named by
+             # no literal in src/, esp/, tools/ or tests/ (/workspace/hearthward-gpl/hw-0370 checked); verify_ids.py still fails on any id written twice.
+             (0x817, 0x81F), (0x827, 0x82F), (0x836, 0x83F), (0x84D, 0x84F), (0x856, 0x85F), (0x877, 0x87F), (0x887, 0x88F), (0x8AF, 0x8AF),
+             (0x941, 0x941), (0x944, 0x945), (0x948, 0x948), (0x971, 0x971), (0x974, 0x975), (0x977, 0x978), (0x9A4, 0x9A5), (0x9A8, 0x9A8),
+             (0x9CA, 0x9CE), (0xAB8, 0xABF), (0xBB8, 0xBBF), (0xC4C, 0xC4E), (0xC59, 0xC5F), (0xC6E, 0xC6F), (0xC9D, 0xC9F), (0xCA7, 0xCAE),
+             (0xCBE, 0xCBF), (0xCD4, 0xCD7), (0xD41, 0xD41), (0xD44, 0xD45), (0xD48, 0xD48), (0xD71, 0xD71), (0xD75, 0xD75), (0xD78, 0xD78),
+             (0xDA1, 0xDA1), (0xDA8, 0xDA8), (0xDBA, 0xDBA), (0xDD1, 0xDD1), (0xDD4, 0xDD5), (0xDD8, 0xDD8), (0xE17, 0xE17), (0xE1A, 0xE1A),
+             (0xE1D, 0xE1F), (0xE24, 0xE27), (0xE63, 0xE63), (0xE65, 0xE65), (0xE68, 0xE68), (0xE84, 0xE85), (0xE87, 0xE88), (0xEAD, 0xEAE),
+             (0xEB4, 0xEB5), (0xEB8, 0xEB8), (0xF81, 0xF81), (0xF84, 0xF85), (0xF88, 0xF88)]
 # 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Alex: the
 # Imperial pieces need the Legion, the Stormcloak banner the Stormcloaks, the Blood chalice the Bloodstone Chalice). One GLOB a
 # gate, kept by the DLL (src/BuildKits.inl GateTick, from the quest's executed stages: nothing is hard-wired to a DLC master);
@@ -65,7 +75,7 @@ GATE_OF = {'Imperial tent': 'legion', 'Large Imperial tent (hall)': 'legion', 'I
 FOLDER_NAMES = [('Structures', 'Rugs'), ('Shelters', 'Structures'), ('Foundation', 'Foundations'), ('WardColor', 'Ward Colors'), ('FurnRough', 'Furniture: Rough'), ('FurnCommon', 'Furniture: Common'),
                 ('FurnFine', 'Furniture: Fine'), ('FurnNoble', 'Furniture: Noble'), ('Storage', 'Storage'),
                 ('Crafting', 'Crafting Stations'), ('Farming', 'Farming'), ('Camp', 'Camp Utilities'), ('Decor', 'Decor'), ('Lighting', 'Lighting'),
-                ('Wards', 'Wards'), ('Quest', 'Quest Items'),
+                ('Wards', 'Wards'), ('Quest', 'Quest Items'), ('Shrines', 'Shrines'),  # 0.50.0 Wintersun camp shrines and the prayer mat
                 ('Guide', 'Camper\'s Guide'), ('TakeDown', 'Take down')]  # 0.36.3: one "Take down" recipe per spot group removes what stands there
 FOLDERS = [k for k, _ in FOLDER_NAMES]
 # material: (value, weight) of one, for the kit's VAL and WGT columns
@@ -75,7 +85,12 @@ MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (
         0x02E4E5: (100, 0.5), 0x02E4F3: (250, 0.5), 0x02E4FB: (500, 0.5), 0x03AD63: (20, 0.2), 0x03AD60: (35, 0.2),
         0x05ADA0: (60, 1.0), 0x05AD9F: (55, 1.0), 0x05AD9E: (100, 1.0),
         0x05AD93: (40, 1.0),  # 0.37.0 Corundum Ingot (the great foundation)
-        0x0F7337: (2, 5.0)}   # 0.48.0 Quarried Stone (the stone foundations)
+        0x0F7337: (2, 5.0),   # 0.48.0 Quarried Stone (the stone foundations)
+        # 0.50.0 the shrine offerings: silver, orichalcum, ebony ingots, a black soul gem, Alto wine, wine, a cheese wheel, nightshade,
+        # bone meal, a human skull, a mammoth tusk, bear claws, hagraven feathers, a ruined book, moon sugar (vanilla values and weights)
+        0x05ACE3: (50, 1.0), 0x05AD99: (45, 1.0), 0x05AD9D: (150, 1.0), 0x02E500: (100, 1.0), 0x03133B: (25, 0.5), 0x03133C: (7, 0.5),
+        0x064B33: (40, 2.0), 0x02F44C: (8, 0.1), 0x034CDD: (5, 0.5), 0x0AF5FD: (1, 2.0), 0x03AD6C: (40, 1.0), 0x06BC02: (2, 0.1),
+        0x03AD66: (20, 0.1), 0x0CE70B: (0, 1.0), 0x0D8E3F: (50, 0.25)}
 # 0.37.3 camp foundations (src/FoundationMath.h): a disc, material x size (Small 435 / Medium 696 / Large 1044 units of
 # radius). The Small dirt pad is part of the basic camp (no recipe); every other one is crafted at the bench (Foundations).
 # One at a time: crafting one swaps it in (the old one's materials come back). Rank (HW_BuildRank) and cost rise with the
@@ -148,7 +163,7 @@ CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'F
               'Floors I': 'Structures', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
               'Crafting stations II': 'Crafting', 'Tents': 'Shelters', 'Foundations': 'Shelters', 'Palisade': 'Shelters',
               'Halls': 'Shelters', 'Walls and gates': 'Shelters', 'Towers': 'Shelters', 'Keep': 'Shelters',
-              'Camp basics': 'Camp', 'Lair ward': 'Wards', 'Lair heart': 'Quest'}  # 0.47.0: Hall Furniture and Add-ons are gone
+              'Camp basics': 'Camp', 'Lair ward': 'Wards', 'Lair heart': 'Quest', 'Shrines': 'Shrines'}  # 0.47.0: Hall Furniture and Add-ons are gone
 
 # the two Hearthward.esp pieces: their model and bounds as build_esp.py writes them
 OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-72, -10, -34, 81, 75, 64]),
@@ -183,6 +198,34 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'HW_RouteTable': ('Clutter\\CivilWar\\CivilWarTable01.nif', [-80, -64, 0, 84, 60, 63]),  # 0.40.0
               'HW_CampWell': ('Architecture\\Farmhouse\\FarmWell01.nif', [-192, -192, -32, 192, 192, 222]),  # 0.41.0
               'HW_SuppliesChest': ('Clutter\\Ruins\\Ruins_LargeChest.nif', [-65, -34, 0, 65, 34, 85])}  # 0.46.0
+# 0.50.0 the camp shrines' kit previews: each shrine activator's own OBND (read from Skyrim.esm and Wintersun - Faiths of Skyrim.esp 3.3.0);
+# the model path comes from src/CatalogDefs.inl. HW_HasWintersun (0x886, build_esp.py, kept by the DLL) and the deity's HW_Shrine_<n>
+# GLOB (1 once you have prayed at that deity's shrine, src/Shrines.cpp) list the recipe; the prayer mat needs HW_PrayerMatUnlocked.
+# No free twin (the ids are short): debug free crafting does not cover the shrines.
+SHRINE_BOUNDS = {
+    'ShrineofAkatosh': [-16, -16, 0, 17, 17, 109], 'ShrineofArkay': [-17, -17, 0, 17, 17, 95], 'ShrineofDibella': [-16, -15, 0, 15, 15, 110],
+    'ShrineofJulianos': [-17, -17, 0, 17, 17, 76], 'ShrineOfKynareth': [-12, -16, 0, 12, 13, 89], 'ShrineofMara': [-15, -12, 0, 15, 12, 94],
+    'ShrineofStendarr': [-16, -16, 0, 15, 15, 86], 'ShrineofTalos': [-15, -15, 0, 15, 15, 97], 'ShrineOfZenithar': [-16, -16, 0, 18, 18, 68],
+    'WSN_Altar_Daedra_Azura_Activator_Idol': [-261, -293, 0, 260, 331, 752], 'WSN_Altar_Daedra_MolagBal_Activator': [-83, -80, -198, 83, 197, 111],
+    'WSN_Altar_Daedra_Malacath_Activator': [-90, -97, -2, 90, 97, 181], 'WSN_Altar_Daedra_Sanguine_Activator': [-24, -24, -6, 24, 24, 68],
+    'WSN_Altar_Daedra_Peryite_Activator': [-90, -117, -96, 90, 117, 96], 'WSN_Altar_Daedra_Hircine_Activator': [-150, -37, 0, 150, 37, 69],
+    'WSN_Altar_Daedra_Jyggalag_Activator': [-71, -49, 0, 61, 39, 224], 'WSN_Altar_Daedra_Namira_Activator': [-6, -8, -8, 6, 8, 9],
+    'WSN_Altar_Daedra_Sheogorath_Activator': [-15, -15, 0, 15, 15, 15], 'WSN_Altar_Daedra_Vaermina_Activator': [-6, -8, -8, 6, 8, 9],
+    'WSN_Altar_Daedra_Herma_Activator': [-9, -11, -1, 9, 11, 1], 'WSN_Altar_Divine_Shor_Activator': [-56, -59, -1, 59, 29, 194],
+    'WSN_Altar_Misc_Sithis_Activator': [-25, -16, 73, 19, 21, 215], 'WSN_Altar_Misc_Trinimac_Activator': [-141, -97, -50, 141, 97, 41],
+    'WSN_Altar_Misc_Magnus_Activator': [-141, -97, -50, 141, 97, 41], 'WSN_Altar_Misc_Mannimarco_Activator': [-6, -8, -8, 6, 8, 9],
+    'WSN_Altar_Misc_Phynaster_Activator': [-95, -42, 0, 124, 120, 374], 'WSN_Altar_Misc_Xarxes_Activator': [-95, -42, 0, 124, 120, 374],
+    'WSN_Altar_Misc_Syrabane_Activator': [-141, -97, -50, 141, 97, 41], 'WSN_Altar_Redguard_Satakal_Activator': [-11, -11, -4, 11, 11, 4],
+    'WSN_Altar_Redguard_HoonDing_Activator': [-11, -11, -4, 11, 11, 4], 'WSN_Altar_Redguard_TallPapa_Activator': [-11, -11, -4, 11, 11, 4],
+    'WSN_Altar_Redguard_Morwha_Activator': [-11, -11, -4, 11, 11, 4], 'WSN_Altar_Redguard_Leki_Activator': [-11, -11, -4, 11, 11, 4],
+    'WSN_Altar_Misc_Sai_Activator': [-24, -24, -6, 24, 24, 68], 'WSN_Altar_Misc_Totems_Activator': [-24, -24, -6, 24, 24, 68],
+    'WSN_Altar_Misc_BaanDar_Activator': [-42, -28, -45, 28, 28, 161], 'WSN_Altar_Khajiit_Rajhin_Activator': [-42, -28, -45, 28, 28, 161],
+    'WSN_Altar_Khajiit_RiddleThar_Activator': [-37, -30, -45, 18, 39, 123], 'WSN_Altar_Misc_Ebonarm_Activator': [-75, -42, 0, 77, 51, 131],
+    'WSN_Altar_Misc_Jephre_Activator': [-130, -102, -17, 130, 93, 254], 'WSN_Altar_Misc_TheMagnaGe_Activator_Altar': [-136, -96, -50, 141, 97, 39],
+    'Rug12': [-33, -77, 0, 33, 76, 1]}
+G_HAS_WINTERSUN = 0x886  # build_esp.py HW_HasWintersun (the lair's Wintersun deities use it too)
+
+
 # 0.34.0: a Lair Heart's recipe also needs its school's attunement (GLOB HW_Attuned_<lair>, 0xCB0 + school; kept by the DLL)
 HEART_ATTUNE = {'RiftenTempleofMaraBowl01': 0xCB0, 'GiantObeliskBlue04': 0xCB1, 'SoulGemHolderWithStand': 0xCB2,
                 'DweFloorLanternOn': 0xCB3, 'SOVBrazier01': 0xCB4, 'NocturnalAltar01': 0xCB5}
@@ -264,12 +307,13 @@ def records(B):
     g_gate = {k: get(f'GLOB:HW_Gate_{k}') for k in GATES}
     out['GLOB'] += [B.glob(g_gate[k], f'HW_Gate_{k}') for k in GATES]
     defs = []
+    unlock_glob = {}  # 0.50.0 piece index -> its unlock GLOB (the shrines and the prayer mat)
     for i, p in enumerate(pieces):
         key = f"{p['edid']}"
         tok = get(f'MISC:{key}')
         rec = get(f'COBJ:{key}')
-        frec = get(f'COBJ:free:{key}')
         catname, rank = cats[p['cat']]
+        frec = get(f'COBJ:free:{key}') if catname != 'Shrines' else None  # 0.50.0: the shrines have no free twin
         folder = FOLDER_OF.get(p['label'], 'Storage' if p['type'] == 'CONT' else CAT_FOLDER.get(catname, 'Decor'))  # 0.47.0: the racks are decor
         if p['label'] in TIER_OF:
             folder = TIER_FOLDER[TIER_OF[p['label']]]
@@ -278,6 +322,7 @@ def records(B):
         b = bounds_by_edid.get(p['edid']) or [-24, -24, 0, 24, 24, 48]
         model = p['model']
         model, b = OWN_MODELS.get(p['edid'], (model, b))
+        b = SHRINE_BOUNDS.get(p['edid'], b)
         kws = [B.OWN | kw_kit, B.OWN | kw_folder[folder]]
         name = p['label'][0].upper() + p['label'][1:]
         subs = [B.sub('EDID', B.z(f'HW_Kit_{key}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(name)),
@@ -291,6 +336,20 @@ def records(B):
             defs.append((tok, i, name, folder, rank, value, weight))
             continue
         conds_rank = [B.ctda(B.OWN | g_rank, 3, rank)] if rank > 0 else []
+        if catname == 'Shrines':  # 0.50.0: one recipe (no free twin), listed with Wintersun on and the deity unlocked
+            gkey = 'GLOB:HW_PrayerMatUnlocked' if p['label'] == 'Prayer mat' else f"GLOB:HW_Shrine_{p['edid']}"
+            gu = get(gkey)
+            gname = gkey.split(':', 1)[1]
+            out['GLOB'].append(B.glob(gu, gname))
+            comps = [(m, n) for m, n in p['cost']]
+            r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
+            r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
+            r += conds_rank + [B.ctda(B.OWN | G_HAS_WINTERSUN, 0, 1), B.ctda(B.OWN | gu, 0, 1)]
+            r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+            out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+            unlock_glob[i] = gu
+            defs.append((tok, i, name, folder, rank, value, weight))
+            continue
         mat_rank = [] if p['edid'] in LOCK_LISTED else conds_rank  # 0.46.0: listed while locked
         comps = [(m, n) for m, n in p['cost']]
         r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
@@ -497,6 +556,9 @@ def records(B):
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',
               f'constexpr std::array<std::uint8_t, {len(defs)}> kKitFolderOf{{ {{ ' + ', '.join(str(FOLDERS.index(folder)) for _, _, _, folder, *_ in defs) + ' } };',
               f'constexpr std::array<std::uint16_t, {len(defs)}> kKitAttune{{ {{ ' + ', '.join(f'0x{HEART_ATTUNE.get(pieces[i]["edid"], 0):03X}' for _, i, *_ in defs) + ' } };', '']
+    # 0.50.0 the shrines' and the prayer mat's unlock GLOBs (0: none), kept by src/Shrines.cpp through BuildKits.inl SyncShrineGlobs
+    lines += [f'constexpr std::array<std::uint16_t, {len(defs)}> kKitUnlockGlob{{ {{ ' + ', '.join(f'0x{unlock_glob.get(i, 0):03X}' for _, i, *_ in defs) + ' } };',
+              f'constexpr std::uint32_t kHasWintersunGlob = 0x{G_HAS_WINTERSUN:03X};  // HW_HasWintersun', '']
     gpl = ''.join((ROOT / 'src' / 'Building.inl').read_text().splitlines(keepends=True)[:18]) + '\n'
     (ROOT / 'src' / 'BuildKitDefs.inl').write_text(gpl + '\n'.join(lines))
     # 0.44.0 the Trophy Board's hanging hides (Hearthward.esp STAT), for Bundles.cpp

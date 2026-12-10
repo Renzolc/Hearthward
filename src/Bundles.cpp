@@ -464,7 +464,7 @@ namespace HW::Bundles
         RE::TESBoundObject* Bound(RE::FormID a_id, std::string_view a_plugin)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* form = dh ? dh->LookupForm(a_id, a_plugin) : nullptr;
+            auto* form = dh ? ::HW::Integrations::LookupForm(dh, a_id, a_plugin) : nullptr;
             return (form && form->IsBoundObject()) ? static_cast<RE::TESBoundObject*>(form) : nullptr;
         }
         void SetGlob(std::int32_t a_kind, float a_v)
@@ -629,7 +629,7 @@ namespace HW::Bundles
         RE::TESBoundObject* CampfireBase()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* fm = dh ? dh->LookupForm(kCampfireBase, kCampfirePlugin) : nullptr;
+            auto* fm = dh ? ::HW::Integrations::LookupForm(dh, kCampfireBase, kCampfirePlugin) : nullptr;
             return fm && fm->GetFormType() == RE::FormType::Furniture ? static_cast<RE::TESBoundObject*>(fm) : nullptr;
         }
         bool         IsHearth(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "Campfire01Off"; }
@@ -701,9 +701,9 @@ namespace HW::Bundles
             if (!handle || !dh) {
                 return false;
             }
-            auto* lit = (dh->LookupForm(0x000A21, kCampfirePlugin) ? dh->LookupForm(0x000A21, kCampfirePlugin)->As<RE::TESObjectACTI>() : nullptr);
-            auto* unlit = (dh->LookupForm(0x000A22, kCampfirePlugin) ? dh->LookupForm(0x000A22, kCampfirePlugin)->As<RE::TESObjectACTI>() : nullptr);
-            auto* light = (dh->LookupForm(0x000841, kCampfirePlugin) ? dh->LookupForm(0x000841, kCampfirePlugin)->As<RE::TESObjectLIGH>() : nullptr);
+            auto* lit = (::HW::Integrations::LookupForm(dh, 0x000A21, kCampfirePlugin) ? ::HW::Integrations::LookupForm(dh, 0x000A21, kCampfirePlugin)->As<RE::TESObjectACTI>() : nullptr);
+            auto* unlit = (::HW::Integrations::LookupForm(dh, 0x000A22, kCampfirePlugin) ? ::HW::Integrations::LookupForm(dh, 0x000A22, kCampfirePlugin)->As<RE::TESObjectACTI>() : nullptr);
+            auto* light = (::HW::Integrations::LookupForm(dh, 0x000841, kCampfirePlugin) ? ::HW::Integrations::LookupForm(dh, 0x000841, kCampfirePlugin)->As<RE::TESObjectLIGH>() : nullptr);
             if (!lit || !unlit || !light) {
                 logger::warn("Campfire: the crackling fuel or light forms were not found; the fire stays as Campfire left it");
                 return false;
@@ -748,7 +748,7 @@ namespace HW::Bundles
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
             auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
-            if (!dh || !vm || !dh->LookupModByName(kCampfirePlugin)) {
+            if (!dh || !vm || !::HW::Integrations::LookupModByName(dh, kCampfirePlugin)) {
                 return;
             }
             RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new LegalityCallback());
@@ -1113,7 +1113,7 @@ namespace HW::Bundles
             if (f.trunk && base == f.trunk) {
                 // The caravan trunk is one persistent chest that keeps its contents: moved in, never placed or deleted.
                 auto* dh = RE::TESDataHandler::GetSingleton();
-                auto* trunk = Ref(dh->LookupFormID(kTrunkRef, kPlugin));
+                auto* trunk = Ref(::HW::Integrations::LookupFormID(dh, kTrunkRef, kPlugin));
                 if (!trunk) {
                     logger::warn("Caravan: trunk ref not found");
                     return 0;
@@ -2993,13 +2993,13 @@ namespace HW::Bundles
         RE::TESObjectREFR* TrunkRef()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? Ref(dh->LookupFormID(kTrunkRef, kPlugin)) : nullptr;
+            return dh ? Ref(::HW::Integrations::LookupFormID(dh, kTrunkRef, kPlugin)) : nullptr;
         }
         void StowTrunk(bool a_empty)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
             auto* trunk = TrunkRef();
-            auto* marker = dh ? Ref(dh->LookupFormID(kHoldMarker, kPlugin)) : nullptr;
+            auto* marker = dh ? Ref(::HW::Integrations::LookupFormID(dh, kHoldMarker, kPlugin)) : nullptr;
             if (!trunk) {
                 return;
             }
@@ -3047,32 +3047,32 @@ namespace HW::Bundles
                 { "AHorsesLife.esl", 0x00C, 2, "AHLCurrentHorses list" },
             };
             for (const auto& k : kKnown) {
-                if (!dh->LookupModByName(k.plugin)) {
+                if (!::HW::Integrations::LookupModByName(dh, k.plugin)) {
                     continue;
                 }
                 bool ok = false;
                 if (k.kind == 2) {
-                    if (auto* l = dh->LookupForm<RE::BGSListForm>(k.id, k.plugin)) {
+                    if (auto* l = ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, k.id, k.plugin)) {
                         g_hm.lists.push_back(l);
                         ok = true;
                     }
-                } else if (auto* fa = dh->LookupForm<RE::TESFaction>(k.id, k.plugin)) {
+                } else if (auto* fa = ::HW::Integrations::LookupForm<RE::TESFaction>(dh, k.id, k.plugin)) {
                     (k.kind == 0 ? g_hm.own : g_hm.wild).push_back(fa);
                     ok = true;
                 }
                 g_hm.seen += std::format("{}{}{}", g_hm.seen.empty() ? "" : ", ", k.what, ok ? "" : " (missing)");
             }
             for (const auto& e : HorseMath::ParseList(Settings::Get().horseFactions)) {
-                if (!dh->LookupModByName(e.plugin)) {
+                if (!::HW::Integrations::LookupModByName(dh, e.plugin)) {
                     logger::info("Horses: sHorseFactions entry {}|{:X}: that plugin is not installed, skipped", e.plugin, e.id);
                     continue;
                 }
-                if (auto* fa = dh->LookupForm<RE::TESFaction>(e.id, e.plugin)) {
+                if (auto* fa = ::HW::Integrations::LookupForm<RE::TESFaction>(dh, e.id, e.plugin)) {
                     g_hm.own.push_back(fa);
                     g_hm.seen += std::format("{}{}|{:X}", g_hm.seen.empty() ? "" : ", ", e.plugin, e.id);
                 }
             }
-            logger::info("Horses: player-horse sources: PlayerHorseFaction{}{}; A Horse's Life {}", g_hm.seen.empty() ? "" : ", ", g_hm.seen, dh->LookupModByName("AHorsesLife.esl") ? "installed" : "not installed");
+            logger::info("Horses: player-horse sources: PlayerHorseFaction{}{}; A Horse's Life {}", g_hm.seen.empty() ? "" : ", ", g_hm.seen, ::HW::Integrations::LookupModByName(dh, "AHorsesLife.esl") ? "installed" : "not installed");
         }
 
         bool HorseLike(RE::Actor* a_actor)
@@ -3467,7 +3467,7 @@ namespace HW::Bundles
         RE::TESQuest* AHLQuest()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh && dh->LookupModByName("AHorsesLife.esl") ? dh->LookupForm<RE::TESQuest>(0x001, "AHorsesLife.esl") : nullptr;
+            return dh && ::HW::Integrations::LookupModByName(dh, "AHorsesLife.esl") ? ::HW::Integrations::LookupForm<RE::TESQuest>(dh, 0x001, "AHorsesLife.esl") : nullptr;
         }
         bool AHLCall(const char* a_fn, RE::Actor* a_horse)
         {
@@ -3879,7 +3879,7 @@ namespace HW::Bundles
         float AhlRate()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* g = dh && dh->LookupModByName("AHorsesLife.esl") ? dh->LookupForm<RE::TESGlobal>(0x28F, "AHorsesLife.esl") : nullptr;
+            auto* g = dh && ::HW::Integrations::LookupModByName(dh, "AHorsesLife.esl") ? ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, 0x28F, "AHorsesLife.esl") : nullptr;
             return g ? std::clamp(g->value / 5.0f, 0.2f, 5.0f) : 1.0f;
         }
         std::int32_t TripFeedNeed(float a_cells)
@@ -3934,7 +3934,7 @@ namespace HW::Bundles
                 std::max(1.0f, s.routeCellsPerFeed) / AhlRate(), AhlRate() != 1.0f ? " (A Horse's Life's needs rate)" : "", stored, carried,
                 g_camps[kNeutral].active ? ", and you break camp as you leave" : ""));
             logger::info("Route table: armed (horse {:08X} '{}', feed {} in camp storage + {} in the pack, {:.0f} cells per feed x{:.2f} AHL rate, survival {}, SMI {})",
-                horse->GetFormID(), horse->GetName(), stored, carried, s.routeCellsPerFeed, AhlRate(), SurvivalOn(), REX::W32::GetModuleHandleW(L"SurvivalModeImproved.dll") != nullptr);
+                horse->GetFormID(), horse->GetName(), stored, carried, s.routeCellsPerFeed, AhlRate(), SurvivalOn(), ::HW::Integrations::DllLoaded(L"SurvivalModeImproved.dll"));
             if (auto* q = RE::UIMessageQueue::GetSingleton()) {
                 q->AddMessage(RE::MapMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kShow, nullptr);
             }
@@ -4421,7 +4421,7 @@ namespace HW::Bundles
         RE::TESBoundObject* SkyrimBound(RE::FormID a_id)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? AsBound(dh->LookupForm(a_id, "Skyrim.esm"sv)) : nullptr;
+            return dh ? AsBound(::HW::Integrations::LookupForm(dh, a_id, "Skyrim.esm"sv)) : nullptr;
         }
 
         // ---- 0.37.2 hanging pelts on the trophy board (0.44.0: Hearthward's own board and hides) ----
@@ -4603,8 +4603,8 @@ namespace HW::Bundles
         bool ArcaneAddonOn()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* altar = dh ? AsBound(dh->LookupForm(0x0289DA, "Skyrim.esm"sv)) : nullptr;
-            auto* ench = dh ? AsBound(dh->LookupForm(0x0BAD0D, "Skyrim.esm"sv)) : nullptr;
+            auto* altar = dh ? AsBound(::HW::Integrations::LookupForm(dh, 0x0289DA, "Skyrim.esm"sv)) : nullptr;
+            auto* ench = dh ? AsBound(::HW::Integrations::LookupForm(dh, 0x0BAD0D, "Skyrim.esm"sv)) : nullptr;
             return AddonStandingOf(altar) || AddonStandingOf(ench);
         }
         bool NearPlacedTent(RE::PlayerCharacter* a_player)
@@ -5053,8 +5053,8 @@ namespace HW::Bundles
             const auto& d = kDefs[k];
             f.bundle[k] = Bound(d.bundle, kPlugin);
             f.kit[k] = Bound(d.kit, kPlugin);
-            f.glob[k] = dh->LookupForm<RE::TESGlobal>(d.glob, kPlugin);
-            f.buff[k] = d.buff ? dh->LookupForm<RE::SpellItem>(d.buff, kPlugin) : nullptr;
+            f.glob[k] = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, d.glob, kPlugin);
+            f.buff[k] = d.buff ? ::HW::Integrations::LookupForm<RE::SpellItem>(dh, d.buff, kPlugin) : nullptr;
             // 0.16.0: the caravan's after-sleep buff is Wayfarer's Rest (0xFB0, Site Ledgers); a kind with d.buff 0 would not be counted
             ok += (f.bundle[k] != nullptr) + (f.kit[k] != nullptr) + (f.glob[k] != nullptr) + (d.buff ? (f.buff[k] != nullptr) : 0);
             total += d.buff ? 4 : 3;
@@ -5086,11 +5086,11 @@ namespace HW::Bundles
         PVClearNoRecast();  // 0.48.0 (GGMA-197 #7)
         f.chalice = Bound(BundleLayouts::kChalice, kPlugin);
         f.vampireKw = RE::TESForm::LookupByID<RE::BGSKeyword>(kVampireKw);
-        f.bloodPotion = dh->LookupForm<RE::AlchemyItem>(kBloodPotion, kDawnguard);
-        f.eclipse = dh->LookupForm<RE::TESGlobal>(kEclipseGlobal, kDawnguard);
-        if (dh->LookupModByName(kBV)) {
+        f.bloodPotion = ::HW::Integrations::LookupForm<RE::AlchemyItem>(dh, kBloodPotion, kDawnguard);
+        f.eclipse = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, kEclipseGlobal, kDawnguard);
+        if (::HW::Integrations::LookupModByName(dh, kBV)) {
             for (const auto id : kBVBurn) {
-                if (auto* sp = dh->LookupForm<RE::SpellItem>(id, kBV)) {
+                if (auto* sp = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, id, kBV)) {
                     f.bvBurn.push_back(sp);
                 }
             }
@@ -5102,33 +5102,33 @@ namespace HW::Bundles
         f.routeTable = Bound(0xE6E, kPlugin);  // 0.40.0
         f.routeMap = Bound(0xE6F, kPlugin);
         logger::info("Bundles: Route Planning Table {} / map {}", f.routeTable != nullptr, f.routeMap != nullptr);
-        f.roadWeary = dh->LookupForm<RE::SpellItem>(kRoadWeary, kPlugin);
-        f.horseGlob = dh->LookupForm<RE::TESGlobal>(kCaravanHorseGlob, kPlugin);
+        f.roadWeary = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, kRoadWeary, kPlugin);
+        f.horseGlob = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, kCaravanHorseGlob, kPlugin);
         f.horseFaction = RE::TESForm::LookupByID<RE::TESFaction>(kPlayerHorseFaction);
         f.werewolf = RE::TESForm::LookupByID<RE::TESRace>(kWerewolfRace);
-        f.vampireLord = dh->LookupForm<RE::TESRace>(kVampireLordRace, kDawnguard);
+        f.vampireLord = ::HW::Integrations::LookupForm<RE::TESRace>(dh, kVampireLordRace, kDawnguard);
         for (const auto id : kFeed) {
             if (auto* fm = RE::TESForm::LookupByID(id); fm && fm->IsBoundObject()) {
                 f.feed.push_back(static_cast<RE::TESBoundObject*>(fm));
             }
         }
         f.foodRaw = RE::TESForm::LookupByID<RE::BGSKeyword>(kFoodRawKw);
-        if (dh->LookupModByName(kSurvival)) {
-            f.survExh = dh->LookupForm<RE::TESGlobal>(kSurvExhaustion, kSurvival);
-            f.survExhMax = dh->LookupForm<RE::TESGlobal>(kSurvExhaustionMax, kSurvival);
-            f.survOn = dh->LookupForm<RE::TESGlobal>(kSurvEnabled, kSurvival);
+        if (::HW::Integrations::LookupModByName(dh, kSurvival)) {
+            f.survExh = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, kSurvExhaustion, kSurvival);
+            f.survExhMax = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, kSurvExhaustionMax, kSurvival);
+            f.survOn = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, kSurvEnabled, kSurvival);
         }
-        auto* trunkRef = Ref(dh->LookupFormID(kTrunkRef, kPlugin));
+        auto* trunkRef = Ref(::HW::Integrations::LookupFormID(dh, kTrunkRef, kPlugin));
         logger::info("Bundles: Nomad's Caravan trunk {} (ref {}), hitching post {}, Road-Weary {}, horse global {}, horse faction {}, feed {}, Survival exhaustion {}",
             f.trunk != nullptr, trunkRef != nullptr, f.hitch != nullptr, f.roadWeary != nullptr, f.horseGlob != nullptr, f.horseFaction != nullptr, f.feed.size(),
             f.survExh != nullptr && f.survOn != nullptr);
-        f.jerky = dh->LookupForm<RE::AlchemyItem>(kJerky, kPlugin);
+        f.jerky = ::HW::Integrations::LookupForm<RE::AlchemyItem>(dh, kJerky, kPlugin);
         for (const auto id : kVanillaRawMeat) {
             f.rawMeat.insert(id);
         }
         std::size_t survMeat = 0;
-        const bool  survival = dh->LookupModByName(kSurvival) != nullptr;
-        if (auto* list = survival ? dh->LookupForm<RE::BGSListForm>(kSurvivalRawMeat, kSurvival) : nullptr) {
+        const bool  survival = ::HW::Integrations::LookupModByName(dh, kSurvival) != nullptr;
+        if (auto* list = survival ? ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, kSurvivalRawMeat, kSurvival) : nullptr) {
             list->ForEachForm([&](RE::TESForm* a_form) {
                 if (a_form && a_form->GetFormType() == RE::FormType::AlchemyItem) {
                     survMeat += f.rawMeat.insert(a_form->GetFormID()).second;
@@ -5138,7 +5138,7 @@ namespace HW::Bundles
         }
         // Jerky feeds you in Survival Mode like a medium meal: Update.esm's hunger effect, magnitude copied from a vanilla food.
         std::string jerkyHunger = "no (Survival Mode not loaded)";
-        if (auto* hunger = survival ? dh->LookupForm<RE::EffectSetting>(kHungerMedium, "Update.esm") : nullptr; hunger && f.jerky) {
+        if (auto* hunger = survival ? ::HW::Integrations::LookupForm<RE::EffectSetting>(dh, kHungerMedium, "Update.esm") : nullptr; hunger && f.jerky) {
             const RE::Effect* model = nullptr;
             for (auto* alch : dh->GetFormArray<RE::AlchemyItem>()) {
                 if (!alch || alch == f.jerky || !alch->IsFood()) {
@@ -5165,26 +5165,26 @@ namespace HW::Bundles
             }
             jerkyHunger = std::format("yes (magnitude {:.0f}{})", model ? model->effectItem.magnitude : 0.0f, model ? "" : ", no vanilla model found");
         }
-        if (dh->LookupModByName(kSHO)) {
+        if (::HW::Integrations::LookupModByName(dh, kSHO)) {
             for (RE::FormID id = kSHOFirst; id <= kSHOLast; ++id) {
                 if (id == kSHOMin) {
                     continue;
                 }
-                if (auto* g = dh->LookupForm<RE::TESGlobal>(id, kSHO)) {
+                if (auto* g = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, id, kSHO)) {
                     f.sho.push_back(g);
                 }
             }
         }
-        f.setupPower = dh->LookupForm<RE::SpellItem>(BundleLayouts::kSetUpCampPower, kPlugin);
-        f.setupEffect = dh->LookupForm<RE::EffectSetting>(BundleLayouts::kSetUpCampEffect, kPlugin);
-        f.learnedCamp = dh->LookupForm<RE::TESGlobal>(BundleLayouts::kLearnedCamp, kPlugin);
+        f.setupPower = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, BundleLayouts::kSetUpCampPower, kPlugin);
+        f.setupEffect = ::HW::Integrations::LookupForm<RE::EffectSetting>(dh, BundleLayouts::kSetUpCampEffect, kPlugin);
+        f.learnedCamp = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, BundleLayouts::kLearnedCamp, kPlugin);
         f.trophyBoard = Bound(BundleLayouts::kTrophyBoard, kPlugin);
         f.hunterChest = Bound(BundleLayouts::kHunterChest, kPlugin);
         f.fletch = Bound(BundleLayouts::kFletchingBench, kPlugin);
         f.hunterBowRack = Bound(BundleLayouts::kHunterBowRack, kPlugin);
-        f.hunterRankGlob = dh->LookupForm<RE::TESGlobal>(BundleLayouts::kHunterRankGlob, kPlugin);
+        f.hunterRankGlob = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, BundleLayouts::kHunterRankGlob, kPlugin);
         for (int i = 0; i < 6; ++i) {
-            f.hunterBuff[static_cast<std::size_t>(i)] = dh->LookupForm<RE::SpellItem>(BundleLayouts::kBuffSkinnersRest + static_cast<RE::FormID>(i), kPlugin);
+            f.hunterBuff[static_cast<std::size_t>(i)] = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, BundleLayouts::kBuffSkinnersRest + static_cast<RE::FormID>(i), kPlugin);
         }
         f.gold = RE::TESForm::LookupByID<RE::TESBoundObject>(kGold);
         f.animalHideKw = RE::TESForm::LookupByID<RE::BGSKeyword>(kHideKw);

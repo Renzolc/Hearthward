@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Hearthward VERSION 0.49.1 LANGUAGES C CXX)
+project(Hearthward VERSION 0.50.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,6 +24,8 @@ add_commonlibsse_plugin(${PROJECT_NAME}
         src/Warmth.cpp
         src/Unlocks.cpp
         src/Blessings.cpp
+        src/Integrations.cpp
+        src/Shrines.cpp
         src/Quota.cpp
         src/CampWell.cpp
         src/Bundles.cpp

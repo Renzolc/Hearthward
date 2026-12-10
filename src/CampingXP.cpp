@@ -56,7 +56,7 @@ namespace HW::CampingXP
             RE::FormID ids[std::size(kConjured)]{};
             bool       any = false;
             for (std::size_t i = 0; i < std::size(kConjured); ++i) {
-                ids[i] = dh->LookupFormID(kConjured[i].id, kTentapalooza);
+                ids[i] = ::HW::Integrations::LookupFormID(dh, kConjured[i].id, kTentapalooza);
                 any = any || ids[i] != 0;
             }
             if (!any) {
@@ -112,8 +112,8 @@ namespace HW::CampingXP
         T* Find(RE::FormID a_id, std::string_view a_plugin, std::string_view a_editorID)
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
-            auto* form = dh ? dh->LookupForm<T>(a_id, a_plugin) : nullptr;
-            return form ? form : RE::TESForm::LookupByEditorID<T>(a_editorID);
+            auto* form = dh ? ::HW::Integrations::LookupForm<T>(dh, a_id, a_plugin) : nullptr;
+            return form ? form : ::HW::Integrations::Blocked(a_plugin) ? nullptr : RE::TESForm::LookupByEditorID<T>(a_editorID);  // 0.50.0: a mod switched off stays off
         }
         RE::TESGlobal* GameDay() { return Find<RE::TESGlobal>(kGameDay, "Skyrim.esm"sv, "GameDay"sv); }
         RE::TESGlobal* LastSleptDay() { return Find<RE::TESGlobal>(kLastSleptDay, kCampfire, "_Camp_LastSleptDay"sv); }
@@ -137,7 +137,7 @@ namespace HW::CampingXP
     {
         // 0.9.2: Tentapalooza is an optional soft dependency (never a master). The conjured-shelter sinks are only
         // registered when its plugin is loaded; without it this does nothing at all.
-        const bool tp = RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kTentapalooza);
+        const bool tp = RE::TESDataHandler::GetSingleton() && ::HW::Integrations::LookupModByName(RE::TESDataHandler::GetSingleton(), kTentapalooza);
         if (!tp) {
             logger::info("Camping XP: Tentapalooza not loaded; conjured-shelter Camping XP is off (optional)");
             return;

@@ -304,7 +304,7 @@ bool AttuneMet(std::int32_t a_l, RE::PlayerCharacter* a_player)
     case 2:
         return skill(RE::ActorValue::kConjuration) >= 50.0f;
     case 3:
-        if (auto* dg = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(0x005817, "Dawnguard.esm")) {  // Lost to the Ages (Unlocks.cpp rule)
+        if (auto* dg = ::HW::Integrations::LookupForm<RE::TESQuest>(RE::TESDataHandler::GetSingleton(), 0x005817, "Dawnguard.esm")) {  // Lost to the Ages (Unlocks.cpp rule)
             return dg->IsCompleted() || dg->GetCurrentStageID() >= 255;
         }
         return Settings::Get().unlockDwemerWithoutDawnguard;

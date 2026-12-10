@@ -84,15 +84,15 @@ void BuildHorseFeed()
         g_horseFeed.insert(own->GetFormID());
     }
     std::size_t sacks = 0, foods = 0;
-    if (dh->LookupModByName(kAhlPlugin)) {
+    if (::HW::Integrations::LookupModByName(dh, kAhlPlugin)) {
         for (RE::FormID id = 0x0F6; id <= 0x0FA; ++id) {
-            auto* f = dh->LookupForm(id, kAhlPlugin);
+            auto* f = ::HW::Integrations::LookupForm(dh, id, kAhlPlugin);
             if (f && (f->Is(RE::FormType::Misc) || f->Is(RE::FormType::AlchemyItem) || f->Is(RE::FormType::Ingredient))) {
                 g_horseFeed.insert(f->GetFormID());
                 ++sacks;
             }
         }
-        if (auto* fl = dh->LookupForm<RE::BGSListForm>(0x0B4, kAhlPlugin)) {
+        if (auto* fl = ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, 0x0B4, kAhlPlugin)) {
             fl->ForEachForm([&](RE::TESForm* a_f) {
                 if (a_f && (a_f->Is(RE::FormType::Misc) || a_f->Is(RE::FormType::AlchemyItem) || a_f->Is(RE::FormType::Ingredient))) {
                     g_horseFeed.insert(a_f->GetFormID());
@@ -103,7 +103,7 @@ void BuildHorseFeed()
         }
     }
     logger::info("Supplies: horse feed: Horsefeed{}; A Horse's Life {} ({} feed sack(s), {} horse food(s))", HWForm(kHorsefeed) ? "" : " (MISSING)",
-        dh->LookupModByName(kAhlPlugin) ? "installed" : "not installed", sacks, foods);
+        ::HW::Integrations::LookupModByName(dh, kAhlPlugin) ? "installed" : "not installed", sacks, foods);
 }
 bool IsHorseFeed(RE::TESBoundObject* a_obj)
 {
@@ -319,11 +319,11 @@ struct ChestActivate
 void LogCookingMods()
 {
     auto* dh = RE::TESDataHandler::GetSingleton();
-    auto* pot = dh ? dh->LookupForm<RE::BGSKeyword>(0x0A5CB3, "Skyrim.esm") : nullptr;  // CraftingCookpot
+    auto* pot = dh ? ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, 0x0A5CB3, "Skyrim.esm") : nullptr;  // CraftingCookpot
     struct Mod { const char* name; const char* plugin; const char* kywd; };
     static constexpr Mod kMods[] = { { "Gourmet", "Gourmet.esp", "MAG_IsGourmetActive" }, { "CACO", "Complete Alchemy & Cooking Overhaul.esp", "CraftingAlchemy_Retort" } };
     for (const auto& m : kMods) {
-        const auto* file = dh ? dh->LookupModByName(m.plugin) : nullptr;
+        const auto* file = dh ? ::HW::Integrations::LookupModByName(dh, m.plugin) : nullptr;
         auto*       kw = file ? RE::TESForm::LookupByEditorID<RE::BGSKeyword>(m.kywd) : nullptr;
         if (!file || !kw) {
             logger::info("Integrations: {} not found ({}{})", m.name, m.plugin, file ? std::format(" is loaded but {} is not", m.kywd) : std::string(" is not loaded"));
@@ -344,7 +344,7 @@ void LogCookingMods()
 void SuppliesInstall()
 {
     if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-        g_suppliesBase = dh->LookupFormID(kSuppliesChestId, "Hearthward.esp");
+        g_suppliesBase = ::HW::Integrations::LookupFormID(dh, kSuppliesChestId, "Hearthward.esp");
     }
     REL::Relocation<std::uintptr_t> vt{ RE::VTABLE_TESObjectCONT[0] };
     ChestActivate::func = vt.write_vfunc(0x37, ChestActivate::Thunk);

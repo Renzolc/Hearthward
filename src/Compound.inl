@@ -653,14 +653,14 @@ RE::Actor* AliasActor(RE::TESQuest* a_q, const RE::BGSRefAlias* a_alias)
 }
 RE::Actor* Spouse()
 {
-    auto* q = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(BD::kSpouseQuest.id, BD::kSpouseQuest.plugin);
+    auto* q = ::HW::Integrations::LookupForm<RE::TESQuest>(RE::TESDataHandler::GetSingleton(), BD::kSpouseQuest.id, BD::kSpouseQuest.plugin);
     return q && q->IsRunning() ? AliasActor(q, QuestAlias(q, BD::kSpouseAlias, false)) : nullptr;
 }
 std::vector<RE::Actor*> Children()
 {
     std::vector<RE::Actor*> out;
     auto* dh = RE::TESDataHandler::GetSingleton();
-    auto* q = dh->LookupLoadedModByName(BD::kAdoptionQuest.plugin) ? dh->LookupForm<RE::TESQuest>(BD::kAdoptionQuest.id, BD::kAdoptionQuest.plugin) : nullptr;
+    auto* q = ::HW::Integrations::LookupLoadedModByName(dh, BD::kAdoptionQuest.plugin) ? ::HW::Integrations::LookupForm<RE::TESQuest>(dh, BD::kAdoptionQuest.id, BD::kAdoptionQuest.plugin) : nullptr;
     if (!q) {
         return out;
     }
@@ -806,7 +806,7 @@ bool Ignored(RE::Actor* a_actor)
 }
 bool VanillaFollower(RE::Actor* a_actor)
 {
-    auto* q = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(BD::kFollowerQuest.id, BD::kFollowerQuest.plugin);
+    auto* q = ::HW::Integrations::LookupForm<RE::TESQuest>(RE::TESDataHandler::GetSingleton(), BD::kFollowerQuest.id, BD::kFollowerQuest.plugin);
     return q && AliasActor(q, QuestAlias(q, BD::kFollowerAlias, false)) == a_actor;
 }
 std::vector<RE::Actor*> FollowerCandidates(RE::PlayerCharacter* a_player)
@@ -1008,7 +1008,7 @@ void Abandon(std::uint32_t a_inst)
     Arrange::OwnerGone(b->center, (b->pieceMode ? BD::kRingR[kLastStage] : RingOf(*b)) + 700.0f, Arrange::OwnerId('C', "4"));
     if (auto* anchor = AnchorOf(*b)) {
         auto* dh = RE::TESDataHandler::GetSingleton();
-        if (auto* mark = Ref(dh->LookupFormID(kHoldingMarker, kPlugin))) {
+        if (auto* mark = Ref(::HW::Integrations::LookupFormID(dh, kHoldingMarker, kPlugin))) {
             anchor->MoveTo(mark);
         }
     }
@@ -1385,7 +1385,7 @@ void OpenResidents(std::uint32_t a_inst)
                                 a->GetDisplayFullName()));
                             return;
                         }
-                        auto* fq = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(BD::kFollowerQuest.id, BD::kFollowerQuest.plugin);
+                        auto* fq = ::HW::Integrations::LookupForm<RE::TESQuest>(RE::TESDataHandler::GetSingleton(), BD::kFollowerQuest.id, BD::kFollowerQuest.plugin);
                         Native(fq, "DialogueFollowerScript", "DismissFollower", static_cast<std::int32_t>(0), static_cast<std::int32_t>(0));
                     }
                     MoveIn(*b2, k, a);
@@ -1423,7 +1423,7 @@ void OpenResidents(std::uint32_t a_inst)
                             MoveOut(*b2, k, true);
                         }
                     }
-                    auto* fq = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(BD::kFollowerQuest.id, BD::kFollowerQuest.plugin);
+                    auto* fq = ::HW::Integrations::LookupForm<RE::TESQuest>(RE::TESDataHandler::GetSingleton(), BD::kFollowerQuest.id, BD::kFollowerQuest.plugin);
                     Native(fq, "DialogueFollowerScript", "SetFollower", static_cast<RE::TESObjectREFR*>(a2));
                     Notify(std::format("{} comes along.", a2->GetDisplayFullName()));
                 });

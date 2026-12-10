@@ -40,7 +40,7 @@ seg = bk[i:bk.index('continue;', i) + 9]
 assert 'StairSettleNow(built)' in seg and 'continue;' in seg and 'g_holdAfterCraft' not in seg   # no hold for these two
 assert bk.index('g_holdAfterCraft = SlotLastBuilt();') > i  # every other piece still goes in your hands
 ar = (R / 'src/Arrange.cpp').read_text()
-assert 'bench = dh->LookupFormID(0x874, "Hearthward.esp")' in ar and 'a_minZ = 0.0f;\n                a_maxZ = 63.3f;' in ar
+assert ('bench = dh->LookupFormID(0x874, "Hearthward.esp")' in ar or 'bench = ::HW::Integrations::LookupFormID(dh, 0x874, "Hearthward.esp")' in ar)  and 'a_minZ = 0.0f;\n                a_maxZ = 63.3f;' in ar  # 0.50.0: through the Mod Support switch
 # the bench mesh the support level comes from: legs at 0, top 63.3 (CraftingWorkbench01.nif measured; Hearthfire bench)
 assert 'WellMath.h' in ar
 import re as _re

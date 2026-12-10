@@ -354,6 +354,13 @@
         if (a_label == "Camp well"sv) {
             return "A farmstead well with its bucket and winch. With Tears of Kyne, draw water to refill your waterskins and bottles and drink your fill, the same as at that mod's town wells. Without it you draw a Jug of Water (CACO) or just drink. Packs up and comes back with the camp; take it down at the bench for its materials back. No camp rank needed."sv;
         }
+        // 0.50.0 Wintersun camp shrines and the prayer mat (Shrines.cpp)
+        if (a_label == "Prayer mat"sv) {
+            return "A narrow woven mat to kneel on (Wintersun). Stand on it at your camp and pray (Wintersun's prayer power, or at a camp shrine): the favor that prayer earns is multiplied, 10x by default (Mod Support page). Wintersun's own limits still apply. Unlocked by your first prayer at a shrine. Camp rank I."sv;
+        }
+        if (a_label.starts_with("Shrine of "sv)) {
+            return "The deity's own shrine, raised at your camp (Wintersun). It works exactly like the shrine in the world: worship, blessings and favor all go through Wintersun. Unlocked once you have prayed at that deity's shrine somewhere in Skyrim; needs Wintersun loaded. Camp rank I."sv;
+        }
         return "A piece for your camp or home."sv;
     }
 
