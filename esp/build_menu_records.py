@@ -450,7 +450,7 @@ def records(B):
         hides.append(fid)
     # 0.48.1 (GGMA-198 #1): the camp well's stone skirt (tools/art/wellskirt.py), the well's extra (src/CatalogDefs.inl)
     fid = get('STAT:HW_WellSkirt')
-    out['STAT'].append(B.stat(fid, 'HW_WellSkirt', 'Renzo\\Hearthward\\WellSkirt.nif', [-182, -182, -96, 182, 182, -20]))
+    out['STAT'].append(B.stat(fid, 'HW_WellSkirt', 'Renzo\\Hearthward\\WellSkirt.nif', [-180, -180, -140, 180, 180, -20]))
     # 0.48.0 (GGMA-197 #7): HW_CatsEyeFallback (GLOB): the Cat's Eye Night Eye (0xF15, a MagicNightEye effect) applies only while it is 1.
     # The DLL sets it to 1 only when Predator Vision is not loaded: a second MagicNightEye effect dispels Predator Vision's own
     # dispel-check effect, which switches its vision off.

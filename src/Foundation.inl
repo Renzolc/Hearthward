@@ -618,12 +618,19 @@ bool FoundIsPart(RE::FormID a_id);  // below
 // collision under its footprint (the land, a rock, the gravel mound: rays down at its middle and four points round it, past
 // actors such as a horse, the camp's own pieces and the foundation with its stair cheeks), never below the land's own height.
 // 0.48.1 used the land height alone, which is under a mound or rock lying on it.
-float StairGroundZ(RE::TESObjectREFR* a_r, float a_x, float a_y, float a_yaw, float a_half, float a_nearZ, float& a_land, float& a_hit)
+// 0.49.1: a_wide (the well) samples 17 points over its octagonal footprint (the middle, then 16 round it at 0.92 of its half-width, every
+// 22.5 degrees: flats and corners) and reports the lowest ground under them in a_lo (NaN otherwise)
+float StairGroundZ(RE::TESObjectREFR* a_r, float a_x, float a_y, float a_yaw, float a_half, float a_nearZ, float& a_land, float& a_hit, bool a_wide = false,
+    float* a_lo = nullptr)
 {
+    if (a_lo) {
+        *a_lo = std::numeric_limits<float>::quiet_NaN();
+    }
     a_land = std::numeric_limits<float>::quiet_NaN();
     a_hit = std::numeric_limits<float>::quiet_NaN();
     auto* cell = a_r->GetParentCell();
-    if (auto* tes = RE::TES::GetSingleton(); tes && cell && !cell->IsInteriorCell()) {
+    auto* tes = RE::TES::GetSingleton();
+    if (tes && cell && !cell->IsInteriorCell()) {
         if (float h = 0.0f; tes->GetLandHeight(RE::NiPoint3{ a_x, a_y, a_nearZ + 1500.0f }, h) && std::abs(h - a_nearZ) < 400.0f) {
             a_land = h;
         }
@@ -633,13 +640,27 @@ float StairGroundZ(RE::TESObjectREFR* a_r, float a_x, float a_y, float a_yaw, fl
     if (world) {
         const float sc = RE::bhkWorld::GetWorldScale();
         const float k = 0.6f * a_half;
-        const std::array<std::pair<float, float>, 5> pts{ { { 0.0f, 0.0f }, { k, k }, { -k, k }, { k, -k }, { -k, -k } } };
+        std::vector<std::pair<float, float>> pts{ { 0.0f, 0.0f }, { k, k }, { -k, k }, { k, -k }, { -k, -k } };
+        if (a_wide) {
+            pts.assign(1, { 0.0f, 0.0f });
+            for (int i = 0; i < 16; ++i) {
+                const float ang = static_cast<float>(i) * 0.3926991f;
+                pts.push_back({ 0.92f * a_half * std::cos(ang), 0.92f * a_half * std::sin(ang) });
+            }
+        }
+        float lo = std::numeric_limits<float>::infinity();
         for (const auto& [ox, oy] : pts) {
             float wx = 0.0f, wy = 0.0f;
             ToWorld(a_yaw, ox, oy, wx, wy);
             const float x = a_x + wx, y = a_y + wy;
             float       from = base + 200.0f;
-            const float to = base - 60.0f;
+            const float to = base - (a_wide ? 200.0f : 60.0f);
+            float       here = std::numeric_limits<float>::quiet_NaN();  // the surface at this point: the land, or what stands on it
+            if (a_wide) {
+                if (float h = 0.0f; tes->GetLandHeight(RE::NiPoint3{ x, y, a_nearZ + 1500.0f }, h) && std::abs(h - a_nearZ) < 400.0f) {
+                    here = h;
+                }
+            }
             for (int tries = 0; tries < 12 && from > to; ++tries) {
                 RE::bhkPickData pick;
                 pick.rayInput.from = RE::hkVector4(x * sc, y * sc, from * sc, 0.0f);
@@ -658,10 +679,17 @@ float StairGroundZ(RE::TESObjectREFR* a_r, float a_x, float a_y, float a_yaw, fl
                                          FoundIsPart(ref->GetFormID()));
                 if (!skip && z <= base + 120.0f) {  // the top surface here (an overhang or a branch higher up is looked past)
                     a_hit = std::isfinite(a_hit) ? std::max(a_hit, z) : z;
+                    here = std::isfinite(here) ? std::max(here, z) : z;
                     break;
                 }
                 from = z - 1.0f;
             }
+            if (std::isfinite(here)) {
+                lo = std::min(lo, here);
+            }
+        }
+        if (a_lo && std::isfinite(lo)) {
+            *a_lo = lo;
         }
     }
     float g = std::isfinite(a_land) ? a_land : a_nearZ;
@@ -689,21 +717,62 @@ bool StairPieceTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_a
     const float lat = side + half + (kind == 1 ? 6.0f : 40.0f);
     const float back = 40.0f;  // a little in from the foot, beside the lowest steps
     a_at = { foot.x + sign * std::cos(sy) * lat - std::sin(sy) * back, foot.y - sign * std::sin(sy) * lat - std::cos(sy) * back, foot.z };
-    float land = 0.0f, hit = 0.0f;
-    const float ground = StairGroundZ(a_r, a_at.x, a_at.y, sy, half, foot.z, land, hit);
-    a_at.z = ground + BottomOffset(a_r);  // on the highest real surface under it, never the foundation
+    float land = 0.0f, hit = 0.0f, lo = std::numeric_limits<float>::quiet_NaN();
+    float ground = StairGroundZ(a_r, a_at.x, a_at.y, sy, half, foot.z, land, hit, kind == 1, &lo);
+    if (kind == 1 && std::isfinite(lo)) {
+        // 0.49.1: the well's octagonal plinth is set on the LOWEST ground under it, the high side sunk into the slope (at most 28 units;
+        // the well's walls start 17 over the plinth's bottom), and its octagonal skirt fills the low side. 0.48.2 set it on the highest of
+        // five rays, so on a slope its low side hung in the air (and the old square skirt's corners stood out of the octagon).
+        ground = WellMath::BaseGround(lo, std::max(ground, lo), a_r->GetScale());
+    }
+    a_at.z = ground + BottomOffset(a_r);  // the hitching post: the highest real surface under it, never the foundation
     a_yaw = sy;
     static std::unordered_map<RE::FormID, std::pair<float, float>> logged;  // the land / ray heights last logged per piece
     auto& lg = logged[a_r->GetFormID()];
     if (std::abs(lg.first - land) > 2.0f || std::abs(lg.second - hit) > 2.0f) {
         lg = { land, hit };
-        logger::info("Foundation: {} ground: land height {:.1f}, highest collision under it {:.1f}; set on {:.1f} (side offset {:.0f} from the stairs' middle)",
-            kind == 1 ? "Camp well" : "Hitching post", land, hit, ground, lat);
+        logger::info("Foundation: {} ground: land height {:.1f}, highest collision under it {:.1f}, lowest ground {:.1f}; set on {:.1f} (side offset {:.0f} from the stairs' middle)",
+            kind == 1 ? "Camp well" : "Hitching post", land, hit, lo, ground, lat);
     }
     return std::isfinite(a_at.z);
 }
 clock::time_point g_stairAnchorAt{};
 bool              SurfacesReady(clock::time_point a_now);  // Settle.inl
+// sets one well / hitching post at the foot of the stairs; false: not placeable yet (not loaded, no foundation)
+bool StairSettleOne(RE::FormID a_id, Free& f)
+{
+    auto* r = f.placed && !(g_holding && a_id == g_held.ref) ? Ref(a_id) : nullptr;
+    if (!r || r->IsDisabled() || !r->Is3DLoaded() || !StairPieceKind(f)) {
+        return false;
+    }
+    const auto id = a_id;
+    RE::NiPoint3 at;
+    float        yaw = 0.0f;
+    if (!StairPieceTarget(r, f, at, yaw)) {
+        return false;
+    }
+    // 0.48.2: settled once; a later reading up to 3 lower keeps the settled height (no flip between two heights, never below the surface)
+    if (const auto st = g_stairSettled.find(id); st != g_stairSettled.end() && std::hypot(st->second.x - at.x, st->second.y - at.y) < 2.0f &&
+                                                 st->second.z >= at.z && st->second.z - at.z < 3.0f) {
+        at.z = st->second.z;
+    }
+    const auto p = r->GetPosition();
+    if (std::hypot(p.x - at.x, p.y - at.y) < 6.0f && std::abs(p.z - at.z) < 1.0f && std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) < 0.02f) {
+        g_stairSettled[id] = at;
+        return true;
+    }
+    r->SetPosition(at);
+    r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, yaw });
+    PinStatic(r);
+    Sync3D(r);
+    MoveExtras(f, r);
+    Changed(r, &p);
+    f.spot = SpotOf(r, f.spot.owner, true);
+    g_stairSettled[id] = at;
+    logger::info("Foundation: {} ({:08X}) set at the foot of the stairs, on the {} ({:.0f},{:.0f},{:.0f}; it was {:.0f} away)", LabelOf(f.piece, f.form), id,
+        StairPieceKind(f) == 1 ? "left" : "right", at.x, at.y, at.z, p.GetDistance(at));
+    return true;
+}
 void StairAnchorTick(clock::time_point a_now)
 {
     if (a_now < g_stairAnchorAt) {
@@ -714,36 +783,16 @@ void StairAnchorTick(clock::time_point a_now)
         return;  // 0.48.2: the ground's levelling and the foundation first
     }
     for (auto& [id, f] : g_free) {
-        auto* r = f.placed && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
-        if (!r || r->IsDisabled() || !r->Is3DLoaded() || !StairPieceKind(f)) {
-            continue;
-        }
-        RE::NiPoint3 at;
-        float        yaw = 0.0f;
-        if (!StairPieceTarget(r, f, at, yaw)) {
-            continue;
-        }
-        // 0.48.2: settled once; a later reading up to 3 lower keeps the settled height (no flip between two heights, never below the surface)
-        if (const auto st = g_stairSettled.find(id); st != g_stairSettled.end() && std::hypot(st->second.x - at.x, st->second.y - at.y) < 2.0f &&
-                                                     st->second.z >= at.z && st->second.z - at.z < 3.0f) {
-            at.z = st->second.z;
-        }
-        const auto p = r->GetPosition();
-        if (std::hypot(p.x - at.x, p.y - at.y) < 6.0f && std::abs(p.z - at.z) < 1.0f && std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) < 0.02f) {
-            g_stairSettled[id] = at;
-            continue;
-        }
-        r->SetPosition(at);
-        r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, yaw });
-        PinStatic(r);
-        Sync3D(r);
-        MoveExtras(f, r);
-        Changed(r, &p);
-        f.spot = SpotOf(r, f.spot.owner, true);
-        g_stairSettled[id] = at;
-        logger::info("Foundation: {} ({:08X}) set at the foot of the stairs, on the {} ({:.0f},{:.0f},{:.0f}; it was {:.0f} away)", LabelOf(f.piece, f.form), id,
-            StairPieceKind(f) == 1 ? "left" : "right", at.x, at.y, at.z, p.GetDistance(at));
+        StairSettleOne(id, f);
     }
+}
+// 0.49.1 (Alex, 2:20 PM: "when crafted it still ties to place, it should auto place, along with the hitching post"): a crafted well or
+// hitching post stands at the foot of the stairs at once (the tick above takes up to 2 s, and the craft used to put the piece in your
+// hands, where that tick then took it from you again). False: not one of these, or not placeable yet (the tick settles it later).
+bool StairSettleNow(RE::FormID a_id)
+{
+    const auto it = g_free.find(a_id);
+    return it != g_free.end() && StairPieceKind(it->second) && StairSettleOne(a_id, it->second);
 }
 
 // the move key leaves these where they are

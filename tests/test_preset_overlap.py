@@ -38,7 +38,7 @@ def obnd_floor():
         for ed, v in json.loads((ROOT / 'esp' / f'{f}.json').read_text()).items():
             if v.get('b'):
                 z[ed] = v['b'][2]
-    z['HW_BuilderCamp'] = -34  # esp/build_menu_records.py OWN_MODELS
+    z['HW_BuilderCamp'] = 0   # 0.49.1: the mesh's own support level (legs at 0; the record's OBND says -34), src/Arrange.cpp KnownMeshZ
     return z
 
 

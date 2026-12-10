@@ -44,7 +44,7 @@ zs = []
 for mesh in N.meshes(str(nif)):
     V = mesh['V']
     zs += list(np.array(V)[:, 2])
-assert zs and -34.2 - 64 <= min(zs) <= -34.2 - 40 and max(zs) <= -10, (min(zs), max(zs))  # 40-64 under the plinth's bottom
+assert zs and -34.2 - 110 <= min(zs) <= -34.2 - 40 and max(zs) <= -10, (min(zs), max(zs))  # 40-110 under the plinth's bottom (0.49.1: 106)
 # support levels agree with the measured meshes (tools/piece_geometry.json.gz)
 geo = json.load(gzip.open(R / 'tools' / 'piece_geometry.json.gz'))
 lab, mod = geo['labels'], geo['models']

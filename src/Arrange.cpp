@@ -19,6 +19,7 @@
 #include "Arrange.h"
 #include "WardFx.h"
 #include "WardMath.h"
+#include "WellMath.h"
 #include "PlaceId.h"
 #include "KeyMap.h"
 #include "Sounds.h"
@@ -199,6 +200,21 @@ namespace HW::Arrange
             if (a_base && a_base->GetFormID() == 0x07022E) {
                 a_minZ = -1.0f;
                 a_maxZ = 40.0f;
+                return true;
+            }
+            // 0.49.1 (Alex, 2:17 PM: "the crafting bench also floats"): the Builder Workbench (HW_BuilderCamp, the Hearthfire carpenter's bench
+            // _BYOH\Furniture\CraftingWorkbench01.nif) has its legs at z 0 and its top at 63.3, but its record's OBND says -34..64 (and the
+            // wrong x/y). A pitch lays it with its origin on the floor (right), then the flush audit measured a 34-unit "penetration" from
+            // the record's bottom and raised it 34 units off the floor. Its support level is the mesh's own: 0.
+            static RE::FormID bench = 0;
+            if (!bench) {
+                if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                    bench = dh->LookupFormID(0x874, "Hearthward.esp");
+                }
+            }
+            if (bench && a_base && a_base->GetFormID() == bench) {
+                a_minZ = 0.0f;
+                a_maxZ = 63.3f;
                 return true;
             }
             return false;

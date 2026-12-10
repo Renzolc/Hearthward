@@ -303,6 +303,7 @@ std::string KitDescText(RE::FormID a_kit)
 }
 bool SlotBuild(std::uint16_t a_piece, bool a_crafted);  // Slots.inl
 RE::FormID SlotLastBuilt();                            // 0.37.1 Slots.inl
+bool       StairSettleNow(RE::FormID a_id);            // 0.49.1 Foundation.inl
 // 0.37.1 craft then place: a placeable piece crafted at the bench closes the crafting menu and goes into your hands (the move
 // key's hold), so you set it down where you want it; setting it down saves the spot, cancelling leaves it at its own spot.
 // The menu closes first; the hold starts once it is gone.
@@ -362,6 +363,18 @@ void TakeKits(RE::PlayerCharacter* a_p)
         logger::info("Camp crafting: {} x{} crafted", LabelOf(piece, 0), n);
         for (std::int32_t i = 0; i < n; ++i) {
             if (SlotBuild(piece, true) && SlotLastBuilt()) {
+                // 0.49.1 (Alex, 2:20 PM: "when crafted it still ties to place, it should auto place, along with the hitching post"): the
+                // well and the hitching post belong at the foot of the stairs (the camp puts them there itself and took a hand-placed one
+                // back), so they are set there now and not put in your hands.
+                const auto lbl = LabelOf(piece, 0);
+                if (lbl == "Camp well" || lbl == "Hitching post") {
+                    const auto built = SlotLastBuilt();
+                    logger::info("Camp crafting: {} {:08X} is placed by the camp (at the foot of the stairs); no placement mode", lbl, built);
+                    if (!StairSettleNow(built)) {
+                        logger::info("Camp crafting: {} {:08X} stands at its own spot until the foundation and ground are ready; the camp then moves it to the stairs", lbl, built);
+                    }
+                    continue;
+                }
                 g_holdAfterCraft = SlotLastBuilt();  // the last one built is the one you place (the rest stand at their own spots)
                 g_holdBy = std::chrono::steady_clock::now() + std::chrono::seconds(6);
             }
