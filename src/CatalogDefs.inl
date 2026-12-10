@@ -142,7 +142,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x80000E6B, "Garden planter", 4, { Cost{ 0x06F993, 4 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_GardenPlanter (ACTI, Hearthward.esp) Architecture\Solitude\Clutter\SBigPlanter02.nif
     Piece{ 0x80000E6C, "Large garden planter", 5, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_GardenPlanterLarge (ACTI, Hearthward.esp) _BYOH\Architecture\BYOHHouse\BYOHBYOHGreenhsPlanter01.nif
     Piece{ 0x80000E6E, "Route planning table", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0800E4, 2 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x80000E6F, -1 } }, 0 },  // HW_RouteTable (ACTI, Hearthward.esp) Clutter\CivilWar\CivilWarTable01.nif
-    Piece{ 0x80000E78, "Camp well", 0, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x012FDF, 1 } }, {  }, 0 },  // HW_CampWell (ACTI, Hearthward.esp) Architecture\Farmhouse\FarmWell01.nif
+    Piece{ 0x80000E78, "Camp well", 0, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x012FDF, 1 } }, { Extra{ 0x80000869, -222 } }, 0 },  // HW_CampWell (ACTI, Hearthward.esp) Architecture\Farmhouse\FarmWell01.nif
     Piece{ 0x8000080A, "Supplies chest", 0, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_SuppliesChest (CONT, Hearthward.esp) Clutter\Ruins\Ruins_LargeChest.nif
     Piece{ 0x001097E7, "Lamp post", 1, { Cost{ 0x05ACE4, 2 }, Cost{ 0x06F993, 2 } }, { Extra{ 0x0005C677, -20 } }, 0 },  // RTLampPost01 (STAT, Skyrim.esm) Architecture\Riften\RTLampPost01.nif
     Piece{ 0x000194B9, "Standing sconce", 6, { Cost{ 0x05ACE4, 2 }, Cost{ 0x05ACE5, 2 } }, { Extra{ 0x000CD824, -6 }, Extra{ 0x000BBAE5, 40 } }, 0 },  // RuinsSconceAndBase (STAT, Skyrim.esm) Clutter\Ruins\RuinSconce01WithBase.nif

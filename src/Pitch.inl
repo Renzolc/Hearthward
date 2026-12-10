@@ -59,6 +59,28 @@ RE::NiPoint3 SpitAt(RE::TESObjectREFR* a_fire, float a_yaw)
     ToWorld(a_yaw, 3.2f, -7.6f, wx, wy);  // its middle (-3.2, 7.6 from its origin) over the fire's middle
     return { fp.x + wx, fp.y + wy, fp.z };
 }
+// 0.48.1 (GGMA-198 #2): the cooking spit's feet land on the surface under THEM (the platform's top, else the ground there), not
+// on the height of the fire's origin: the lower of the surfaces under its two ends, so a foot on a slope never hangs. NaN: none found.
+float SpitSurfaceZ(RE::TESObjectREFR* a_spit, const RE::NiPoint3& a_origin, float a_yaw, float a_nearZ)
+{
+    float lo = std::numeric_limits<float>::infinity();
+    for (const float lx : { -122.0f, 116.0f }) {  // FireSpitCooking.nif's legs: its two ends (x -129.8..123.5), y about 7.6
+        float wx = 0.0f, wy = 0.0f;
+        ToWorld(a_yaw, lx, 7.6f, wx, wy);
+        const float z = FoundFloorFor(a_spit, a_origin.x + wx, a_origin.y + wy, a_nearZ);
+        if (std::isfinite(z) && std::abs(z - a_nearZ) < 60.0f) {
+            lo = std::min(lo, z);
+        }
+    }
+    return std::isfinite(lo) ? lo : std::numeric_limits<float>::quiet_NaN();
+}
+// the height the spit's origin takes over this fire: its feet a hair into the surface (0.3), never above the fire's own floor
+float SpitOriginZ(RE::TESObjectREFR* a_spit, RE::TESObjectREFR* a_fire, const Frame& a_fr, const RE::NiPoint3& a_at, float a_yaw)
+{
+    const float floorZ = FireFloorZ(a_fire, a_fr);
+    const float sz = SpitSurfaceZ(a_spit, a_at, a_yaw, floorZ);
+    return (std::isfinite(sz) ? std::min(floorZ, sz) : floorZ) + BottomOffset(a_spit) - 0.3f;
+}
 std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
 {
     auto* fireRef = a_owner == OwnerId('C', "4") ? Bundles::CampfireRef() : nullptr;
@@ -82,7 +104,7 @@ std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
         RE::NiPoint3 at = spit ? SpitAt(fireRef, yaw) : RE::NiPoint3{ fire.x, fire.y, 0.0f };
         const auto  rp = r->GetPosition();
         auto        ang = r->GetAngle();
-        at.z = floorZ + BottomOffset(r);
+        at.z = spit ? SpitOriginZ(r, fireRef, fit->second, at, yaw) : floorZ + BottomOffset(r);
         const bool turn = spit && std::abs(std::remainder(ang.z - yaw, 2.0f * kPi)) > 0.01f;
         if (std::hypot(rp.x - at.x, rp.y - at.y) >= 1.0f || std::abs(rp.z - at.z) >= 1.0f || turn) {
             r->SetPosition(at);
@@ -131,7 +153,7 @@ void HeldCarry()
     auto ang = r->GetAngle();
     ang.x = ang.y = 0.0f;
     auto at = SpitAt(fire, ang.z);
-    at.z = FireFloorZ(fire, fit->second) + BottomOffset(r);
+    at.z = SpitOriginZ(r, fire, fit->second, at, ang.z);
     r->SetPosition(at);
     r->SetAngle(ang);
     Sync3D(r);

@@ -626,7 +626,15 @@ bool StairPieceTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_a
     const float lat = side + HalfWidth(a_r) + 40.0f;
     const float back = 40.0f;  // a little in from the foot, beside the lowest steps
     a_at = { foot.x + sign * std::cos(sy) * lat - std::sin(sy) * back, foot.y - sign * std::sin(sy) * lat - std::cos(sy) * back, foot.z };
-    a_at.z = FloorAt(a_r, a_at.x, a_at.y, foot.z, true) + BottomOffset(a_r);  // the ground, never the foundation
+    // 0.48.1: the land's own height, never a ray (a ray beside the stairs met the cheek walls now and then and the piece hopped 80
+    // units between two heights every two seconds: Alex's log of 12:33 PM)
+    float ground = FloorAt(a_r, a_at.x, a_at.y, foot.z, true);
+    if (auto* tes = RE::TES::GetSingleton(); tes && a_r->GetParentCell() && !a_r->GetParentCell()->IsInteriorCell()) {
+        if (float h = 0.0f; tes->GetLandHeight(RE::NiPoint3{ a_at.x, a_at.y, foot.z + 1500.0f }, h) && std::abs(h - foot.z) < 400.0f) {
+            ground = h;
+        }
+    }
+    a_at.z = ground + BottomOffset(a_r);  // the ground, never the foundation
     a_yaw = sy;
     return std::isfinite(a_at.z);
 }

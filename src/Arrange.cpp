@@ -183,6 +183,22 @@ namespace HW::Arrange
                 a_maxZ = 41.0f;
                 return true;
             }
+            // 0.48.1 (GGMA-198 #3): the cooking spit's feet are its mesh's bottom (FireSpitCooking.nif z 0..105.2), whatever the record's
+            // bound says
+            if (a_base && a_base->GetFormID() == 0x068ADB) {
+                a_minZ = 0.0f;
+                a_maxZ = 105.2f;
+                return true;
+            }
+            // 0.48.1 (GGMA-198 #3): the chopping block (WoodChoppingBlock.nif: the stump, the log pile, the split-wood stack, the stacked
+            // firewood). The mesh is made for rough ground: its parts' lowest points lie between -12 and +4 (median -1, 80% within 0..-7), and
+            // its bound is -12. Standing it on -12 left most of it about 11 above a flat floor (the platform's tiles). Its support level is
+            // -1: the lowest parts go into the floor, which hides them; the highest few hang under 5.
+            if (a_base && a_base->GetFormID() == 0x07022E) {
+                a_minZ = -1.0f;
+                a_maxZ = 40.0f;
+                return true;
+            }
             return false;
         }
         float PieceMinZ(RE::TESForm* a_base)
@@ -269,6 +285,9 @@ namespace HW::Arrange
                 auto* base = AsBound(dh->LookupForm(Catalog::LocalOf(ex[k].id), Catalog::PluginOf(ex[k].id)));  // 0.40.0: kHW extras (the route table's map)
                 auto  ref = base ? a_piece->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
                 if (ref) {
+                    if (ex[k].id & Catalog::kHW) {  // 0.48.1: a shaped extra (the well's skirt) is turned with its piece from the start
+                        ref->SetAngle(a_piece->GetAngle());
+                    }
                     ref->SetPosition(ExtraPos(a_piece, ex[k].dz));
                     a_f.extras[k] = ref->GetFormID();
                 }
@@ -318,6 +337,7 @@ namespace HW::Arrange
         void              Release();
         void              SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds a_delay);  // 0.48.0 Settle.inl
         void              SettleTick(clock::time_point a_now);
+        void              FlushTick(clock::time_point a_now);  // 0.48.1 Settle.inl
         float             GapFix(RE::TESObjectREFR* a_r);
         void              PinStatic(RE::TESObjectREFR* a_r);
         bool              IsFireCentredRef(RE::TESObjectREFR* a_r);
@@ -473,6 +493,17 @@ namespace HW::Arrange
             // sought from the camp's ground level) would pass through it to the land below, and a platform whose 3D is not
             // loaded yet has no collision; a piece well above the top (on a table) is still found by the ray.
             if (float top = 0.0f; FoundTopAt(a_x, a_y, top) && a_nearZ > top - 400.0f && a_nearZ < top + 30.0f) {
+                // 0.48.1: checked against the foundation's own collision with a ray (other camp pieces looked past): the surface a
+                // piece rests on is the one the ray meets, within a few units of the model's top
+                if (auto* cell = a_ref ? a_ref->GetParentCell() : nullptr; cell && cell->GetbhkWorld()) {
+                    if (float rz = 0.0f; RayDown(a_ref, cell, RE::NiPoint3{ a_x, a_y, top + 30.0f }, 60.0f, rz, true) && rz >= top - 8.0f && rz <= top + 3.0f) {
+                        static int logged = 0;
+                        if (std::abs(rz - top) > 0.75f && logged++ < 8) {
+                            logger::info("Floor: the foundation's collision under ({:.0f},{:.0f}) is {:.1f} from its model's top; the ray's height is used", a_x, a_y, rz - top);
+                        }
+                        return rz;
+                    }
+                }
                 return top;
             }
             auto* cell = a_ref->GetParentCell();
@@ -1349,6 +1380,7 @@ namespace HW::Arrange
             SnapQueue();
         }
         SettleTick(now);  // 0.48.0
+        FlushTick(now);   // 0.48.1: every piece on a surface audited after each spawn
         // ---- 0.37.0 the move key (as 0.35.1, without the workshop) ----
         std::vector<std::uint32_t> fromSink;
         {

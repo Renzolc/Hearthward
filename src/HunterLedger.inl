@@ -913,8 +913,40 @@
             const auto h = policy->GetHandleForObject(RE::TESQuest::FORMTYPE, q);
             return h == policy->EmptyHandle() ? 0 : h;
         }
-        bool PVCall(const char* a_script, const char* a_fn, RE::BSScript::IFunctionArguments* a_args, RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> a_cb = {})
+        // 0.48.1 (Alex's save, 12:50 PM): HuntersVisionScript.OnInit is stuck on native calls (Actor.GetRace, Actor.HasSpell) from when
+        // Predator Vision was first set up in that save, so every call to that script queues for ever (41 threads stuck) and
+        // DispatchMethodCall still returns true. A call now carries a completion callback; if one has not returned within 5 s Predator
+        // Vision is marked frozen for this save: no more calls are made (the cast fallback, Cat's Eye SetPowers) and it is logged once.
+        std::atomic<bool> g_pvFrozen{ false };
+        std::atomic<bool> g_pvFrozenLogged{ false };
+        class PVDoneCallback : public RE::BSScript::IStackCallbackFunctor
         {
+        public:
+            PVDoneCallback(std::shared_ptr<std::atomic<bool>> a_done, std::function<void()> a_fn) :
+                m_done(std::move(a_done)), m_fn(std::move(a_fn)) {}
+            void operator()(RE::BSScript::Variable) override
+            {
+                m_done->store(true);
+                if (m_fn) {
+                    auto fn = m_fn;
+                    QueueMain([fn] { fn(); });
+                }
+            }
+            bool CanSave() const override { return false; }
+            void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+
+        private:
+            std::shared_ptr<std::atomic<bool>> m_done;
+            std::function<void()>              m_fn;
+        };
+        // dispatched (true) does NOT mean it ran: a_onDone runs on the main thread only once the call has returned
+        bool PVCall(const char* a_script, const char* a_fn, RE::BSScript::IFunctionArguments* a_args, std::function<void()> a_onDone = {})
+        {
+            if (g_pvFrozen.load()) {
+                delete a_args;
+                logger::info("Predator Vision: {}.{} skipped (HuntersVisionScript never finished initializing in this save)", a_script, a_fn);
+                return false;
+            }
             auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
             const auto h = vm ? PVQuestHandle() : 0;
             RE::BSTSmartPointer<RE::BSScript::Object> obj;
@@ -923,7 +955,23 @@
                 logger::info("Predator Vision: {}.{} not called ({} is not bound to GophersHuntersVisionQuest)", a_script, a_fn, a_script);
                 return false;
             }
-            return vm->DispatchMethodCall(h, a_script, a_fn, a_args, a_cb);
+            auto done = std::make_shared<std::atomic<bool>>(false);
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new PVDoneCallback(done, std::move(a_onDone)));
+            const bool ok = vm->DispatchMethodCall(h, a_script, a_fn, a_args, cb);
+            if (ok) {
+                const std::string what = std::format("{}.{}", a_script, a_fn);
+                std::thread([done, what] {
+                    std::this_thread::sleep_for(5000ms);
+                    if (!done->load() && !g_pvFrozen.exchange(true)) {
+                        QueueMain([what] {
+                            if (!g_pvFrozenLogged.exchange(true)) {
+                                logger::warn("Predator Vision's HuntersVisionScript never finished initializing in this save; calls skipped ({} had not returned after 5 s)", what);
+                            }
+                        });
+                    }
+                }).detach();
+            }
+            return ok;
         }
         class PVBoolCallback : public RE::BSScript::IStackCallbackFunctor
         {
@@ -1076,11 +1124,21 @@
                     if (now != was) {
                         logger::info("Predator Vision: {} worked by itself ({} -> {})", name, was ? "on" : "off", now ? "on" : "off");
                     } else if (Settings::Get().pvCastFix) {
-                        auto*      p = RE::PlayerCharacter::GetSingleton();
-                        const bool ok = p && PVCall("HuntersVisionScript", a_thermal ? "activateThermalVision" : "activateNightVision",
-                                                RE::MakeFunctionArguments(static_cast<RE::Actor*>(p), true));
-                        logger::info("Predator Vision: {} changed nothing (its effect's script did not run or failed); {} switched {} by Hearthward{}", name,
-                            a_thermal ? "thermal sight" : "night vision", was ? "off" : "on", ok ? "" : " (the call failed too)");
+                        auto* p = RE::PlayerCharacter::GetSingleton();
+                        if (g_pvFrozen.load()) {
+                            logger::info("Predator Vision: {} changed nothing; Hearthward's call is skipped (HuntersVisionScript never finished initializing in this save)", name);
+                        } else {
+                            // 0.48.1: "switched on" is said only after the call has returned and the flag has really flipped
+                            const bool ok = p && PVCall("HuntersVisionScript", a_thermal ? "activateThermalVision" : "activateNightVision",
+                                                    RE::MakeFunctionArguments(static_cast<RE::Actor*>(p), true), [a_thermal, was, name] {
+                                                        const auto st = PVRead();
+                                                        const bool is = a_thermal ? st.thermal : st.nv;
+                                                        logger::info("Predator Vision: {} call returned; {} is now {}{}", name, a_thermal ? "thermal sight" : "night vision",
+                                                            is ? "on" : "off", is != was ? " (switched by Hearthward)" : " (unchanged: the call did nothing)");
+                                                    });
+                            logger::info("Predator Vision: {} changed nothing (its effect's script did not run or failed); {} {} dispatched to switch it {}", name,
+                                a_thermal ? "thermal sight" : "night vision", ok ? "call" : "call not", was ? "off" : "on");
+                        }
                     } else {
                         logger::info("Predator Vision: {} changed nothing; bPredatorVisionCastFix=0, left as it is", name);
                     }
@@ -1288,8 +1346,9 @@
                 }
                 if (g_pvSetPowersDue) {
                     g_pvSetPowersDue = false;
-                    const bool ok = PVCall("HuntersVisionMaintainanceScript", "SetPowers", RE::MakeFunctionArguments());
-                    logger::info("Cat's Eye: Predator Vision's HuntersVisionMaintainanceScript.SetPowers() {}", ok ? "called" : "could not be called");
+                    const bool ok = PVCall("HuntersVisionMaintainanceScript", "SetPowers", RE::MakeFunctionArguments(),
+                        [] { logger::info("Cat's Eye: Predator Vision's HuntersVisionMaintainanceScript.SetPowers() returned"); });
+                    logger::info("Cat's Eye: Predator Vision's HuntersVisionMaintainanceScript.SetPowers() {}", ok ? "dispatched (reported again when it returns)" : "not called");
                 }
                 if (g_catsEye.addedNightEye) {  // a plain Night Eye power from before the mod was installed: the mod's own does the job now
                     g_catsEye.addedNightEye = false;
@@ -1337,6 +1396,8 @@
         }
         void LoadCatsEye(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
         {
+            g_pvFrozen = false;  // 0.48.1: a freeze belongs to one save; the next call decides again
+            g_pvFrozenLogged = false;
             g_pvLoadLogAt = clock::now() + 5s;  // 0.48.0: Predator Vision's state logged once the game runs again
             std::uint8_t v[6]{};
             if (a_version == 1 || a_version == 2) {
