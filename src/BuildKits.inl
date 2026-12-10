@@ -171,6 +171,9 @@ bool ShrinePieceUnlocked(std::uint16_t a_piece)
     if (std::string_view(Catalog::kPieces[a_piece].label) == "Prayer mat") {
         return Shrines::MatOn() && Shrines::MatUnlocked();
     }
+    if (std::string_view(Catalog::kPieces[a_piece].label) == "Missive board") {
+        return Missives::Active();  // 0.51.0: HW_HasMissives (Missives loaded, switched on, its board found)
+    }
     auto* base = BaseOf(a_piece, 0);
     const auto d = base ? Shrines::DeityOfBase(base->GetFormID()) : -1;
     return Shrines::ShrinesOn() && d >= 0 && Shrines::ShrineUnlocked(static_cast<std::size_t>(d));
@@ -178,6 +181,7 @@ bool ShrinePieceUnlocked(std::uint16_t a_piece)
 void SyncShrineGlobs()
 {
     Shrines::Tick();
+    Missives::Tick();  // 0.51.0 the camp Missive Board's walk-up refresh
     if (auto* g = KitGlob(kHasWintersunGlob)) {
         g->value = Shrines::Active() ? 1.0f : 0.0f;
     }
@@ -203,7 +207,8 @@ bool RefundLockedShrine(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::in
     }
     const auto label = LabelOf(a_piece, 0);
     logger::info("Camp crafting: {} x{} crafted while locked (Wintersun off or not unlocked): nothing built, materials given back", label, a_n);
-    Notify(std::format("{} is locked (it needs Wintersun and a prayer at that shrine). Your materials are back in your pack.", label));
+    Notify(label == "Missive board" ? std::format("{} needs Missives (installed and switched on in Mod Support). Your materials are back in your pack.", label)
+                                    : std::format("{} is locked (it needs Wintersun and a prayer at that shrine). Your materials are back in your pack.", label));
     return true;
 }
 // the recipes' conditions: HW_BuildRank (categories above the camp rank are hidden) and HW_BuildFree (debug free crafting)

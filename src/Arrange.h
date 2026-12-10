@@ -60,7 +60,11 @@ namespace HW::Arrange
     bool IsArranged(RE::FormID a_ref);         // moved by the player (the snap pass leaves it alone)
     bool Holding();
     std::int32_t ResetWithin(const RE::NiPoint3& a_center, float a_radius);
-    bool PrayerMatUnder(const RE::NiPoint3& a_pos);  // 0.50.0: a built Prayer mat lies under this point (Shrines.cpp: the favor boost)  // put every arranged piece there back; returns how many
+    bool PrayerMatUnder(const RE::NiPoint3& a_pos);
+    // 0.51.0: the form a catalog piece id names (kHW Hearthward.esp, kWS Wintersun, kMS the Missives board base found at run time, else
+    // Skyrim.esm), with the Mod Support switches applied; and the standing built pieces with this label (the camp Missive Boards)
+    RE::TESBoundObject*              CatalogForm(std::uint32_t a_id);
+    std::vector<RE::TESObjectREFR*> BuiltRefs(std::string_view a_label);  // 0.50.0: a built Prayer mat lies under this point (Shrines.cpp: the favor boost)  // put every arranged piece there back; returns how many
     std::int32_t CountWithin(const RE::NiPoint3& a_center, float a_radius);  // arranged pieces there
     std::string  HelpText();
 

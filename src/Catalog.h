@@ -33,7 +33,12 @@ namespace HW::Arrange::Catalog
     // Wintersun missing (or its integration off, src/Integrations.h) the lookup finds nothing and the piece is not offered.
     constexpr std::uint32_t kWS = 0x40000000u;
     constexpr const char*   kWintersunPlugin = "Wintersun - Faiths of Skyrim.esp";
-    constexpr const char*   PluginOf(std::uint32_t a_id) { return (a_id & kHW) ? "Hearthward.esp" : (a_id & kWS) ? kWintersunPlugin : kPlugin; }
+    // 0.51.0: a piece id with kMS is the Missives board container (Missives.esp 0x0012CB), but its base is the one Missives' own bounty
+    // quests name for their board (src/Missives.cpp BoardBase(): the "MissiveBoard" alias's GetIsID), so a board built at camp is one
+    // those quests post to. Never a master: with Missives missing (or switched off) nothing resolves and the piece is not offered.
+    constexpr std::uint32_t kMS = 0x20000000u;
+    constexpr const char*   kMissivesPlugin = "Missives.esp";
+    constexpr const char*   PluginOf(std::uint32_t a_id) { return (a_id & kHW) ? "Hearthward.esp" : (a_id & kWS) ? kWintersunPlugin : (a_id & kMS) ? kMissivesPlugin : kPlugin; }
     constexpr std::uint32_t LocalOf(std::uint32_t a_id) { return a_id & 0x00FFFFFFu; }
     struct Cost
     {

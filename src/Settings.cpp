@@ -275,6 +275,9 @@ namespace HW
             else if (key == "bwintersuncampshrines") wintersunShrines = b;
             else if (key == "bwintersunprayermat") wintersunMat = b;
             else if (key == "fwintersunmatfavormult") wintersunMatMult = std::clamp(f, 1.0f, 50.0f);
+            else if (key == "imissivebountychance") missiveChance = std::clamp(static_cast<int>(f), 0, 100);
+            else if (key == "imissiveboardmax") missiveMax = std::clamp(static_cast<int>(f), 1, 12);
+            else if (key == "fmissiveboardrefreshdays") missiveRefreshDays = std::clamp(f, 0.1f, 14.0f);
             else if (key.rfind("bmod", 0) == 0 && key.size() > 4) {  // 0.50.0 [Integrations] bMod<Key>
                 for (const auto& d : Integrations::Defs()) {
                     std::string k = d.key;
@@ -521,6 +524,9 @@ namespace HW
         values.push_back({ "Integrations", "bWintersunCampShrines", fb(wintersunShrines) });
         values.push_back({ "Integrations", "bWintersunPrayerMat", fb(wintersunMat) });
         values.push_back({ "Integrations", "fWintersunMatFavorMult", ff(wintersunMatMult) });
+        values.push_back({ "Integrations", "iMissiveBountyChance", fi(missiveChance) });
+        values.push_back({ "Integrations", "iMissiveBoardMax", fi(missiveMax) });
+        values.push_back({ "Integrations", "fMissiveBoardRefreshDays", ff(missiveRefreshDays) });
         auto lower = [](std::string s) {
             std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
             return s;

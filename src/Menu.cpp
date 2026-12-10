@@ -27,6 +27,7 @@
 #include "Unlocks.h"
 #include "Quota.h"
 #include "Shrines.h"  // 0.50.0 the Mod Support page
+#include "Missives.h"  // 0.51.0
 #include "RE/C/CraftingMenu.h"
 #include "RE/C/ConstructibleObjectMenu.h"
 #include "SKSEMenuFramework.h"  // SKSE Menu Framework 3 API header (LGPL-2.1; third_party/skse-menu-framework)
@@ -892,6 +893,19 @@ namespace HW::Menu
                     if (Dbg::g_enabled && Integrations::On(d.mod) && ImGui::Button("DEBUG: unlock every camp shrine and the mat")) {
                         Shrines::UnlockAllForDebug();
                     }
+                }
+                if (d.mod == Integrations::Mod::kMissives) {  // 0.51.0 the camp Missive Board
+                    ImGui::BeginDisabled(!Integrations::On(d.mod));
+                    SliderI("Bounty chance (%)", s.missiveChance, 0, 100,
+                        "At a refresh, each free bounty job of the camp's hold is posted with this chance (a town board uses Missives' own chances).");
+                    SliderI("Most bounties on the board", s.missiveMax, 1, 12, "The camp board never holds more bounty missives than this at once.");
+                    SliderF("Refresh every (game days)", s.missiveRefreshDays, 0.1f, 14.0f, "%.1f",
+                        "Walk up to the camp Missive Board after this many game days and it posts again.");
+                    if (Integrations::On(d.mod) && ImGui::Button("Post bounties at the nearest camp board now")) {
+                        Missives::PostNow();
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::TextWrapped("%s", Missives::Status().c_str());
                 }
                 ImGui::PopID();
             }

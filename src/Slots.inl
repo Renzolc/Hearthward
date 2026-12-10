@@ -163,6 +163,8 @@ const std::vector<SlotGroup>& SlotGroups()
         { "shrines", "out on the right, behind the planters", { "Shrine of Akatosh", "Shrine of Arkay", "Shrine of Dibella", "Shrine of Julianos", "Shrine of Kynareth", "Shrine of Mara", "Shrine of Stendarr", "Shrine of Talos", "Shrine of Zenithar", "Shrine of Azura", "Shrine of Molag Bal", "Shrine of Malacath", "Shrine of Sanguine", "Shrine of Peryite", "Shrine of Hircine", "Shrine of Jyggalag", "Shrine of Namira", "Shrine of Sheogorath", "Shrine of Vaermina", "Shrine of Hermaeus Mora", "Shrine of Shor", "Shrine of Sithis", "Shrine of Trinimac", "Shrine of Magnus", "Shrine of Mannimarco", "Shrine of Phynaster", "Shrine of Xarxes", "Shrine of Syrabane", "Shrine of Satakal", "Shrine of the HoonDing", "Shrine of Tall Papa", "Shrine of Morwha", "Shrine of Leki", "Shrine of Sai", "Shrine of the Old Ways", "Shrine of Baan Dar", "Shrine of Rajhin", "Shrine of Riddle'Thar", "Shrine of Ebonarm", "Shrine of Jephre", "Shrine of the Magna-Ge" },
             { { 820, 720 }, { 1060, 560 }, { 580, 940 } } },
         { "prayer mat", "in front of the first shrine", { "Prayer mat" }, { { 700, 615 } } },
+        // 0.51.0 (appended): the camp Missive Board beside the trophy board, its face to the fire (src/Missives.cpp)
+        { "missive board", "beside the trophy board", { "Missive board" }, { { 580, -190 } } },
     };
     return g;
 }

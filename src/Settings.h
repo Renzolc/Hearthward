@@ -272,6 +272,10 @@ namespace HW
         bool  wintersunShrines{ true };      // bWintersunCampShrines: praying at a shrine unlocks that deity's camp shrine
         bool  wintersunMat{ true };          // bWintersunPrayerMat: the prayer mat (unlock and favor boost)
         float wintersunMatMult{ 10.0f };     // fWintersunMatFavorMult: a prayer said on the prayer mat earns this many times the favor (1-50)
+        // 0.51.0 the camp Missive Board (src/Missives.cpp)
+        int   missiveChance{ 60 };           // iMissiveBountyChance: each of the hold's free bounty jobs is posted with this chance (0-100) at a refresh
+        int   missiveMax{ 4 };               // iMissiveBoardMax: at most this many bounties on the camp board at once (1-12)
+        float missiveRefreshDays{ 1.0f };    // fMissiveBoardRefreshDays: game days between two refreshes of a camp board (0.1-14)
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

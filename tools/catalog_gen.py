@@ -296,6 +296,11 @@ for _d, _plug, _id, _ed, _cost, _m in SHRINES:
 # the prayer mat (vanilla Rug12, a narrow woven mat, flat on the ground): praying on it at your camp multiplies that prayer's favor
 # (src/Shrines.cpp; [Integrations] fWintersunMatFavorMult, default 10). Unlocked by your first prayer or first shrine unlock.
 EXTRA_PIECES.append((0x0BF9D1, 'Skyrim.esm', 'Rug12', 'Prayer mat', 'Shrines', [(LN, 2), (LS, 1)], 'STAT', 'Clutter\\Common\\Rug12.nif'))
+# 0.51.0 (appended): the camp Missive Board. kMS (0x20000000): Missives.esp's board container _M_MissiveBoard, but the DLL places the base
+# Missives' own bounty quests name for their board (src/Missives.cpp), so the hold's bounty jobs post their notes into it. Never a master.
+MS_FLAG = 0x20000000
+MS_PLUGIN = 'Missives.esp'
+EXTRA_PIECES.append((0x0012CB, MS_PLUGIN, '_M_MissiveBoard', 'Missive board', 'Camp basics', [(FW, 4), (IR, 1), (LS, 1)], 'CONT', 'Clutter\\Missives\\MissiveBoard.nif'))
 
 
 def refresh_ids():
@@ -332,7 +337,7 @@ def main():
         lines.append(f'    Piece{{ 0x{v["id"]:06X}, {c_str(label)}, {C[cat]}, {{ {cs} }}, {{ {es} }}, {ro} }},  // {ed} ({v["t"]}) {v["m"]}')
     for lid, plug, ed, label, cat, cost, t, note, *rest in EXTRA_PIECES:
         cs = ', '.join(f'Cost{{ 0x{ids[m]["id"]:06X}, {n} }}' for m, n in cost)
-        fid = lid | (HW_FLAG if plug == 'Hearthward.esp' else WS_FLAG if plug == WS_PLUGIN else 0)
+        fid = lid | (HW_FLAG if plug == 'Hearthward.esp' else WS_FLAG if plug == WS_PLUGIN else MS_FLAG if plug == MS_PLUGIN else 0)
         ex = rest[0] if rest else []  # 0.40.0: extras by id (kHW: a Hearthward.esp form)
         assert len(ex) <= 2
         es = ', '.join(f'Extra{{ 0x{e:08X}, {dz} }}' for e, dz in ex)

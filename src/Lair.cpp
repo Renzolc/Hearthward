@@ -22,6 +22,7 @@
 #include "Sites.h"
 #include "Blessings.h"
 #include "Shrines.h"  // 0.50.0 Wintersun camp shrines and prayer mat
+#include "Missives.h"  // 0.51.0 the camp Missive Board
 #include "Quota.h"
 #include "CampingXP.h"
 #include "Bundles.h"
@@ -1955,6 +1956,7 @@ namespace HW::Lair
             Blessings::Save(a_intfc);
             Quota::Save(a_intfc);  // 0.40.0 HWJ1
             Shrines::Save(a_intfc);  // 0.50.0 HWW1
+            Missives::Save(a_intfc);  // 0.51.0 HWM1
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
                 a_intfc->WriteRecordData(gp.dismissedAtHours);
                 a_intfc->WriteRecordData(gp.buffSpell);
@@ -2055,6 +2057,8 @@ namespace HW::Lair
                     Blessings::Load(a_intfc, version);
                 } else if (type == Shrines::kRecord) {
                     Shrines::Load(a_intfc, version);  // 0.50.0
+                } else if (type == Missives::kRecord) {
+                    Missives::Load(a_intfc, version);  // 0.51.0
                 } else if (Quota::LoadRecord(a_intfc, type, version)) {
                     // 0.40.0 HWJ1: the Alchemy totem's and training dummy's real-time limits
                 } else if (type == Terrain::kRecord) {
@@ -2120,6 +2124,7 @@ namespace HW::Lair
             Blessings::Revert();
             Quota::Revert();  // 0.40.0
             Shrines::Revert();  // 0.50.0
+            Missives::Revert();  // 0.51.0
             Bundles::Revert();
             Sites::Revert();
             Arrange::Revert();  // 0.27.0
@@ -2134,6 +2139,7 @@ namespace HW::Lair
         }
         ::HW::Integrations::LogState();  // 0.50.0: which supported mods are here, which are switched off
         Shrines::Install();
+        Missives::Install();  // 0.51.0
         g_m0Spell = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, kM0Spell, kPlugin);
         g_defs.clear();
         for (const auto& L : Layouts::kLairs) {

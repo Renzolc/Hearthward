@@ -155,7 +155,7 @@ FOLDER_OF = {'Bedroll': 'FurnRough', 'Cooking pot': 'Crafting', 'Firewood pile':
              'Route planning table': 'Camp', 'Training dummy': 'Camp', 'Stone fire pit': 'Camp', 'Hitching post': 'Camp', 'Camp well': 'Camp',
              'Bow rack': 'Decor', 'Weapon rack': 'Decor',                                                       # #13 (containers, but decor)
              'Ward bubble': 'Wards', 'Lesser ward bubble': 'Wards', 'Greater ward bubble': 'Wards', 'Ward totem': 'Wards',  # #7
-             "Cat's Eye totem": 'Quest', 'Alchemy totem': 'Quest', 'Trophy board': 'Quest', 'Blood chalice': 'Quest',  # #9
+             "Cat's Eye totem": 'Quest', 'Alchemy totem': 'Quest', 'Trophy board': 'Quest', 'Missive board': 'Quest', 'Blood chalice': 'Quest',  # #9
              'Heart of Mercy': 'Quest', 'Heart of Stone': 'Quest', 'Heart of Sigils': 'Quest', 'Tonal Heart': 'Quest',
              'Heart of Flame': 'Quest', 'Heart of Veils': 'Quest',
              'Fletching bench': 'Crafting'}  # retired (no recipe)
@@ -222,7 +222,8 @@ SHRINE_BOUNDS = {
     'WSN_Altar_Misc_BaanDar_Activator': [-42, -28, -45, 28, 28, 161], 'WSN_Altar_Khajiit_Rajhin_Activator': [-42, -28, -45, 28, 28, 161],
     'WSN_Altar_Khajiit_RiddleThar_Activator': [-37, -30, -45, 18, 39, 123], 'WSN_Altar_Misc_Ebonarm_Activator': [-75, -42, 0, 77, 51, 131],
     'WSN_Altar_Misc_Jephre_Activator': [-130, -102, -17, 130, 93, 254], 'WSN_Altar_Misc_TheMagnaGe_Activator_Altar': [-136, -96, -50, 141, 97, 39],
-    'Rug12': [-33, -77, 0, 33, 76, 1]}
+    'Rug12': [-33, -77, 0, 33, 76, 1],
+    '_M_MissiveBoard': [-96, -7, 0, 96, 23, 211]}  # 0.51.0 Missives 2.03's _M_MissiveBoard OBND (the kit preview only)
 G_HAS_WINTERSUN = 0x886  # build_esp.py HW_HasWintersun (the lair's Wintersun deities use it too)
 
 
@@ -313,7 +314,7 @@ def records(B):
         tok = get(f'MISC:{key}')
         rec = get(f'COBJ:{key}')
         catname, rank = cats[p['cat']]
-        frec = get(f'COBJ:free:{key}') if catname != 'Shrines' else None  # 0.50.0: the shrines have no free twin
+        frec = get(f'COBJ:free:{key}') if catname != 'Shrines' and p['label'] != 'Missive board' else None  # 0.50.0: the shrines have no free twin (0.51.0: nor the Missive Board)
         folder = FOLDER_OF.get(p['label'], 'Storage' if p['type'] == 'CONT' else CAT_FOLDER.get(catname, 'Decor'))  # 0.47.0: the racks are decor
         if p['label'] in TIER_OF:
             folder = TIER_FOLDER[TIER_OF[p['label']]]
@@ -336,15 +337,17 @@ def records(B):
             defs.append((tok, i, name, folder, rank, value, weight))
             continue
         conds_rank = [B.ctda(B.OWN | g_rank, 3, rank)] if rank > 0 else []
-        if catname == 'Shrines':  # 0.50.0: one recipe (no free twin), listed with Wintersun on and the deity unlocked
-            gkey = 'GLOB:HW_PrayerMatUnlocked' if p['label'] == 'Prayer mat' else f"GLOB:HW_Shrine_{p['edid']}"
+        if catname == 'Shrines' or p['label'] == 'Missive board':  # 0.50.0: one recipe (no free twin), listed with Wintersun on and the deity unlocked
+            # 0.51.0: the camp Missive Board the same way: one recipe, listed while HW_HasMissives is 1 (Missives loaded and switched on)
+            gkey = ('GLOB:HW_PrayerMatUnlocked' if p['label'] == 'Prayer mat' else 'GLOB:HW_HasMissives' if p['label'] == 'Missive board'
+                    else f"GLOB:HW_Shrine_{p['edid']}")
             gu = get(gkey)
             gname = gkey.split(':', 1)[1]
             out['GLOB'].append(B.glob(gu, gname))
             comps = [(m, n) for m, n in p['cost']]
             r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
             r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
-            r += conds_rank + [B.ctda(B.OWN | G_HAS_WINTERSUN, 0, 1), B.ctda(B.OWN | gu, 0, 1)]
+            r += conds_rank + ([B.ctda(B.OWN | gu, 0, 1)] if p['label'] == 'Missive board' else [B.ctda(B.OWN | G_HAS_WINTERSUN, 0, 1), B.ctda(B.OWN | gu, 0, 1)])
             r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
             out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
             unlock_glob[i] = gu

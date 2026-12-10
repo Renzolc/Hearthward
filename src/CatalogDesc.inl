@@ -265,6 +265,9 @@
         if (a_label == "Trophy board"sv) {
             return "A board for offerings from the hunt. Offer pelts here for Hunt Points and standing. While it stands at your camp, you skin faster, and sleep nearby grants Hunter's Rest for 24 hours."sv;
         }
+        if (a_label == "Missive board"sv) {  // 0.51.0
+            return "A Missive Board for your camp (needs Missives). Walk up to it and it posts bounty missives for the hold your camp is in: bandit and Forsworn leaders, beasts, giants, dragons, fugitives, thieves and vampires. Take a missive to take the job. It posts again after a day."sv;
+        }
         if (a_label == "Hide lean-to"sv) {
             return "A hide lean-to. A little shelter; stand under it at camp and it helps keep the cold out (if camp warmth is enabled)."sv;
         }

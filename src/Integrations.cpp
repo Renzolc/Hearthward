@@ -72,6 +72,11 @@ namespace HW::Integrations
             { M::kSkyBuild, "SkyBuild", "SkyBuild", { "SkyBuild.dll" },
                 "SkyBuild already rebuilds navmesh, so Hearthward's copy of its navmesh code stays off (it never runs twice).",
                 "Hearthward builds lair navmesh itself even with SkyBuild loaded (it may then run twice: leave this on).", true },
+            // 0.51.0: Missives (Nexus 17576), found by its plugin; its bounty jobs are found by their quests (src/Missives.cpp)
+            { M::kMissives, "Missives", "Missives", { "Missives.esp" },
+                "The camp Missive Board (Camp basics at the Builder Workbench): it posts the hold's Missives bounties (kill and hunt jobs) "
+                "the way a town board posts its jobs.",
+                "The Missive Board recipe is hidden and a built board posts nothing new (jobs already on it stay).", false },
         } };
 
         std::array<std::string, kCount>       g_found{};    // the file it was found by

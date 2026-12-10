@@ -40,6 +40,7 @@
 #include "Quota.h"
 #include "BenchGuardMath.h"
 #include "Shrines.h"
+#include "Missives.h"
 #include <random>
 #include <filesystem>
 
@@ -324,7 +325,7 @@ namespace HW::Arrange
                 if (have && !have->IsDeleted()) {
                     continue;
                 }
-                auto* base = AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(ex[k].id), Catalog::PluginOf(ex[k].id)));  // 0.40.0: kHW extras (the route table's map)
+                auto* base = CatalogForm(ex[k].id);  // 0.40.0: kHW extras (the route table's map)
                 auto  ref = base ? a_piece->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
                 if (ref) {
                     if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k])) {  // 0.48.1: a shaped extra (the well's skirt) is turned with its piece from the start
@@ -338,8 +339,7 @@ namespace HW::Arrange
         RE::TESBoundObject* BaseOf(std::uint16_t a_piece, RE::FormID a_form)
         {
             if (IsCat(a_piece)) {
-                auto* dh = RE::TESDataHandler::GetSingleton();
-                return dh ? AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(Catalog::kPieces[a_piece].id), Catalog::PluginOf(Catalog::kPieces[a_piece].id))) : nullptr;
+                return CatalogForm(Catalog::kPieces[a_piece].id);
             }
             return a_form ? RE::TESForm::LookupByID<RE::TESBoundObject>(a_form) : nullptr;
         }
@@ -1614,7 +1614,8 @@ namespace HW::Arrange
         // a catalog form becomes that catalog piece (a migrated lantern gets its light)
         if (auto* dh = RE::TESDataHandler::GetSingleton()) {
             for (std::size_t i = 0; i < Catalog::kPieces.size(); ++i) {
-                if (::HW::Integrations::LookupFormID(dh, Catalog::LocalOf(Catalog::kPieces[i].id), Catalog::PluginOf(Catalog::kPieces[i].id)) == a_base) {
+                auto* f = CatalogForm(Catalog::kPieces[i].id);
+                if (f && f->GetFormID() == a_base) {
                     st.piece = static_cast<std::uint16_t>(i);
                     st.form = 0;
                     break;
@@ -1809,6 +1810,26 @@ namespace HW::Arrange
 
     // 0.50.0: a built Prayer mat (Rug12, 66 x 153, flat) under this point: within its outline (in its own frame, a hand's width of slack) and
     // close to its surface. Wintersun's prayer furniture is put down where you stand, so its position is where you pray.
+    RE::TESBoundObject* CatalogForm(std::uint32_t a_id)
+    {
+        if (a_id & Catalog::kMS) {
+            return Missives::BoardBase();  // 0.51.0: whatever board Missives' own bounty quests post to
+        }
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        return dh ? AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(a_id), Catalog::PluginOf(a_id))) : nullptr;
+    }
+    std::vector<RE::TESObjectREFR*> BuiltRefs(std::string_view a_label)
+    {
+        std::vector<RE::TESObjectREFR*> out;
+        for (const auto& [id, f] : g_free) {
+            if (IsCat(f.piece) && std::string_view(Catalog::kPieces[f.piece].label) == a_label) {
+                if (auto* r = Ref(id); r && !r->IsDisabled() && !r->IsDeleted()) {
+                    out.push_back(r);
+                }
+            }
+        }
+        return out;
+    }
     bool PrayerMatUnder(const RE::NiPoint3& a_pos)
     {
         constexpr float kHalfX = 33.0f + 24.0f, kHalfY = 77.0f + 24.0f, kDz = 64.0f;

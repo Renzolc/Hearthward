@@ -193,4 +193,5 @@ inline constexpr std::array kPieces{
     Piece{ 0x402D0116, "Shrine of Jephre", 19, { Cost{ 0x06F993, 6 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // WSN_Altar_Misc_Jephre_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\WoodFires\Campfire01Burning.nif
     Piece{ 0x403F5FA1, "Shrine of the Magna-Ge", 19, { Cost{ 0x05AD9F, 1 }, Cost{ 0x02E4E5, 1 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Misc_TheMagnaGe_Activator_Altar (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Ruins\RuinsFurnitureRubble15.nif
     Piece{ 0x000BF9D1, "Prayer mat", 19, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // Rug12 (STAT, Skyrim.esm) Clutter\Common\Rug12.nif
+    Piece{ 0x200012CB, "Missive board", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // _M_MissiveBoard (CONT, Missives.esp) Clutter\Missives\MissiveBoard.nif
 };
