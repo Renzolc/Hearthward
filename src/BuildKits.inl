@@ -272,7 +272,7 @@ std::string KitDescText(RE::FormID a_kit)
                 const int mat = FoundationMath::MaterialOf(tier);
                 static constexpr const char* kLook[] = { "Packed earth", "Whiterun castle planks laid in a rosette", "Jorrvaskr flagstones laid in a rosette",
                     "Dressed Dragonsreach stone laid in a rosette", "Carved Nordic temple stone laid in a rosette", "Planks laid in a rosette with hides thrown over them" };
-                return std::format("{}, a round foundation about {:.0f} m across, flush with the ground (no stairs). It replaces your camp's foundation (only one at a time; "
+                return std::format("{}, a round raised foundation about {:.0f} m across, with stairs down at the camp's open front. It replaces your camp's foundation (only one at a time; "
                                    "the one it replaces gives its materials back), and the fire, the hides, the bench and everything you built stand on it. The ward "
                                    "bubble, the levelled ground and the cleared ground grow or shrink to fit it. Your camp is pitched on it wherever you go. "
                                    "\"Take down: (foundation, back to dirt)\" returns to the small dirt pad.{}",

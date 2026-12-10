@@ -125,6 +125,7 @@ namespace HW::Bundles
             float        tentY;        // tent centre (camp-local y); the tent turn setting rotates what's inside around it
             float        tentHX, tentHY;  // tent half extents (camp-local)
         };
+        constexpr float   kStairRun = 4.0f + 20.0f + 320.0f;  // 0.47.0: a foundation's stairs reach this far past its radius (esp/build_menu_records.py yend)
         constexpr KindDef kDefs[kKinds] = {
             { "Hunter", "Hunter's Camp", 0xE00, BundleLayouts::kKitHunter, 0xE40, 0xE20, "Hunter's Rest", BundleLayouts::kHunter, std::size(BundleLayouts::kHunter), 400.0f,
                 470.0f, 220.0f, 0.0f, 200.0f, 200.0f, 260.0f },
@@ -1813,12 +1814,22 @@ namespace HW::Bundles
                 }
             }
             const auto now = clock::now();
+            // 0.47.0 (GGMA-196 #18): the warmth comes back gradually (bCampWarmth), as everywhere at camp; bCampWarmth=0 keeps the old instant warmth
+            const float step = s.campWarmthPerSecond * std::max(1.0f, s.warmthTopUpSeconds) * Sites::SeasonWarmthMul();
             if (inside && !gp.inTent) {
-                Warmth::Restore(true);
+                if (s.campWarmth) {
+                    Warmth::RestoreAmount(step, true);
+                } else {
+                    Warmth::Restore(true);
+                }
                 gp.lastTentWarm = now;
                 Notify("The tent keeps the cold out.");
             } else if (inside && now - gp.lastTentWarm >= std::chrono::milliseconds(static_cast<std::int64_t>(s.warmthTopUpSeconds * 1000.0f))) {
-                Warmth::Restore(false);
+                if (s.campWarmth) {
+                    Warmth::RestoreAmount(step, false);
+                } else {
+                    Warmth::Restore(false);
+                }
                 gp.lastTentWarm = now;
             }
             gp.inTent = inside;
@@ -2068,7 +2079,10 @@ namespace HW::Bundles
             }
             const float heading = player->GetAngleZ();
             const auto  ppos = player->GetPosition();
-            auto        center = Local(ppos, heading, 0.0f, d.front);
+            // 0.47.0 (GGMA-196 #5): the basic camp goes up in front of you, its stairs (the camp's open front, 180 degrees) facing
+            // you: the centre stands the foundation's radius plus its stair run (and a step) away, so you are never inside it
+            const float front = (a_kind == kNeutral && !indoors) ? std::max(d.front, Arrange::FoundationRadius(Arrange::OwnerId('C', "4")) + kStairRun + 60.0f) : d.front;
+            auto        center = Local(ppos, heading, 0.0f, front);
             const auto  ws = PlaceOf(player).id;  // 0.42.0: the cell indoors
             {
                 RE::NiPoint3 lc;
@@ -2145,7 +2159,7 @@ namespace HW::Bundles
                     const bool  hit = Ground::CastSegment(RE::NiPoint3{ a_c.x, a_c.y, a_z + 4.0f }, RE::NiPoint3{ a_c.x, a_c.y, a_z + 4.0f + reach }, fr);
                     return CampRules::CentreFits(true, hit, hit ? 4.0f + reach * fr : 1.0e6f);
                 };
-                std::vector<RE::NiPoint3> cands{ center, Local(ppos, heading, 0.0f, d.front * 0.5f), ppos };
+                std::vector<RE::NiPoint3> cands{ center, Local(ppos, heading, 0.0f, front * 0.5f), ppos };
                 for (float ring = 120.0f; ring <= 480.0f; ring += 120.0f) {
                     for (int i = 0; i < 12; ++i) {
                         const float a = static_cast<float>(i) * std::numbers::pi_v<float> / 6.0f;
@@ -2726,6 +2740,8 @@ namespace HW::Bundles
         {
             if (a_button == 0) {
                 QueueMain([] { PackUp(kNeutral); });  // 0.33.1: the power packs the basic camp
+            } else if (a_button == 1) {
+                QueueMain([] { Sites::OpenLedger(); });  // 0.47.0 (GGMA-196 #17)
             }
         }
         bool LightVanillaFireImpl();
@@ -2761,7 +2777,7 @@ namespace HW::Bundles
                             return;
                         }
                     }
-                    if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
+                    if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Camp ledger (styles)", "Cancel")) {
                         PackUp(kNeutral);
                     }
                     return;
@@ -3435,15 +3451,71 @@ namespace HW::Bundles
             RE::FormID post{ 0 };
             std::uint8_t      putBacks{ 0 };  // 0.37.4: put-backs in the current window; a horse mod keeps walking it off if this climbs
             clock::time_point windowFrom{};
+            clock::time_point ahlWaitAt{};    // 0.47.0: when A Horse's Life was last told to keep it waiting
+            float             ahlWaitDay{ -1.0f };
         } g_hitch;
         constexpr float kHitchHold = 420.0f;  // 6 m
         void            UsePost();
-        void            HitchRelease(const char* a_why)
+        // 0.47.0 (GGMA-196 #1) A Horse's Life 2.2 (AHorsesLife.esl, its patches left off): its quest AHLQuestHorses (0x001) carries
+        // AHLFunctions with Wait(Actor, Bool skipIdle) (WaitingForPlayer = waiting, a 48-hour timer that sends it home) and
+        // Follow(Actor, Bool skipIdle) (WaitingForPlayer = following, the timer cleared). A hitched horse is told to Wait, so the mod's
+        // follow package no longer walks it off the post (the old put-back loop); the order is renewed once a game day while it is
+        // tied, so the 48-hour timer never sends it home. Mounting it, untying it, or the post going tells it to Follow again.
+        // Without the mod nothing is called.
+        RE::TESQuest* AHLQuest()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh && dh->LookupModByName("AHorsesLife.esl") ? dh->LookupForm<RE::TESQuest>(0x001, "AHorsesLife.esl") : nullptr;
+        }
+        bool AHLCall(const char* a_fn, RE::Actor* a_horse)
+        {
+            auto* q = AHLQuest();
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            if (!q || !policy || !a_horse) {
+                return false;
+            }
+            const auto handle = policy->GetHandleForObject(RE::TESQuest::FORMTYPE, q);
+            RE::BSTSmartPointer<RE::BSScript::Object> obj;
+            if (!handle || handle == policy->EmptyHandle() || !vm->FindBoundObject(handle, "AHLFunctions", obj) || !obj) {
+                logger::warn("Hitching post: A Horse's Life is loaded but its AHLFunctions script is not bound to AHLQuestHorses; {} not called", a_fn);
+                return false;
+            }
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            auto*      args = RE::MakeFunctionArguments(static_cast<RE::Actor*>(a_horse), true);
+            const bool ok = vm->DispatchMethodCall(handle, "AHLFunctions", a_fn, args, cb);
+            logger::info("Hitching post: A Horse's Life {}({:08X}) {}", a_fn, a_horse->GetFormID(), ok ? "called" : "could not be called");
+            return ok;
+        }
+        float GameDays()
+        {
+            auto* cal = RE::Calendar::GetSingleton();
+            return cal ? cal->GetDaysPassed() : 0.0f;
+        }
+        // the ground by the post (the land or a static top), so a hitched horse never floats or sinks after a redeploy
+        RE::NiPoint3 HitchSpot(RE::TESObjectREFR* a_post)
+        {
+            auto        p = a_post->GetPosition();
+            const float yaw = a_post->GetAngleZ();
+            p.x += 110.0f * std::cos(yaw);
+            p.y -= 110.0f * std::sin(yaw);
+            const auto hits = Ground::CastDown(RE::NiPoint3{ p.x, p.y, p.z + 200.0f }, 600.0f, 4);
+            for (const auto& h : hits) {
+                if (h.terrain || (h.ref && h.ref != a_post->GetFormID())) {
+                    p.z = h.z;
+                    break;
+                }
+            }
+            return p;
+        }
+        void HitchRelease(const char* a_why, bool a_follow = true)
         {
             if (g_hitch.horse) {
                 logger::info("Hitching post: horse {:08X} released ({})", g_hitch.horse, a_why);
                 if (auto* h = Ref(g_hitch.horse) ? Ref(g_hitch.horse)->As<RE::Actor>() : nullptr; h && !h->IsDead()) {
-                    h->EvaluatePackage();  // 0.37.4: back to whatever the horse's own mod has it doing (follow, wait, graze, stable)
+                    if (!(a_follow && AHLQuest() && AHLCall("Follow", h))) {
+                        h->EvaluatePackage();  // 0.37.4: back to whatever the horse's own mod has it doing (follow, wait, graze, stable)
+                    }
                 }
             }
             g_hitch = HitchState{};
@@ -3487,13 +3559,14 @@ namespace HW::Bundles
             if (d > kHitchHold) {  // call it over
                 horse->MoveTo(post);
             }
-            auto p = post->GetPosition();
-            const float yaw = post->GetAngleZ();
-            p.x += 110.0f * std::cos(yaw);
-            p.y -= 110.0f * std::sin(yaw);
-            horse->SetPosition(p, true);
+            horse->SetPosition(HitchSpot(post), true);
             g_hitch = { horse->GetFormID(), a_post };
-            logger::info("Hitching post {:08X}: horse {:08X} hitched", a_post, g_hitch.horse);
+            if (AHLQuest()) {
+                AHLCall("Wait", horse);
+                g_hitch.ahlWaitAt = clock::now();
+                g_hitch.ahlWaitDay = GameDays();
+            }
+            logger::info("Hitching post {:08X}: horse {:08X} hitched{}", a_post, g_hitch.horse, AHLQuest() ? " (A Horse's Life: told to wait)" : "");
             Notify("Your horse is hitched to the post. It waits here until you mount it.");
         }
         // held at the post; let go when you take it or the post is gone (called about once a second)
@@ -3512,6 +3585,14 @@ namespace HW::Bundles
                 HitchRelease("the post is gone");  // taken down or the camp packed up: it is free again
                 return;
             }
+            if (auto* h = horse->As<RE::Actor>(); h && h->IsBeingRidden()) {
+                HitchRelease("you mounted it");  // 0.47.0: at once, wherever it stands (A Horse's Life: told to follow again)
+                return;
+            }
+            if (auto* h = horse->As<RE::Actor>(); h && AHLQuest() && GameDays() - g_hitch.ahlWaitDay >= 1.0f) {
+                AHLCall("Wait", h);  // renewed once a game day, loaded or not: its 48-hour wait never runs out at the post
+                g_hitch.ahlWaitDay = GameDays();
+            }
             if (!horse->Is3DLoaded() || !post->Is3DLoaded() || horse->GetWorldspace() != post->GetWorldspace()) {
                 return;
             }
@@ -3519,8 +3600,8 @@ namespace HW::Bundles
             if (away <= kHitchHold) {
                 return;
             }
-            if (Dist2D(a_player->GetPosition(), horse->GetPosition()) < 350.0f || (horse->As<RE::Actor>() && horse->As<RE::Actor>()->IsBeingRidden())) {
-                HitchRelease("you took it");  // you got on it, or are leading it
+            if (Dist2D(a_player->GetPosition(), horse->GetPosition()) < 350.0f) {
+                HitchRelease("you took it");  // you are leading it
                 return;
             }
             // 0.37.4: a horse mod's follow / wait package walks it off again and again: do not fight it, give it back
@@ -3533,10 +3614,13 @@ namespace HW::Bundles
                 Notify("Your horse will not stay tied: another mod is moving it. It is free.");
                 return;
             }
-            auto p = post->GetPosition();
-            p.x += 110.0f;
+            const auto p = HitchSpot(post);  // 0.47.0: the post's own hitch spot on the ground (was 110 units east of it at the post's height)
             if (auto* h = horse->As<RE::Actor>()) {
                 h->SetPosition(p, true);
+                if (AHLQuest()) {
+                    AHLCall("Wait", h);  // something moved it: tell its mod again that it waits here
+                    g_hitch.ahlWaitDay = GameDays();
+                }
             }
             logger::info("Hitching post: horse {:08X} put back by the post ({:.0f} away)", g_hitch.horse, away);
         }
@@ -4613,8 +4697,22 @@ namespace HW::Bundles
             RE::BSTEventSink<RE::TESSleepStopEvent>,
             RE::BSTEventSink<RE::TESHitEvent>,
             RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
-            RE::BSTEventSink<RE::TESDeathEvent>
+            RE::BSTEventSink<RE::TESDeathEvent>,
+            RE::BSTEventSink<RE::TESSpellCastEvent>
         {
+            // 0.47.0 (GGMA-187): the player casts Predator Vision's thermal power: checked that it did something (HunterLedger.inl)
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESSpellCastEvent* a_event, RE::BSTEventSource<RE::TESSpellCastEvent>*) override
+            {
+                if (a_event && a_event->object && a_event->object->IsPlayerRef() && a_event->spell) {
+                    const auto spell = a_event->spell;
+                    QueueMain([spell] {
+                        if (auto* t = PredatorToggle(); t && t->GetFormID() == spell) {
+                            PVThermalCast();
+                        }
+                    });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
             RE::BSEventNotifyControl ProcessEvent(const RE::TESDeathEvent* a_event, RE::BSTEventSource<RE::TESDeathEvent>*) override
             {
                 if (a_event && a_event->dead && a_event->actorDying) {
@@ -5032,6 +5130,7 @@ namespace HW::Bundles
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESDeathEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESSpellCastEvent>(Sinks::Get());  // 0.47.0 GGMA-187
         if (auto* ui = RE::UI::GetSingleton()) {
             ui->AddEventSink<RE::MenuOpenCloseEvent>(RouteMenuSink::Get());  // 0.40.0 the Route Planning Table's map
         }

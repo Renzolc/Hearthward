@@ -83,6 +83,8 @@ namespace HW
         bool  campingXP{ true };             // 0.7.1: Campfire Camping XP for sleeping in a lair or camp (once per game day)
         float warmthTopUpSeconds{ 5.0f };
         float coldRestoreAmount{ 10000.0f };
+        bool  campWarmth{ true };            // 0.47.0 bCampWarmth: inside a camp (its ward bubble, foundation or levelled ground) or near its fire you are never cold
+        float campWarmthPerSecond{ 6.0f };   // fCampWarmthPerSecond: how fast the cold eases there (Survival cold need per real second; ~2.5 min from freezing)
         bool  verboseLog{ true };
         float maxUnevenUnits{ 120.0f };      // without terrain shaping: refuse where the floor edge would stand higher than this above the ground
         bool  shapeTerrain{ true };          // 0.3.0: cut/fill the ground under the floor and blend a ramp around it (restored on pack-up)
@@ -151,8 +153,9 @@ namespace HW
         int   arrangeLower{ 0xD1 };          // iArrangeLower (Page Down)
         int   arrangeNearer{ 0xC7 };         // iArrangeNearer (Home)
         int   arrangeFarther{ 0xCF };        // iArrangeFarther (End)
-        int   arrangeCancel{ 0x0E };         // iArrangeCancel (Backspace): put it back where you picked it up
-        int   arrangeReset{ 0xD3 };          // iArrangeReset (Delete): back to its layout spot, forget the arrangement
+        int   arrangeCancel{ 0xD2 };         // iMoveCancelKey (0.47.0: Insert; was Backspace): put it back where you picked it up (Esc also does)
+        int   arrangeReset{ 0x35 };          // iMoveOwnSpotKey (0.47.0: /; was Delete): back to its layout spot, forget the arrangement
+        bool  arrangeDeleteKeys{ true };     // bMoveDeleteKeys (0.47.0): Delete or Backspace while holding a built piece deletes it (materials and contents back)
         float arrangeTurnStep{ 15.0f };      // fArrangeTurnStep: degrees per turn press
         float arrangeMaxMeters{ 40.0f };     // fArrangeMaxMeters: how far from its site a piece may be set down
         // 0.32.0 live placement (Fallout 4 workshop style)

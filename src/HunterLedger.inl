@@ -893,7 +893,84 @@
             bool setNV{ false };        // the totem set HunterCheatNV (it was 0)
             bool setThermal{ false };   // the totem set HunterCheatThermal (it was 0)
             bool addedNightEye{ false };  // the totem gave the vanilla Night Eye power
+            bool grantedNV{ false };      // 0.47.0: the totem has granted it once; from then on Predator Vision's MCM manages the global
+            bool grantedThermal{ false };
         } g_catsEye;
+        // 0.47.0 (GGMA-196 #4) Predator Vision's own scripts, on its quest GophersHuntersVisionQuest (0x000800): HuntersVisionScript
+        // (activateThermalVision(Actor, Bool) toggles thermal sight, isThermalVisionOn()) and HuntersVisionMaintainanceScript
+        // (SetPowers(): puts the powers where the mod's settings want them, as its load does). Called through the VM; nothing is
+        // called without the plugin.
+        RE::VMHandle PVQuestHandle()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* q = dh && dh->LookupModByName(kPVPlugin) ? dh->LookupForm<RE::TESQuest>(0x000800, kPVPlugin) : nullptr;
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            if (!q || !policy) {
+                return 0;
+            }
+            const auto h = policy->GetHandleForObject(RE::TESQuest::FORMTYPE, q);
+            return h == policy->EmptyHandle() ? 0 : h;
+        }
+        bool PVCall(const char* a_script, const char* a_fn, RE::BSScript::IFunctionArguments* a_args, RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> a_cb = {})
+        {
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto h = vm ? PVQuestHandle() : 0;
+            RE::BSTSmartPointer<RE::BSScript::Object> obj;
+            if (!h || !vm->FindBoundObject(h, a_script, obj) || !obj) {
+                delete a_args;
+                logger::info("Predator Vision: {}.{} not called ({} is not bound to GophersHuntersVisionQuest)", a_script, a_fn, a_script);
+                return false;
+            }
+            return vm->DispatchMethodCall(h, a_script, a_fn, a_args, a_cb);
+        }
+        class PVBoolCallback : public RE::BSScript::IStackCallbackFunctor
+        {
+        public:
+            explicit PVBoolCallback(std::function<void(bool)> a_fn) :
+                m_fn(std::move(a_fn)) {}
+            void operator()(RE::BSScript::Variable a_result) override
+            {
+                const bool v = a_result.IsBool() && a_result.GetBool();
+                auto       fn = m_fn;
+                QueueMain([fn, v] { fn(v); });
+            }
+            bool CanSave() const override { return false; }
+            void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+
+        private:
+            std::function<void(bool)> m_fn;
+        };
+        void PVThermalOn(std::function<void(bool)> a_then)
+        {
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new PVBoolCallback(std::move(a_then)));
+            PVCall("HuntersVisionScript", "isThermalVisionOn", RE::MakeFunctionArguments(), cb);
+        }
+        bool g_pvSetPowersDue{ false };
+        // GGMA-187: Predator Vision's thermal power calls activateThermalVision(Target) with one argument where the function takes two,
+        // so Papyrus aborts it and the power does nothing (Renzo-Predator Vision Fix patches that script). Here, independently: when you
+        // cast the power, thermal sight is read at once and 0.6 s later; if the power changed nothing, it is toggled for it
+        // (activateThermalVision(player, true)). With the script fixed the power works and this does nothing.
+        void PVThermalCast()
+        {
+            PVThermalOn([](bool a_before) {
+                std::thread([a_before] {
+                    std::this_thread::sleep_for(600ms);
+                    QueueMain([a_before] {
+                        PVThermalOn([a_before](bool a_after) {
+                            if (a_after != a_before) {
+                                logger::info("Predator Vision: the thermal power toggled thermal sight itself ({} -> {})", a_before, a_after);
+                                return;
+                            }
+                            auto* p = RE::PlayerCharacter::GetSingleton();
+                            const bool ok = p && PVCall("HuntersVisionScript", "activateThermalVision", RE::MakeFunctionArguments(static_cast<RE::Actor*>(p), true));
+                            logger::info("Predator Vision: the thermal power changed nothing (its script's call failed, GGMA-187); thermal sight toggled {} by Hearthward{}",
+                                a_before ? "off" : "on", ok ? "" : " (the call failed too)");
+                        });
+                    });
+                }).detach();
+            });
+        }
         bool g_stagSenseLogged{ false };
         // 0.45.0: every Predator Vision form is confirmed, not trusted by its local id alone: it must come from the plugin, have the
         // right type and, where the game keeps an editor id (globals always; spells with powerofthree's Tweaks), the right editor id;
@@ -1021,8 +1098,20 @@
                     Cheat c;
                     bool  on;
                 };
-                for (auto& [c, on] : { Want{ { gNV, sNV, g_catsEye.setNV }, want }, Want{ { gTh, sTh, g_catsEye.setThermal }, want || stag } }) {
+                // 0.47.0 (GGMA-196 #4): granted once, as ticking the checkbox once does; after that Predator Vision's MCM manages the
+                // global (untick it there and it stays unticked). SetPowers() then puts the powers where the mod's settings say.
+                struct Grant
+                {
+                    Cheat c;
+                    bool& granted;
+                    bool  on;
+                };
+                for (auto& [c, granted, on] : { Grant{ { gNV, sNV, g_catsEye.setNV }, g_catsEye.grantedNV, want }, Grant{ { gTh, sTh, g_catsEye.setThermal }, g_catsEye.grantedThermal, want || stag } }) {
                     if (on) {
+                        if (granted) {
+                            continue;
+                        }
+                        granted = true;
                         if (c.glob->value < 1.0f) {
                             c.glob->value = 1.0f;
                             c.set = true;
@@ -1030,13 +1119,24 @@
                         if (c.set && !a_player->HasSpell(c.spell)) {
                             a_player->AddSpell(c.spell);  // the checkbox's end state; the mod's own upkeep keeps it from here
                         }
-                    } else if (c.set) {
-                        c.set = false;
-                        c.glob->value = 0.0f;
-                        if (a_player->HasSpell(c.spell)) {
-                            a_player->RemoveSpell(c.spell);
+                        g_pvSetPowersDue = true;
+                        logger::info("Cat's Eye: Predator Vision's {} granted once ({}); its MCM manages it from now on", c.spell->GetName(), c.set ? "the cheat was off: set" : "the cheat was already on");
+                    } else {
+                        granted = false;
+                        if (c.set) {
+                            c.set = false;
+                            c.glob->value = 0.0f;
+                            if (a_player->HasSpell(c.spell)) {
+                                a_player->RemoveSpell(c.spell);
+                            }
+                            g_pvSetPowersDue = true;
                         }
                     }
+                }
+                if (g_pvSetPowersDue) {
+                    g_pvSetPowersDue = false;
+                    const bool ok = PVCall("HuntersVisionMaintainanceScript", "SetPowers", RE::MakeFunctionArguments());
+                    logger::info("Cat's Eye: Predator Vision's HuntersVisionMaintainanceScript.SetPowers() {}", ok ? "called" : "could not be called");
                 }
                 if (g_catsEye.addedNightEye) {  // a plain Night Eye power from before the mod was installed: the mod's own does the job now
                     g_catsEye.addedNightEye = false;
@@ -1047,11 +1147,15 @@
             } else {
                 // the mod is absent: plain night vision only (no thermal). Nothing of the mod's is touched.
                 g_catsEye.setNV = g_catsEye.setThermal = false;
+                g_catsEye.grantedNV = g_catsEye.grantedThermal = false;
                 if (eye) {
                     const bool has = a_player->HasSpell(eye);
                     if (want && !has) {
                         a_player->AddSpell(eye);
                         g_catsEye.addedNightEye = true;
+                        logger::info("Cat's Eye: Predator Vision not found ({}{}); the fallback, the vanilla Night Eye power (HW_CatsEye_NightEye: PowerKhajiitNightEye), is given",
+                            RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kPVPlugin) ? "loaded, but its forms did not check out" : "not loaded",
+                            "");
                     } else if (!want && has && g_catsEye.addedNightEye) {
                         a_player->RemoveSpell(eye);  // only the one the totem gave
                     }
@@ -1070,22 +1174,23 @@
         }
         void SaveCatsEye(SKSE::SerializationInterface* a_intfc)
         {
-            if (!a_intfc->OpenRecord('HWY1', 1)) {
+            if (!a_intfc->OpenRecord('HWY1', 2)) {  // 0.47.0 v2: + granted once (NV, thermal)
                 return;
             }
-            const std::uint8_t v[4] = { g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye };
+            const std::uint8_t v[6] = { g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye, g_catsEye.grantedNV, g_catsEye.grantedThermal };
             for (const auto b : v) {
                 a_intfc->WriteRecordData(b);
             }
         }
         void LoadCatsEye(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
         {
-            std::uint8_t v[4]{};
-            if (a_version == 1) {
-                for (auto& b : v) {
-                    a_intfc->ReadRecordData(b);
+            std::uint8_t v[6]{};
+            if (a_version == 1 || a_version == 2) {
+                for (std::size_t i = 0; i < (a_version == 2 ? 6u : 4u); ++i) {
+                    a_intfc->ReadRecordData(v[i]);
                 }
-                g_catsEye = { v[0] != 0, v[1] != 0, v[2] != 0, v[3] != 0 };
+                // a v1 save: what the totem set counts as granted (so the MCM manages it from now on)
+                g_catsEye = { v[0] != 0, v[1] != 0, v[2] != 0, v[3] != 0, a_version == 2 ? v[4] != 0 : v[1] != 0, a_version == 2 ? v[5] != 0 : v[2] != 0 };
             }
             logger::info("Co-save: HWY1 totem built {} (set NV {}, thermal {}; Night Eye power {})", g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye);
         }

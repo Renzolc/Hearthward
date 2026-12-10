@@ -49,9 +49,10 @@ namespace HW::Warmth
         logger::info("Warmth backend: {}", Backend());
     }
 
-    void Restore(bool a_entry)
+    void Restore(bool a_entry) { RestoreAmount(Settings::Get().coldRestoreAmount * Sites::SeasonWarmthMul(), a_entry); }  // 0.18.1 #5: winter fires warm more
+    void RestoreAmount(float a_amount, bool a_entry)
     {
-        const auto amount = Settings::Get().coldRestoreAmount * Sites::SeasonWarmthMul();  // 0.18.1 #5: winter fires warm more
+        const auto amount = a_amount;
         switch (g_kind) {
         case Kind::kSMI:
             {

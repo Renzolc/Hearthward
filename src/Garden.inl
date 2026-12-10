@@ -94,7 +94,9 @@ constexpr RE::FormID    kBrewMarkId = 0xE6D;              // HW_CampBrewMark (MG
 constexpr RE::FormID    kAlchemyTotemBase = 0x0ACAFF;     // Skyrim.esm HagravenDeadSkeeverPole01 (STAT)
 constexpr float         kSmallPlanterScale = 0.75f;       // the Solitude planter is 97 units tall; 73 at this scale
 constexpr std::uint32_t kGardenRecord = 'HWN1';           // 0.38.0 planted plots and their plant references
-constexpr std::uint32_t kGardenVersion = 1;
+constexpr std::uint32_t kGardenVersion = 2;               // 0.47.0 v2: + each plot's growing time, the soil's fertilizer (v1 still read)
+constexpr RE::FormID    kBoneMeal = 0x034CDD;             // Skyrim.esm BoneMeal (INGR): the fertilizer, as CACO's soil takes
+constexpr float         kFertDays = 30.0f;                // CACO_GardenFertilizerDays
 constexpr std::uint32_t kBrewRecord = 'HWX1';             // 0.38.0 Alchemy totems built, camp-brew names, counts
 constexpr std::uint32_t kBrewVersion = 2;                 // 0.40.1 v2: + twin gold bonuses (v1 still read)
 
@@ -729,6 +731,7 @@ struct Plot
 {
     RE::FormID item{ 0 };   // the planted ingredient or food (0: empty)
     float      since{ 0 };  // game hours when it was planted or last harvested
+    float      need{ 0 };   // 0.47.0: hours it takes to ripen this time (0: fPlanterHours; less on fertilized soil)
 };
 struct Bed
 {
@@ -736,6 +739,9 @@ struct Bed
     std::array<Plot, 3>       p{};
     std::array<RE::FormID, 3> vis{};  // the plant references shown on the soil (not saved as state: re-made)
     std::array<float, 3>      visScale{};
+    float                     fertUntil{ 0 };  // 0.47.0 (GGMA-196 #2): game hours the Bone Meal lasts (CACO: 30 days)
+    std::uint8_t              fertCount{ 0 };  // Bone Meal given while it lasts (CACO's growth factor by count)
+    RE::FormID                fertVis{ 0 };    // the bowl of Bone Meal shown on the soil (re-made, not saved)
 };
 std::map<std::uint64_t, Bed>                    g_beds;   // (owner << 16 | spot) -> what is planted there
 std::unordered_map<RE::FormID, RE::FormID>      g_plantOf;  // plantable item -> the flora or tree that shows it
@@ -763,8 +769,13 @@ float HoursNowG()
     auto* cal = RE::Calendar::GetSingleton();
     return cal ? cal->GetHoursPassed() : 0.0f;
 }
-bool PlotRipe(const Plot& a_p) { return a_p.item && HoursNowG() - a_p.since >= PlanterHours(); }
-float PlotGrowth(const Plot& a_p) { return a_p.item ? std::clamp((HoursNowG() - a_p.since) / std::max(PlanterHours(), 0.1f), 0.0f, 1.0f) : 0.0f; }
+float PlotNeed(const Plot& a_p) { return a_p.need > 0.0f ? a_p.need : PlanterHours(); }
+bool PlotRipe(const Plot& a_p) { return a_p.item && HoursNowG() - a_p.since >= PlotNeed(a_p); }
+float PlotGrowth(const Plot& a_p) { return a_p.item ? std::clamp((HoursNowG() - a_p.since) / std::max(PlotNeed(a_p), 0.1f), 0.0f, 1.0f) : 0.0f; }
+// 0.47.0 CACO's growth factor on fertilized soil by the Bone Meal given (1: 0.95, 2: 0.9 ... 7 and more: 0.65); 1 when none lasts
+bool  BedFertile(const Bed& a_b) { return a_b.fertCount > 0 && HoursNowG() < a_b.fertUntil; }
+float FertMult(const Bed& a_b) { return BedFertile(a_b) ? 1.0f - 0.05f * static_cast<float>(std::min<int>(a_b.fertCount, 7)) : 1.0f; }
+float BedNeed(const Bed& a_b) { return PlanterHours() * FertMult(a_b); }
 
 bool PlantableItem(RE::TESForm* a_f)
 {
@@ -909,7 +920,45 @@ void DropVisuals(Bed& a_b)
     for (auto& v : a_b.vis) {
         DropVisual(v);
     }
+    DropVisual(a_b.fertVis);
     a_b.visScale = {};
+}
+// 0.47.0: a bowl of Bone Meal stands on fertilized soil while it lasts (the vanilla Bone Meal, held still and not takeable)
+void SyncFertVisual(RE::TESObjectREFR* a_planter, bool a_large, Bed& a_b)
+{
+    auto* base = BedFertile(a_b) ? RE::TESForm::LookupByID<RE::TESBoundObject>(kBoneMeal) : nullptr;
+    auto* r = Ref(a_b.fertVis);
+    if (!base) {
+        DropVisual(a_b.fertVis);
+        return;
+    }
+    const float ps = a_planter->GetScale();
+    const auto  pos = a_planter->GetPosition();
+    const float yaw = a_planter->GetAngleZ();
+    const auto  pf = PlotAt(a_large, 0);
+    const float lx = a_large ? 92.0f : 13.0f, ly = a_large ? 18.0f : 13.0f;  // a corner of the soil, clear of the plants
+    float       wx = 0.0f, wy = 0.0f;
+    ToWorld(yaw, lx * ps, ly * ps, wx, wy);
+    const RE::NiPoint3 want{ pos.x + wx, pos.y + wy, pos.z + pf.z * ps + 1.0f };
+    if (!r) {
+        auto made = a_planter->PlaceObjectAtMe(base, true);
+        r = made.get();
+        if (!r) {
+            return;
+        }
+        a_b.fertVis = r->GetFormID();
+        r->SetActivationBlocked(true);
+        r->SetPosition(want);
+        r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, yaw });
+        Sync3D(r);
+        logger::info("Garden: Bone Meal shown on the soil of {:08X}", a_planter->GetFormID());
+    } else if (std::hypot(r->GetPosition().x - want.x, r->GetPosition().y - want.y) > 2.0f || std::abs(r->GetPosition().z - want.z) > 3.0f) {
+        r->SetPosition(want);
+        Sync3D(r);
+    }
+    if (r->Is3DLoaded()) {
+        r->SetMotionType(RE::hkpMotion::MotionType::kKeyframed, true);  // it must not roll off the planter
+    }
 }
 // the plants on one planter: made, moved, grown, or removed to match what is planted
 void SyncBedVisuals(std::uint64_t a_key, Bed& a_b)
@@ -927,6 +976,7 @@ void SyncBedVisuals(std::uint64_t a_key, Bed& a_b)
     const float ps = planter->GetScale();
     const auto  pos = planter->GetPosition();
     const float yaw = planter->GetAngleZ();
+    SyncFertVisual(planter, large, a_b);
     for (int k = 0; k < 3; ++k) {
         const auto& plot = a_b.p[k];
         auto*       base = plot.item && k < a_b.plots && g_plantOf.contains(plot.item) ? RE::TESForm::LookupByID<RE::TESBoundObject>(g_plantOf[plot.item]) : nullptr;
@@ -998,7 +1048,7 @@ std::string PlotLine(const Plot& a_p, int a_k)
     if (PlotRipe(a_p)) {
         return std::format("Plot {}: {}, ready to harvest ({})", a_k + 1, ItemName(a_p.item), Settings::Get().planterYield);
     }
-    const float left = PlanterHours() - (HoursNowG() - a_p.since);
+    const float left = PlotNeed(a_p) - (HoursNowG() - a_p.since);
     return std::format("Plot {}: {}, about {:.0f} hour{} to go", a_k + 1, ItemName(a_p.item), std::max(left, 1.0f), left > 1.5f ? "s" : "");
 }
 // give back what is planted (and a ripe yield) and clear the bed; returns the text of what came back
@@ -1068,6 +1118,12 @@ std::vector<std::pair<RE::TESBoundObject*, std::int32_t>> PlantablesHeld()
     return out;
 }
 void OpenPlanter(std::uint64_t a_key);
+// 0.47.0 (GGMA-196 #2): the soil works as CACO's soil plots. Activating it (nothing ripe) asks "What would you like to do?":
+// Do nothing / Plant crop (a list of the plantable things you carry; each pick says "Item planted.", shows the plant, and the list
+// stays open while a row is empty) or Clear planter (what is planted comes back) / Fertilize soil (a list of the Bone Meal you
+// carry: "Soil fertilized.", a bowl of Bone Meal on the soil; crops ripen faster for 30 days, more for each more given, as CACO's
+// factor). The mechanics are mirrored in this plugin; nothing of CACO's is used or needed. CACO opens its lists in the Gift menu
+// (a hidden container); here they are message box pages.
 void PlantMenu(std::uint64_t a_key, std::size_t a_page)
 {
     auto it = g_beds.find(a_key);
@@ -1082,12 +1138,11 @@ void PlantMenu(std::uint64_t a_key, std::size_t a_page)
         }
     }
     if (k < 0) {
-        Notify("Every plot of this planter is planted.");
-        return;
+        return;  // every row planted: the list closes
     }
     const auto held = PlantablesHeld();
     if (held.empty()) {
-        Notify("You carry nothing to plant. Any ingredient or crop that grows wild (or on a farm) can be planted here.");
+        Notify("You have nothing to plant.");
         return;
     }
     constexpr std::size_t kPer = 4;
@@ -1097,7 +1152,7 @@ void PlantMenu(std::uint64_t a_key, std::size_t a_page)
     for (std::size_t i = page * kPer; i < std::min(held.size(), (page + 1) * kPer); ++i) {
         auto*      obj = held[i].first;
         const auto id = obj->GetFormID();
-        btn.emplace_back(std::format("{} ({})", obj->GetName(), held[i].second), [a_key, id, k] {
+        btn.emplace_back(std::format("{} ({})", obj->GetName(), held[i].second), [a_key, id, k, page] {
             auto* p = RE::PlayerCharacter::GetSingleton();
             auto* o = RE::TESForm::LookupByID<RE::TESBoundObject>(id);
             auto  bt = g_beds.find(a_key);
@@ -1105,24 +1160,55 @@ void PlantMenu(std::uint64_t a_key, std::size_t a_page)
                 return;
             }
             p->RemoveItem(o, 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-            bt->second.p[k] = Plot{ id, HoursNowG() };
+            bt->second.p[k] = Plot{ id, HoursNowG(), BedNeed(bt->second) };
             Sounds::Play(Sounds::Cue::Place);
-            Notify(std::format("You plant {}. A harvest of {} in about {:.0f} hours.", o->GetName(), Settings::Get().planterYield, PlanterHours()));
-            logger::info("Garden: {} planted in plot {} of bed {:08X}/{} at hour {:.1f}", o->GetName(), k + 1, BedOwner(a_key), BedSpot(a_key), bt->second.p[k].since);
+            Notify("Item planted.");
+            logger::info("Garden: {} planted in row {} of bed {:08X}/{} at hour {:.1f} (ripe in {:.1f} h{})", o->GetName(), k + 1, BedOwner(a_key), BedSpot(a_key),
+                bt->second.p[k].since, bt->second.p[k].need, BedFertile(bt->second) ? ", fertilized" : "");
             SyncBedVisuals(a_key, bt->second);
-            for (int i = 0; i < bt->second.plots; ++i) {
-                if (!bt->second.p[i].item) {
-                    PlantMenu(a_key, 0);  // another empty plot: plant the next
-                    return;
-                }
-            }
+            PlantMenu(a_key, page);  // the list stays open while a row is empty
         });
     }
     if (pages > 1) {
         btn.emplace_back(std::format("More ({}/{})", page + 1, pages), [a_key, page] { PlantMenu(a_key, page + 1); });
     }
-    btn.emplace_back(b.plots > 1 ? "Done" : "Cancel", [] {});
-    GardenButtons(b.plots > 1 ? std::format("Plot {} of {}: what will you plant?", k + 1, b.plots) : std::string("What will you plant?"), btn);
+    btn.emplace_back("Done", [] {});
+    GardenButtons("Plant crop", btn);
+}
+void FertilizeMenu(std::uint64_t a_key)
+{
+    auto* p = RE::PlayerCharacter::GetSingleton();
+    auto* meal = RE::TESForm::LookupByID<RE::TESBoundObject>(kBoneMeal);
+    const auto n = p && meal ? p->GetItemCount(meal) : 0;
+    if (n <= 0) {
+        Notify("You have no Bone Meal to fertilize the soil with.");
+        return;
+    }
+    std::vector<std::pair<std::string, std::function<void()>>> btn;
+    btn.emplace_back(std::format("{} ({})", meal->GetName(), n), [a_key] {
+        auto* p = RE::PlayerCharacter::GetSingleton();
+        auto* meal = RE::TESForm::LookupByID<RE::TESBoundObject>(kBoneMeal);
+        auto  bt = g_beds.find(a_key);
+        if (!p || !meal || bt == g_beds.end() || p->GetItemCount(meal) <= 0) {
+            return;
+        }
+        p->RemoveItem(meal, 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        auto& b = bt->second;
+        b.fertCount = BedFertile(b) ? static_cast<std::uint8_t>(std::min<int>(b.fertCount + 1, 7)) : 1;
+        b.fertUntil = HoursNowG() + kFertDays * 24.0f;
+        for (int i = 0; i < b.plots; ++i) {  // what grows now ripens by the new factor too (never later than it would have)
+            if (b.p[i].item) {
+                b.p[i].need = std::min(PlotNeed(b.p[i]), BedNeed(b));
+            }
+        }
+        Sounds::Play(Sounds::Cue::Place);
+        Notify("Soil fertilized.");
+        logger::info("Garden: bed {:08X}/{} fertilized (Bone Meal x{} while it lasts, growth x{:.2f}, until hour {:.0f})", BedOwner(a_key), BedSpot(a_key), b.fertCount, FertMult(b),
+            b.fertUntil);
+        SyncBedVisuals(a_key, b);
+    });
+    btn.emplace_back("Done", [] {});
+    GardenButtons("Fertilize soil", btn);
 }
 void OpenPlanter(std::uint64_t a_key)
 {
@@ -1130,31 +1216,31 @@ void OpenPlanter(std::uint64_t a_key)
     if (it == g_beds.end()) {
         return;
     }
-    auto&       b = it->second;
-    std::string title = b.plots > 1 ? "Large garden planter" : "Garden planter";
-    bool        empty = false, planted = false;
+    auto& b = it->second;
+    bool  empty = false, planted = false;
     for (int k = 0; k < b.plots; ++k) {
-        title += "\n" + PlotLine(b.p[k], k);
         empty = empty || !b.p[k].item;
         planted = planted || b.p[k].item;
     }
     std::vector<std::pair<std::string, std::function<void()>>> btn;
+    btn.emplace_back("Do nothing", [] {});
     if (empty) {
-        btn.emplace_back("Plant", [a_key] { PlantMenu(a_key, 0); });
+        btn.emplace_back("Plant crop", [a_key] { PlantMenu(a_key, 0); });
     }
     if (planted) {
-        btn.emplace_back("Empty the planter", [a_key] {
+        btn.emplace_back("Clear planter", [a_key] {
             auto bt = g_beds.find(a_key);
             if (bt == g_beds.end()) {
                 return;
             }
             const auto back = EmptyBed(bt->second, true);
-            Notify(back.empty() ? std::string("The planter is empty.") : std::format("You clear the planter. Back in your pack: {}.", back));
-            logger::info("Garden: bed {:08X}/{} emptied by hand: {}", BedOwner(a_key), BedSpot(a_key), back.empty() ? "nothing" : back);
+            SyncBedVisuals(a_key, bt->second);  // (the Bone Meal stays while it lasts)
+            Notify(back.empty() ? std::string("The planter is clear.") : std::format("You clear the planter. Back in your pack: {}.", back));
+            logger::info("Garden: bed {:08X}/{} cleared by hand: {}", BedOwner(a_key), BedSpot(a_key), back.empty() ? "nothing" : back);
         });
     }
-    btn.emplace_back("Close", [] {});
-    GardenButtons(title, btn);
+    btn.emplace_back("Fertilize soil", [a_key] { FertilizeMenu(a_key); });
+    GardenButtons("What would you like to do?", btn);
 }
 // activate: harvest what is ripe, else the planter's menu
 void UsePlanter(RE::FormID a_ref)
@@ -1184,6 +1270,7 @@ void UsePlanter(RE::FormID a_ref)
         if (PlotRipe(b.p[k])) {
             got[b.p[k].item] += Settings::Get().planterYield;
             b.p[k].since = HoursNowG();  // grows again from the same plant
+            b.p[k].need = BedNeed(b);
         }
     }
     if (!got.empty() && p) {
@@ -1195,7 +1282,7 @@ void UsePlanter(RE::FormID a_ref)
             }
         }
         Sounds::Play(Sounds::Cue::Craft);
-        Notify(std::format("You harvest {}. It grows again: next harvest in about {:.0f} hours.", text, PlanterHours()));
+        Notify(std::format("You harvest {}. It grows again: next harvest in about {:.0f} hours.", text, BedNeed(b)));
         logger::info("Garden: harvested {} from bed {:08X}/{}", text, BedOwner(key), BedSpot(key));
         SyncBedVisuals(key, b);
         return;
@@ -1345,7 +1432,11 @@ void GardenSave(SKSE::SerializationInterface* a_intfc)
                 a_intfc->WriteRecordData(b.p[k].item);
                 a_intfc->WriteRecordData(b.p[k].since);
                 a_intfc->WriteRecordData(b.vis[k]);
+                a_intfc->WriteRecordData(b.p[k].need);  // v2
             }
+            a_intfc->WriteRecordData(b.fertUntil);  // v2
+            a_intfc->WriteRecordData(b.fertCount);
+            a_intfc->WriteRecordData(b.fertVis);
         }
         logger::info("Co-save: HWN1 v{}: {} planter bed(s)", kGardenVersion, g_beds.size());
     }
@@ -1374,7 +1465,7 @@ void GardenSave(SKSE::SerializationInterface* a_intfc)
 }
 bool GardenLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
 {
-    if (a_version != kGardenVersion) {
+    if (a_version < 1 || a_version > kGardenVersion) {
         return false;
     }
     std::uint32_t n = 0;
@@ -1387,13 +1478,16 @@ bool GardenLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
         b.plots = static_cast<std::uint8_t>(std::clamp<int>(b.plots, 1, 3));
         for (int k = 0; k < 3; ++k) {
             RE::FormID item = 0, vis = 0;
-            float      since = 0;
+            float      since = 0, need = 0;
             a_intfc->ReadRecordData(item);
             a_intfc->ReadRecordData(since);
             a_intfc->ReadRecordData(vis);
+            if (a_version >= 2) {
+                a_intfc->ReadRecordData(need);
+            }
             RE::FormID now = 0;
             if (item && a_intfc->ResolveFormID(item, now) && now) {
-                b.p[k] = Plot{ now, since };
+                b.p[k] = Plot{ now, since, need };
             } else if (item) {
                 logger::warn("Garden: plot {} of bed {:08X}/{}: the planted {:08X} is gone from the load order; the plot is empty", k + 1, BedOwner(key), BedSpot(key), item);
             }
@@ -1401,9 +1495,18 @@ bool GardenLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
                 g_visLoaded.push_back(now);
             }
         }
+        if (a_version >= 2) {
+            RE::FormID fv = 0, now = 0;
+            a_intfc->ReadRecordData(b.fertUntil);
+            a_intfc->ReadRecordData(b.fertCount);
+            a_intfc->ReadRecordData(fv);
+            if (fv && a_intfc->ResolveFormID(fv, now) && now) {
+                g_visLoaded.push_back(now);
+            }
+        }
         g_beds[key] = b;
     }
-    logger::info("Co-save: HWN1: {} planter bed(s)", g_beds.size());
+    logger::info("Co-save: HWN1 v{}: {} planter bed(s)", a_version, g_beds.size());
     return true;
 }
 bool BrewLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
@@ -1492,6 +1595,24 @@ std::vector<std::array<std::string, 3>> GardenTests()
     auto*      totem = dh ? dh->LookupForm(kAlchemyTotemBase, "Skyrim.esm"sv) : nullptr;
     out.push_back({ mark && smallPl && largePl && totem ? "PASS" : "FAIL", "Alchemy totem and planter forms resolve",
         std::format("mark {}, planters {} / {}, totem static {}", mark ? "ok" : "missing", smallPl ? "ok" : "missing", largePl ? "ok" : "missing", totem ? "ok" : "missing") });
+    {  // 0.47.0 (GGMA-196 #2): CACO's soil flow: the planters read "Soil"; Bone Meal shortens growth by count while it lasts
+        const char* sn = smallPl ? smallPl->GetName() : nullptr;
+        const char* ln = largePl ? largePl->GetName() : nullptr;
+        const bool  soil = sn && ln && std::string_view(sn) == "Soil" && std::string_view(ln) == "Soil";
+        out.push_back({ soil ? "PASS" : "FAIL", "the planters' prompt reads Soil", std::format("small '{}', large '{}'", sn ? sn : "?", ln ? ln : "?") });
+        Bed b;
+        const bool plain = FertMult(b) == 1.0f;
+        b.fertCount = 1;
+        b.fertUntil = HoursNowG() + kFertDays * 24.0f;
+        const bool once = std::abs(FertMult(b) - 0.95f) < 0.001f;
+        b.fertCount = 9;
+        const bool capped = std::abs(FertMult(b) - 0.65f) < 0.001f;
+        b.fertUntil = HoursNowG() - 1.0f;
+        const bool lapsed = FertMult(b) == 1.0f;
+        auto*      bone = RE::TESForm::LookupByID<RE::TESBoundObject>(kBoneMeal);
+        out.push_back({ plain && once && capped && lapsed && bone ? "PASS" : "FAIL", "Bone Meal fertilizing (x0.95 per meal, capped at 7, lapses after 30 days)",
+            std::format("unfertilized {}, one meal {}, capped {}, lapsed {}, Bone Meal form {}", plain, once, capped, lapsed, bone ? "ok" : "missing") });
+    }
     if (mark) {
         const bool hidden = mark->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kHideInUI);
         const bool hostile = mark->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kHostile);

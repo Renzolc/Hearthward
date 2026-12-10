@@ -22,5 +22,6 @@ namespace HW::Warmth
 {
     void Detect();             // after data load: SMI present? vanilla fallback global?
     void Restore(bool a_entry); // warm the player now
+    void RestoreAmount(float a_amount, bool a_log);  // 0.47.0: warm the player by a_amount of cold need (gradual warmth at camp)
     const char* Backend();
 }

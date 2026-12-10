@@ -55,12 +55,6 @@
         "HW_BuildCat_FurnNoble"
       ]
     },
-    "Hall Furniture": {
-      "section": "HEARTHWARD",
-      "keywords": [
-        "HW_BuildCat_Furniture"
-      ]
-    },
     "Storage": {
       "section": "HEARTHWARD",
       "keywords": [
@@ -73,7 +67,19 @@
         "HW_BuildCat_Crafting"
       ]
     },
-    "Decor and Trophies": {
+    "Farming": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Farming"
+      ]
+    },
+    "Camp Utilities": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Camp"
+      ]
+    },
+    "Decor": {
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Decor"
@@ -85,10 +91,16 @@
         "HW_BuildCat_Lighting"
       ]
     },
-    "Add-ons": {
+    "Wards": {
       "section": "HEARTHWARD",
       "keywords": [
-        "HW_BuildCat_Lair"
+        "HW_BuildCat_Wards"
+      ]
+    },
+    "Quest Items": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Quest"
       ]
     },
     "Camper's Guide": {

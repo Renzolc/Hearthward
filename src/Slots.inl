@@ -111,7 +111,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "woodpile", "beside the fire", { "Firewood pile" }, { { -120, 30 } } },
         { "trophy board", "by the workbench", { "Trophy board" }, { { 330, -120 } } },
         { "totem", "beside the trophy board", { "Cat's Eye totem" }, { { 385, 60, 0 } } },  // 0.37.1: a carved totem on the ground (was a wall trophy)
-        { "lights", "at the corners of the camp", { "Lantern", "Candle stand", "Brazier", "Standing brazier" }, { { -330, -300, 0 }, { 330, -300, 0 }, { -380, 300, 0 }, { 380, 300, 0 } } },
+        { "lights", "at the corners of the camp", { "Lantern", "Candle stand", "Brazier", "Standing brazier", "Lamp post", "Standing sconce", "Candelabra", "Tall candelabra", "Fire bowl", "Windhelm brazier" }, { { -330, -300, 0 }, { 330, -300, 0 }, { -380, 300, 0 }, { 380, 300, 0 } } },
         { "seats", "around the fire", { "Stool", "Chair", "Bench", "Rough bench", "Fine chair", "Fine bench", "Noble chair", "Jarl's chair" }, { { 150, -150 }, { -150, -150 }, { 0, -240 } } },
         { "table", "on the left, by the storage", { "Rough table", "Square table", "Round table", "Fine table", "Noble table", "Long hall table" }, { { -420, -120, 90 } } },
         { "shelf", "behind the storage", { "Rough shelf", "Common shelf", "Fine shelf", "Noble shelf" }, { { -330, 240, 90 } } },
@@ -247,6 +247,7 @@ void          PieceTakenDown(RE::FormID a_ref, std::uint16_t a_piece, std::uint3
 std::vector<RE::FormID> SlotOccupants(const SlotGroup& a_g, std::uint32_t a_owner)
 {
     std::vector<RE::FormID> occ(a_g.spots.size(), 0);
+    std::vector<RE::FormID> strays;
     const auto              gi = GroupIndex(&a_g);
     std::unordered_set<RE::FormID> known;
     for (const auto& [id, gk] : g_slotOf) {
@@ -261,9 +262,24 @@ std::vector<RE::FormID> SlotOccupants(const SlotGroup& a_g, std::uint32_t a_owne
         if (!f.placed || f.spot.owner != a_owner || SlotGroupOf(f.piece) != &a_g || !Ref(id) || known.contains(id) || g_slotOf.contains(id)) {
             continue;  // only this group's pieces hold its spots (a rug under a chair, a bedroll under the lean-to)
         }
+        bool held = false;
         for (std::size_t k = 0; k < a_g.spots.size(); ++k) {
             const auto closeTo = [&](const std::pair<float, float>& a_p) { return std::hypot(f.spot.x - a_p.first, f.spot.y - a_p.second) < 60.0f; };
             if (!occ[k] && std::ranges::any_of(SlotPlaces(a_g, k), closeTo)) {
+                occ[k] = id;
+                held = true;
+                break;
+            }
+        }
+        if (!held) {
+            strays.push_back(id);
+        }
+    }
+    // 0.47.0 (GGMA-196 #14): a piece of this group moved far from every place of it (more than 60 units) still holds a spot, the
+    // first free one, so its "Take down" recipe shows and finds it
+    for (const auto id : strays) {
+        for (std::size_t k = 0; k < occ.size(); ++k) {
+            if (!occ[k]) {
                 occ[k] = id;
                 break;
             }
@@ -299,7 +315,7 @@ std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
     for (auto& [id, f] : g_free) {
         const auto* g = IsCat(f.piece) ? SlotGroupOf(f.piece) : nullptr;
         auto*       r = g && f.placed && f.spot.owner == a_owner && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
-        if (!r || std::string_view(g->name) == "fire pit") {
+        if (!r || std::string_view(g->name) == "fire pit" || std::string_view(g->name) == "cooking") {
             continue;  // 0.45.0: the fire pit has no layout spot of its own: it is centred on the campfire (below)
         }
         std::size_t k = g->spots.size();
@@ -375,6 +391,20 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     SlotRelayout(h.owner, fr);  // a piece an older save left in a retired spot is found by its group again
     const auto occ = SlotOccupants(*g, h.owner);
     std::size_t k = occ.size();
+    // 0.47.0 (GGMA-196 #13): the camp has one store. Building another storage style swaps the standing one (its contents go into the
+    // site's storage and straight on into the new chest); building the same style again is refused.
+    const bool oneStore = std::string_view(g->name) == "storage";
+    if (oneStore) {
+        for (std::size_t i = 0; i < occ.size() && k == occ.size(); ++i) {
+            if (occ[i]) {
+                const auto it = g_free.find(occ[i]);
+                if (it != g_free.end() && it->second.piece == a_piece) {
+                    return giveBack(std::format("your camp's store is already a {} (one store per camp; build another style to swap it)", label));
+                }
+                k = i;
+            }
+        }
+    }
     for (std::size_t i = 0; i < occ.size() && k == occ.size(); ++i) {
         if (!occ[i]) {
             k = i;
@@ -398,6 +428,9 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
         if (IsCat(oldPiece) && TakeFromStash(oldPiece)) {
             const auto back = SlotRefund(oldPiece);
             swapped += back.empty() ? "" : std::format(" (back in your pack: {})", back);
+        }
+        if (oneStore) {
+            swapped += "; everything it held moves into the new one";
         }
     }
     if (occ[k]) {
@@ -424,12 +457,12 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     f.spot = SpotOf(r, h.owner, !mine || mine->z < 1.0f);
     f.spot.x = lx, f.spot.y = ly;  // exactly the spot, so the group finds it again
     g_slotOf[r->GetFormID()] = { gi, static_cast<std::uint16_t>(k) };
-    if (label == "Stone fire pit") {  // 0.37.3: laid round the campfire itself (the fire, its light and its cooking untouched)
+    if (label == "Stone fire pit" || label == "Cooking pot") {  // 0.37.3 (0.47.0: and the cooking spit): laid round the campfire itself (the fire, its light and its cooking untouched)
         // 0.45.0 (bug 5): wherever the fire stands (no 400-unit limit), and the pit's spot is the fire's
         CentrePitsOnFire(h.owner, "crafted");
         logger::info("Camp crafting: the stone fire pit is at ({:.0f},{:.0f},{:.0f}), scale {:.2f}", r->GetPosition().x, r->GetPosition().y, r->GetPosition().z, r->GetScale());
     }
-    g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit") ? 0 : r->GetFormID();  // a ward bubble is centred on the camp, the fire pit on the fire: not placed by hand
+    g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit" || label == "Cooking pot") ? 0 : r->GetFormID();  // a ward bubble is centred on the camp, the fire pit on the fire: not placed by hand
     MoveExtras(f, r);
     Changed(r);
     if (std::string_view(g->name) == "shelter") {
@@ -466,6 +499,94 @@ bool SlotRemoveAt(const SlotGroup& a_g, std::size_t a_k, RE::FormID a_id, std::s
     }
     logger::info("Camp crafting: {} taken down from {} spot {} of {}; refunded {}", label, a_g.name, a_k + 1, a_g.spots.size(), a_back.empty() ? "nothing" : a_back);
     return true;
+}
+// 0.47.0 (GGMA-196 #15): Delete or Backspace while you hold a piece you built deletes it: it goes back where you picked it up
+// and is taken down as its "Take down" recipe does, its materials back to you, and what it holds goes into your pack.
+// A piece of the camp itself (the fire, the bench, the hides) or a piece never set down is only put back.
+void AssignSlot(RE::FormID a_id, const Free& a_f);  // Foundation.inl
+bool DeleteHeldPiece()
+{
+    if (!g_holding) {
+        return false;
+    }
+    const auto id = g_held.ref;
+    const auto it = g_free.find(id);
+    if (it == g_free.end() || g_reg.contains(id) || !IsCat(it->second.piece) || !it->second.placed || !it->second.spot.owner) {
+        SetDown(true);
+        Notify("Only a piece you built at your camp can be deleted; this one is put back.");
+        logger::info("Move mode: delete refused for {:08X} (not a placed built piece); put back", id);
+        return false;
+    }
+    const auto  piece = it->second.piece;
+    const auto  label = std::string(LabelOf(piece, it->second.form));
+    const auto* g = SlotGroupOf(piece);
+    SetDown(true);  // back where it stood (its layout spot is unchanged)
+    if (!g) {
+        Notify(std::format("The {} has no camp spot and cannot be deleted; it is put back.", label));
+        return false;
+    }
+    const auto cur = g_free.find(id);
+    if (cur == g_free.end()) {
+        return false;
+    }
+    AssignSlot(id, cur->second);
+    std::size_t k = 0;
+    if (const auto so = g_slotOf.find(id); so != g_slotOf.end()) {
+        k = so->second.second;
+    }
+    std::int32_t contents = 0;
+    if (auto* r = Ref(id); r && r->GetBaseObject() && r->GetBaseObject()->Is(RE::FormType::Container)) {
+        contents = EmptyInto(r, RE::PlayerCharacter::GetSingleton());  // what it holds: into your pack (not the site's storage)
+    }
+    std::string back;
+    if (!SlotRemoveAt(*g, k, id, back)) {
+        Notify(std::format("The {} could not be deleted; it is put back.", label));
+        return false;
+    }
+    g_kitGlobsAt = {};
+    Sounds::Play(Sounds::Cue::Store);
+    Notify(std::format("{} deleted.{}{}", label, back.empty() ? "" : std::format(" Back in your pack: {}.", back),
+        contents > 0 ? std::format(" What it held ({} item{}) is in your pack.", contents, contents == 1 ? "" : "s") : ""));
+    logger::info("Move mode: {} ({:08X}) deleted with the delete key; refunded {}; {} item(s) it held into the pack", label, id, back.empty() ? "nothing" : back, contents);
+    return true;
+}
+// 0.47.0 (GGMA-196 #13): a save from before 0.47.0 may have several storage pieces at the camp. The first standing one stays the
+// store; the others are taken down (their materials back to you, their contents into the site's storage, which empties into
+// the store that stays). Run after each pitch.
+std::size_t StorageMergeExtras(std::uint32_t a_owner)
+{
+    const SlotGroup* g = nullptr;
+    for (const auto& gr : SlotGroups()) {
+        if (std::string_view(gr.name) == "storage") {
+            g = &gr;
+        }
+    }
+    if (!g) {
+        return 0;
+    }
+    const auto  occ = SlotOccupants(*g, a_owner);
+    std::size_t n = 0, keep = occ.size();
+    std::string backs;
+    for (std::size_t k = 0; k < occ.size(); ++k) {
+        if (!occ[k] || (g_holding && occ[k] == g_held.ref)) {
+            continue;
+        }
+        if (keep == occ.size()) {
+            keep = k;
+            continue;
+        }
+        std::string back;
+        if (SlotRemoveAt(*g, k, occ[k], back)) {
+            ++n;
+            backs += back.empty() ? "" : (backs.empty() ? "" : ", ") + back;
+        }
+    }
+    if (n > 0) {
+        Notify(std::format("Your camp keeps one store now: {} extra storage piece{} taken down, everything {} held is in the one that stays.{}", n, n == 1 ? "" : "s",
+            n == 1 ? "it" : "they", backs.empty() ? "" : std::format(" Back in your pack: {}.", backs)));
+        logger::info("Storage: {} extra storage piece(s) at site {:08X} taken down (one store per camp); kept spot {}", n, a_owner, keep + 1);
+    }
+    return n;
 }
 bool SlotRemove(std::string_view a_group)
 {
@@ -552,6 +673,7 @@ struct WardFx
     clock::time_point        born{};
 };
 std::unordered_map<RE::FormID, WardFx> g_wardFx;
+bool g_inBubble{ false };  // 0.47.0: the player is inside a ward bubble (CampWarmthTick)
 void WardFxTick(clock::time_point a_now)
 {
     std::erase_if(g_wardFx, [](const auto& a_kv) { return !g_free.contains(a_kv.first) || !Ref(a_kv.first); });
@@ -625,20 +747,74 @@ void WardFxTick(clock::time_point a_now)
     // 0.36.5: inside a ward bubble no rain or snow falls (Lair.cpp hides the precipitation particles, as under a lair
     // dome; nothing in the weather or the save changes) and you stay warm, as in a lair (bInstantWarmth).
     Lair::SetBubbleShelter(inside);
-    static bool              s_wasInside = false;
-    static clock::time_point s_lastWarm{};
-    const auto&              st = Settings::Get();
-    if (inside && st.instantWarmth) {
-        if (!s_wasInside) {
-            Warmth::Restore(true);
-            s_lastWarm = a_now;
-            logger::info("Ward bubble: you are inside; rain and snow kept out{}", st.domeBlocksWeather ? "" : " (off: bDomeBlocksWeather=0)");
-        } else if (a_now - s_lastWarm >= std::chrono::milliseconds(static_cast<std::int64_t>(st.warmthTopUpSeconds * 1000.0f))) {
-            Warmth::Restore(false);
-            s_lastWarm = a_now;
-        }
+    static bool s_wasInside = false;
+    if (inside && !s_wasInside) {
+        logger::info("Ward bubble: you are inside; rain and snow kept out{}", Settings::Get().domeBlocksWeather ? "" : " (off: bDomeBlocksWeather=0)");
     }
     s_wasInside = inside;
+    g_inBubble = inside;
+}
+// 0.47.0 (GGMA-196 #18): warmth at camp. Inside a standing camp (its ward bubble, its foundation or its levelled ground, whichever
+// reaches farthest) or within 8 m of its campfire, the Survival cold eases gradually (fCampWarmthPerSecond, through the same backend:
+// Survival Mode Improved's RestoreColdLevel, else the vanilla cold global), and it never builds up there; it builds up again only
+// outside. This replaces 0.36.5's instant warmth on entering the bubble. Campfire's own fire warmth (and Renzo's Campfire 2026 /
+// Survival warmth merge) still works on top; nothing of theirs is changed.
+bool CampWarmHere(RE::PlayerCharacter* a_p, std::string& a_why)
+{
+    if (g_inBubble) {
+        a_why = "inside the ward bubble";
+        return true;
+    }
+    const auto pp = a_p->GetPosition();
+    if (RE::NiPoint3 fire; Bundles::CampfireAt(fire) && std::hypot(pp.x - fire.x, pp.y - fire.y) < 560.0f && std::abs(pp.z - fire.z) < 400.0f) {
+        a_why = "by the campfire";
+        return true;
+    }
+    const auto now = clock::now();
+    for (std::int32_t kind = 0; kind <= 4; ++kind) {
+        const auto owner = OwnerId('C', std::to_string(kind));
+        const auto f = g_frames.find(owner);
+        if (f == g_frames.end() || now - f->second.seen > 5s || !Bundles::CampStanding(kind)) {
+            continue;
+        }
+        float r = Bundles::CampFlatRadius(kind);
+        if (const auto fs = g_found.find(owner); fs != g_found.end() && fs->second.up) {
+            r = std::max(r, FM::Radius(fs->second.tier) + 100.0f);
+        }
+        if (std::hypot(pp.x - f->second.center.x, pp.y - f->second.center.y) < r && std::abs(pp.z - f->second.center.z) < 600.0f) {
+            a_why = "in camp";
+            return true;
+        }
+    }
+    return false;
+}
+void CampWarmthTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
+{
+    static clock::time_point s_last{};
+    static bool              s_was = false;
+    const auto&              st = Settings::Get();
+    if (!a_p || !st.campWarmth || st.prepareUninstall) {
+        s_was = false;
+        return;
+    }
+    const auto period = std::chrono::milliseconds(static_cast<std::int64_t>(std::max(1.0f, st.warmthTopUpSeconds) * 1000.0f));
+    if (s_last != clock::time_point{} && a_now - s_last < period) {
+        return;
+    }
+    const float secs = s_last == clock::time_point{} ? 1.0f : std::min(std::chrono::duration<float>(a_now - s_last).count(), 10.0f);
+    s_last = a_now;
+    std::string why;
+    const bool  warm = CampWarmHere(a_p, why);
+    if (warm != s_was) {
+        logger::info("Camp warmth: {} ({}{})", warm ? "warming" : "left the camp: the cold comes back", warm ? why : "outside", warm ? std::format(", {:.0f} a second", st.campWarmthPerSecond) : "");
+        if (warm) {
+            Notify("Your camp's warmth eases the cold.");
+        }
+    }
+    s_was = warm;
+    if (warm) {
+        Warmth::RestoreAmount(st.campWarmthPerSecond * secs * Sites::SeasonWarmthMul(), false);
+    }
 }
 void SlotsTick(RE::PlayerCharacter* a_p)
 {
@@ -646,6 +822,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     const auto now = clock::now();
     if (ui && !ui->GameIsPaused()) {
         WardFxTick(now);  // 0.36.5: also while the crafting menu is open (the world, and the rain, still show behind it)
+        CampWarmthTick(a_p, now);  // 0.47.0 (GGMA-196 #18)
     }
     if (!ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) {
         return;
@@ -702,6 +879,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
         Frame       fr;
         if (up && SlotHome(a_p, h, fr)) {
             g_slotRelayoutAt = {};
+            StorageMergeExtras(h.owner);  // 0.47.0 (GGMA-196 #13)
             if (const auto n = SlotRelayout(h.owner, fr); n > 0) {
                 logger::info("Camp crafting: {} built piece(s) set in the layout's spots", n);
                 Notify(std::format("Your camp is tidied: {} piece{} set in the layout's spots.", n, n == 1 ? "" : "s"));

@@ -27,16 +27,16 @@
             return "A traveller's roll of hide and straps. Rough tier: no sleep bonus of its own. Sleep here to rest at your camp, and to take a blessing if an add-on that grants one stands nearby."sv;
         }
         if (a_label == "Cooking pot"sv) {
-            return "A cooking spit with two pots and a roast, set over the fire. Cook food at camp."sv;
+            return "A cooking spit with two pots and a roast. It sets itself over your campfire, centred and square on it (you never place it by hand), and moves with the fire. Cook food at camp."sv;
         }
         if (a_label == "Storage chest"sv) {
-            return "A sturdy chest for your camp's stores. It stays as long as the camp stands; when you break camp, what it holds goes into your pack."sv;
+            return "A sturdy chest for your camp's stores. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Firewood pile"sv) {
             return "Split logs stacked by the fire, so the camp looks lived-in."sv;
         }
         if (a_label == "Lantern"sv) {
-            return "A hanging lantern to light a corner of your camp after dark."sv;
+            return "A hanging lantern to light a corner of your camp after dark. Lights share the camp's four corner spots."sv;
         }
         if (a_label == "Candle stand"sv) {
             return "A standing candle, a small light for a table or bedside."sv;
@@ -81,7 +81,7 @@
             return "A wooden crate, for clutter and stores at camp."sv;
         }
         if (a_label == "Planter"sv) {
-            return "A planter box, to green a corner of camp or hall."sv;
+            return "A planter box (retired: the garden planters under Farming grow crops). One you built still stands and can be taken down."sv;
         }
         if (a_label == "Tanning rack"sv) {
             return "A frame for tanning hides. Use it as you would any tanning rack."sv;
@@ -97,6 +97,25 @@
         }
         if (a_label == "Arcane enchanter"sv) {
             return "An enchanting table. Standing at camp, it also serves as an arcane add-on: sleep nearby for the arcane rest blessing."sv;
+        }
+        // 0.47.0 (GGMA-196 #12): more vanilla lights; all share the four corner spots
+        if (a_label == "Lamp post"sv) {
+            return "A Riften lamp post with its lamp lit, tall enough to light a path. Lights share the camp's four corner spots."sv;
+        }
+        if (a_label == "Standing sconce"sv) {
+            return "An old Nordic sconce on its stone base, a fire burning in it. Lights share the camp's four corner spots."sv;
+        }
+        if (a_label == "Candelabra"sv) {
+            return "An Imperial candelabra with its candles lit, a soft light for a table corner or a tent. Lights share the camp's four corner spots."sv;
+        }
+        if (a_label == "Tall candelabra"sv) {
+            return "A tall Imperial candelabra with its candles lit. Lights share the camp's four corner spots."sv;
+        }
+        if (a_label == "Fire bowl"sv) {
+            return "A low Whiterun fire bowl with a fire in it, warm light at ground level. Lights share the camp's four corner spots."sv;
+        }
+        if (a_label == "Windhelm brazier"sv) {
+            return "A heavy Windhelm brazier on its stand, burning. Lights share the camp's four corner spots."sv;
         }
         if (a_label == "Brazier"sv) {
             return "A brazier, a warm light for the yard or hall."sv;
@@ -172,7 +191,7 @@
             return "A finer table, fit for a hall."sv;
         }
         if (a_label == "Chest of drawers"sv) {
-            return "A chest of drawers, household storage for a finished house."sv;
+            return "A chest of drawers. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Anvil"sv) {
             return "A blacksmith's anvil, for forging at your camp or home."sv;
@@ -181,7 +200,7 @@
             return "A smelter, for melting ore at your camp or home."sv;
         }
         if (a_label == "Jarl's chair"sv) {
-            return "A high-backed chair, a seat of honour for the hall."sv;
+            return "A high-backed chair, a seat of honour. Noble furniture; it takes a seat spot by the fire."sv;
         }
         if (a_label == "Plank fence"sv) {
             return "A section of plank fence, to mark a yard or line a path."sv;
@@ -205,7 +224,7 @@
             return "A large Nordic tent. Used as a hall: it counts as the roofed shell of a house, and it keeps the cold out if you stand inside."sv;
         }
         if (a_label == "Long hall table"sv) {
-            return "A long table for a hall, enough for a household to eat together."sv;
+            return "A long table, enough for a household to eat together. Noble furniture; it takes the table spot."sv;
         }
         if (a_label == "Imperial wall"sv) {
             return "A section of Imperial wall. Four walls, a door, a hall and beds make a house your family will live in."sv;
@@ -254,10 +273,10 @@
             return "A rack for hanging meat. Use it at camp to dry raw meat into jerky; you are told when a batch is done."sv;
         }
         if (a_label == "Fletching bench"sv) {
-            return "A work table for arrows. Use it at camp to fletch, as at the old hunter's station."sv;
+            return "A work table for arrows (retired: no longer built). One you built still stands and can be taken down."sv;
         }
         if (a_label == "Weapon rack"sv) {
-            return "A rack for the arms you keep at camp. When you break camp, what it holds goes into your pack."sv;
+            return "A rack for the arms you keep at camp, a piece of decor that holds a few weapons. When you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Training dummy"sv) {
             return "A practice dummy. Hits with a weapon teach a little One-Handed, Two-Handed or Archery, up to the dummy's skill cap, while it stands at your camp."sv;
@@ -266,29 +285,29 @@
             return "A filled chalice. Drink from it at camp; while it stands, a tent at camp can keep the sun off a vampire, and sleep nearby grants the night's rest blessing."sv;
         }
         if (a_label == "Hitching post"sv) {
-            return "A post to hitch your horse. Activate it: your last-ridden horse comes to the post and waits there until you mount it; activate again to let it go."sv;
+            return "A post to hitch your horse (Camp Utilities). Activate it: your last-ridden horse comes to the post and stays there (with A Horse's Life, it is told to wait) until you mount it; mounting it, or activating the post again, lets it go and it follows you again."sv;
         }
         if (a_label == "Cat's Eye totem"sv) {
             return "A carved totem of bone and sinew. Once built, its night sight stays with you even when the camp is packed up; only taking it down withdraws it. With the Predator Vision mod it gives what the mod's cheats give (Night Vision and Predator Vision, on the mod's own keys). Without the mod: plain night vision, the Night Eye power."sv;
         }
         if (a_label == "Hunter's chest"sv) {
-            return "A hunter's chest for pelts, arrows and tools. When you break camp, what it holds goes into your pack."sv;
+            return "A hunter's chest for pelts, arrows and tools. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Bow rack"sv) {
-            return "A rack for bows. When you break camp, what it holds goes into your pack."sv;
+            return "A rack for bows, a piece of decor that holds a few bows. When you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Caravan trunk"sv) {
-            return "A travel trunk for the road's goods. When you break camp, what it holds goes into your pack."sv;
+            return "A travel trunk for the road's goods. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Supplies chest"sv) {  // 0.46.0
-            return "The camp's supply store. Activate it to open it or to Store all supplies: every crafting material, ingredient and food you carry goes in (favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
+            return "The camp's large supply chest. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Arcane altar"sv) {
             return "A stone altar for study. While it stands at your camp, sleep nearby grants the arcane rest blessing."sv;
         }
         // 0.34.0 the lair as add-ons
         if (a_label == "Ward totem"sv) {
-            return "The old lair ward as a standing stone. While it stands at your camp or base and you are there, hostiles are held at the edge of the place. It stands down while a home raid is fought, and counts as a defense."sv;
+            return "The old lair ward as a standing stone (Wards). While it stands at your camp or base and you are there, hostiles are held at the edge of the place. It stands down while a home raid is fought, and counts as a defense."sv;
         }
         if (a_label == "Heart of Mercy"sv) {
             return "Lair Heart of Restoration (Mara). Attunes this camp or base: you and your allies mend 3 Health a second there, you sleep under Mara's blessing, and the Sanctuary fox and the Sanctuary's pieces come with it. One heart per place."sv;
@@ -309,23 +328,23 @@
             return "Lair Heart of Illusion. Attunes this camp or base: hostiles more than 20 m from the heart lose your trail, the Veil of Quiet when you sleep, the pale fox and the Hollow's pieces. One heart per place."sv;
         }
         if (a_label == "Lesser ward bubble"sv || a_label == "Ward bubble"sv || a_label == "Greater ward bubble"sv) {
-            return "A shimmering ward over your camp, charged by a filled Common Soul Gem. It always covers your foundation (6, 10 or 15 m out for a small, medium or large one) and grows or shrinks when you swap the foundation. Hostiles are held back at its edge while you are inside. Pick its color at the Builder Workbench, under Ward Colors. One bubble at a time."sv;
+            return "A shimmering ward over your camp, charged by a filled Common Soul Gem. It always covers your foundation (6, 10 or 15 m out for a small, medium or large one) and grows or shrinks when you swap the foundation. Hostiles are held back at its edge while you are inside. Pick its color at the Builder Workbench, under Ward Colors. Inside it your camp keeps you warm: the cold eases off gradually while you stay. One bubble at a time."sv;
         }
         if (a_label == "Wood chopping block"sv) {
             return "A chopping block. Use it with a Woodcutter's Axe in your pack to split firewood; when you get up, what you chopped goes into a storage chest at this camp or lair (+N Firewood to camp storage), or stays in your pack if none stands here."sv;
         }
         if (a_label == "Stone fire pit"sv) {
-            return "A ring of Windhelm stone laid round your campfire. The fire inside is the same campfire: it still lights, cooks, warms and keeps its blessings. Packs up and comes back with the camp; take it down at the bench for its materials back. Camp rank I."sv;
+            return "A ring of Windhelm stone laid round your campfire (Camp Utilities). The fire inside is the same campfire: it still lights, cooks, warms and keeps its blessings, and the ring follows the fire when you move it. Packs up and comes back with the camp; take it down at the bench for its materials back. Camp rank I."sv;
         }
         // 0.38.0 the Alchemy totem and the garden planters (Garden.inl)
         if (a_label == "Alchemy totem"sv) {
             return "A hagraven's pole hung with charms. While it stands at this site, the next 5 potions or poisons you brew at this camp's alchemy lab each gain 200-500 gold in value and as much Alchemy experience; then it rests 30 minutes of real time. Brews made elsewhere, and those you already carry, are unchanged. Packing up keeps it; only taking it down withdraws it. Camp rank II."sv;
         }
         if (a_label == "Garden planter"sv) {
-            return "A stone planter with one plot. Activate it to plant a crop or an ingredient from your pack. It is ready 12 in-game hours later, 3 to a harvest, even while the camp is packed up. Activate it again to harvest; the plant grows back. Camp rank I."sv;
+            return "A stone planter of soil (Farming). Activate the soil: Plant crop lists the plantable ingredients and produce you carry, Fertilize soil takes Bone Meal (growth is quicker for a month). A planted crop is ready 12 in-game hours later (sooner on fertile soil), 3 to a harvest, even while the camp is packed up; activate it to harvest and it grows back. Clear planter gives back what was planted. Camp rank I."sv;
         }
         if (a_label == "Large garden planter"sv) {
-            return "A long greenhouse bed with three plots, each planted on its own. Each plot is ready 12 in-game hours after planting, 3 to a harvest, even while the camp is packed up. Activate it to harvest, plant or empty it. Taking it down gives back what was planted. Camp rank II."sv;
+            return "A long greenhouse bed of soil with room for three crops (Farming). Activate the soil: Plant crop lists the plantable ingredients and produce you carry (the list stays open until every row is planted), Fertilize soil takes Bone Meal (growth is quicker for a month). Each crop is ready 12 in-game hours after planting (sooner on fertile soil), 3 to a harvest, even while the camp is packed up. Taking it down gives back what was planted. Camp rank II."sv;
         }
         // 0.40.0 the Route Planning Table (Bundles.cpp)
         if (a_label == "Route planning table"sv) {

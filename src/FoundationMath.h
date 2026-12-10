@@ -110,7 +110,9 @@ namespace FoundationMath
     {
         int m = 0, z = 0;
         if (Decode(a_tier, m, z)) {
-            return a_tier;
+            // 0.47.0 (GGMA-196 #10): the pelt-covered foundations are retired; a saved one becomes the wood plank foundation of
+            // the same size (the same floor mesh, without the hides)
+            return m == kPelt ? kTierBase + kWood * kSizes + z : a_tier;
         }
         if (a_tier == 1) {
             return TierOf(kNordic, 1);

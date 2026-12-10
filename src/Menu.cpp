@@ -113,8 +113,8 @@ namespace HW::Menu
         };
         constexpr KeyCtl kKeyCtls[] = {
             { "Move a piece / set it down", &Settings::arrangeKey, 0x25, "Look at a piece of your camp and press it to pick the piece up; it follows your view onto the ground or the foundation. Press it again (or click) to set the piece down. Default K. Off turns moving off. G is used by Wayfarer and RideAlong." },
-            { "Put back where it was", &Settings::arrangeCancel, 0x0E, "While holding a piece: cancel and put it back where you picked it up. Default Backspace. (Esc also does it.)" },
-            { "Back to its own spot", &Settings::arrangeReset, 0xD3, "While holding a piece: send it back to its own spot in the camp and forget where you had put it (a built piece goes back into the stash). Default Delete." },
+            { "Put back where it was", &Settings::arrangeCancel, 0xD2, "While holding a piece: cancel and put it back where you picked it up. Default Insert. (Esc also does it.) Delete and Backspace delete the held piece." },
+            { "Back to its own spot", &Settings::arrangeReset, 0x35, "While holding a piece: send it back to its own spot in the camp and forget where you had put it (a built piece goes back into the stash). Default /." },
             { "Turn left", &Settings::arrangeTurnLeft, 0x2C, "While holding a piece: turn it one step left (the mouse wheel turns it too). Default Z." },
             { "Turn right", &Settings::arrangeTurnRight, 0x2D, "While holding a piece: turn it one step right. Default X." },
             { "Raise", &Settings::arrangeRaise, 0xC9, "While holding a piece: lift it up (Alt + wheel does it too). Default Page Up." },
@@ -924,7 +924,37 @@ namespace HW::Menu
                 return;
             }
             auto* rec = list->recipes[list->currentIndex].constructibleObject;
-            auto* created = rec ? rec->createdItem : nullptr;
+            RE::TESForm* created = rec ? rec->createdItem : nullptr;
+            // 0.47.0 (GGMA-196 #7): the game's currentIndex is not updated when Crafting Categories switches the category, so the
+            // card showed the last highlighted piece (the Alchemy lab under Add-ons). Read what the list highlights now (SkyUI's
+            // crafting menu: _root.Menu.InventoryLists.itemList.selectedEntry) and show that, or nothing while nothing is highlighted.
+            if (auto& mv = menu->uiMovie) {
+                RE::GFxValue lst;
+                if (mv->GetVariable(&lst, "_root.Menu.InventoryLists.itemList") && lst.IsObject()) {
+                    RE::GFxValue e;
+                    if (!mv->GetVariable(&e, "_root.Menu.InventoryLists.itemList.selectedEntry") || !e.IsObject()) {
+                        return;
+                    }
+                    RE::GFxValue fid, txt;
+                    RE::TESForm* shown = nullptr;
+                    if (e.GetMember("formId", &fid) && fid.IsNumber() && fid.GetNumber() > 0.0) {
+                        shown = RE::TESForm::LookupByID(static_cast<RE::FormID>(fid.GetNumber()));
+                    }
+                    if (!shown && e.GetMember("text", &txt) && txt.IsString() && txt.GetString()) {
+                        const std::string_view t = txt.GetString();
+                        std::size_t best = 0;
+                        for (const auto& r : list->recipes) {
+                            auto* c = r.constructibleObject ? r.constructibleObject->createdItem : nullptr;
+                            const char* n = c ? c->GetName() : nullptr;
+                            if (n && *n && t.starts_with(n) && std::string_view(n).size() > best) {
+                                shown = c;
+                                best = std::string_view(n).size();  // the longest name it starts with (Candelabra / Tall candelabra)
+                            }
+                        }
+                    }
+                    created = shown;
+                }
+            }
             if (!created) {
                 return;
             }

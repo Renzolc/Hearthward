@@ -20,7 +20,17 @@ bool IsFirePitRef(RE::TESObjectREFR* a_r)
     auto* b = a_r ? a_r->GetBaseObject() : nullptr;
     return b && b->GetFormID() == kFirePitBase;
 }
-// every stone fire pit of the camp onto the campfire that stands now; its spot becomes the fire's. 0 when no fire stands.
+// 0.47.0 (GGMA-196 #6): the cooking spit (CraftingCookingFireSpit) snaps onto the campfire as the stone fire pit does: centred on the
+// fire, square to the camp, standing on the fire's floor. It is never placed by hand. FireSpitCooking.nif's bounds are
+// x -129.8..123.5, y -16.0..31.2, z 0..105.2: its middle is (-3.2, 7.6) from its origin, so the origin goes that far the other way.
+constexpr RE::FormID kSpitBase = 0x068ADB;
+bool IsSpitRef(RE::TESObjectREFR* a_r)
+{
+    auto* b = a_r ? a_r->GetBaseObject() : nullptr;
+    return b && b->GetFormID() == kSpitBase && !g_reg.contains(a_r->GetFormID());
+}
+bool IsFireCentredRef(RE::TESObjectREFR* a_r) { return IsFirePitRef(a_r) || IsSpitRef(a_r); }
+// every stone fire pit and cooking spit of the camp onto the campfire that stands now; its spot becomes the fire's. 0 when no fire stands.
 std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
 {
     RE::NiPoint3 fire;
@@ -34,19 +44,34 @@ std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
     std::size_t n = 0;
     for (auto& [id, f] : g_free) {
         auto* r = f.placed && f.spot.owner == a_owner && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
-        if (!r || r->IsDeleted() || !IsFirePitRef(r)) {
+        if (!r || r->IsDeleted() || !IsFireCentredRef(r)) {
             continue;
         }
+        const bool  spit = IsSpitRef(r);
+        const float yaw = fit->second.heading;
+        RE::NiPoint3 at{ fire.x, fire.y, 0.0f };
+        if (spit) {
+            float wx = 0.0f, wy = 0.0f;
+            ToWorld(yaw, 3.2f, -7.6f, wx, wy);
+            at.x += wx, at.y += wy;
+        }
         const auto  rp = r->GetPosition();
-        const float z = FoundFloorFor(r, fire.x, fire.y, fit->second.center.z) + BottomOffset(r);
-        if (std::hypot(rp.x - fire.x, rp.y - fire.y) >= 2.0f || std::abs(rp.z - z) >= 2.0f) {
-            r->SetPosition(RE::NiPoint3{ fire.x, fire.y, z });
+        auto        ang = r->GetAngle();
+        at.z = FoundFloorFor(r, fire.x, fire.y, fit->second.center.z) + BottomOffset(r);
+        const bool turn = spit && std::abs(std::remainder(ang.z - yaw, 2.0f * kPi)) > 0.01f;
+        if (std::hypot(rp.x - at.x, rp.y - at.y) >= 2.0f || std::abs(rp.z - at.z) >= 2.0f || turn) {
+            r->SetPosition(at);
+            if (spit) {
+                ang.x = ang.y = 0.0f;
+                ang.z = yaw;
+                r->SetAngle(ang);
+            }
             Sync3D(r);
             MoveExtras(f, r);
             Changed(r);
             ++n;
-            logger::info("Fire pit: {:08X} centred on the campfire at ({:.0f},{:.0f},{:.0f}) ({}; it was {:.0f} units away)", id, fire.x, fire.y, z, a_why,
-                std::hypot(rp.x - fire.x, rp.y - fire.y));
+            logger::info("{}: {:08X} centred on the campfire at ({:.0f},{:.0f},{:.0f}) ({}; it was {:.0f} units away)", spit ? "Cooking spit" : "Fire pit", id, at.x, at.y, at.z,
+                a_why, std::hypot(rp.x - at.x, rp.y - at.y));
         }
         f.spot = SpotOf(r, a_owner, true);  // its own spot is the fire's: a pack-up stashes it there, a pitch puts it back there
     }
@@ -62,7 +87,7 @@ int PitchRank(const Stashed& a_s)
         return 0;  // a style piece (a whole building)
     }
     const auto& p = Catalog::kPieces[a_s.piece];
-    if (p.id == kFirePitBase) {
+    if (p.id == kFirePitBase || p.id == kSpitBase) {
         return 5;
     }
     const std::string_view cat = Catalog::kCats[p.cat].name;
@@ -89,7 +114,13 @@ std::vector<std::string> g_pitchOff;   // pieces still off after 3 tries (named 
 std::size_t              g_pitchFixed{ 0 };
 clock::time_point        g_pitchStart{}, g_pitchReadyAt{};
 clock::time_point        g_pitAfterFireAt{};  // a campfire move: centre the pit again once the relaid fire stands
-void PitchCheckQueue(RE::FormID a_id) { g_pitchChecks.push_back({ a_id, clock::now() + 1500ms, 0 }); }
+// 0.47.0 (GGMA-196 #3): a second settle pass 10 s later, after the camp's ground has been levelled (the levelling lands after the
+// first checks, and a piece checked before it was left standing on the old ground height)
+void PitchCheckQueue(RE::FormID a_id)
+{
+    g_pitchChecks.push_back({ a_id, clock::now() + 1500ms, 0 });
+    g_pitchChecks.push_back({ a_id, clock::now() + 10s, 0 });
+}
 // where a put-back piece should stand: its spot in the camp's frame now (the frame may have risen with the foundation)
 bool PitchTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_at, float& a_yaw)
 {
@@ -101,9 +132,19 @@ bool PitchTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_at, fl
     float       wx = 0.0f, wy = 0.0f;
     ToWorld(fr.heading, a_f.spot.x, a_f.spot.y, wx, wy);
     a_at = { fr.center.x + wx, fr.center.y + wy, fr.center.z + a_f.spot.z };
+    const bool built = g_free.contains(a_r->GetFormID()) && !g_reg.contains(a_r->GetFormID());
     if (a_f.spot.floor) {  // on the floor: the same floor the snap finds (the foundation's top, else the ground; not other camp pieces)
-        const bool built = g_free.contains(a_r->GetFormID()) && !g_reg.contains(a_r->GetFormID());
         a_at.z = FloorAt(a_r, a_at.x, a_at.y, a_r->GetPosition().z - BottomOffset(a_r), built) + BottomOffset(a_r);
+    } else if (const auto so = g_slotOf.find(a_r->GetFormID()); built && so != g_slotOf.end()) {
+        // 0.47.0 (GGMA-196 #3): a crafted piece in a spot is never left floating after a redeploy: its height is the floor under it
+        // now (the ground there may have been levelled lower than where it was packed up) plus the raise you gave it (the layout's
+        // saved offset; 0 when you never raised it), not the frame's old height plus the old offset
+        const auto* rel = g_layout.Find(a_f.spot.owner, so->second.first, so->second.second);
+        const float raise = rel ? std::max(0.0f, rel->z) : 0.0f;
+        const float floor = FoundFloorFor(a_r, a_at.x, a_at.y, fr.center.z);  // the foundation's top, else the ground under it
+        if (std::isfinite(floor)) {
+            a_at.z = floor + raise + BottomOffset(a_r);
+        }
     }
     a_yaw = fr.heading + a_f.spot.yaw;
     return true;
@@ -129,7 +170,7 @@ void PitchCheckTick(clock::time_point a_now)
         auto&        f = fit->second;
         RE::NiPoint3 at;
         float        yaw = 0.0f;
-        if (IsFirePitRef(r)) {
+        if (IsFireCentredRef(r)) {
             CentrePitsOnFire(f.spot.owner, "pitch check");
             return true;
         }

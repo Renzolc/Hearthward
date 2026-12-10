@@ -35,6 +35,7 @@
 #include "SleepEvent.h"
 #include "SiteDefs.inl"
 #include "BaseDefs.inl"
+#include "FoundationMath.h"
 #include "Ground.h"
 #include "NavmeshBridge.h"
 #include "terrain/TerrainTool.h"
@@ -4144,6 +4145,10 @@ namespace HW::Sites
         logger::info("DEBUG: Hearthward Road step {} ({}) marked done", k, RoadTitle(k));
         return std::format("DEBUG: marked \"{}\" done. {}", RoadTitle(k), NextStepText());
     }
+    void OpenLedger()
+    {
+        OpenCampLedger();
+    }
     void OpenBuilding(RE::FormID a_bench)
     {
         g_buildBench = a_bench;
@@ -4252,6 +4257,42 @@ namespace HW::Sites
         for (const auto& l : Arrange::TestGarden()) {
             out.push_back(Mk(l[0] == "PASS" ? "PASS" : l[0] == "SKIP" ? "SKIP" : l[0] == "INFO" ? "INFO" : "FAIL", l[1], l[2]));
         }
+        return out;
+    }
+    // 0.47.0 (GGMA-196): retired pelt foundations, the move-mode keys, the camp ledger's dedication data, warmth settings, Predator Vision
+    std::vector<TestLine> TestGgma196()
+    {
+        namespace FM = FoundationMath;
+        std::vector<TestLine> out;
+        bool                  pelt = true;
+        for (int z = 0; z < FM::kSizes; ++z) {
+            pelt = pelt && FM::Migrate(FM::TierOf(FM::kPelt, z)) == FM::TierOf(FM::kWood, z);
+        }
+        out.push_back(Mk(pelt ? "PASS" : "FAIL", "#10 a saved pelt foundation becomes the wood plank one", std::format("all {} sizes {}", FM::kSizes, pelt ? "map to wood" : "WRONG")));
+        const auto& st = Settings::Get();
+        const bool  keys = !st.arrangeDeleteKeys || (st.arrangeCancel != 0xD3 && st.arrangeCancel != 0x0E && st.arrangeReset != 0xD3 && st.arrangeReset != 0x0E);
+        out.push_back(Mk(keys ? "PASS" : "FAIL", "#15 Delete / Backspace are free for deleting a held piece",
+            std::format("bMoveDeleteKeys {}, cancel 0x{:02X}, own spot 0x{:02X}", st.arrangeDeleteKeys, st.arrangeCancel, st.arrangeReset)));
+        int mats = 0, bad = 0;
+        for (const auto& v : kDedMats) {
+            for (const auto& m : v) {
+                ++mats;
+                bad += Bound(Form{ "Skyrim.esm", m.id }) ? 0 : 1;
+            }
+        }
+        bool chain = true;
+        for (const auto c : kStyleChain) {
+            chain = chain && c < std::size(BaseData::kChainText) && BaseData::kChainText[c] && *BaseData::kChainText[c];
+        }
+        out.push_back(Mk(bad == 0 && chain ? "PASS" : "FAIL", "#17 the camp ledger's styles: dedication materials resolve, chain text found",
+            std::format("{} materials, {} missing; dedication {}", mats, bad, DedicationOn() ? "offered (legacy sites or test mode)" : "off (camp-to-base)")));
+        out.push_back(Mk(st.campWarmth && st.campWarmthPerSecond > 0.0f ? "PASS" : "INFO", "#18 gradual camp warmth",
+            std::format("bCampWarmth {}, fCampWarmthPerSecond {:.1f}", st.campWarmth, st.campWarmthPerSecond)));
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        const bool pv = dh && dh->LookupModByName("Predator Vision.esp"sv);
+        auto*      q = pv ? dh->LookupForm<RE::TESQuest>(0x000800, "Predator Vision.esp"sv) : nullptr;
+        out.push_back(Mk(!pv ? "INFO" : q ? "PASS" : "FAIL", "#4 Predator Vision's quest (SetPowers, thermal toggle)",
+            !pv ? std::string("Predator Vision not loaded: the Night-Eye fallback is used") : std::format("quest 0x000800 {}", q ? "found" : "missing")));
         return out;
     }
     // 0.42.0: the Set up Camp rules (Bundles TestPitchRules, CampRules.h)

@@ -737,10 +737,10 @@ std::string LiveHelp()
     const auto  k = [](int a_code) -> std::string { return KeyMap::Name(a_code); };
     const bool hook = g_hookOn;
     const bool fo4 = hook && st.arrangeActivatePlace;
-    return std::format("{}{}: set down (green glow = fits). {}{}{}: put back. {}Shift: fine. {}{} {}: turn. {}{} {}: height. {}{} {}: distance. {}: snap to grid. {}: lean. {}: own spot.",
+    return std::format("{}{}: set down (green glow = fits). {}{}{}: put back. {}Shift: fine. {}{} {}: turn. {}{} {}: height. {}{} {}: distance. {}: snap to grid. {}: lean. {}: own spot.{}",
         hook ? (fo4 ? "Click, E or " : "Click or ") : "", k(st.arrangeKey), fo4 ? "Tab, " : "", k(st.arrangeCancel), hook ? " or Esc" : "", hook ? "Wheel: turn, " : "", "", k(st.arrangeTurnLeft),
         k(st.arrangeTurnRight), hook ? "Alt+wheel or " : "", k(st.arrangeRaise), k(st.arrangeLower), hook ? "Ctrl+wheel or " : "", k(st.arrangeNearer), k(st.arrangeFarther),
-        k(st.arrangeSnap), k(st.arrangeAlignKey), k(st.arrangeReset));
+        k(st.arrangeSnap), k(st.arrangeAlignKey), k(st.arrangeReset), st.arrangeDeleteKeys ? " Delete or Backspace: delete it (materials and contents back)." : "");
 }
 
 // ---- the input dispatch hook ----

@@ -415,7 +415,7 @@ void UnlockTick(RE::PlayerCharacter* a_player)
         const auto bit = 1u << t;
         if (!(g_unlocked & bit) && (g_met & bit)) {
             g_unlocked |= bit;
-            Notify(std::format("Style unlocked: {}. Dedicate a camp to it at the builder workbench of your camp.", kStyleName[t]));
+            Notify(std::format("Style unlocked: {}. See the camp ledger (Camp options, or Set up Camp at your camp).", kStyleName[t]));  // 0.47.0
             logger::info("Sites: style {} unlocked", kStyleName[t]);
         }
         if (!q || (g_questAsked & bit) || (!(g_unlocked & bit) && !StylePrereq(t))) {  // 0.24.0: only the current step's quest shows

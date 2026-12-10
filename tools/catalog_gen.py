@@ -212,7 +212,20 @@ EXTRA_PIECES = [
     # 0.46.0: the Supplies Chest (Hearthward.esp CONT, the vanilla large Nordic chest mesh by path). A storage chest like the others
     # (packing up keeps its contents in the camp's holding container; stations borrow from it), and activating it offers Open,
     # "Store all supplies" (every crafting input you carry, favourites kept) and, without Campfire, lighting a cold camp fire.
-    (0x00080A, 'Hearthward.esp', 'HW_SuppliesChest', 'Supplies chest', 'Camp basics', [(FW, 6), (IR, 2), (LS, 2)], 'CONT', 'Clutter\\Ruins\\Ruins_LargeChest.nif'),
+    (0x00080A, 'Hearthward.esp', 'HW_SuppliesChest', 'Supplies chest', 'Camp basics', [(FW, 6), (IR, 2), (LS, 2)], 'CONT', 'Clutter\\Ruins\\Ruins_LargeChest.nif'),    # 0.47.0 (GGMA-196 #12): more vanilla lights (Skyrim.esm statics, by id; each carries vanilla light extras like the lantern and
+    # the braziers). They share the four corner spots of the "lights" group, so a camp still has at most four lights.
+    (0x1097E7, 'Skyrim.esm', 'RTLampPost01', 'Lamp post', 'Lights I', [(IR, 2), (FW, 2)], 'STAT', 'Architecture\\Riften\\RTLampPost01.nif',
+     [(0x05C677, -20)]),
+    (0x0194B9, 'Skyrim.esm', 'RuinsSconceAndBase', 'Standing sconce', 'Lights II', [(IR, 2), (ST, 2)], 'STAT', 'Clutter\\Ruins\\RuinSconce01WithBase.nif',
+     [(0x0CD824, -6), (0x0BBAE5, 40)]),
+    (0x05F222, 'Skyrim.esm', 'ImpCandelabraCandle01', 'Candelabra', 'Lights I', [(IR, 2)], 'STAT', 'Clutter\\Imperial\\ImpCandelabraCandle01.nif',
+     [(0x05C677, -8)]),
+    (0x0CE026, 'Skyrim.esm', 'ImpCandelabraCandle02', 'Tall candelabra', 'Lights II', [(IR, 3)], 'STAT', 'Clutter\\Imperial\\ImpCandelabraCandle02.nif',
+     [(0x05C677, -8)]),
+    (0x08278C, 'Skyrim.esm', 'WRBrazierBowl01', 'Fire bowl', 'Lights I', [(IR, 2), (FW, 1)], 'STAT', 'Architecture\\WhiteRun\\WRClutter\\WRBrazierBowl01.nif',
+     [(0x0CD824, -6), (0x0BBAE5, 40)]),
+    (0x093A89, 'Skyrim.esm', 'WHfirebrazier01', 'Windhelm brazier', 'Lights II', [(IR, 4), (FW, 1)], 'STAT', 'Architecture\\Windhelm\\WHfirebrazier01.nif',
+     [(0x0CD824, -10), (0x0BBAE5, 40)]),
 ]
 
 

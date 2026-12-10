@@ -106,7 +106,8 @@ std::int32_t StoreAllSupplies(RE::TESObjectREFR* a_chest)
         }
     }
     logger::info("Supplies: stored {} item(s) of {} kind(s) in {:08X}; {} kind(s) kept (favourite, quest or worn)", moved, kinds, a_chest->GetFormID(), kept);
-    Notify(moved > 0 ? std::format("Stored {} supplies ({} kind{}) in the Supplies Chest. Favorites stay in your pack.", moved, kinds, kinds == 1 ? "" : "s")
+    const char* chestName = a_chest->GetName() && *a_chest->GetName() ? a_chest->GetName() : "camp storage";
+    Notify(moved > 0 ? std::format("Stored {} supplies ({} kind{}) in the {}. Favorites stay in your pack.", moved, kinds, kinds == 1 ? "" : "s", chestName)
                      : std::string("You carry no crafting supplies to store (favorites stay in your pack)."));
     return moved;
 }
@@ -184,16 +185,28 @@ bool SuppliesMenu(RE::FormID a_id)
     l.emplace_back("Cancel");
     g_chestActs.emplace_back([] {});
     auto b = [&](std::size_t i) { return l[i].c_str(); };
+    auto*             r = Ref(a_id);
+    const std::string title = r && r->GetName() && *r->GetName() ? r->GetName() : "Supplies Chest";  // 0.47.0: every storage style has this menu
     switch (l.size()) {
-    case 3: return RE::MessageBoxMenu::Create("Supplies Chest", ChestChoice, 0, 4, 10, b(0), b(1), b(2));
-    default: return RE::MessageBoxMenu::Create("Supplies Chest", ChestChoice, 0, 4, 10, b(0), b(1), b(2), b(3));
+    case 3: return RE::MessageBoxMenu::Create(title.c_str(), ChestChoice, 0, 4, 10, b(0), b(1), b(2));
+    default: return RE::MessageBoxMenu::Create(title.c_str(), ChestChoice, 0, 4, 10, b(0), b(1), b(2), b(3));
     }
+}
+// 0.47.0 (GGMA-196 #13): every camp storage style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest)
+// is the camp's one store and has the Supplies chest's menu
+bool IsCampStoreRef(RE::TESObjectCONT* a_base, RE::TESObjectREFR* a_target)
+{
+    if (g_suppliesBase && a_base->GetFormID() == g_suppliesBase) {
+        return true;
+    }
+    const auto it = g_free.find(a_target->GetFormID());
+    return it != g_free.end() && it->second.placed && it->second.spot.owner && IsStoragePiece(it->second.piece) && !g_reg.contains(a_target->GetFormID());
 }
 struct ChestActivate
 {
     static bool Thunk(RE::TESObjectCONT* a_this, RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_activator, std::uint8_t a_arg3, RE::TESBoundObject* a_obj, std::int32_t a_count)
     {
-        if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && g_suppliesBase && a_this->GetFormID() == g_suppliesBase && a_target->GetFormID() != g_chestPass &&
+        if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && IsCampStoreRef(a_this, a_target) && a_target->GetFormID() != g_chestPass &&
             !g_holding && Settings::Get().suppliesChestMenu && !Settings::Get().prepareUninstall) {
             const auto id = a_target->GetFormID();
             SKSE::GetTaskInterface()->AddTask([id] {

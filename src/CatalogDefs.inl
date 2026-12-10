@@ -144,4 +144,10 @@ inline constexpr std::array kPieces{
     Piece{ 0x80000E6E, "Route planning table", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0800E4, 2 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x80000E6F, -1 } }, 0 },  // HW_RouteTable (ACTI, Hearthward.esp) Clutter\CivilWar\CivilWarTable01.nif
     Piece{ 0x80000E78, "Camp well", 0, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x012FDF, 1 } }, {  }, 0 },  // HW_CampWell (ACTI, Hearthward.esp) Architecture\Farmhouse\FarmWell01.nif
     Piece{ 0x8000080A, "Supplies chest", 0, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_SuppliesChest (CONT, Hearthward.esp) Clutter\Ruins\Ruins_LargeChest.nif
+    Piece{ 0x001097E7, "Lamp post", 1, { Cost{ 0x05ACE4, 2 }, Cost{ 0x06F993, 2 } }, { Extra{ 0x0005C677, -20 } }, 0 },  // RTLampPost01 (STAT, Skyrim.esm) Architecture\Riften\RTLampPost01.nif
+    Piece{ 0x000194B9, "Standing sconce", 6, { Cost{ 0x05ACE4, 2 }, Cost{ 0x05ACE5, 2 } }, { Extra{ 0x000CD824, -6 }, Extra{ 0x000BBAE5, 40 } }, 0 },  // RuinsSconceAndBase (STAT, Skyrim.esm) Clutter\Ruins\RuinSconce01WithBase.nif
+    Piece{ 0x0005F222, "Candelabra", 1, { Cost{ 0x05ACE4, 2 } }, { Extra{ 0x0005C677, -8 } }, 0 },  // ImpCandelabraCandle01 (STAT, Skyrim.esm) Clutter\Imperial\ImpCandelabraCandle01.nif
+    Piece{ 0x000CE026, "Tall candelabra", 6, { Cost{ 0x05ACE4, 3 } }, { Extra{ 0x0005C677, -8 } }, 0 },  // ImpCandelabraCandle02 (STAT, Skyrim.esm) Clutter\Imperial\ImpCandelabraCandle02.nif
+    Piece{ 0x0008278C, "Fire bowl", 1, { Cost{ 0x05ACE4, 2 }, Cost{ 0x06F993, 1 } }, { Extra{ 0x000CD824, -6 }, Extra{ 0x000BBAE5, 40 } }, 0 },  // WRBrazierBowl01 (STAT, Skyrim.esm) Architecture\WhiteRun\WRClutter\WRBrazierBowl01.nif
+    Piece{ 0x00093A89, "Windhelm brazier", 6, { Cost{ 0x05ACE4, 4 }, Cost{ 0x06F993, 1 } }, { Extra{ 0x000CD824, -10 }, Extra{ 0x000BBAE5, 40 } }, 0 },  // WHfirebrazier01 (STAT, Skyrim.esm) Architecture\Windhelm\WHfirebrazier01.nif
 };

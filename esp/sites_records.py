@@ -276,7 +276,10 @@ def instance_records(B, out):
             subs.append(B.ctda(G(SD.owns_id(n)), 0, 0))  # the Hunter's Camp is a single site (its ledger lives with the camp)
         subs += [B.sub('CNAM', B.struct.pack('<I', B.OWN | (ib['ded_token'] + n))), B.sub('BNAM', B.struct.pack('<I', B.OWN | B.KYWD_BUILDER)),
                  B.sub('NAM1', B.struct.pack('<H', 1))]
-        out['COBJ'].append(B.record('COBJ', B.OWN | (ib['ded_cobj'] + n), subs))
+        # 0.47.0 (GGMA-196 #17): no "Dedicate this camp: <style>" recipe any more; a style is dedicated from the camp ledger's
+        # progression page (src/Building.inl OpenCampLedger) once everything it needs is met. The token stays (the DLL's
+        # handler and saved games know it).
+        del subs
     for n, (t, edid, name, obj, done) in enumerate(SD.UNLOCK_QUESTS):
         out['QUST'].append(B.qust(SD.unlock_quest_id(n), edid, name, [(10, obj, False), (100, done, True)], [(10, obj, None)], []))
     arcane_records(B, out)

@@ -673,6 +673,9 @@ namespace HW::Arrange
         bool FoundIsPart(RE::FormID a_id);                      // 0.37.1 Foundation.inl
         bool FireMoveBegin(RE::TESObjectREFR* a_ref);            // 0.44.0 Foundation.inl: the move key on a camp's fire
         bool FireMoveFinish(RE::PlayerCharacter* a_player);      // 0.44.0: and again where you want it
+        bool FireHeld();                                         // 0.47.0 Foundation.inl: the campfire is held like any piece
+        void FireSetDown(bool a_restore, RE::TESObjectREFR* a_r);
+        void Hold(RE::PlayerCharacter* a_player, RE::TESObjectREFR* r);
         void PickUp(RE::PlayerCharacter* a_player)
         {
             Scan();
@@ -818,6 +821,11 @@ namespace HW::Arrange
         void SetDown(bool a_restore)
         {
             auto* r = Ref(g_held.ref);
+            if (FireHeld()) {  // 0.47.0: laid again where it was set down
+                FireSetDown(a_restore, r);
+                Release();
+                return;
+            }
             if (const auto fit = g_free.find(g_held.ref); r && fit != g_free.end()) {
                 SetDownFree(a_restore, fit->second, r);
                 return;
@@ -1123,7 +1131,7 @@ namespace HW::Arrange
                     lmb = d;
                 }
                 for (const int k : { st.arrangeKey, st.arrangeTurnLeft, st.arrangeTurnRight, st.arrangeRaise, st.arrangeLower, st.arrangeNearer, st.arrangeFarther, st.arrangeCancel,
-                         st.arrangeReset, st.arrangeSnap, st.arrangeAlignKey }) {
+                         st.arrangeReset, st.arrangeSnap, st.arrangeAlignKey, st.arrangeDeleteKeys && g_holding ? 0xD3 : 0, st.arrangeDeleteKeys && g_holding ? 0x0E : 0 }) {
                     if (k <= 0) {
                         continue;
                     }
@@ -1144,7 +1152,8 @@ namespace HW::Arrange
             const auto& st = Settings::Get();
             const auto  is = [&](int a_k) { return a_k > 0 && a_code == static_cast<std::uint32_t>(a_k); };
             return is(st.arrangeKey) || (g_holding && (is(st.arrangeTurnLeft) || is(st.arrangeTurnRight) || is(st.arrangeRaise) || is(st.arrangeLower) || is(st.arrangeNearer) ||
-                                                        is(st.arrangeFarther) || is(st.arrangeCancel) || is(st.arrangeReset) || is(st.arrangeSnap) || is(st.arrangeAlignKey)));
+                                                        is(st.arrangeFarther) || is(st.arrangeCancel) || is(st.arrangeReset) || is(st.arrangeSnap) || is(st.arrangeAlignKey) ||
+                                                        (st.arrangeDeleteKeys && (a_code == 0xD3 || a_code == 0x0E))));
         }
 
         class InputSink : public RE::BSTEventSink<RE::InputEvent*>
@@ -1229,7 +1238,9 @@ namespace HW::Arrange
                 return;
             }
             const float step = (Down(0x10) ? st.arrangeFineStep : st.arrangeTurnStep) * kPi / 180.0f;  // Shift: fine
-            if (is(st.arrangeKey)) {
+            if (st.arrangeDeleteKeys && (a_code == 0xD3 || a_code == 0x0E)) {
+                DeleteHeldPiece();  // 0.47.0 (GGMA-196 #15) Slots.inl
+            } else if (is(st.arrangeKey)) {
                 Confirm();
             } else if (is(st.arrangeSnap)) {
                 g_live.snap = !g_live.snap;
@@ -1576,7 +1587,7 @@ namespace HW::Arrange
             fr.placed = 1;
             fr.spot = it->spot;
             Changed(r);
-            if (IsFirePitRef(r)) {
+            if (IsFireCentredRef(r)) {
                 pitOwners.insert(it->spot.owner);
             } else if (it->spot.floor) {
                 g_snapQueue.emplace_back(r->GetFormID(), clock::now() + 10s);
@@ -2104,6 +2115,11 @@ namespace HW::Arrange
         // 0.43.0: every foundation is a raised plinth: the ground is levelled well past its wall (where its stairs meet the
         // ground) and cleared just past it (its stair sides are cleared by the plinth itself)
         a_flat = r + Plinth::kLevelMargin, a_clear = r + Plinth::kClearMargin;
+    }
+    float FoundationRadius(std::uint32_t a_owner)
+    {
+        const auto it = g_found.find(a_owner);
+        return FM::Radius(it != g_found.end() ? it->second.tier : 0);
     }
     std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
     RE::TESBoundObject* Horsefeed()

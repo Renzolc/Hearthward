@@ -125,6 +125,8 @@ namespace HW
             else if (key == "bcampingxp") campingXP = b;
             else if (key == "fwarmthtopupseconds") warmthTopUpSeconds = std::clamp(f, 1.0f, 60.0f);
             else if (key == "fcoldrestoreamount") coldRestoreAmount = std::max(f, 0.0f);
+            else if (key == "bcampwarmth") campWarmth = b;
+            else if (key == "fcampwarmthpersecond") campWarmthPerSecond = std::clamp(f, 0.5f, 1000.0f);
             else if (key == "bverboselog") verboseLog = b;
             else if (key == "fmaxunevenunits") maxUnevenUnits = std::clamp(f, 20.0f, 600.0f);
             else if (key == "bshapeterrain") shapeTerrain = b;
@@ -206,6 +208,7 @@ namespace HW
             else if (key == "imovesnapkey") arrangeSnap = std::clamp(static_cast<int>(f), 0, 0xFF);
             else if (key == "imoveleankey") arrangeAlignKey = std::clamp(static_cast<int>(f), 0, 0xFF);
             else if (key == "bmoveactivateplace") arrangeActivatePlace = b;
+            else if (key == "bmovedeletekeys") arrangeDeleteKeys = b;
             else if (key == "iwardbubblecolour") wardBubbleColour = std::clamp(static_cast<int>(f), 0, 7);
             else if (key == "bcampsounds") campSounds = b;
             else if (key == "fcampsoundvolume") campSoundVolume = std::clamp(f, 0.0f, 1.0f);
@@ -272,6 +275,18 @@ namespace HW
                 if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
             }
         }
+        // 0.47.0 (GGMA-196 #15): Delete and Backspace delete the held piece; an older INI's put-back / own-spot keys on them move to
+        // Insert and /
+        if (arrangeDeleteKeys) {
+            if (arrangeCancel == 0xD3 || arrangeCancel == 0x0E) {
+                logger::info("Settings: iMoveCancelKey {} is a delete key now (bMoveDeleteKeys=1); put back is Insert (and Esc)", arrangeCancel);
+                arrangeCancel = 0xD2;
+            }
+            if (arrangeReset == 0xD3 || arrangeReset == 0x0E) {
+                logger::info("Settings: iMoveOwnSpotKey {} is a delete key now (bMoveDeleteKeys=1); own spot is /", arrangeReset);
+                arrangeReset = 0x35;
+            }
+        }
         if (kShelved) {
             sitePets = siteRaids = homeRaids = siteBounties = siteStaff = siteCompanionLife = siteWanderers = portalStones = siteUpkeep = permanentBases = false;
             progressionGates = false;  // ranks follow points alone; no kill, place or night objectives
@@ -335,6 +350,8 @@ namespace HW
             { "Survival", "bInstantWarmth", fb(instantWarmth) },
             { "Survival", "bCampingXP", fb(campingXP) },
             { "Survival", "fWarmthTopUpSeconds", ff(warmthTopUpSeconds) },
+            { "Survival", "bCampWarmth", fb(campWarmth) },
+            { "Survival", "fCampWarmthPerSecond", ff(campWarmthPerSecond) },
             { "Survival", "fSleepMinHours", ff(sleepMinHours) },
             { "Survival", "fBuffDurationGameHours", ff(buffDurationHours) },
             { "Survival", "bUpkeep", fb(upkeep) },
@@ -403,6 +420,7 @@ namespace HW
             { "Camp", "iMoveKey", fi(arrangeKey) },
             { "Camp", "iMoveCancelKey", fi(arrangeCancel) },
             { "Camp", "iMoveOwnSpotKey", fi(arrangeReset) },
+            { "Camp", "bMoveDeleteKeys", fb(arrangeDeleteKeys) },
             { "Camp", "iMoveTurnLeftKey", fi(arrangeTurnLeft) },
             { "Camp", "iMoveTurnRightKey", fi(arrangeTurnRight) },
             { "Camp", "iMoveRaiseKey", fi(arrangeRaise) },

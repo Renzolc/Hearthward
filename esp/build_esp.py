@@ -373,8 +373,10 @@ def misc(fid, edid, name, model, bounds, value, weight):
                                       sub('MODL', z(model)), sub('DATA', struct.pack('<If', value, weight))])
 
 def acti(fid, edid, name, model, bounds, verb):
-    return record('ACTI', OWN | fid, [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', *bounds)), sub('FULL', z(name)),
-                                      sub('MODL', z(model)), sub('RNAM', z(verb))])
+    subs = [sub('EDID', z(edid)), sub('OBND', struct.pack('<6h', *bounds)), sub('FULL', z(name)), sub('MODL', z(model))]
+    if verb:  # 0.47.0: None leaves the game's own "Activate" (the planters' soil, as CACO's)
+        subs.append(sub('RNAM', z(verb)))
+    return record('ACTI', OWN | fid, subs)
 
 def bundle_recipe(fid, edid, created, components, conds):
     subs = [sub('EDID', z(edid)), sub('COCT', struct.pack('<I', len(components)))]
@@ -478,8 +480,8 @@ def bundle_records():
              acti(0xE67, 'HW_FletchingBench', 'Fletching Bench', 'Clutter\\Common\\CommonTableSquare01.nif', (-42, -42, 0, 42, 42, 44), 'Use'),
              # 0.38.0 garden planters (vanilla meshes by path: the Solitude dirt planter, the Hearthfire greenhouse planter; the DLL
              # shows the planted flora on the dirt and keeps what is planted per planter spot in the co-save, HWN1)
-             acti(0xE6B, 'HW_GardenPlanter', 'Garden Planter', 'Architecture\\Solitude\\Clutter\\SBigPlanter02.nif', (-44, -44, 0, 44, 44, 97), 'Tend'),
-             acti(0xE6C, 'HW_GardenPlanterLarge', 'Large Garden Planter', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', (-126, -55, -2, 126, 55, 47), 'Tend'),
+             acti(0xE6B, 'HW_GardenPlanter', 'Soil', 'Architecture\\Solitude\\Clutter\\SBigPlanter02.nif', (-44, -44, 0, 44, 44, 97), None),  # 0.47.0 (GGMA-196 #2): the prompt reads Soil, as CACO's planters
+             acti(0xE6C, 'HW_GardenPlanterLarge', 'Soil', '_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', (-126, -55, -2, 126, 55, 47), None),
              # 0.40.0 the Route Planning Table (vanilla meshes by path: Skyrim.esm CivilWarTable01's table, CWMapActivator01's campaign map)
              acti(0xE6E, 'HW_RouteTable', 'Route Planning Table', 'Clutter\\CivilWar\\CivilWarTable01.nif', (-80, -64, 0, 84, 60, 63), 'Plan route'),
              acti(0xE6F, 'HW_RouteTableMap', 'Route Planning Table', 'Clutter\\CivilWar\\CWMapMarkers01.nif', (-68, -50, 0, 68, 50, 5), 'Plan route'),

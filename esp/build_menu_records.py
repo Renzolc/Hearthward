@@ -33,7 +33,13 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              (0xF09, 0xF0F), (0xF16, 0xF1F), (0xF21, 0xF2F), (0xE08, 0xE0F), (0xDFA, 0xDFF), (0xD9A, 0xD9F), (0xFA9, 0xFAF),
              # 0.44.0: the foundation meshes' STATs. Unused in the built esp, in no esp/build_ids.json entry and named by no
              # generator or DLL source (0x8F8-0x8FF follows the cross tokens 0x8EE-0x8F7; 0xF52-0xF57 precedes the 0xF58 block)
-             (0x8F8, 0x8FF), (0xF52, 0xF57), (0xEDB, 0xEDB)]
+             (0x8F8, 0x8FF), (0xF52, 0xF57), (0xEDB, 0xEDB),
+             # 0.47.0: the lights, the new categories and the per-category take-downs. Unused in the built esp, in no esp/build_ids.json
+             # entry and named by no generator or DLL source (tools: /workspace/hw0470/freeids.py); verify_ids.py still fails on any id
+             # written twice.
+             (0x80B, 0x80F), (0x8CE, 0x8CF), (0xD69, 0xD6F), (0xDCA, 0xDCF), (0xE79, 0xE7E), (0xEDC, 0xEDE), (0xF05, 0xF07),
+             # the unused tails before three site blocks (the 0x10-aligned *Board records): free in the esp and in no source
+             (0x96B, 0x96F), (0x99B, 0x99F), (0xE7F, 0xE7F)]
 # 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Alex: the
 # Imperial pieces need the Legion, the Stormcloak banner the Stormcloaks, the Blood chalice the Bloodstone Chalice). One GLOB a
 # gate, kept by the DLL (src/BuildKits.inl GateTick, from the quest's executed stages: nothing is hard-wired to a DLC master);
@@ -50,9 +56,12 @@ GATE_OF = {'Imperial tent': 'legion', 'Large Imperial tent (hall)': 'legion', 'I
            'Stormcloak banner': 'stormcloak', 'Blood chalice': 'chalice',
            'Noble bed': 'noble', 'Noble chair': 'noble', 'Noble bench': 'noble', 'Noble table': 'noble', 'Noble shelf': 'noble'}
 # 0.36.0: the camp crafting list's categories, Hearthfire style: (keyword suffix, the category name the list shows)
+# 0.47.0 (GGMA-196 #7-9, #11): Hall Furniture and Add-ons are gone; Farming, Camp Utilities, Wards and Quest Items are new; Decor and
+# Trophies is Decor. Each category also lists the "Take down" entries of its own pieces (#14); the Take down category keeps the rest.
 FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Foundation', 'Foundations'), ('WardColor', 'Ward Colors'), ('FurnRough', 'Furniture: Rough'), ('FurnCommon', 'Furniture: Common'),
-                ('FurnFine', 'Furniture: Fine'), ('FurnNoble', 'Furniture: Noble'), ('Furniture', 'Hall Furniture'), ('Storage', 'Storage'),
-                ('Crafting', 'Crafting Stations'), ('Decor', 'Decor and Trophies'), ('Lighting', 'Lighting'), ('Lair', 'Add-ons'),
+                ('FurnFine', 'Furniture: Fine'), ('FurnNoble', 'Furniture: Noble'), ('Storage', 'Storage'),
+                ('Crafting', 'Crafting Stations'), ('Farming', 'Farming'), ('Camp', 'Camp Utilities'), ('Decor', 'Decor'), ('Lighting', 'Lighting'),
+                ('Wards', 'Wards'), ('Quest', 'Quest Items'),
                 ('Guide', 'Camper\'s Guide'), ('TakeDown', 'Take down')]  # 0.36.3: one "Take down" recipe per spot group removes what stands there
 FOLDERS = [k for k, _ in FOLDER_NAMES]
 # material: (value, weight) of one, for the kit's VAL and WGT columns
@@ -93,7 +102,13 @@ for _m, (_name, _model, _b, _rows) in enumerate(FOUND_MATERIALS):
             FOUNDATIONS.append((16 + _m * 3 + _z, f'{_name} foundation, {FOUND_SIZES[_z]}', _row[1], _row[0], _m, _z))
 FOUND_MODEL = ('Landscape\\Roads\\RoadStraight01.nif', [-486, -512, -37, 485, 512, 15])
 # 0.37.3: the Lesser and Greater ward bubbles have no recipe any more (one Ward bubble, as wide as the foundation)
-RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater'}
+RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater',
+                   # 0.47.0 (GGMA-196 #8, the dedupe): the Fletching bench is not a real station, and the decor Planter duplicated the
+                   # garden planters (Farming). Tokens stay (catalog indices are saved); built ones still stand and can be taken down.
+                   'HW_FletchingBench', 'HHBigPlanter01'}
+# 0.47.0 (GGMA-196 #10): the pelt-covered foundations have no recipe (a saved one becomes the wood plank foundation of its size,
+# src/FoundationMath.h Migrate); their tokens stay in kFoundDefs
+RETIRED_FOUND_MATERIALS = {'Pelt-covered wood'}
 # 0.46.0 (bug 6): recipes listed even while locked. Their material recipe has no rank condition, so the bench always lists them;
 # the DLL names the kit "<piece> (locked: camp rank II)" while the camp's rank is below the category's, and crafting one while
 # locked builds nothing and gives the materials back (src/BuildKits.inl). The free twin keeps its rank condition.
@@ -104,19 +119,25 @@ WARD_COLOURS = ['Azure', 'Sun gold', 'Emerald', 'Crimson', 'Violet', 'Frost', 'E
 TIER_FOLDER = ['FurnRough', 'FurnCommon', 'FurnFine', 'FurnNoble']
 TIER_OF = {lab: t for labs in G.TIERS.values() for t, lab in enumerate(labs)}
 TIER_OF.update({lab: 1 for lab in G.EXTRA_COMMON})
-FOLDER_OF = {'Bedroll': 'Furniture', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
-             'Trophy board': 'Decor', "Cat's Eye totem": 'Decor', 'Hitching post': 'Decor', 'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Decor',
-             "Jarl's chair": 'Furniture', 'Long hall table': 'Furniture', 'Imperial banner': 'Decor',
-             'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures',
-             'Wood chopping block': 'Crafting', 'Stone fire pit': 'Crafting',  # 0.37.3
-             'Alchemy totem': 'Crafting', 'Garden planter': 'Crafting', 'Large garden planter': 'Crafting',  # 0.38.0
-             'Route planning table': 'Crafting',  # 0.40.0
-             'Camp well': 'Structures'}  # 0.41.0
+FOLDER_OF = {'Bedroll': 'FurnRough', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
+             'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Farming',
+             'Imperial banner': 'Decor', 'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures',
+             'Wood chopping block': 'Crafting',  # 0.37.3
+             # 0.47.0 (GGMA-196): the new layout
+             'Tanning rack': 'Crafting', "Jarl's chair": 'FurnNoble', 'Long hall table': 'FurnNoble',          # #8, #11
+             'Garden planter': 'Farming', 'Large garden planter': 'Farming',                                    # #8
+             'Route planning table': 'Camp', 'Training dummy': 'Camp', 'Stone fire pit': 'Camp', 'Hitching post': 'Camp', 'Camp well': 'Camp',
+             'Bow rack': 'Decor', 'Weapon rack': 'Decor',                                                       # #13 (containers, but decor)
+             'Ward bubble': 'Wards', 'Lesser ward bubble': 'Wards', 'Greater ward bubble': 'Wards', 'Ward totem': 'Wards',  # #7
+             "Cat's Eye totem": 'Quest', 'Alchemy totem': 'Quest', 'Trophy board': 'Quest', 'Blood chalice': 'Quest',  # #9
+             'Heart of Mercy': 'Quest', 'Heart of Stone': 'Quest', 'Heart of Sigils': 'Quest', 'Tonal Heart': 'Quest',
+             'Heart of Flame': 'Quest', 'Heart of Veils': 'Quest',
+             'Fletching bench': 'Crafting'}  # retired (no recipe)
 CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
               'Floors I': 'Structures', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
               'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
               'Halls': 'Structures', 'Walls and gates': 'Structures', 'Towers': 'Structures', 'Keep': 'Structures',
-              'Camp basics': 'Furniture', 'Lair ward': 'Lair', 'Lair heart': 'Lair'}
+              'Camp basics': 'Camp', 'Lair ward': 'Wards', 'Lair heart': 'Quest'}  # 0.47.0: Hall Furniture and Add-ons are gone
 
 # the two Hearthward.esp pieces: their model and bounds as build_esp.py writes them
 OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-72, -10, -34, 81, 75, 64]),
@@ -221,7 +242,8 @@ def records(B):
     used = set(ids.values())
     get = lambda k: alloc(ids, k, None, used)
     kw_kit = get('KYWD:HW_BuildKit')
-    kw_folder = {f: get(f'KYWD:HW_BuildCat_{f}') for f in FOLDERS}
+    # 0.47.0: the retired Hall Furniture and Add-ons keywords' ids carry Camp Utilities and Wards (keywords are never saved)
+    kw_folder = {f: get(f"KYWD:HW_BuildCat_{ {'Camp': 'Furniture', 'Wards': 'Lair'}.get(f, f)}") for f in FOLDERS}
     g_rank = get('GLOB:HW_BuildRank')
     g_free = get('GLOB:HW_BuildFree')
     out = {'KYWD': [B.kywd(kw_kit, 'HW_BuildKit')] + [B.kywd(kw_folder[f], f'HW_BuildCat_{f}') for f in FOLDERS],
@@ -237,7 +259,7 @@ def records(B):
         rec = get(f'COBJ:{key}')
         frec = get(f'COBJ:free:{key}')
         catname, rank = cats[p['cat']]
-        folder = 'Storage' if p['type'] == 'CONT' else FOLDER_OF.get(p['label'], CAT_FOLDER.get(catname, 'Decor'))
+        folder = FOLDER_OF.get(p['label'], 'Storage' if p['type'] == 'CONT' else CAT_FOLDER.get(catname, 'Decor'))  # 0.47.0: the racks are decor
         if p['label'] in TIER_OF:
             folder = TIER_FOLDER[TIER_OF[p['label']]]
         value = sum(MATS.get(m, (5, 1.0))[0] * n for m, n in p['cost'])
@@ -291,6 +313,9 @@ def records(B):
         out['MISC'].append(B.record('MISC', B.OWN | tok, [B.sub('EDID', B.z(f'HW_Kit_Foundation{tier}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(label)),
                                      B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
                                      B.sub('DATA', struct.pack('<If', value, weight))]))
+        if FOUND_MATERIALS[fmat][0] in RETIRED_FOUND_MATERIALS:  # 0.47.0: no recipe (the token and its kFoundDefs entry stay)
+            founds.append((tok, tier, label, cost))
+            continue
         r = [B.sub('EDID', B.z(f'HW_Build_Foundation{tier}')), B.sub('COCT', struct.pack('<I', len(cost)))]
         r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in cost]
         r += [B.ctda(B.OWN | g_free, 0, 0), B.ctda(B.OWN | g_found, 1, tier)] + ([B.ctda(B.OWN | g_rank, 3, frank)] if frank > 0 else [])
@@ -331,6 +356,7 @@ def records(B):
     # 0.36.3: "Take down: <spot group>", one recipe a group (no materials, always listed): the DLL takes the token back and removes the
     # piece standing in that group's last filled spot, giving its materials back (Slots.inl SlotRemove)
     by_label = {p['label']: p for p in pieces}
+    folder_of = {pieces[i]['label']: folder for _, i, _, folder, *_ in defs}
     takes = []
     for gname, labels in slot_groups():
         if gname == 'workbench':
@@ -338,26 +364,36 @@ def records(B):
         first = next((by_label[l] for l in labels if l in by_label), None)
         if not first:
             continue
-        tok = get(f'MISC:take:{gname}')
-        rec = get(f'COBJ:take:{gname}')
-        model, b = OWN_MODELS.get(first['edid'], (first['model'], bounds_by_edid.get(first['edid']) or [-24, -24, 0, 24, 24, 48]))
-        kws = [B.OWN | kw_kit, B.OWN | kw_folder['TakeDown']]
-        name = 'Take down: ' + gname
+        # 0.47.0 (GGMA-196 #14): the take-down is listed in the category of the group's pieces (one entry per category a group spans:
+        # the furniture tiers); a group whose pieces are all retired keeps its entry under Take down
+        folders = []
+        for l in labels:
+            if l in by_label and by_label[l]['edid'] not in RETIRED_RECIPES and folder_of.get(l) and folder_of[l] not in folders:
+                folders.append(folder_of[l])
+        folders = folders or ['TakeDown']
         key = gname.replace(' ', '_')
-        subs = [B.sub('EDID', B.z(f'HW_Take_{key}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(name)),
-                B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
-                B.sub('DATA', struct.pack('<If', 0, 0.0))]
-        out['MISC'].append(B.record('MISC', B.OWN | tok, subs))
-        # 0.37.0: listed only while something of the group stands at your camp or base (HW_Take_<group> = 1, kept by the DLL)
         gvis = get(f'GLOB:take:{gname}')
         out['GLOB'].append(B.glob(gvis, f'HW_Take_{key}'))
-        r = [B.sub('EDID', B.z(f'HW_TakeDown_{key}')), B.ctda(B.OWN | gvis, 0, 1), B.sub('CNAM', struct.pack('<I', B.OWN | tok)),
-             B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
-        out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
-        takes.append((tok, gname, gvis))
+        for n, fold in enumerate(folders):
+            tok = get(f'MISC:take:{gname}' if n == 0 else f'MISC:take:{gname}:{fold}')
+            rec = get(f'COBJ:take:{gname}' if n == 0 else f'COBJ:take:{gname}:{fold}')
+            src = next((by_label[l] for l in labels if l in by_label and folder_of.get(l) == fold), first)
+            model, b = OWN_MODELS.get(src['edid'], (src['model'], bounds_by_edid.get(src['edid']) or [-24, -24, 0, 24, 24, 48]))
+            kws = [B.OWN | kw_kit, B.OWN | kw_folder[fold]]
+            name = 'Take down: ' + gname
+            sfx = '' if n == 0 else '_' + fold
+            subs = [B.sub('EDID', B.z(f'HW_Take_{key}{sfx}')), B.sub('OBND', struct.pack('<6h', *b)), B.sub('FULL', B.z(name)),
+                    B.sub('MODL', B.z(model)), B.sub('KSIZ', struct.pack('<I', len(kws))), B.sub('KWDA', struct.pack(f'<{len(kws)}I', *kws)),
+                    B.sub('DATA', struct.pack('<If', 0, 0.0))]
+            out['MISC'].append(B.record('MISC', B.OWN | tok, subs))
+            # 0.37.0: listed only while something of the group stands at your camp or base (HW_Take_<group> = 1, kept by the DLL)
+            r = [B.sub('EDID', B.z(f'HW_TakeDown_{key}{sfx}')), B.ctda(B.OWN | gvis, 0, 1), B.sub('CNAM', struct.pack('<I', B.OWN | tok)),
+                 B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+            out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+            takes.append((tok, gname, gvis))
     # 0.37.2 the Camper's Guide: a readable book, made at the bench for free (Guide category) and given once by the DLL (HW_GuideGiven,
     # src/BuildKits.inl GiveGuideOnce). Its text is written from esp/guide_data.py and the tables in this file.
-    ctx = {'folder_names': FOLDER_NAMES, 'foundations': FOUNDATIONS, 'gates': GATES, 'gate_of': GATE_OF, 'ward_colours': WARD_COLOURS,
+    ctx = {'folder_names': FOLDER_NAMES, 'foundations': [f for f in FOUNDATIONS if FOUND_MATERIALS[f[4]][0] not in RETIRED_FOUND_MATERIALS], 'gates': GATES, 'gate_of': GATE_OF, 'ward_colours': WARD_COLOURS,
            'noble_did': GATES['noble'][4], 'found_sizes': [12, 20, 30]}
     gtext = G.book_text(ctx)
     g_book, g_grec, g_gglob = get('BOOK:HW_Guide'), get('COBJ:HW_Guide'), get('GLOB:HW_GuideGiven')

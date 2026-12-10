@@ -21,7 +21,7 @@
 // Do not edit; change src/CatalogDefs.inl and rebuild the esp.
 #pragma once
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
-constexpr std::array<std::uint32_t, 104> kKitTokens{ {
+constexpr std::array<std::uint32_t, 110> kKitTokens{ {
     0x910,  // 0: Bedroll (FurnRough, rank 0, value 16, weight 2.2)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 12, weight 6.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 23, weight 20.1)
@@ -41,8 +41,8 @@ constexpr std::array<std::uint32_t, 104> kKitTokens{ {
     0x9D0,  // 16: Fur rug, large (Structures, rank 0, value 33, weight 4.1)
     0x9D3,  // 17: Plank floor (Structures, rank 0, value 20, weight 20.0)
     0x9D6,  // 18: Crate (Decor, rank 1, value 10, weight 10.0)
-    0x9D9,  // 19: Planter (Decor, rank 1, value 10, weight 10.0)
-    0x9DC,  // 20: Tanning rack (Furniture, rank 0, value 21, weight 15.2)
+    0x9D9,  // 19: Planter (Farming, rank 1, value 10, weight 10.0)
+    0x9DC,  // 20: Tanning rack (Crafting, rank 0, value 21, weight 15.2)
     0x9DF,  // 21: Grindstone (Crafting, rank 2, value 24, weight 12.0)
     0x9E2,  // 22: Workbench (Crafting, rank 2, value 29, weight 17.0)
     0x9E5,  // 23: Alchemy lab (Crafting, rank 2, value 44, weight 13.0)
@@ -61,7 +61,7 @@ constexpr std::array<std::uint32_t, 104> kKitTokens{ {
     0xAD1,  // 36: Chest of drawers (Storage, rank 4, value 27, weight 21.0)
     0xAD4,  // 37: Anvil (Crafting, rank 5, value 68, weight 6.0)
     0xAD7,  // 38: Smelter (Crafting, rank 5, value 62, weight 26.0)
-    0xADA,  // 39: Jarl's chair (Furniture, rank 5, value 70, weight 32.0)
+    0xADA,  // 39: Jarl's chair (FurnNoble, rank 5, value 70, weight 32.0)
     0xADD,  // 40: Plank fence (Structures, rank 3, value 15, weight 15.0)
     0xAE0,  // 41: Plank fence gate (Structures, rank 3, value 27, weight 21.0)
     0xAE3,  // 42: Woven fence (Structures, rank 3, value 10, weight 10.0)
@@ -69,7 +69,7 @@ constexpr std::array<std::uint32_t, 104> kKitTokens{ {
     0xAE9,  // 44: Stake (Structures, rank 3, value 5, weight 5.0)
     0xAEC,  // 45: Large Imperial tent (hall) (Structures, rank 4, value 126, weight 56.2)
     0xAEF,  // 46: Large Nordic tent (hall) (Structures, rank 4, value 126, weight 56.2)
-    0xAF2,  // 47: Long hall table (Furniture, rank 4, value 37, weight 31.0)
+    0xAF2,  // 47: Long hall table (FurnNoble, rank 4, value 37, weight 31.0)
     0xAF5,  // 48: Imperial wall (Structures, rank 5, value 98, weight 36.0)
     0xAF8,  // 49: Imperial wall gate (Structures, rank 5, value 118, weight 37.0)
     0xAFB,  // 50: Stockade wall (Structures, rank 5, value 64, weight 52.0)
@@ -82,29 +82,29 @@ constexpr std::array<std::uint32_t, 104> kKitTokens{ {
     0xBD5,  // 57: Stormcloak banner (Decor, rank 5, value 10, weight 6.1)
     0xBD8,  // 58: Banner post (Decor, rank 5, value 12, weight 11.0)
     0xBDB,  // 59: Builder workbench (Crafting, rank 0, value 27, weight 21.0)
-    0xBDE,  // 60: Trophy board (Decor, rank 0, value 13, weight 10.1)
+    0xBDE,  // 60: Trophy board (Quest, rank 0, value 13, weight 10.1)
     0xBE1,  // 61: Hide lean-to (Structures, rank 0, value 35, weight 19.0)
     0xBE4,  // 62: Drying rack (Crafting, rank 2, value 27, weight 21.0)
     0xBE7,  // 63: Fletching bench (Crafting, rank 2, value 40, weight 24.0)
-    0xBEA,  // 64: Weapon rack (Storage, rank 2, value 34, weight 22.0)
-    0xBED,  // 65: Training dummy (Crafting, rank 2, value 50, weight 34.0)
-    0xBF0,  // 66: Blood chalice (Crafting, rank 2, value 17, weight 11.0)
-    0xBF3,  // 67: Hitching post (Decor, rank 0, value 18, weight 15.1)
-    0xBF6,  // 68: Cat's Eye totem (Decor, rank 1, value 35, weight 6.0)
+    0xBEA,  // 64: Weapon rack (Decor, rank 2, value 34, weight 22.0)
+    0xBED,  // 65: Training dummy (Camp, rank 2, value 50, weight 34.0)
+    0xBF0,  // 66: Blood chalice (Quest, rank 2, value 17, weight 11.0)
+    0xBF3,  // 67: Hitching post (Camp, rank 0, value 18, weight 15.1)
+    0xBF6,  // 68: Cat's Eye totem (Quest, rank 1, value 35, weight 6.0)
     0xBF9,  // 69: Hunter's chest (Storage, rank 1, value 34, weight 22.0)
-    0xBFC,  // 70: Bow rack (Storage, rank 2, value 27, weight 21.0)
+    0xBFC,  // 70: Bow rack (Decor, rank 2, value 27, weight 21.0)
     0xBFF,  // 71: Caravan trunk (Storage, rank 1, value 40, weight 24.0)
     0xCF2,  // 72: Arcane altar (Crafting, rank 2, value 80, weight 4.0)
-    0xCF6,  // 73: Ward totem (Lair, rank 2, value 114, weight 8.2)
-    0xCF9,  // 74: Heart of Mercy (Lair, rank 3, value 76, weight 6.0)
-    0xCFC,  // 75: Heart of Stone (Lair, rank 3, value 102, weight 9.0)
-    0xCFF,  // 76: Heart of Sigils (Lair, rank 3, value 101, weight 7.0)
-    0xD2B,  // 77: Tonal Heart (Lair, rank 3, value 108, weight 8.0)
-    0xD2E,  // 78: Heart of Flame (Lair, rank 3, value 62, weight 26.0)
-    0xD31,  // 79: Heart of Veils (Lair, rank 3, value 83, weight 5.5)
-    0xD35,  // 80: Lesser ward bubble (Lair, rank 2, value 200, weight 1.9)
-    0xD38,  // 81: Ward bubble (Lair, rank 2, value 430, weight 2.9)
-    0xD3B,  // 82: Greater ward bubble (Lair, rank 2, value 840, weight 3.3)
+    0xCF6,  // 73: Ward totem (Wards, rank 2, value 114, weight 8.2)
+    0xCF9,  // 74: Heart of Mercy (Quest, rank 3, value 76, weight 6.0)
+    0xCFC,  // 75: Heart of Stone (Quest, rank 3, value 102, weight 9.0)
+    0xCFF,  // 76: Heart of Sigils (Quest, rank 3, value 101, weight 7.0)
+    0xD2B,  // 77: Tonal Heart (Quest, rank 3, value 108, weight 8.0)
+    0xD2E,  // 78: Heart of Flame (Quest, rank 3, value 62, weight 26.0)
+    0xD31,  // 79: Heart of Veils (Quest, rank 3, value 83, weight 5.5)
+    0xD35,  // 80: Lesser ward bubble (Wards, rank 2, value 200, weight 1.9)
+    0xD38,  // 81: Ward bubble (Wards, rank 2, value 430, weight 2.9)
+    0xD3B,  // 82: Greater ward bubble (Wards, rank 2, value 840, weight 3.3)
     0xA36,  // 83: Stool (FurnRough, rank 1, value 5, weight 5.0)
     0xA39,  // 84: Rough bench (FurnRough, rank 1, value 10, weight 10.0)
     0xA3C,  // 85: Rough table (FurnRough, rank 1, value 10, weight 10.0)
@@ -119,13 +119,19 @@ constexpr std::array<std::uint32_t, 104> kKitTokens{ {
     0xE39,  // 94: Noble bench (FurnNoble, rank 4, value 90, weight 36.0)
     0xE3C,  // 95: Noble table (FurnNoble, rank 4, value 92, weight 34.0)
     0xFCE,  // 96: Wood chopping block (Crafting, rank 0, value 12, weight 6.0)
-    0xFD1,  // 97: Stone fire pit (Crafting, rank 1, value 34, weight 22.0)
-    0xF1A,  // 98: Alchemy totem (Crafting, rank 2, value 36, weight 10.4)
-    0xF1D,  // 99: Garden planter (Crafting, rank 1, value 23, weight 20.1)
-    0xF21,  // 100: Large garden planter (Crafting, rank 2, value 60, weight 42.2)
-    0xF2A,  // 101: Route planning table (Crafting, rank 2, value 43, weight 31.2)
-    0xE08,  // 102: Camp well (Structures, rank 0, value 49, weight 33.0)
+    0xFD1,  // 97: Stone fire pit (Camp, rank 1, value 34, weight 22.0)
+    0xF1A,  // 98: Alchemy totem (Quest, rank 2, value 36, weight 10.4)
+    0xF1D,  // 99: Garden planter (Farming, rank 1, value 23, weight 20.1)
+    0xF21,  // 100: Large garden planter (Farming, rank 2, value 60, weight 42.2)
+    0xF2A,  // 101: Route planning table (Camp, rank 2, value 43, weight 31.2)
+    0xE08,  // 102: Camp well (Camp, rank 0, value 49, weight 33.0)
     0xF52,  // 103: Supplies chest (Storage, rank 0, value 50, weight 32.2)
+    0xF57,  // 104: Lamp post (Lighting, rank 0, value 24, weight 12.0)
+    0x80C,  // 105: Standing sconce (Lighting, rank 2, value 54, weight 4.0)
+    0x80F,  // 106: Candelabra (Lighting, rank 0, value 14, weight 2.0)
+    0xD69,  // 107: Tall candelabra (Lighting, rank 2, value 21, weight 3.0)
+    0xD6C,  // 108: Fire bowl (Lighting, rank 0, value 19, weight 7.0)
+    0xD6F,  // 109: Windhelm brazier (Lighting, rank 2, value 33, weight 9.0)
 } };
 
 struct GateDef { std::uint32_t glob; const char* plugin; std::uint32_t quest; std::uint16_t stage; const char* edid; const char* did; };
@@ -135,13 +141,16 @@ constexpr std::array<GateDef, 4> kGates{ {
     GateDef{ 0xE5F, "Dawnguard.esm", 0x00594C, 200, "DLC1VampireBaseIntro", "finished The Bloodstone Chalice" },
     GateDef{ 0xA35, "Skyrim.esm", 0x000000, 0, "HouseKey", "own a house" },
 } };
-constexpr std::array<std::int8_t, 104> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 3, 3, 3, 3, -1, -1, -1, -1, -1, -1, -1, -1 } };
+constexpr std::array<std::int8_t, 110> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 3, 3, 3, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 } };
 
-constexpr std::array<std::uint8_t, 104> kKitListedLocked{ { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } };  // 0.46.0 listed while locked
+constexpr std::array<std::uint8_t, 110> kKitListedLocked{ { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } };  // 0.46.0 listed while locked
 
-constexpr std::array<std::uint32_t, 46> kTakeTokens{ {
+constexpr std::array<std::uint32_t, 58> kTakeTokens{ {
     0xD3E,  // Take down: shelter
     0xEE0,  // Take down: beds
+    0xDCC,  // Take down: beds
+    0xDCE,  // Take down: beds
+    0xE79,  // Take down: beds
     0xEE2,  // Take down: floors
     0xEE4,  // Take down: platform
     0xEE6,  // Take down: storage
@@ -151,8 +160,17 @@ constexpr std::array<std::uint32_t, 46> kTakeTokens{ {
     0xEEE,  // Take down: totem
     0xEF0,  // Take down: lights
     0xEF2,  // Take down: seats
+    0xE7B,  // Take down: seats
+    0xE7D,  // Take down: seats
+    0xEDC,  // Take down: seats
     0xEF4,  // Take down: table
+    0xEDE,  // Take down: table
+    0xF06,  // Take down: table
+    0x96B,  // Take down: table
     0xEF6,  // Take down: shelf
+    0x96D,  // Take down: shelf
+    0x96F,  // Take down: shelf
+    0x99C,  // Take down: shelf
     0xEF8,  // Take down: decor
     0xEFA,  // Take down: hitching post
     0xEFC,  // Take down: tanning rack
@@ -187,8 +205,8 @@ constexpr std::array<std::uint32_t, 46> kTakeTokens{ {
     0xF2D,  // Take down: route table
     0xE0B,  // Take down: well
 } };
-constexpr std::array<const char*, 46> kTakeGroups{ { "shelter", "beds", "floors", "platform", "storage", "cooking", "woodpile", "trophy board", "totem", "lights", "seats", "table", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep", "long bench", "fire pit", "chopping block", "alchemy totem", "planters", "route table", "well" } };
-constexpr std::array<std::uint32_t, 46> kTakeVisGlobs{ { 0xFEB, 0xFEC, 0xFED, 0xFEE, 0xFEF, 0xFF0, 0xFF1, 0xFF2, 0xFF3, 0xFF4, 0xFF5, 0xFF6, 0xFF7, 0xFF8, 0xFF9, 0xFFA, 0xFFB, 0xFFC, 0xFFD, 0xFFE, 0xFFF, 0xC35, 0xC36, 0xC37, 0xC38, 0xC39, 0xC3A, 0xC3B, 0xC3C, 0xC3D, 0xC3E, 0xC3F, 0xE53, 0xE54, 0xE55, 0xE56, 0xE57, 0xE58, 0xE59, 0xE49, 0xFD6, 0xF18, 0xF26, 0xF29, 0xF2F, 0xE0D } };
+constexpr std::array<const char*, 58> kTakeGroups{ { "shelter", "beds", "beds", "beds", "beds", "floors", "platform", "storage", "cooking", "woodpile", "trophy board", "totem", "lights", "seats", "seats", "seats", "seats", "table", "table", "table", "table", "shelf", "shelf", "shelf", "shelf", "decor", "hitching post", "tanning rack", "drying rack", "grindstone", "smithing workbench", "anvil", "smelter", "alchemy lab", "arcane enchanter", "arcane altar", "blood chalice", "fletching bench", "bow rack", "weapon rack", "training dummy", "ward bubble", "ward totem", "lair heart", "halls", "fence", "stakes", "walls", "gate", "towers", "keep", "long bench", "fire pit", "chopping block", "alchemy totem", "planters", "route table", "well" } };
+constexpr std::array<std::uint32_t, 58> kTakeVisGlobs{ { 0xFEB, 0xFEC, 0xFEC, 0xFEC, 0xFEC, 0xFED, 0xFEE, 0xFEF, 0xFF0, 0xFF1, 0xFF2, 0xFF3, 0xFF4, 0xFF5, 0xFF5, 0xFF5, 0xFF5, 0xFF6, 0xFF6, 0xFF6, 0xFF6, 0xFF7, 0xFF7, 0xFF7, 0xFF7, 0xFF8, 0xFF9, 0xFFA, 0xFFB, 0xFFC, 0xFFD, 0xFFE, 0xFFF, 0xC35, 0xC36, 0xC37, 0xC38, 0xC39, 0xC3A, 0xC3B, 0xC3C, 0xC3D, 0xC3E, 0xC3F, 0xE53, 0xE54, 0xE55, 0xE56, 0xE57, 0xE58, 0xE59, 0xE49, 0xFD6, 0xF18, 0xF26, 0xF29, 0xF2F, 0xE0D } };
 
 constexpr std::uint32_t kFoundTierGlob = 0xFCA, kTakeAnyGlob = 0xFCB, kWardBuiltGlob = 0xFCC, kWardColourGlob = 0xFCD;
 constexpr std::uint32_t kTakeEverythingToken = 0xFE7, kTakeFoundationToken = 0xFE9;
@@ -228,6 +246,6 @@ constexpr std::uint32_t kHorsefeed = 0xE0E;  // 0.43.0 HW_Horsefeed (MISC): one 
 
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 
-constexpr std::array<const char*, 15> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Hall Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons", "Camper's Guide", "Take down" } };
-constexpr std::array<std::uint8_t, 104> kKitFolderOf{ { 3, 9, 8, 10, 11, 11, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 7, 9, 9, 9, 9, 11, 11, 0, 0, 0, 0, 0, 0, 4, 6, 5, 8, 9, 9, 7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 9, 10, 0, 9, 9, 8, 9, 9, 10, 10, 8, 8, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 0, 8 } };
-constexpr std::array<std::uint16_t, 104> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };
+constexpr std::array<const char*, 17> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Storage", "Crafting Stations", "Farming", "Camp Utilities", "Decor", "Lighting", "Wards", "Quest Items", "Camper's Guide", "Take down" } };
+constexpr std::array<std::uint8_t, 110> kKitFolderOf{ { 3, 8, 7, 11, 12, 12, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 11, 9, 8, 8, 8, 8, 8, 12, 12, 0, 0, 0, 0, 0, 0, 4, 6, 5, 7, 8, 8, 6, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 11, 11, 11, 8, 14, 0, 8, 8, 11, 10, 14, 10, 14, 7, 11, 7, 8, 13, 14, 14, 14, 14, 14, 14, 13, 13, 13, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6, 8, 10, 14, 9, 9, 10, 10, 7, 12, 12, 12, 12, 12, 12 } };
+constexpr std::array<std::uint16_t, 110> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };

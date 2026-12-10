@@ -140,6 +140,7 @@ namespace HW::Sites
 
     void ForEachArrangeable(const Arrange::Visit& a_fn);
     void OpenBuilding(RE::FormID a_bench);
+    void OpenLedger();  // 0.47.0 (GGMA-196 #17): the camp ledger (camp styles: unlocks, dedication, what each gives)
     // 0.36.0 camp crafting (docs/plans/camp-crafting.md): the camp or base you stand at, whose layout a crafted piece
     // builds into (main thread). A base first, then your camp.
     struct CraftHome
@@ -161,6 +162,7 @@ namespace HW::Sites
     std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range
     std::vector<TestLine> TestLairHearts();
     std::vector<TestLine> TestSlots();       // 0.36.0: every catalog piece has a spot; a crafted piece builds into it, a variant swaps; the bedroll
+    std::vector<TestLine> TestGgma196();     // 0.47.0: the GGMA-196 fixes (foundations, delete keys, camp ledger, warmth, Predator Vision)
     std::vector<TestLine> TestGarden();      // 0.38.0: the Alchemy totem (camp brews worth double) and the garden planters
     std::vector<TestLine> TestPitch();       // 0.42.0: the Set up Camp rules (enemies, interiors)
     std::vector<TestLine> TestWell();        // 0.41.0: the camp well (Tears of Kyne refills waterskins at it)

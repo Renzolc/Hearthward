@@ -77,6 +77,7 @@ namespace HW::Arrange
     bool CampfireSpot(std::uint32_t a_owner, float& a_x, float& a_y);  // 0.44.0: where you moved the camp's fire (camp frame); false: its own spot
     bool FirePitStanding();  // 0.37.4: the stone fire pit stands round the campfire (the campfire's own round stones are hidden then)
     void        FoundationFit(std::uint32_t a_owner, float& a_flat, float& a_clear);  // 0.37.3: the levelled and the cleared radius its foundation needs (0: none)
+    float       FoundationRadius(std::uint32_t a_owner);  // 0.47.0: the radius of the owner's foundation (its tier; the small dirt pad when none)
     std::size_t ResetCampLayout();  // MCM: forget where you put the camp's pieces; they go back to their own spots
     RE::TESBoundObject* Horsefeed();  // 0.43.0 HW_Horsefeed (MISC): one per Route Planning Table trip
 

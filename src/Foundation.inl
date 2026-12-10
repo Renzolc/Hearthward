@@ -596,6 +596,10 @@ bool PinnedPiece(RE::FormID a_id, std::string& a_why)
         a_why = "The fire pit stays round your campfire.";
         return true;
     }
+    if (g && std::string_view(g->name) == "cooking") {  // 0.47.0 (GGMA-196 #6)
+        a_why = "The cooking spit stays over your campfire; move the campfire and it follows.";
+        return true;
+    }
     return false;
 }
 
@@ -609,7 +613,7 @@ void AssignSlot(RE::FormID a_id, const Free& a_f)
         return;
     }
     const auto gi = GroupIndex(g);
-    if (std::string_view(g->name) == "fire pit") {  // 0.45.0: the pit's spot is wherever the campfire is; it holds the group's one spot
+    if (std::string_view(g->name) == "fire pit" || std::string_view(g->name) == "cooking") {  // 0.45.0 (0.47.0: and the spit): the pit's spot is wherever the campfire is; it holds the group's one spot
         g_slotOf[a_id] = { gi, 0 };
         return;
     }
@@ -634,6 +638,13 @@ void AssignSlot(RE::FormID a_id, const Free& a_f)
         }
         const auto close = [&](const std::pair<float, float>& a_p) { return std::hypot(a_f.spot.x - a_p.first, a_f.spot.y - a_p.second) < 60.0f; };
         if (std::ranges::any_of(SlotPlaces(*g, k), close)) {
+            g_slotOf[a_id] = { gi, static_cast<std::uint16_t>(k) };
+            return;
+        }
+    }
+    // 0.47.0 (GGMA-196 #14): moved far from every place of its group, it still holds the first free spot (its take-down finds it)
+    for (std::size_t k = 0; k < g->spots.size(); ++k) {
+        if (!taken[k]) {
             g_slotOf[a_id] = { gi, static_cast<std::uint16_t>(k) };
             return;
         }
@@ -940,6 +951,7 @@ struct FireMoveState
     std::int32_t      kind{ -1 };
     std::uint32_t     owner{ 0 };
     clock::time_point at{};
+    RE::FormID        held{ 0 };  // 0.47.0: the campfire held with the move key like any piece
 };
 FireMoveState g_fireMove;
 float         FireMaxR(std::int32_t a_kind, std::uint32_t a_owner)
@@ -949,17 +961,88 @@ float         FireMaxR(std::int32_t a_kind, std::uint32_t a_owner)
     }
     return std::max(120.0f, Bundles::CampFlatRadius(a_kind) - 100.0f);
 }
+// 0.47.0 (GGMA-196 #16): the move key on the campfire picks it up like any piece (it follows the crosshair with the green / red
+// fit glow, turns, and Esc / the put-back key leave it). Set down, it goes back for a moment and is laid again where you set it
+// (Campfire's flames and light come with it), and the stone fire pit and the cooking spit follow it at once and again once the
+// relaid fire stands. Its spot is saved in the camp's frame (HWF1), the same frame the spots use.
 bool FireMoveBegin(RE::TESObjectREFR* a_ref)
 {
     std::int32_t kind = -1;
-    if (!a_ref || !Bundles::CampfireKindOf(a_ref->GetFormID(), kind)) {
+    auto*        p = RE::PlayerCharacter::GetSingleton();
+    if (!a_ref || !p || !Bundles::CampfireKindOf(a_ref->GetFormID(), kind)) {
         return false;
     }
-    g_fireMove = { true, kind, OwnerId('C', std::to_string(kind)), clock::now() };
-    Sounds::Play(Sounds::Cue::Move);
-    Notify("Moving the campfire: walk to where you want it and press the move key again. Press it on the campfire to leave it where it is.");
-    logger::info("Arrange: campfire {:08X} (camp kind {}) picked to move", a_ref->GetFormID(), kind);
+    g_fireMove = { false, kind, OwnerId('C', std::to_string(kind)), clock::now(), a_ref->GetFormID() };
+    logger::info("Arrange: campfire {:08X} (camp kind {}) picked up to move", a_ref->GetFormID(), kind);
+    Hold(p, a_ref);
     return true;
+}
+bool FireHeld() { return g_fireMove.held && g_holding && g_held.ref == g_fireMove.held; }
+// the campfire goes to (a_tx, a_ty) in the world: laid again there, the pit and the spit with it
+bool FireMoveTo(const FireMoveState& a_m, float a_tx, float a_ty)
+{
+    const auto fit = g_frames.find(a_m.owner);
+    RE::NiPoint3 from;
+    if (fit == g_frames.end() || !Bundles::CampfireAtKind(a_m.kind, from)) {
+        Notify("The campfire moves only while you are at its camp.");
+        return false;
+    }
+    const auto& fr = fit->second;
+    float       lx = 0.0f, ly = 0.0f;
+    ToLocal(fr.heading, a_tx - fr.center.x, a_ty - fr.center.y, lx, ly);
+    const float d = std::hypot(lx, ly), maxR = FireMaxR(a_m.kind, a_m.owner);
+    if (d > maxR + 600.0f) {
+        Notify("That is too far from your camp. Set the campfire down on the camp's ground.");
+        return false;
+    }
+    const bool pulled = d > maxR;
+    if (pulled) {
+        lx *= maxR / d, ly *= maxR / d;
+    }
+    const auto old = g_fireAt.find(a_m.owner);
+    const std::optional<std::pair<float, float>> before = old != g_fireAt.end() ? std::optional{ old->second } : std::nullopt;
+    g_fireAt[a_m.owner] = { lx, ly };
+    if (!Bundles::RelayCampfire(a_m.kind)) {
+        if (before) {
+            g_fireAt[a_m.owner] = *before;
+        } else {
+            g_fireAt.erase(a_m.owner);
+        }
+        Notify("The campfire could not be laid there.");
+        return false;
+    }
+    // 0.45.0 (bug 5): the stone fire pit (0.47.0: and the cooking spit) follow the fire wherever it went, and their saved spot is the
+    // fire's, so a pack-up and pitch, or a save and reload, put them back round the fire. The relaid fire may take a frame to stand,
+    // so they are centred again once the fire is in (SlotsTick).
+    std::size_t pits = CentrePitsOnFire(a_m.owner, "the campfire moved");
+    g_pitAfterFireAt = clock::now() + 2s;
+    Sounds::Play(Sounds::Cue::Place);
+    Notify(std::format("The campfire is moved{}. It is laid there again whenever you pitch this camp (Reset camp layout puts it back).",
+        pulled ? " (to the edge of the floor)" : ""));
+    logger::info("Arrange: campfire moved to ({:.0f}, {:.0f}) in its camp's frame{}{}", lx, ly, pulled ? ", pulled in onto the floor" : "",
+        pits ? ", its fire pit / cooking spit followed" : "");
+    return true;
+}
+// set down (or put back) while the campfire is held: it goes back to where it was, then is laid again where you set it
+void FireSetDown(bool a_restore, RE::TESObjectREFR* a_r)
+{
+    const auto m = g_fireMove;
+    g_fireMove = {};
+    const auto to = a_r ? a_r->GetPosition() : RE::NiPoint3{};
+    if (a_r) {
+        a_r->SetPosition(g_held.fromPos);
+        a_r->SetAngle(g_held.fromAng);
+        Sync3D(a_r);
+    }
+    if (a_restore || !a_r) {
+        Notify("The campfire stays where it is.");
+        return;
+    }
+    if (std::hypot(to.x - g_held.fromPos.x, to.y - g_held.fromPos.y) < 4.0f) {
+        Notify("The campfire stays where it is.");
+        return;
+    }
+    FireMoveTo(m, to.x, to.y);
 }
 bool FireMoveFinish(RE::PlayerCharacter* a_player)
 {
@@ -971,57 +1054,9 @@ bool FireMoveFinish(RE::PlayerCharacter* a_player)
     if (clock::now() - m.at > 180s || !a_player) {
         return false;  // long ago: the key does what it always does
     }
-    std::int32_t k = -1;
-    if (auto* aimed = LookedAt(); aimed && Bundles::CampfireKindOf(aimed->GetFormID(), k)) {
-        Notify("The campfire stays where it is.");
-        return true;
-    }
-    const auto fit = g_frames.find(m.owner);
-    RE::NiPoint3 from;
-    if (fit == g_frames.end() || !Bundles::CampfireAtKind(m.kind, from)) {
-        Notify("The campfire moves only while you are at its camp.");
-        return true;
-    }
-    const auto& fr = fit->second;
     const auto  pp = a_player->GetPosition();
     const float a = a_player->GetAngleZ();
-    const float tx = pp.x + 110.0f * std::sin(a), ty = pp.y + 110.0f * std::cos(a);  // just in front of you
-    float       lx = 0.0f, ly = 0.0f;
-    ToLocal(fr.heading, tx - fr.center.x, ty - fr.center.y, lx, ly);
-    const float d = std::hypot(lx, ly), maxR = FireMaxR(m.kind, m.owner);
-    if (d > maxR + 600.0f) {
-        Notify("That is too far from your camp. Stand on it where the campfire should go.");
-        return true;
-    }
-    const bool pulled = d > maxR;
-    if (pulled) {
-        lx *= maxR / d, ly *= maxR / d;
-    }
-    const auto old = g_fireAt.find(m.owner);
-    const std::optional<std::pair<float, float>> before = old != g_fireAt.end() ? std::optional{ old->second } : std::nullopt;
-    g_fireAt[m.owner] = { lx, ly };
-    if (!Bundles::RelayCampfire(m.kind)) {
-        if (before) {
-            g_fireAt[m.owner] = *before;
-        } else {
-            g_fireAt.erase(m.owner);
-        }
-        Notify("The campfire could not be laid there.");
-        return true;
-    }
-    float wx = 0.0f, wy = 0.0f;
-    ToWorld(fr.heading, lx, ly, wx, wy);
-    const RE::NiPoint3 to{ fr.center.x + wx, fr.center.y + wy, fr.center.z };
-    (void)to;
-    // 0.45.0 (bug 5): the stone fire pit follows the fire wherever it went (no 400-unit limit), and its saved spot is the fire's,
-    // so a pack-up and pitch, or a save and reload, put it back round the fire. The relaid fire may take a frame to stand, so
-    // it is centred again once the fire is in (SlotsTick).
-    std::size_t pits = CentrePitsOnFire(m.owner, "the campfire moved");
-    g_pitAfterFireAt = clock::now() + 2s;
-    Sounds::Play(Sounds::Cue::Place);
-    Notify(std::format("The campfire is moved{}. It is laid there again whenever you pitch this camp (Reset camp layout puts it back).",
-        pulled ? " (to the edge of the floor)" : ""));
-    logger::info("Arrange: campfire moved to ({:.0f}, {:.0f}) in its camp's frame{}{}", lx, ly, pulled ? ", pulled in onto the floor" : "", pits ? ", its stone fire pit followed" : "");
+    FireMoveTo(m, pp.x + 110.0f * std::sin(a), pp.y + 110.0f * std::cos(a));  // (0.44.0's two-press move: just in front of you)
     return true;
 }
 
@@ -1429,6 +1464,9 @@ bool FoundLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
         if (s.tier >= 1 && s.tier <= 3) {  // 0.37.3: a raised square platform (84 units high) becomes a Nordic carved disc
             g_foundMigrate[owner] = 84.0f;
             logger::info("Foundation: saved raised platform tier {} becomes the {} (the camp is lowered onto it when it next loads)", s.tier, FM::Label(FM::Migrate(s.tier)));
+        }
+        if (int pm = 0, pz = 0; FM::Decode(s.tier, pm, pz) && pm == FM::kPelt) {  // 0.47.0 (GGMA-196 #10)
+            logger::info("Foundation: saved {} is retired; it becomes the {} (the hides are not laid)", FM::Label(s.tier), FM::Label(FM::Migrate(s.tier)));
         }
         s.tier = static_cast<std::uint8_t>(FM::ClampTier(s.tier));
         if (a_version < 3 && s.up && !g_foundMigrate.contains(owner)) {
