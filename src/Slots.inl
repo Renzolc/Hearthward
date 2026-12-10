@@ -299,8 +299,8 @@ std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
     for (auto& [id, f] : g_free) {
         const auto* g = IsCat(f.piece) ? SlotGroupOf(f.piece) : nullptr;
         auto*       r = g && f.placed && f.spot.owner == a_owner && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
-        if (!r) {
-            continue;
+        if (!r || std::string_view(g->name) == "fire pit") {
+            continue;  // 0.45.0: the fire pit has no layout spot of its own: it is centred on the campfire (below)
         }
         std::size_t k = g->spots.size();
         for (std::size_t i = 0; i < g->spots.size() && k == g->spots.size(); ++i) {
@@ -335,6 +335,7 @@ std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
         ++n;
         logger::info("Camp crafting: {} ({:08X}) set in its {} spot ({:.0f}, {:.0f}, yaw {:.0f})", LabelOf(f.piece, f.form), id, g->name, s.x, s.y, yaw * 180.0f / kPi);
     }
+    n += CentrePitsOnFire(a_owner, "layout pass");
     return n;
 }
 std::string SlotText(std::uint16_t a_piece)
@@ -424,11 +425,9 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     f.spot.x = lx, f.spot.y = ly;  // exactly the spot, so the group finds it again
     g_slotOf[r->GetFormID()] = { gi, static_cast<std::uint16_t>(k) };
     if (label == "Stone fire pit") {  // 0.37.3: laid round the campfire itself (the fire, its light and its cooking untouched)
-        if (RE::NiPoint3 fire; Bundles::CampfireAt(fire) && std::hypot(fire.x - at.x, fire.y - at.y) < 400.0f) {
-            r->SetPosition(RE::NiPoint3{ fire.x, fire.y, FoundFloorFor(r, fire.x, fire.y, fr.center.z) });
-            Sync3D(r);
-            logger::info("Camp crafting: the stone fire pit is centred on the campfire at ({:.0f},{:.0f},{:.0f}), scale {:.2f}", fire.x, fire.y, r->GetPosition().z, r->GetScale());
-        }
+        // 0.45.0 (bug 5): wherever the fire stands (no 400-unit limit), and the pit's spot is the fire's
+        CentrePitsOnFire(h.owner, "crafted");
+        logger::info("Camp crafting: the stone fire pit is at ({:.0f},{:.0f},{:.0f}), scale {:.2f}", r->GetPosition().x, r->GetPosition().y, r->GetPosition().z, r->GetScale());
     }
     g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit") ? 0 : r->GetFormID();  // a ward bubble is centred on the camp, the fire pit on the fire: not placed by hand
     MoveExtras(f, r);
@@ -669,17 +668,33 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     const auto f = g_frames.find(camp);
     const bool up = f != g_frames.end() && now - f->second.seen < 5s && Bundles::CampStanding(4);  // 0.37.2: a frame seen just before a pack-up is not a camp
     if (up && !g_slotCampUp) {
-        g_slotRedeployAt = now + 3s;
-        g_slotRelayoutAt = now + 15s;  // after the redeploy and its floor snap: pieces in older spots go to the layout's
+        // 0.45.0 (bug 1): one pitch sequence. The pieces come back once the foundation and the campfire are in (PitchReady), and the
+        // layout pass runs straight after them (it was a separate pass 15 s later that moved pieces a second time).
+        g_slotRedeployAt = now + 1s;
+        g_slotRelayoutAt = {};
+        g_pitchStart = now;
+        g_pitchReadyAt = {};
     }
     g_slotCampUp = up;
     FoundTick(up, now);  // 0.37.0: a camp from before 0.37.0 gets its dirt pad; missing foundation pieces come back
+    PitchCheckTick(now);  // 0.45.0: put-back pieces checked against their spots, set again up to 3 times
+    if (g_pitAfterFireAt != clock::time_point{} && now >= g_pitAfterFireAt) {
+        g_pitAfterFireAt = {};
+        CentrePitsOnFire(camp, "after the campfire move");
+    }
     if (g_slotRedeployAt != clock::time_point{} && now >= g_slotRedeployAt) {
-        g_slotRedeployAt = {};
-        if (std::ranges::any_of(g_stash, [&](const Stashed& s) { return s.hasSpot && s.spot.owner == camp; })) {
-            if (const auto n = PutBackRemembered(); n > 0) {
-                Notify(std::format("Your camp is pitched as you left it: {} piece{} back in place.", n, n == 1 ? "" : "s"));
+        if (!up) {
+            g_slotRedeployAt = {};
+        } else if (!PitchReady(now)) {
+            g_slotRedeployAt = now + 250ms;
+        } else {
+            g_slotRedeployAt = {};
+            if (std::ranges::any_of(g_stash, [&](const Stashed& s) { return s.hasSpot && s.spot.owner == camp; })) {
+                if (const auto n = PutBackRemembered(); n > 0) {
+                    Notify(std::format("Your camp is pitched as you left it: {} piece{} back in place.", n, n == 1 ? "" : "s"));
+                }
             }
+            g_slotRelayoutAt = now;  // the layout pass, at once (it waits only until you stand at the camp)
         }
     }
     if (g_slotRelayoutAt != clock::time_point{} && now >= g_slotRelayoutAt) {

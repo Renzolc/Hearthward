@@ -506,6 +506,46 @@ bool FoundPartsMissing(const FoundState& a_s)
         return !r || r->IsDeleted();
     });
 }
+// 0.45.0 (pitch sequence): the camp's foundation is in: laid, every piece enabled with its 3D and a Havok body. A camp without
+// a foundation piece (a dirt pad tier with nothing laid, indoors tiles not needed) is ready at once.
+bool HasCollision(RE::NiAVObject* a_o, int a_depth = 0)
+{
+    if (!a_o || a_depth > 6) {
+        return false;
+    }
+    if (a_o->collisionObject) {
+        return true;
+    }
+    if (auto* n = a_o->AsNode()) {
+        for (auto& c : n->GetChildren()) {
+            if (HasCollision(c.get(), a_depth + 1)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+bool FoundReadyFor(std::uint32_t a_owner, std::string& a_wait, bool a_collision)
+{
+    const auto it = g_found.find(a_owner);
+    if (it == g_found.end() || !it->second.up) {
+        a_wait = "the foundation";
+        return false;
+    }
+    const auto& s = it->second;
+    if (FoundPartsMissing(s)) {
+        a_wait = "the foundation's pieces";
+        return false;
+    }
+    for (const auto id : s.parts) {
+        auto* r = Ref(id);
+        if (!r || r->IsDisabled() || !r->Is3DLoaded() || (a_collision && !HasCollision(r->Get3D()))) {
+            a_wait = "the foundation's 3D and collision";
+            return false;
+        }
+    }
+    return true;
+}
 // the walking surface of a standing raised foundation under a world point (false: none there)
 bool FoundTopAt(float a_x, float a_y, float& a_z)
 {
@@ -569,6 +609,10 @@ void AssignSlot(RE::FormID a_id, const Free& a_f)
         return;
     }
     const auto gi = GroupIndex(g);
+    if (std::string_view(g->name) == "fire pit") {  // 0.45.0: the pit's spot is wherever the campfire is; it holds the group's one spot
+        g_slotOf[a_id] = { gi, 0 };
+        return;
+    }
     std::vector<bool> taken(g->spots.size(), false);
     for (const auto& [id, gk] : g_slotOf) {
         if (gk.first == gi && gk.second < taken.size() && id != a_id && Ref(id) && g_free.contains(id) && g_free[id].spot.owner == a_f.spot.owner) {
@@ -968,25 +1012,12 @@ bool FireMoveFinish(RE::PlayerCharacter* a_player)
     float wx = 0.0f, wy = 0.0f;
     ToWorld(fr.heading, lx, ly, wx, wy);
     const RE::NiPoint3 to{ fr.center.x + wx, fr.center.y + wy, fr.center.z };
-    std::size_t        pits = 0;
-    for (auto& [id, f] : g_free) {  // a stone fire pit round the old spot follows the fire
-        auto* r = f.placed ? Ref(id) : nullptr;
-        auto* b = r ? r->GetBaseObject() : nullptr;
-        if (!b || b->GetFormID() != kFirePitBase || r->IsDeleted()) {
-            continue;
-        }
-        const auto rp = r->GetPosition();
-        if (std::hypot(rp.x - from.x, rp.y - from.y) > 400.0f) {
-            continue;
-        }
-        r->SetPosition(RE::NiPoint3{ to.x, to.y, FoundFloorFor(r, to.x, to.y, to.z) });
-        Sync3D(r);
-        const float sx = f.spot.x, sy = f.spot.y;
-        f.spot = SpotOf(r, m.owner, true);
-        f.spot.x = sx, f.spot.y = sy;  // its group spot is unchanged (it is pinned to the fire)
-        MoveExtras(f, r);
-        ++pits;
-    }
+    (void)to;
+    // 0.45.0 (bug 5): the stone fire pit follows the fire wherever it went (no 400-unit limit), and its saved spot is the fire's,
+    // so a pack-up and pitch, or a save and reload, put it back round the fire. The relaid fire may take a frame to stand, so
+    // it is centred again once the fire is in (SlotsTick).
+    std::size_t pits = CentrePitsOnFire(m.owner, "the campfire moved");
+    g_pitAfterFireAt = clock::now() + 2s;
     Sounds::Play(Sounds::Cue::Place);
     Notify(std::format("The campfire is moved{}. It is laid there again whenever you pitch this camp (Reset camp layout puts it back).",
         pulled ? " (to the edge of the floor)" : ""));

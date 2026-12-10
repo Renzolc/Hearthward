@@ -1085,6 +1085,7 @@ namespace HW::Arrange
 
 #include "ArrangeLive.inl"
 #include "FoundationState.inl"
+#include "Pitch.inl"  // 0.45.0 the pitch sequence and the fire pit on the campfire
 #include "BuildKits.inl"
 #include "Slots.inl"
 #include "Foundation.inl"
@@ -1549,6 +1550,9 @@ namespace HW::Arrange
         Scan();
         const auto   now = clock::now();
         std::int32_t n = 0;
+        // 0.45.0 (pitch sequence): structures first, then floors, stations and furniture, lights and decor, the fire pit last
+        std::stable_sort(g_stash.begin(), g_stash.end(), [](const Stashed& a, const Stashed& b) { return PitchRank(a) < PitchRank(b); });
+        std::set<std::uint32_t> pitOwners;
         for (auto it = g_stash.begin(); it != g_stash.end();) {
             const auto fit = it->hasSpot ? g_frames.find(it->spot.owner) : g_frames.end();
             if (fit == g_frames.end() || now - fit->second.seen >= 5s) {
@@ -1568,13 +1572,19 @@ namespace HW::Arrange
             fr.placed = 1;
             fr.spot = it->spot;
             Changed(r);
-            if (it->spot.floor) {
+            if (IsFirePitRef(r)) {
+                pitOwners.insert(it->spot.owner);
+            } else if (it->spot.floor) {
                 g_snapQueue.emplace_back(r->GetFormID(), clock::now() + 10s);
             }
+            PitchCheckQueue(r->GetFormID());
             it = g_stash.erase(it);
             ++n;
         }
-        logger::info("Arrange: {} built piece(s) put back where they stood", n);
+        for (const auto owner : pitOwners) {
+            CentrePitsOnFire(owner, "put back after the pitch");
+        }
+        logger::info("Arrange: {} built piece(s) put back where they stood (in pitch order; each is checked against its spot)", n);
         return n;
     }
     std::size_t ForgetCampPieces()

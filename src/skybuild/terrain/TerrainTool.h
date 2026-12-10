@@ -65,6 +65,9 @@ bool Busy();
 // True if the stroke is in an edited cell or still queued.
 bool HasStroke(std::uint64_t stroke);
 std::uint64_t NewStroke();
+// 0.45.0: a standing site whose ground edit predates the footprint registry (a base from an older save): its disk is kept
+// out of any area restore. Does nothing if the stroke is already known.
+void KeepFootprint(std::uint64_t stroke, RE::FormID world, float x, float y, float radius);
 std::size_t EditedCells();
 std::string Summary();
 } // namespace SkyBuild::Terrain

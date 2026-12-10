@@ -894,21 +894,75 @@
             bool setThermal{ false };   // the totem set HunterCheatThermal (it was 0)
             bool addedNightEye{ false };  // the totem gave the vanilla Night Eye power
         } g_catsEye;
-        RE::SpellItem* PredatorToggle()
+        bool g_stagSenseLogged{ false };
+        // 0.45.0: every Predator Vision form is confirmed, not trusted by its local id alone: it must come from the plugin, have the
+        // right type and, where the game keeps an editor id (globals always; spells with powerofthree's Tweaks), the right editor id;
+        // a spell without one is matched by its name. A form that fails is skipped and logged once.
+        bool PVNameIs(RE::TESForm* a_form, std::string_view a_edid, std::string_view a_name)
         {
-            auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? dh->LookupForm<RE::SpellItem>(kPVThermalToggle, kPredatorVisionPlugin) : nullptr;
+            if (!a_form) {
+                return false;
+            }
+            const std::string_view ed = a_form->GetFormEditorID() ? a_form->GetFormEditorID() : "";
+            if (!ed.empty()) {
+                return ed == a_edid;
+            }
+            const std::string_view nm = a_form->GetName() ? a_form->GetName() : "";
+            return a_name.empty() || nm == a_name;
         }
-        RE::SpellItem* NightToggle()
+        template <class T>
+        T* PVForm(RE::FormID a_id, std::string_view a_plugin, std::string_view a_edid, std::string_view a_name)
         {
+            static std::set<std::string> s_warned;
             auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? dh->LookupForm<RE::SpellItem>(kPVNightToggle, kPredatorVisionPlugin) : nullptr;
+            if (!dh || !dh->LookupModByName(a_plugin)) {
+                return nullptr;
+            }
+            auto* f = dh->LookupForm<T>(a_id, a_plugin);
+            if (f && PVNameIs(f, a_edid, a_name)) {
+                return f;
+            }
+            if (s_warned.insert(std::string(a_edid)).second) {
+                logger::warn("Predator Vision: {} ({:06X} in {}) {}; that part of the integration is skipped", a_edid, a_id, a_plugin,
+                    f ? "has another editor id or name" : "not found");
+            }
+            return nullptr;
         }
+        RE::SpellItem* PredatorToggle() { return PVForm<RE::SpellItem>(kPVThermalToggle, kPredatorVisionPlugin, "HuntersThermalVision", "Hunters Predator Vision"); }
+        RE::SpellItem* NightToggle() { return PVForm<RE::SpellItem>(kPVNightToggle, kPredatorVisionPlugin, "HuntersNightvision", "Hunters Nightvision"); }
         RE::TESGlobal* PVGlobal(RE::FormID a_id)
         {
-            auto* dh = RE::TESDataHandler::GetSingleton();
-            return dh ? dh->LookupForm<RE::TESGlobal>(a_id, kPVPlugin) : nullptr;
+            return PVForm<RE::TESGlobal>(a_id, kPVPlugin, a_id == kPVCheatNV ? "HunterCheatNV" : "HunterCheatThermal", "");
         }
+        // 0.45.0 Sense Dead ("Predator Vision - Sense Dead.esp", master Predator Vision.esp): it has no global or power of its own; it
+        // overrides Predator Vision's GophersThermalVisionSpell (00182B) to add Detect Undead / Machine-Daedra effects. So it is "on"
+        // whenever Predator Vision's thermal sight is on. Present = the plugin is loaded and that spell's winning record carries an
+        // effect from it (checked by file, not assumed).
+        constexpr std::string_view kSenseDeadPlugin = "Predator Vision - Sense Dead.esp"sv;
+        bool SenseDeadPresent()
+        {
+            static int s_known = -1;
+            if (s_known >= 0) {
+                return s_known == 1;
+            }
+            s_known = 0;
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            const auto* file = dh ? dh->LookupModByName(kSenseDeadPlugin) : nullptr;
+            auto* sp = file ? PVForm<RE::SpellItem>(0x00182B, kPredatorVisionPlugin, "GophersThermalVisionSpell", "Thermal Vision") : nullptr;
+            if (sp) {
+                for (auto* e : sp->effects) {
+                    if (e && e->baseEffect && e->baseEffect->GetFile(0) == file) {
+                        s_known = 1;
+                        break;
+                    }
+                }
+            }
+            logger::info("Predator Vision: Sense Dead {}", s_known ? "found (its undead/daedra sense rides on thermal sight)" : file ? "loaded but its effects were not found" : "not installed");
+            return s_known == 1;
+        }
+        // Hunter's Camp rested with the Stag's Blessing (the white stag spared): thermal sight, and with it Sense Dead, while the rest
+        // buff lasts. Only when Sense Dead is installed; without it the blessing gives what it always did.
+        bool StagSenseOn() { return !Settings::Get().prepareUninstall && g_q.stagReward == 1 && Rested() && SenseDeadPresent(); }
         bool TotemStanding()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
@@ -957,8 +1011,18 @@
                     RE::SpellItem* spell;
                     bool&          set;
                 };
-                for (auto& c : { Cheat{ gNV, sNV, g_catsEye.setNV }, Cheat{ gTh, sTh, g_catsEye.setThermal } }) {
-                    if (want) {
+                const bool stag = StagSenseOn();
+                if (stag != g_stagSenseLogged) {
+                    g_stagSenseLogged = stag;
+                    logger::info("Stag's Blessing: Sense Dead {}", stag ? "on while rested" : "off");
+                }
+                struct Want
+                {
+                    Cheat c;
+                    bool  on;
+                };
+                for (auto& [c, on] : { Want{ { gNV, sNV, g_catsEye.setNV }, want }, Want{ { gTh, sTh, g_catsEye.setThermal }, want || stag } }) {
+                    if (on) {
                         if (c.glob->value < 1.0f) {
                             c.glob->value = 1.0f;
                             c.set = true;

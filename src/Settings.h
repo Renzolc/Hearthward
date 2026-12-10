@@ -75,6 +75,8 @@ namespace HW
         float maxClearObjectUnits{ 2048.0f };    // 0.5.1: leave objects larger than this (half-size) alone: cliffs, mountains, roads
         bool  prepareUninstall{ false };         // 0.5.1: pack up a standing lair on load and refuse new ones (then save and uninstall)
         bool  clearGrass{ true };
+        bool  autoLightCampfire{ false };       // 0.45.0: bAutoLightCampfire: Hearthward lights a new camp fire itself (and relights one that burned out); 0 = a new camp's fire is laid cold and Campfire lights it
+        bool  respectCampfireLegality{ false }; // 0.45.0: bRespectCampfireLegality: warn (never refuse) when Campfire says camping here is not allowed
         bool  instantWarmth{ true };
         bool  campingXP{ true };             // 0.7.1: Campfire Camping XP for sleeping in a lair or camp (once per game day)
         float warmthTopUpSeconds{ 5.0f };

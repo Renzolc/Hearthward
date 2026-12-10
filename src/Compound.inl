@@ -1619,6 +1619,9 @@ void BaseLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
         }
         b.ws = Fix(a_intfc, b.ws);
         b.chest = Fix(a_intfc, b.chest);
+        if (b.stroke) {  // 0.45.0: its ground stays out of any camp's area restore
+            SkyBuild::Terrain::KeepFootprint(b.stroke, b.ws, b.center.x, b.center.y, b.hostRadius + 384.0f);
+        }
         if (b.slot < 0 || b.slot >= BD::kSlots || b.type < 2 || b.type >= kTypes || std::ranges::any_of(g_bases, [&b](const Base& o) { return o.slot == b.slot; })) {
             logger::warn("Co-save: HWS1 base {} (slot {}, type {}) dropped", b.inst, b.slot, b.type);
             continue;

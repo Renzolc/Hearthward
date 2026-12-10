@@ -748,12 +748,21 @@ Volume SampleLandscape(RE::TESObjectCELL *cell) {
 struct NotLoaded : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
+// Hearthward 0.45.0 (bug 7): every levelled footprint by its stroke id (world, centre, flat disk + ramp). Saved in the co-save
+// (record TRFP), so a restore after a reload, or with its cells unloaded, still knows the area even though the stroke history
+// is gone. A restore removes its entry; the entries left are the standing sites whose ground a restore must not touch.
+struct Footprint {
+  RE::FormID world{};
+  float x{}, y{}, radius{};
+};
+std::map<std::uint64_t, Footprint> footprints;
 struct Request {
   bool restore{};
   FootprintRequest footprint;
   std::uint64_t stroke{};
   int failures{};
   std::chrono::steady_clock::time_point notBefore{};
+  std::optional<Footprint> area; // 0.45.0: a restore's footprint, when known
 };
 std::deque<Request> requests;
 
@@ -809,9 +818,18 @@ void ProcessLevel(const FootprintRequest &r) {
                r.stroke, r.x, r.y, r.height, r.flatRadius, ramp, count);
 }
 
-void ProcessRestore(std::uint64_t stroke) {
+RE::FormID WorldOf(RE::TESObjectCELL *cell) {
+  const auto world = cell ? cell->GetRuntimeData().worldSpace : nullptr;
+  return world ? world->GetFormID() : 0;
+}
+void ProcessRestore(std::uint64_t stroke, const std::optional<Footprint> &area) {
   std::vector<std::pair<RE::FormID, Volume>> jobs;
-  std::size_t offline{};
+  std::size_t offline{}, byHistory{}, byArea{}, samples{};
+  std::vector<KeptDisk> keep;
+  if (area)
+    for (const auto &[other, fp] : footprints)
+      if (other != stroke && fp.world == area->world)
+        keep.push_back({fp.x, fp.y, fp.radius});
   const Brush selected{{}, 160, false, 0, stroke};
   for (auto it = cells.begin(); it != cells.end();) {
     auto &[id, entry] = *it;
@@ -819,12 +837,25 @@ void ProcessRestore(std::uint64_t stroke) {
     bool changed = false;
     while (!RemoveStroke(volume, selected).empty())
       changed = true;
+    if (changed)
+      ++byHistory;
+    // 0.45.0: whatever the history says, the footprint's area goes back to the cell's original ground (a reload dropped the
+    // history; a level re-queued on load found the ground already level and recorded nothing).
+    const auto cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(id);
+    // An unloaded exterior cell may have no CELL form in memory: then only its position decides (the disk test is per sample).
+    if (area && volume.density && (!cell || WorldOf(cell) == area->world)) {
+      if (const auto n = RestoreDensityArea(volume, {area->x, area->y, 0},
+                                            area->radius, keep)) {
+        changed = true;
+        ++byArea;
+        samples += n;
+      }
+    }
     if (!changed) {
       ++it;
       continue;
     }
     volume.SetBounds();
-    const auto cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(id);
     if (entry.live && Parent(cell) == entry.live->parent.get() &&
         Land(cell) == entry.live->land && cell->GetbhkWorld()) {
       jobs.emplace_back(id, std::move(volume));
@@ -852,8 +883,13 @@ void ProcessRestore(std::uint64_t stroke) {
     pendingHistory = HistoryAction::Restore;
   }
   spdlog::info("Terrain: restoring footprint {}: {} loaded cell(s) rebuilt, {} "
-               "unloaded cell(s) updated.",
-               stroke, count, offline);
+               "unloaded cell(s) updated ({} by stroke history, {} by area: {} "
+               "sample(s) reset{}; {} other standing footprint(s) kept).",
+               stroke, count, offline, byHistory, byArea, samples,
+               area ? std::format(", disk ({:.0f},{:.0f}) r {:.0f}", area->x,
+                                  area->y, area->radius)
+                    : std::string(", area unknown (older save)"),
+               keep.size());
 }
 
 void ProcessRequests() {
@@ -866,7 +902,7 @@ void ProcessRequests() {
     return;
   try {
     if (request.restore)
-      ProcessRestore(request.stroke);
+      ProcessRestore(request.stroke, request.area);
     else
       ProcessLevel(request.footprint);
     requests.pop_front();
@@ -977,6 +1013,13 @@ bool QueueLevel(const FootprintRequest &request, std::string &error) {
   r.stroke = request.stroke;
   requests.push_back(r);
   nextStroke.store(std::max(nextStroke.load(), request.stroke + 1));
+  // 0.45.0: remember the area (a camp that grows keeps the larger disk)
+  auto &fp = footprints[request.stroke];
+  const float radius = request.flatRadius + std::max(request.ramp, Step);
+  if (fp.world != request.world || std::hypot(fp.x - request.x, fp.y - request.y) > 1.F)
+    fp = {request.world, request.x, request.y, radius};
+  else
+    fp.radius = std::max(fp.radius, radius);
   return true;
 }
 void QueueRestore(std::uint64_t stroke) {
@@ -989,6 +1032,10 @@ void QueueRestore(std::uint64_t stroke) {
   Request r;
   r.restore = true;
   r.stroke = stroke;
+  if (const auto fp = footprints.find(stroke); fp != footprints.end()) {
+    r.area = fp->second;
+    footprints.erase(fp);  // no longer a standing site
+  }
   requests.push_back(r);
 }
 bool PaintGrass(RE::FormID world, float x, float y, float radius,
@@ -1002,14 +1049,95 @@ bool PaintGrass(RE::FormID world, float x, float y, float radius,
     return false;
   }
 }
+// 0.45.0: the footprint registry and any restore still queued (TRFP v1): u32 count, then per footprint u64 stroke, u32 world,
+// f32 x, y, radius; then u32 count of queued area restores, each the same five fields. Written after TRRN, so it is read
+// after the terrain record (whose load resets the terrain state).
+constexpr std::uint32_t FootprintRecord = 0x50465254; // TRFP
+void SaveFootprints(SKSE::SerializationInterface *s) {
+  std::vector<std::pair<std::uint64_t, Footprint>> queued;
+  for (const auto &r : requests)
+    if (r.restore && r.area)
+      queued.emplace_back(r.stroke, *r.area);
+  if (!s->OpenRecord(FootprintRecord, 1))
+    return;
+  const auto put = [&](const std::uint64_t stroke, const Footprint &fp) {
+    s->WriteRecordData(&stroke, sizeof(stroke));
+    s->WriteRecordData(&fp.world, sizeof(fp.world));
+    s->WriteRecordData(&fp.x, sizeof(fp.x));
+    s->WriteRecordData(&fp.y, sizeof(fp.y));
+    s->WriteRecordData(&fp.radius, sizeof(fp.radius));
+  };
+  auto count = std::uint32_t(footprints.size());
+  s->WriteRecordData(&count, sizeof(count));
+  for (const auto &[stroke, fp] : footprints)
+    put(stroke, fp);
+  count = std::uint32_t(queued.size());
+  s->WriteRecordData(&count, sizeof(count));
+  for (const auto &[stroke, fp] : queued)
+    put(stroke, fp);
+}
+void LoadFootprints(SKSE::SerializationInterface *s, std::uint32_t version,
+                    std::uint32_t length) {
+  if (version != 1)
+    return;
+  const auto get = [&](auto &v) {
+    if (length < sizeof(v) || s->ReadRecordData(&v, sizeof(v)) != sizeof(v))
+      return false;
+    length -= std::uint32_t(sizeof(v));
+    return true;
+  };
+  const auto one = [&](std::uint64_t &stroke, Footprint &fp) {
+    RE::FormID world{};
+    if (!get(stroke) || !get(world) || !get(fp.x) || !get(fp.y) || !get(fp.radius))
+      return false;
+    fp.world = 0;
+    if (world && !s->ResolveFormID(world, fp.world))
+      fp.world = 0;
+    return std::isfinite(fp.x) && std::isfinite(fp.y) && std::isfinite(fp.radius) &&
+           fp.radius > 0 && fp.radius < 3 * CellSize;
+  };
+  std::uint32_t count{};
+  if (!get(count) || count > 4096)
+    return;
+  for (std::uint32_t i = 0; i < count; ++i) {
+    std::uint64_t stroke{};
+    Footprint fp;
+    if (!one(stroke, fp))
+      return;
+    if (fp.world)
+      footprints[stroke] = fp;
+  }
+  std::size_t restored{};
+  if (get(count) && count <= 4096)
+    for (std::uint32_t i = 0; i < count; ++i) {
+      std::uint64_t stroke{};
+      Footprint fp;
+      if (!one(stroke, fp))
+        break;
+      if (!fp.world)
+        continue;
+      Request r;
+      r.restore = true;
+      r.stroke = stroke;
+      r.area = fp;
+      requests.push_back(r);
+      ++restored;
+    }
+  spdlog::info("Terrain: {} standing footprint(s) known, {} ground restore(s) "
+               "still to do from the co-save.",
+               footprints.size(), restored);
+}
 void SaveAll(SKSE::SerializationInterface *serialization) {
   Save(serialization);
+  SaveFootprints(serialization);
   Grass::Save(serialization);
 }
 bool LoadRecord(SKSE::SerializationInterface *serialization, std::uint32_t type,
                 std::uint32_t version, std::uint32_t length) {
   if (type == SaveRecord)
     Load(serialization, version, length);
+  else if (type == FootprintRecord)
+    LoadFootprints(serialization, version, length);
   else if (type == Grass::ClearSaveRecord)
     Grass::Load(serialization, version, length);
   else
@@ -1030,6 +1158,11 @@ bool HasStroke(std::uint64_t stroke) {
   });
 }
 std::uint64_t NewStroke() { return nextStroke.fetch_add(1); }
+void KeepFootprint(std::uint64_t stroke, RE::FormID world, float x, float y,
+                   float radius) {
+  if (stroke && world && std::isfinite(x) && std::isfinite(y) && radius > 0)
+    footprints.try_emplace(stroke, Footprint{world, x, y, radius});
+}
 std::size_t EditedCells() { return cells.size(); }
 std::string Summary() {
   std::size_t live{};
@@ -1050,8 +1183,10 @@ void Reset(bool preserveGrass) {
   loadRecovery.store(nullptr);
   cells.clear();
   Grass::Clear();
-  if (!preserveGrass)
+  if (!preserveGrass) {
     Grass::ResetPersistent();
+    footprints.clear();  // 0.45.0: a revert (new game, another save); a terrain record load keeps them (TRFP comes after it)
+  }
   converted.store(false);
 }
 void Save(SKSE::SerializationInterface *s) {

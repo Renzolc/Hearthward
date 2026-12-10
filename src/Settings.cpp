@@ -117,6 +117,8 @@ namespace HW
             else if (key == "fmaxclearobjectunits") maxClearObjectUnits = std::clamp(f, 256.0f, 8192.0f);
             else if (key == "bprepareuninstall") prepareUninstall = b;
             else if (key == "bcleargrass") clearGrass = b;
+            else if (key == "bautolightcampfire") autoLightCampfire = b;
+            else if (key == "brespectcampfirelegality") respectCampfireLegality = b;
             else if (key == "binstantwarmth") instantWarmth = b;
             else if (key == "bcampingxp") campingXP = b;
             else if (key == "fwarmthtopupseconds") warmthTopUpSeconds = std::clamp(f, 1.0f, 60.0f);
@@ -380,6 +382,8 @@ namespace HW
             { "Bundles", "bSnapPieces", fb(snapPieces) },
             { "Camp", "bCampBasicOnly", fb(campBasicOnly) },
             { "Camp", "bCampStorage", fb(campStorage) },
+            { "Camp", "bAutoLightCampfire", fb(autoLightCampfire) },
+            { "Camp", "bRespectCampfireLegality", fb(respectCampfireLegality) },
             { "Camp", "bCraftFromStorage", fb(craftFromStorage) },
             { "Camp", "bAlchemyTotem", fb(alchemyTotem) },
             { "Camp", "fAlchemyTotemBonus", ff(alchemyTotemBonus) },

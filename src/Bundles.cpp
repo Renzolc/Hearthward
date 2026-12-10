@@ -19,6 +19,7 @@
 #include "Bundles.h"
 #include "Arrange.h"
 #include "Sounds.h"
+#include <set>
 #include <cstdlib>
 #include "BundleLayouts.h"
 #include <map>
@@ -721,6 +722,47 @@ namespace HW::Bundles
         }
         std::unordered_map<RE::FormID, clock::time_point> g_fireSeen;  // fire ref -> when it was first seen (lit once, 2.5 s later)
         std::unordered_set<RE::FormID>                    g_fireLit;
+        std::unordered_set<std::int32_t>                  g_fireRelight;  // 0.45.0: camp kinds whose fire was burning when it was taken down to be laid again
+        // 0.45.0: bRespectCampfireLegality (default 0). Campfire's CampUtil.LegalToCampHere(abIgnoreSetting = true): the legality of the
+        // player's spot whatever Campfire's own "camping illegal in settled areas" setting says. Only API 1 functions; the answer comes
+        // back on the VM's thread, the warning is shown from the main thread. Without Campfire nothing happens.
+        class LegalityCallback : public RE::BSScript::IStackCallbackFunctor
+        {
+        public:
+            void operator()(RE::BSScript::Variable a_result) override
+            {
+                if (a_result.IsBool() && !a_result.GetBool()) {
+                    QueueMain([] {
+                        logger::info("Campfire legality: camping is not allowed here (warning only)");
+                        Notify("Campfire: camping is not allowed in settled areas. Your camp stands, but guards and owners may not like it.");
+                    });
+                } else {
+                    logger::info("Campfire legality: camping is allowed here");
+                }
+            }
+            bool CanSave() const override { return false; }
+            void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+        };
+        void WarnIfCampingIllegal()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            if (!dh || !vm || !dh->LookupModByName(kCampfirePlugin)) {
+                return;
+            }
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new LegalityCallback());
+            auto* args = RE::MakeFunctionArguments(true);
+            if (!vm->DispatchStaticCall("CampUtil", "LegalToCampHere", args, cb)) {
+                logger::info("Campfire legality: CampUtil.LegalToCampHere could not be called; no warning");
+            }
+        }
+        // 0.45.0: remember a burning fire before Hearthward takes it down to lay it again (a move, a new foundation height)
+        void NoteBurning(std::int32_t a_kind, RE::TESObjectREFR* a_fire)
+        {
+            if (a_fire && CampfireStage(a_fire) == 2) {
+                g_fireRelight.insert(a_kind);
+            }
+        }
         std::int32_t g_sleepXpCamp{ -1 };  // camp the player went to sleep in (any kind), for Campfire Camping XP
         struct PendingDelete
         {
@@ -2330,6 +2372,9 @@ namespace HW::Bundles
             Notify(a_kind == kNeutral ? std::string(indoors ? "You make camp in here: a fire and a workbench. Craft what your camp needs at the workbench."
                                                             : "You make camp: a fire, a few hides to sit on and a workbench. Craft what your camp needs at the workbench.")
                                       : std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
+            if (Settings::Get().respectCampfireLegality && !indoors) {
+                WarnIfCampingIllegal();  // 0.45.0: optional (default off); a warning only, the camp stands
+            }
         }
 
         void PackUp(std::int32_t a_kind, bool a_quiet)
@@ -3937,15 +3982,23 @@ namespace HW::Bundles
                     if (now - seen > 2500ms) {
                         // lit once after placement; later only if it burned out on its own (stage 0 ash or 1 embers). A fire you
                         // put out yourself (stage 3, fuel kept) stays out.
+                        // 0.45.0 (bug 2): only with bAutoLightCampfire=1. By default a new camp's fire is laid cold (Campfire's own
+                        // unlit, unfuelled fire): activating it opens Campfire's fire-lighting (tinder, kindling, fuel from your pack).
+                        // A fire that was burning when Hearthward laid it again (moved, or lifted onto a new foundation) is lit again.
                         static std::unordered_map<RE::FormID, clock::time_point> s_relit;
+                        const bool auto_ = Settings::Get().autoLightCampfire;
                         const bool first = !g_fireLit.contains(ref->GetFormID());
+                        const bool carry = first && g_fireRelight.erase(a_kind) > 0;
                         const auto stage = first ? -1 : CampfireStage(ref);
-                        const bool burnt = !first && (stage == 0 || stage == 1) && now - s_relit[ref->GetFormID()] > 30s;
-                        if (first || burnt) {
+                        const bool burnt = auto_ && !first && (stage == 0 || stage == 1) && now - s_relit[ref->GetFormID()] > 30s;
+                        if (first && !auto_ && !carry) {
+                            g_fireLit.insert(ref->GetFormID());
+                            logger::info("{}: camp fire {:08X} laid cold (bAutoLightCampfire=0); Campfire lights it when you activate it", kDefs[a_kind].id, ref->GetFormID());
+                        } else if (first || burnt) {
                             g_fireLit.insert(ref->GetFormID());
                             s_relit[ref->GetFormID()] = now;
                             logger::info("{}: lighting the camp fire {:08X} ({}{})", kDefs[a_kind].id, ref->GetFormID(), CampfireLight(ref) ? "SetFuel and LightFire sent" : "script or forms not found",
-                                first ? "" : ", it had burnt out");
+                                carry ? ", it was burning before it was laid again" : first ? "" : ", it had burnt out");
                         }
                     }
                 }
@@ -4023,6 +4076,7 @@ namespace HW::Bundles
                 const auto id = c.objects[fireAt];
                 const auto item = c.items[fireAt];
                 if (auto* fire = Ref(id)) {
+                    NoteBurning(kNeutral, fire);
                     if (CampfireTakeDown(fire)) {
                         g_fireCleanup.push_back({ id, clock::now() + 5s });
                     } else {
@@ -5751,6 +5805,7 @@ namespace HW::Bundles
             const auto id = c.objects[k];
             const auto item = c.items[k];
             if (auto* fire = Ref(id)) {
+                NoteBurning(a_kind, fire);
                 if (CampfireTakeDown(fire)) {
                     g_fireCleanup.push_back({ id, clock::now() + 5s });
                 } else {

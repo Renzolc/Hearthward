@@ -97,4 +97,53 @@ inline bool ApplyDensityFootprint(Volume &volume, Vec center, float flatRadius,
             [](const auto &a, const auto &b) { return a.node < b.node; });
   return CommitDensityChanges(volume, marker, updates);
 }
+// Hearthward 0.45.0 (bug 7): restore by area, not by stroke history. Loading a save starts a new undo session (the stroke
+// list is dropped), so a pack-up after a reload found no stroke to remove and left the ground levelled. This puts every
+// sample inside the disk (centre, radius: the footprint's flat disk plus its ramp) back to the cell's original grid,
+// except samples inside any kept disk (another standing site's footprint). It records one marker stroke like any edit.
+// Returns the number of samples reset (0: nothing differed).
+struct KeptDisk {
+  float x{}, y{}, radius{};
+};
+inline std::size_t RestoreDensityArea(Volume &volume, Vec center, float radius,
+                                      const std::vector<KeptDisk> &keep) {
+  if (!volume.density || !Finite(center) || !std::isfinite(radius) ||
+      radius <= 0)
+    return 0;
+  const auto &cache = *volume.density;
+  const auto &grid = *cache.current;
+  const auto &original = *cache.original;
+  if (original.low != grid.low || original.high != grid.high)
+    throw std::runtime_error("Terrain original grid does not match");
+  std::vector<DensityChange> updates;
+  for (int y = 0; y < DensitySide; ++y)
+    for (int x = 0; x < DensitySide; ++x) {
+      const unsigned xy = unsigned(y * DensitySide + x);
+      if (!cache.modified[xy])
+        continue;
+      const float wx = volume.origin.x + (x - 1) * Step;
+      const float wy = volume.origin.y + (y - 1) * Step;
+      if (std::hypot(wx - center.x, wy - center.y) > radius)
+        continue;
+      if (std::any_of(keep.begin(), keep.end(), [&](const KeptDisk &k) {
+            return std::hypot(wx - k.x, wy - k.y) <= k.radius;
+          }))
+        continue;
+      for (int z = grid.low; z <= grid.high; ++z) {
+        const DensityNode node{z, xy};
+        const auto before = grid.At(node), after = original.At(node);
+        if (before != after)
+          updates.push_back({node, before, after});
+      }
+    }
+  if (updates.empty())
+    return 0;
+  std::sort(updates.begin(), updates.end(),
+            [](const auto &a, const auto &b) { return a.node < b.node; });
+  const Brush marker{{center.x, center.y, (grid.low + grid.high) * 0.5F * Step},
+                     std::clamp(radius, 16.F, 512.F), false, 1.F, 0};
+  CommitDensityChanges(volume, marker, updates);
+  return updates.size();
+}
 } // namespace SkyBuild::Terrain
+

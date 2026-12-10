@@ -1,0 +1,210 @@
+// Hearthward - summoned lairs for Skyrim Special Edition (SKSE plugin, uses CommonLibSSE-NG)
+// Copyright (C) 2026 Renzo
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// 0.45.0, included by Arrange.cpp after FoundationState.inl.
+//  * Bug 1, the pitch sequence. Before 0.45.0 a pitched camp's remembered pieces came back on three clocks that knew nothing
+//    of each other: PutBackRemembered 3 s after the frame appeared (while FoundTick could still be laying, raising or levelling
+//    the plinth), a floor snap for floor pieces once their 3D loaded, and SlotRelayout 15 s later moving some again. Now one
+//    sequence: wait until the foundation's pieces are in with their 3D and collision and the campfire stands (then 1 s more,
+//    20 s at most), put the pieces back in order (structures, floors, stations and furniture, lights and decor, the stone fire
+//    pit last, on the campfire), run the layout pass at once, then check every piece against its target (8 units across,
+//    4 in height, its yaw) and set it again, up to 3 times. A piece still off is logged and named in one message.
+//  * Bug 5, the stone fire pit. Its saved spot is now the fire's own spot, and wherever it is laid (crafted, put back after a
+//    pitch, a layout pass, a campfire move) it is centred on the campfire that stands, with no distance limit.
+float FoundFloorFor(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_groundZ);  // Foundation.inl
+bool  FoundReadyFor(std::uint32_t a_owner, std::string& a_wait, bool a_collision);                         // Foundation.inl
+
+bool IsFirePitRef(RE::TESObjectREFR* a_r)
+{
+    auto* b = a_r ? a_r->GetBaseObject() : nullptr;
+    return b && b->GetFormID() == kFirePitBase;
+}
+// every stone fire pit of the camp onto the campfire that stands now; its spot becomes the fire's. 0 when no fire stands.
+std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
+{
+    RE::NiPoint3 fire;
+    if (a_owner != OwnerId('C', "4") || !Bundles::CampfireAt(fire)) {
+        return 0;
+    }
+    const auto fit = g_frames.find(a_owner);
+    if (fit == g_frames.end()) {
+        return 0;
+    }
+    std::size_t n = 0;
+    for (auto& [id, f] : g_free) {
+        auto* r = f.placed && f.spot.owner == a_owner && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
+        if (!r || r->IsDeleted() || !IsFirePitRef(r)) {
+            continue;
+        }
+        const auto  rp = r->GetPosition();
+        const float z = FoundFloorFor(r, fire.x, fire.y, fit->second.center.z) + BottomOffset(r);
+        if (std::hypot(rp.x - fire.x, rp.y - fire.y) >= 2.0f || std::abs(rp.z - z) >= 2.0f) {
+            r->SetPosition(RE::NiPoint3{ fire.x, fire.y, z });
+            Sync3D(r);
+            MoveExtras(f, r);
+            Changed(r);
+            ++n;
+            logger::info("Fire pit: {:08X} centred on the campfire at ({:.0f},{:.0f},{:.0f}) ({}; it was {:.0f} units away)", id, fire.x, fire.y, z, a_why,
+                std::hypot(rp.x - fire.x, rp.y - fire.y));
+        }
+        f.spot = SpotOf(r, a_owner, true);  // its own spot is the fire's: a pack-up stashes it there, a pitch puts it back there
+    }
+    return n;
+}
+
+// ---- the pitch sequence ----
+// order in which put-back pieces are laid: structures (tents, halls, walls, the style pieces), floors, stations and furniture,
+// lights and decor, the stone fire pit last (it is centred on the campfire)
+int PitchRank(const Stashed& a_s)
+{
+    if (!IsCat(a_s.piece)) {
+        return 0;  // a style piece (a whole building)
+    }
+    const auto& p = Catalog::kPieces[a_s.piece];
+    if (p.id == kFirePitBase) {
+        return 5;
+    }
+    const std::string_view cat = Catalog::kCats[p.cat].name;
+    if (cat.starts_with("Tents") || cat.starts_with("Halls") || cat.starts_with("Palisade") || cat.starts_with("Walls") || cat.starts_with("Towers") ||
+        cat.starts_with("Keep") || cat.starts_with("Foundations")) {
+        return 0;
+    }
+    if (cat.starts_with("Floors")) {
+        return 1;
+    }
+    if (cat.starts_with("Crafting") || cat.starts_with("Furniture") || cat.starts_with("Camp basics")) {
+        return 2;
+    }
+    return 3;  // lights, decor, the ward and the lair heart
+}
+struct PitchCheck
+{
+    RE::FormID        id{ 0 };
+    clock::time_point next{};
+    int               tries{ 0 };
+};
+std::vector<PitchCheck>  g_pitchChecks;
+std::vector<std::string> g_pitchOff;   // pieces still off after 3 tries (named once when the checks are done)
+std::size_t              g_pitchFixed{ 0 };
+clock::time_point        g_pitchStart{}, g_pitchReadyAt{};
+clock::time_point        g_pitAfterFireAt{};  // a campfire move: centre the pit again once the relaid fire stands
+void PitchCheckQueue(RE::FormID a_id) { g_pitchChecks.push_back({ a_id, clock::now() + 1500ms, 0 }); }
+// where a put-back piece should stand: its spot in the camp's frame now (the frame may have risen with the foundation)
+bool PitchTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_at, float& a_yaw)
+{
+    const auto fit = g_frames.find(a_f.spot.owner);
+    if (fit == g_frames.end()) {
+        return false;
+    }
+    const auto& fr = fit->second;
+    float       wx = 0.0f, wy = 0.0f;
+    ToWorld(fr.heading, a_f.spot.x, a_f.spot.y, wx, wy);
+    a_at = { fr.center.x + wx, fr.center.y + wy, fr.center.z + a_f.spot.z };
+    if (a_f.spot.floor) {  // on the floor: the same floor the snap finds (the foundation's top, else the ground; not other camp pieces)
+        const bool built = g_free.contains(a_r->GetFormID()) && !g_reg.contains(a_r->GetFormID());
+        a_at.z = FloorAt(a_r, a_at.x, a_at.y, a_r->GetPosition().z - BottomOffset(a_r), built) + BottomOffset(a_r);
+    }
+    a_yaw = fr.heading + a_f.spot.yaw;
+    return true;
+}
+void PitchCheckTick(clock::time_point a_now)
+{
+    if (g_pitchChecks.empty()) {
+        return;
+    }
+    std::erase_if(g_pitchChecks, [&](PitchCheck& c) {
+        if (a_now < c.next) {
+            return false;
+        }
+        auto* r = Ref(c.id);
+        const auto fit = g_free.find(c.id);
+        if (!r || r->IsDeleted() || fit == g_free.end() || (g_holding && c.id == g_held.ref)) {
+            return true;  // gone, or you picked it up
+        }
+        if (!r->Is3DLoaded() && c.tries == 0 && a_now - g_pitchStart < 30s) {
+            c.next = a_now + 1s;
+            return false;  // its 3D first
+        }
+        auto&        f = fit->second;
+        RE::NiPoint3 at;
+        float        yaw = 0.0f;
+        if (IsFirePitRef(r)) {
+            CentrePitsOnFire(f.spot.owner, "pitch check");
+            return true;
+        }
+        if (!PitchTarget(r, f, at, yaw)) {
+            return true;
+        }
+        const auto  pos = r->GetPosition();
+        auto        ang = r->GetAngle();
+        const float dxy = std::hypot(pos.x - at.x, pos.y - at.y), dz = std::abs(pos.z - at.z);
+        const float dyaw = std::abs(std::remainder(ang.z - yaw, 2.0f * kPi));
+        if (dxy <= 8.0f && dz <= 4.0f && dyaw <= 0.035f) {
+            return true;  // where it belongs
+        }
+        if (c.tries >= 3) {
+            const auto label = std::string(LabelOf(f.piece, f.form));
+            logger::warn("Pitch check: {} ({:08X}) still off after 3 tries: {:.0f} across, {:.0f} in height, {:.1f} deg (target {:.0f},{:.0f},{:.0f})", label, c.id, dxy, dz,
+                dyaw * 180.0f / kPi, at.x, at.y, at.z);
+            g_pitchOff.push_back(label);
+            return true;
+        }
+        ++c.tries;
+        ++g_pitchFixed;
+        logger::info("Pitch check: {} ({:08X}) was {:.0f} across, {:.0f} in height, {:.1f} deg off; set again (try {})", LabelOf(f.piece, f.form), c.id, dxy, dz,
+            dyaw * 180.0f / kPi, c.tries);
+        r->SetPosition(at);
+        ang.z = yaw;
+        r->SetAngle(ang);
+        Sync3D(r);
+        MoveExtras(f, r);
+        Changed(r);
+        c.next = a_now + 1500ms;
+        return false;
+    });
+    if (g_pitchChecks.empty()) {
+        logger::info("Pitch check: done; {} correction(s), {} piece(s) still off", g_pitchFixed, g_pitchOff.size());
+        if (!g_pitchOff.empty()) {
+            std::string names;
+            for (std::size_t i = 0; i < g_pitchOff.size() && i < 6; ++i) {
+                names += (i ? ", " : "") + g_pitchOff[i];
+            }
+            if (g_pitchOff.size() > 6) {
+                names += std::format(" and {} more", g_pitchOff.size() - 6);
+            }
+            Notify(std::format("Some camp pieces did not settle in their spots: {}. Use the move key to set them down.", names));
+        }
+        g_pitchOff.clear();
+        g_pitchFixed = 0;
+    }
+}
+// true once the camp can take its pieces: the foundation in (3D and collision) and the campfire standing, then 1 s more.
+// After 20 s it goes ahead anyway (logged), so a camp never waits forever.
+bool PitchReady(clock::time_point a_now)
+{
+    std::string wait;
+    RE::NiPoint3 fire;
+    // collision is waited for 8 s; a foundation piece whose 3D is in but shows no Havok body by then is taken as it is
+    const bool  found = FoundReadyFor(OwnerId('C', "4"), wait, a_now - g_pitchStart < 8s);
+    const bool  lit = Bundles::CampfireAt(fire);
+    if (!lit) {
+        wait = wait.empty() ? "the campfire" : wait + " and the campfire";
+    }
+    if (found && lit) {
+        if (g_pitchReadyAt == clock::time_point{}) {
+            g_pitchReadyAt = a_now;
+        }
+        if (a_now - g_pitchReadyAt >= 1s) {
+            logger::info("Pitch: the foundation and the campfire are in ({:.1f} s after the pitch); putting the pieces back", std::chrono::duration<float>(a_now - g_pitchStart).count());
+            return true;
+        }
+        return false;
+    }
+    g_pitchReadyAt = {};
+    if (a_now - g_pitchStart > 20s) {
+        logger::warn("Pitch: still waiting for {} after 20 s; putting the pieces back anyway", wait);
+        return true;
+    }
+    return false;
+}

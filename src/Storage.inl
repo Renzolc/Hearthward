@@ -331,6 +331,11 @@ public:
             SKSE::GetTaskInterface()->AddTask([opening]() {
                 if (opening) {
                     g_borrowMenuSeen = true;
+                    // 0.45.0 (bug 6): our own test log on every bench open: the runtime, the camp rank the recipes see, the ward gate
+                    const auto v = REL::Module::get().version();
+                    auto*      rank = KitGlob(kKitRankGlob);
+                    auto*      ward = KitGlob(kWardBuiltGlob);
+                    logger::info("Bench open: runtime {}, HW_BuildRank {}, Ward gate {}", v.string("."), rank ? rank->value : -1.0f, ward ? ward->value : -1.0f);
                 } else if (g_borrow.Open()) {
                     BorrowSettle("crafting menu closed");
                 }
