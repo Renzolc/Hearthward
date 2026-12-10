@@ -13,7 +13,9 @@
 [quote]HearthWard is under active development. This is a relaunch of an older mod page, with a great deal rebuilt since (see [b]Why a re-release?[/b] below). New versions will come often, and some of them will change how things work. Saves are carried forward where I can, but this is early software: back up your saves, keep a clean save from before you install, and read the [b]Updating[/b] section before you update. Bug reports with your log file are welcome and are how this gets better.[/quote]
 [quote][b]Updating from 0.39.0 or older?[/b] Since 0.42.0 the plugin and DLL are named [font=Courier New]Hearthward.esp[/font] and [font=Courier New]Hearthward.dll[/font] (they were Renzo-Hearthward.*). Uninstall the old version in your mod manager first so the old files are gone, and never run both. A save made with the old plugin name loses its HearthWard records: pack up your camp before you switch, or start a new game. Settings are read from [font=Courier New]Hearthward.ini[/font]; the old Renzo-Hearthward.ini is still read if there is no new one.[/quote]
 [center][youtube]wHzDEPulanc[/youtube]
-[size=2][i]Showcase video: pitching a camp, crafting foundations, wards and furniture at the workbench, and breaking camp.[/i][/size][/center]
+[size=2][i]Showcase video: pitching a camp, crafting foundations, wards and furniture at the workbench, and breaking camp.[/i][/size]
+[youtube]MjT96a13dFM[/youtube]
+[size=2][i]HearthWard 0.49.1 - Placement Progress: items now place correctly in most cases, a few bugs remain, and progress is being made.[/i][/size][/center]
 
 [line]
 
@@ -558,7 +560,7 @@ Points:
 
 [size=5][b][color=#e8c36a]Requirements[/color][/b][/size]
 [list]
-[*]One download for every supported game version: the same DLL and plugin load on all of them.
+[*]One download supports Skyrim SE 1.5.97, Anniversary Edition 1.6.x and 1.7.x: the installer (Vortex or Mod Organizer 2) asks which game version you have, and the same DLL and plugin load on all of them.
 [list]
 [*][b]Skyrim Special Edition 1.5.97[/b]: [b]SKSE64 2.0.20[/b] and [b]Address Library for SKSE Plugins[/b] (the Special Edition file).
 [*][b]Anniversary Edition 1.6.640 and later[/b], including [b]1.6.1170[/b] (Steam) and [b]1.6.1179[/b] (GOG): the [b]SKSE64[/b] build for your game version (the GOG build on GOG) and [b]Address Library for SKSE Plugins[/b] (the Anniversary Edition / All in One file).
@@ -567,19 +569,33 @@ Points:
 [*]How it was checked: every game address the plugin uses was checked in the Address Library for 1.5.97, 1.6.640, 1.6.659, 1.6.1130, 1.6.1170, 1.6.1179, 1.7.99 and 1.7.104. In-game testing so far is on 1.7.104; on the other versions, please report anything odd with your log.
 [*][b]On SE 1.5.97[/b] the runtime lair navmesh is off, so followers use the follower assist to reach the camp instead. Everything else is the same.
 [*]Dawnguard and Dragonborn (included in every SE/AE install).
-[/list][b]Optional:[/b]
+[/list][b]Supported mods (optional)[/b]: none of these is needed. HearthWard finds them while the game runs (no masters), uses them when they are installed and skips them when they are not.
 [list]
-[*][b]SKSE Menu Framework[/b]: the in-game settings pages and key rebinding (everything also lives in the INI).
-[*][b]Crafting Categories[/b] (Exit-9B): puts the workbench list under a HEARTHWARD section with tidy categories.
-[*][b]Campfire[/b]: interactive campfire and the Campfire functions.
-[*][b]A Horse's Life[/b]: the hitching post knows its horses.
-[*][b]Predator Vision[/b]: the Cat's Eye totem uses its night vision and predator vision.
-[*]Wintersun, Survival Mode Improved, Simple Hunting Overhaul and Better Vampires are recognised where they apply.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/120352][b]SKSE Menu Framework[/b][/url]: Shows HearthWard's settings pages and key rebinding in the game menu (everything is also in the INI).
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/81409][b]Constructible Object Custom Keyword System (Crafting Categories for SkyUI)[/b][/url]: Puts the camp workbench list under a HEARTHWARD section with tidy categories.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/193929][b]Campfire 2026[/b][/url]: The camp fire is Campfire's own with all its functions, plus Camping XP and camp sounds; without it the fire is laid cold and costs 1 Firewood to light.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/652][b]Tentapalooza for Campfire[/b][/url]: Sleeping in its Conjure Lair or Memory of Spring at a camp also gives Campfire Camping XP.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/2777][b]Predator Vision - Night Eye and Thermal Vision Overhaul[/b][/url]: The Cat's Eye totem grants its night vision and predator (thermal) vision toggles.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/23092][b]Predator Vision - Sense Dead add-on[/b][/url]: With Predator Vision, the Cat's Eye totem also gives Sense Dead.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/22506][b]Wintersun - Faiths of Skyrim[/b][/url]: Adds 32 more deities as centre shrines at the camp (deeper Wintersun support is coming in 0.50.0).
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/146675][b]A Horse's Life[/b][/url]: The hitching post knows your horses; a hitched horse is told to wait through the mod's own function.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/78244][b]Survival Mode Improved - SKSE[/b][/url]: Camp warmth and shelter work with its cold needs, and the Route Planning Table's fast travel follows Survival rules.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/96876][b]Gourmet - A Cooking Overhaul[/b][/url]: Its cooking recipes show at the camp cooking pot and its ingredients count as camp supplies.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19924][b]Complete Alchemy and Cooking Overhaul[/b][/url]: Its cooking recipes show at the camp cooking pot and its ingredients count as camp supplies.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/181212][b]Tears of Kyne - Water Need Mod[/b][/url]: The camp well becomes one of its wells: refill waterskins and fill empty bottles.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/95943][b]Simple Hunting Overhaul[/b][/url]: Skinning takes half the time while you are inside the camp.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/1925][b]Better Vampires 9.2[/b][/url]: The Night Roost tent shelters you from its sun weakness and burning, and the blood chalice works with its feeding.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/62861][b]Seasons of Skyrim SKSE[/b][/url]: The camp's seasonal rested effect follows its month map instead of the calendar.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/66903][b]Seasonal Landscapes[/b][/url]: Recognised next to Seasons of Skyrim and shown on the Status page (the season itself comes from Seasons of Skyrim).
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/135613][b]Crafting Pulls Resources From Containers[/b][/url]: HearthWard's own crafting from camp storage steps aside so the two do not double up.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/64772][b]Linked Crafting Storage[/b][/url]: HearthWard's own crafting from camp storage steps aside so the two do not double up.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/170497][b]SCIE - Skyrim Crafting Inventory Extender[/b][/url]: HearthWard's own crafting from camp storage steps aside so the two do not double up.
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/196275][b]SkyBuild - Real Building In Skyrim[/b][/url]: If installed, HearthWard's copy of its terrain and navmesh code switches itself off (HearthWard's terrain and navmesh code is based on SkyBuild).
 [/list]The plugin is ESL-flagged and its only master is Skyrim.esm. It overrides no vanilla records.
 
 [size=5][b][color=#e8c36a]Installation[/color][/b][/size]
 [list=1]
-[*]Install the main file with Vortex or Mod Organizer 2 (the installer shows the supported game versions; there is nothing to choose), or extract it into your Data folder.
+[*]Install the main file with Vortex or Mod Organizer 2: the installer's first page, [b]Game Version[/b], asks for Skyrim SE 1.5.97, AE 1.6.x or 1.7.x and installs the matching setup (it picks your version when it can tell). Or extract it into your Data folder.
 [*]Enable [font=Courier New]Hearthward.esp[/font] (it was Renzo-Hearthward.esp before 0.42.0: remove the old files first if you are updating).
 [*]Everything under [font=Courier New]SKSE/Plugins/Hearthward-licenses/[/font] is documentation (licenses and notices); the game ignores it.
 [*]Load a save outdoors, craft a Camp Kit at a tanning rack, and cast [b]Set up Camp[/b].
