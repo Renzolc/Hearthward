@@ -1,27 +1,86 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
 	<moduleName>HearthWard - Camping Lairs and Shelters @VERSION@</moduleName>
+	<!-- Always installed: the plugin, meshes, textures, settings file, crafting-menu config and the license documents. -->
 	<requiredInstallFiles>
 		<file source="Hearthward.esp" destination="Hearthward.esp" />
-		<folder source="SKSE" destination="SKSE" />
 		<folder source="meshes" destination="meshes" />
 		<folder source="textures" destination="textures" />
+		<file source="SKSE/Plugins/Hearthward.ini" destination="SKSE/Plugins/Hearthward.ini" />
+		<folder source="SKSE/Plugins/CraftingCategories" destination="SKSE/Plugins/CraftingCategories" />
+		<folder source="SKSE/Plugins/Hearthward-licenses" destination="SKSE/Plugins/Hearthward-licenses" />
 	</requiredInstallFiles>
 	<installSteps order="Explicit">
-		<installStep name="Game version">
+		<installStep name="Game Version">
 			<optionalFileGroups order="Explicit">
-				<group name="Supported game versions" type="SelectAll">
+				<group name="Game Version" type="SelectExactlyOne">
 					<plugins order="Explicit">
-						<plugin name="HearthWard (one build for every supported version)">
-							<description>The same DLL and plugin load on:
-- Skyrim Special Edition 1.5.97 (SKSE64 2.0.20, Address Library for SKSE Plugins - SE file)
-- Anniversary Edition 1.6.640 and later, including 1.6.1170 (Steam) and 1.6.1179 (GOG) (the matching SKSE64 build, GOG build on GOG; Address Library - AE file)
-- Skyrim 1.7.x, e.g. 1.7.104 (the matching SKSE64 build; Address Library - AE / All in One file)
-Not supported: Skyrim VR, Legendary Edition, and AE 1.6.317 to 1.6.353.
-On SE 1.5.97 the runtime lair navmesh is off (followers use the follower assist); everything else is the same.</description>
-							<files />
+						<plugin name="Skyrim Special Edition 1.5.97">
+							<description>For Skyrim Special Edition 1.5.97 (the pre-Anniversary Edition game).
+You also need SKSE64 2.0.20 and Address Library for SKSE Plugins (the Special Edition file, version-1-5-97-0.bin).
+On 1.5.97 the runtime lair navmesh is off (followers use the follower assist to reach the camp); everything else is the same.
+All three choices install the same Hearthward.dll: it finds the right game addresses for your version through Address Library.</description>
+							<files>
+								<file source="SKSE/Plugins/Hearthward.dll" destination="SKSE/Plugins/Hearthward.dll" />
+							</files>
 							<typeDescriptor>
-								<type name="Required" />
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Skyrim Anniversary Edition 1.6.x (1.6.640 and later)">
+							<description>For Skyrim Anniversary Edition 1.6.640 and later, including 1.6.1170 (Steam) and 1.6.1179 (GOG).
+You also need the SKSE64 build for your game version (the GOG build on GOG) and Address Library for SKSE Plugins (the Anniversary Edition / All in One file).
+Not supported: 1.6.317 to 1.6.353.
+All three choices install the same Hearthward.dll: it finds the right game addresses for your version through Address Library.</description>
+							<files>
+								<file source="SKSE/Plugins/Hearthward.dll" destination="SKSE/Plugins/Hearthward.dll" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<gameDependency version="1.7.0.0" />
+											</dependencies>
+											<type name="Optional" />
+										</pattern>
+										<pattern>
+											<dependencies operator="And">
+												<gameDependency version="1.6.0.0" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Skyrim 1.7.x (1.7.104)">
+							<description>For Skyrim 1.7.x (1.7.104 and the other 1.7 builds).
+You also need the SKSE64 build for 1.7 and Address Library for SKSE Plugins (the All in One file with 1.7 support).
+All three choices install the same Hearthward.dll: it finds the right game addresses for your version through Address Library.
+Chosen by default when the installer cannot tell which version you have.</description>
+							<files>
+								<file source="SKSE/Plugins/Hearthward.dll" destination="SKSE/Plugins/Hearthward.dll" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Recommended" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<gameDependency version="1.7.0.0" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+										<pattern>
+											<dependencies operator="And">
+												<gameDependency version="1.6.0.0" />
+											</dependencies>
+											<type name="Optional" />
+										</pattern>
+									</patterns>
+								</dependencyType>
 							</typeDescriptor>
 						</plugin>
 					</plugins>

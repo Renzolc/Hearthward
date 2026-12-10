@@ -4,7 +4,7 @@
 	<Author>Renzo</Author>
 	<Version>@VERSION@</Version>
 	<Website>https://www.nexusmods.com/skyrimspecialedition/mods/202181</Website>
-	<Description>Summoned lairs, camps and shelters. One build for Skyrim SE 1.5.97, AE 1.6.640 and later (including 1.6.1170 and GOG 1.6.1179) and 1.7.x. Needs SKSE64 for your game version and Address Library for SKSE Plugins.</Description>
+	<Description>Summoned lairs, camps and shelters. One download for Skyrim SE 1.5.97, AE 1.6.640 and later (including 1.6.1170 and GOG 1.6.1179) and 1.7.x: the installer asks for your game version. Needs SKSE64 for your game version and Address Library for SKSE Plugins.</Description>
 	<Groups>
 		<element>Gameplay</element>
 	</Groups>
