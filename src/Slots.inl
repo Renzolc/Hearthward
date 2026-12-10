@@ -661,28 +661,21 @@ struct WardColour
 constexpr WardColour kWardColours[] = { { "Azure", 0.35f, 0.65f, 1.00f }, { "Sun gold", 1.00f, 0.78f, 0.35f }, { "Emerald", 0.30f, 1.00f, 0.55f },
     { "Crimson", 1.00f, 0.28f, 0.25f }, { "Violet", 0.70f, 0.40f, 1.00f }, { "Frost", 0.80f, 0.95f, 1.00f }, { "Ember", 1.00f, 0.50f, 0.15f },
     { "Dusk", 0.55f, 0.40f, 0.75f } };
-struct WardFxLayer
+// 0.49.0: the ward bubble's look is WardFx (one calm shell, the rune ring, ripples where it is struck); this only says which
+// bubbles stand, in which colour, how far faded in, and whether you are inside one.
+struct WardShown
 {
-    RE::BSEffectShaderMaterial* mat{ nullptr };
-    float                       scale{ 1.0f }, scroll{ 0.0f };
+    RE::NiAVObject*   obj{ nullptr };
+    clock::time_point born{};
 };
-struct WardFx
-{
-    RE::NiAVObject*          obj{ nullptr };
-    std::vector<WardFxLayer> layers;
-    clock::time_point        born{};
-};
-std::unordered_map<RE::FormID, WardFx> g_wardFx;
+std::unordered_map<RE::FormID, WardShown> g_wardShown;
 bool g_inBubble{ false };  // 0.47.0: the player is inside a ward bubble (CampWarmthTick)
 void WardFxTick(clock::time_point a_now)
 {
-    std::erase_if(g_wardFx, [](const auto& a_kv) { return !g_free.contains(a_kv.first) || !Ref(a_kv.first); });
-    const auto&       col = kWardColours[WardColourNow()];  // 0.37.0: chosen at the bench (the INI's is the default)
-    static const auto t0 = a_now;
-    const float       t = std::chrono::duration<float>(a_now - t0).count();
-    const float       breathe = 0.96f + 0.04f * std::sin(t * 0.7f);
-    auto*             player = RE::PlayerCharacter::GetSingleton();
-    bool              inside = false;
+    std::erase_if(g_wardShown, [](const auto& a_kv) { return !g_free.contains(a_kv.first) || !Ref(a_kv.first); });
+    const auto& col = kWardColours[WardColourNow()];  // 0.37.0: chosen at the bench (the INI's is the default)
+    auto*       player = RE::PlayerCharacter::GetSingleton();
+    bool        inside = false;
     for (const auto& [id, f] : g_free) {
         if (!f.placed || WardRadius(f.piece) <= 0.0f) {
             continue;
@@ -696,53 +689,13 @@ void WardFxTick(clock::time_point a_now)
             player->GetPosition().GetDistance(r->GetPosition()) < r->GetScale() * kDomeModelRadius * 0.97f) {
             inside = true;  // 0.36.5: inside the bubble's sphere (its centre is on the ground, so this is the dome above you)
         }
-        auto& fx = g_wardFx[id];
-        if (fx.obj != obj) {  // its 3D just loaded: this reference's own copy of each effect layer
-            fx.obj = obj;
-            fx.layers.clear();
-            fx.born = a_now;
-            RE::BSVisit::TraverseScenegraphGeometries(obj, [&](RE::BSGeometry* a_geom) {
-                auto* prop = a_geom->GetGeometryRuntimeData().shaderProperty.get();
-                auto* eff = prop ? netimmerse_cast<RE::BSEffectShaderProperty*>(prop) : nullptr;
-                if (!eff || !eff->material) {
-                    return RE::BSVisit::BSVisitControl::kContinue;
-                }
-                eff->SetMaterial(eff->material, true);
-                auto*             mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
-                const std::string name = a_geom->name.c_str();
-                if (name == "HW_DomeRing" || name == "HW_DomeRunes") {
-                    // 0.37.1: the rune band (HW_DomeRunes: invented glyphs, texture DomeRunes.dds, not broken) is meant for the lair
-                    // dome's 296-unit shell. Scaled 2.4x-4.7x to a bubble each glyph becomes a sign hundreds of units tall,
-                    // which read as odd text floating round the dome's lower ring. Not drawn on bubbles.
-                    // 0.36.5 flicker fix: the flat rune ring lies 9 units up at the dome's edge. Under a lair it sits on the
-                    // levelled pad; scaled to a bubble (2.4x-4.7x) it is a flat disc 40 units up and 1000-1450 units out,
-                    // on untouched, uneven ground. Where the ground runs nearly level with it the depth test cannot tell
-                    // them apart, and the ring shimmers in and out every frame (worse with TAA/DLSS jitter). Not drawn on bubbles.
-                    a_geom->SetAppCulled(true);
-                    return RE::BSVisit::BSVisitControl::kContinue;
-                }
-                WardFxLayer       l{ mat, mat->baseColorScale, 0.0f };
-                if (name == "HW_DomeShell" || name == "HW_DomeShellIn") {
-                    l.scroll = 0.004f;
-                } else if (name == "HW_DomeAurora") {
-                    l.scroll = -0.012f;
-                }
-                mat->baseColor.alpha = 0.0f;
-                fx.layers.push_back(l);
-                return RE::BSVisit::BSVisitControl::kContinue;
-            });
-            logger::info("Ward bubble: {} effect layers on {:08X}", fx.layers.size(), id);
+        auto& sh = g_wardShown[id];
+        if (sh.obj != obj) {  // its 3D just loaded: it fades in once (2.2 s), then stands still
+            sh.obj = obj;
+            sh.born = a_now;
         }
-        const float in = std::clamp(std::chrono::duration<float>(a_now - fx.born).count() / 2.2f, 0.0f, 1.0f);
-        const float alpha = in * in * (3.0f - 2.0f * in);
-        for (auto& l : fx.layers) {
-            l.mat->texCoordOffset[0].x = std::fmod(l.scroll * t, 1.0f);
-            l.mat->baseColor.red = col.r;
-            l.mat->baseColor.green = col.g;
-            l.mat->baseColor.blue = col.b;
-            l.mat->baseColor.alpha = std::clamp(alpha * breathe, 0.0f, 1.0f);
-            l.mat->baseColorScale = l.scale * DayNight::DomeGain();
-        }
+        const float in = std::clamp(std::chrono::duration<float>(a_now - sh.born).count() / 2.2f, 0.0f, 1.0f);
+        WardFx::Show(r, { col.r, col.g, col.b, DayNight::DomeGain() }, in * in * (3.0f - 2.0f * in));
     }
     // 0.36.5: inside a ward bubble no rain or snow falls (Lair.cpp hides the precipitation particles, as under a lair
     // dome; nothing in the weather or the save changes) and you stay warm, as in a lair (bInstantWarmth).

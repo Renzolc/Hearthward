@@ -47,5 +47,7 @@ for off in (-80.0, -39.8, -29.9, -12.0, 34.0, 5.9, 0.3):
     z = surface + bottom + off
     after = audit(z, surface, bottom)
     assert after - bottom >= surface and abs(after - (surface + bottom)) < 1e-6
-assert 'VERSION 0.48.2' in (R / 'CMakeLists.txt').read_text()
+import re as _re
+_v = tuple(map(int, _re.search(r'VERSION (\d+)\.(\d+)\.(\d+)', (R / 'CMakeLists.txt').read_text()).groups()))
+assert _v >= (0, 48, 2), _v
 print('test_esp_0482 ok')

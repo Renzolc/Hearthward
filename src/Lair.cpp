@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Lair.h"
+#include "WardFx.h"
 #include "Arrange.h"
 #include "Sites.h"
 #include "Blessings.h"
@@ -1132,27 +1133,19 @@ namespace HW::Lair
             }
         }
 
-        // 0.16.1: the dome is Hearthward's own mesh (meshes\Renzo\Hearthward\HearthwardDome.nif, tools/art/dome.py): four
-        // additive effect layers (hex shell with a fresnel rim, aurora curtains, rune band, rune ring) with white textures,
-        // so the per-lair colour in the material IS the colour. The DLL tints each layer, scrolls its UVs, fades the dome in
-        // when the lair rises and out when it is dismissed, and flashes it when the barrier holds something back.
-        // No Tentapalooza or other third-party art; nothing casts light or shadow.
-        struct FxLayer
-        {
-            RE::BSEffectShaderMaterial* mat{ nullptr };
-            float                       scale{ 1.0f };   // the layer's own glow (baseColorScale from the mesh)
-            float                       scroll{ 0.0f };  // U offset per second
-            float                       flashGain{ 1.0f };
-        };
+        // 0.49.0: the lair dome is the same ward as the ward bubble (meshes\Renzo\Hearthward\HearthwardDome.nif, tools/art/ward.py;
+        // WardFx: one calm shell, the rune ring on the ground, hex ripples where the barrier holds something back or stops a
+        // projectile). This keeps which dome stands, its colour (the lair's own or customised) and its fade in and out. The
+        // 0.16.1-0.48.x layers (hex shell, aurora, rune band) scrolled and "breathed" every frame and the whole dome flared on
+        // every hold; none of that is left.
         struct DomeFx
         {
-            RE::FormID           ref{ 0 };
-            RE::NiAVObject*      obj{ nullptr };
-            std::vector<FxLayer> layers;
-            clock::time_point    born{};        // fade-in start
-            clock::time_point    dying{};       // fade-out start (dismissed domes)
-            bool                 fadingOut{ false };
-            float                r{ 1.0f }, gr{ 1.0f }, b{ 1.0f };  // 0.17.0: the colour shown (own or customised)
+            RE::FormID        ref{ 0 };
+            RE::NiAVObject*   obj{ nullptr };
+            clock::time_point born{};   // fade-in start
+            clock::time_point dying{};  // fade-out start (dismissed domes)
+            bool              fadingOut{ false };
+            float             r{ 1.0f }, gr{ 1.0f }, b{ 1.0f };  // 0.17.0: the colour shown (own or customised)
         };
         struct DomeColour
         {
@@ -1160,96 +1153,38 @@ namespace HW::Lair
             float r{ 1.0f }, g{ 1.0f }, b{ 1.0f };
         };
         std::unordered_map<std::string, DomeColour> g_domeColour;  // 0.17.0 customization, by lair id
-        DomeFx            g_fx;                 // the standing dome
-        std::vector<DomeFx> g_fxOut;            // dismissed domes fading out before they are deleted
-        float             g_fxFlash{ 0.0f };    // 0..1 target, decays: the barrier held something back
-        float             g_fxShown{ 0.0f };    // 0.24.0: the eased value the layers use (no per-tick strobe)
-        clock::time_point g_fxLast{};
-        constexpr float   kFadeIn = 2.2f, kFadeOut = 1.4f;
+        DomeFx              g_fx;     // the standing dome
+        std::vector<DomeFx> g_fxOut;  // dismissed domes fading out before they are deleted
+        constexpr float     kFadeIn = 2.2f, kFadeOut = 1.4f;
 
-        bool CollectFx(DomeFx& a_fx, RE::TESObjectREFR* a_dome, const Layouts::Lair& L)
-        {
-            auto* obj = a_dome ? a_dome->Get3D() : nullptr;
-            if (!obj) {
-                return false;
-            }
-            if (obj == a_fx.obj) {
-                return true;
-            }
-            a_fx.obj = obj;
-            a_fx.layers.clear();
-            RE::BSVisit::TraverseScenegraphGeometries(obj, [&](RE::BSGeometry* a_geom) {
-                auto* prop = a_geom->GetGeometryRuntimeData().shaderProperty.get();
-                auto* eff = prop ? netimmerse_cast<RE::BSEffectShaderProperty*>(prop) : nullptr;
-                if (!eff || !eff->material) {
-                    return RE::BSVisit::BSVisitControl::kContinue;
-                }
-                eff->SetMaterial(eff->material, true);  // this reference's own copy
-                auto*             mat = static_cast<RE::BSEffectShaderMaterial*>(eff->material);
-                const std::string name = a_geom->name.c_str();
-                FxLayer           l{ mat, mat->baseColorScale, 0.0f, 1.0f };
-                if (name == "HW_DomeShell" || name == "HW_DomeShellIn") {  // 0.26.1: outward and inward hex layers scroll together
-                    l.scroll = 0.004f, l.flashGain = 1.0f;
-                } else if (name == "HW_DomeAurora") {
-                    l.scroll = -0.012f, l.flashGain = 0.7f;
-                } else if (name == "HW_DomeRunes") {
-                    l.scroll = 0.003f, l.flashGain = 0.5f;
-                } else if (name == "HW_DomeRing") {
-                    l.scroll = -0.003f, l.flashGain = 0.35f;
-                }
-                mat->baseColor.red = L.domeR;
-                mat->baseColor.green = L.domeG;
-                mat->baseColor.blue = L.domeB;
-                mat->baseColor.alpha = 0.0f;  // the fade brings it up
-                a_fx.layers.push_back(l);
-                return RE::BSVisit::BSVisitControl::kContinue;
-            });
-            logger::info("Dome: {} effect layers on {:08X}, colour ({:.2f},{:.2f},{:.2f}), scale {:.3f}", a_fx.layers.size(), a_dome->GetFormID(), L.domeR, L.domeG,
-                L.domeB, a_dome->GetScale());
-            return true;
-        }
-
-        void AnimateFx(DomeFx& a_fx, float a_alpha, float a_flash, float a_t, float a_glow = 1.0f)
-        {
-            const float breathe = 0.96f + 0.04f * std::sin(a_t * 0.7f);  // 0.24.0: slower, shallower
-            for (auto& l : a_fx.layers) {
-                l.mat->texCoordOffset[0].x = std::fmod(l.scroll * a_t, 1.0f);
-                l.mat->baseColor.red = a_fx.r;  // 0.17.0: customised colour
-                l.mat->baseColor.green = a_fx.gr;
-                l.mat->baseColor.blue = a_fx.b;
-                l.mat->baseColor.alpha = std::clamp(a_alpha * breathe, 0.0f, 1.0f);
-                l.mat->baseColorScale = l.scale * a_glow * (1.0f + l.flashGain * a_flash);  // 0.17.0: a_glow = brighter at night
-            }
-        }
-
-        // Every frame (cheap: four materials). Fade-ins, fade-outs, scrolling and the flash.
+        // Every frame: fade-ins and fade-outs (WardFx writes the materials only when they change).
         void DomeFxTick()
         {
             const auto  now = clock::now();
-            const float dt = g_fxLast.time_since_epoch().count() ? std::min(std::chrono::duration<float>(now - g_fxLast).count(), 0.25f) : 0.0f;
-            g_fxLast = now;
-            g_fxFlash = std::max(0.0f, g_fxFlash - dt * 0.8f);
-            g_fxShown += (g_fxFlash - g_fxShown) * std::min(1.0f, dt * 5.0f);  // 0.24.0: ease in and out
-            static const auto t0 = now;
-            const float       t = std::chrono::duration<float>(now - t0).count();
-            const auto*       def = Current();
+            const auto* def = Current();
             if (g.active && g.domeRef && def) {
                 if (g_fx.ref != g.domeRef) {
                     g_fx = DomeFx{ g.domeRef };
                     g_fx.born = now;
                 }
                 auto* dome = DomeRef();
-                if (dome && !dome->IsDisabled() && CollectFx(g_fx, dome, *def->layout)) {
-                    const float in = std::clamp(std::chrono::duration<float>(now - g_fx.born).count() / kFadeIn, 0.0f, 1.0f);
+                auto* obj = dome && !dome->IsDisabled() ? dome->Get3D() : nullptr;
+                if (obj) {
+                    if (obj != g_fx.obj) {
+                        g_fx.obj = obj;
+                        g_fx.born = now;
+                        logger::info("Dome: {:08X} shown (scale {:.3f})", dome->GetFormID(), dome->GetScale());
+                    }
                     const auto& L = *def->layout;
                     const auto  it = g_domeColour.find(L.id);
                     const bool  own = it == g_domeColour.end() || !it->second.use;
                     g_fx.r = own ? L.domeR : it->second.r;
                     g_fx.gr = own ? L.domeG : it->second.g;
                     g_fx.b = own ? L.domeB : it->second.b;
-                    AnimateFx(g_fx, in * in * (3.0f - 2.0f * in), g_fxShown, t, DayNight::DomeGain());
+                    const float in = std::clamp(std::chrono::duration<float>(now - g_fx.born).count() / kFadeIn, 0.0f, 1.0f);
+                    WardFx::Show(dome, { g_fx.r, g_fx.gr, g_fx.b, DayNight::DomeGain() }, in * in * (3.0f - 2.0f * in));
                 } else {
-                    g_fx.obj = nullptr;     // disabled (ward broken) or not loaded: fade in again when it comes back
+                    g_fx.obj = nullptr;  // disabled (ward broken) or not loaded: fade in again when it comes back
                     g_fx.born = now;
                 }
             }
@@ -1263,7 +1198,7 @@ namespace HW::Lair
                     }
                     return true;
                 }
-                AnimateFx(f, (1.0f - k) * (1.0f - k), 0.0f, t);
+                WardFx::Show(dome, { f.r, f.gr, f.b, DayNight::DomeGain() }, (1.0f - k) * (1.0f - k));
                 return false;
             });
         }
@@ -1285,7 +1220,6 @@ namespace HW::Lair
             a_dome->SetDelete(true);
         }
 
-        void FlashDome() { g_fxFlash = std::max(g_fxFlash, 0.6f); }  // 0.24.0: was 1.0 reset every push tick = strobe
 
         void RemovePlaced(const std::vector<RE::FormID>& a_objects)
         {
@@ -1519,11 +1453,11 @@ namespace HW::Lair
                 }
                 a->SetPosition(RE::NiPoint3{ g.center.x + nx * hold, g.center.y + ny * hold, pos.z }, true);
                 ++pushed;
+                if (auto* dome = DomeRef()) {  // 0.49.0: the ward ripples where it holds them (one ripple per hostile per 0.5 s)
+                    WardFx::ImpactToward(dome, RE::NiPoint3{ pos.x, pos.y, pos.z + 90.0f }, a->GetFormID());
+                }
                 return RE::BSContainer::ForEachResult::kContinue;
             });
-            if (pushed) {
-                FlashDome();  // 0.16.1: the ward ripples where it holds them
-            }
             if (pushed && Settings::Get().verboseLog && clock::now() - g.lastPushLog > 2s) {
                 g.lastPushLog = clock::now();
                 logger::info("Barrier: held {} hostile(s) at {:.0f} units", pushed, hold);
@@ -1563,8 +1497,8 @@ namespace HW::Lair
                 const float dProj = proj->GetPosition().GetDistance(g.center);
                 const bool  shooterInside = Dist2D(shooter->GetPosition(), g.center) < g.radius;
                 if (s.projectileShield && !shooterInside && dProj < g.radius && IsHostile(shooter, a_player)) {
+                    WardFx::ImpactToward(dome, proj->GetPosition(), proj->GetFormID());  // 0.49.0: a ripple where it stopped
                     proj->Kill();
-                    FlashDome();
                     if (s.verboseLog) {
                         logger::info("Barrier: stopped incoming projectile {:08X} from {}", proj->GetFormID(), shooter->GetName());
                     }
@@ -1786,6 +1720,7 @@ namespace HW::Lair
                 SkyBuild::Terrain::Update(a_this);
                 HW::Navmesh::Update();  // 0.16.4
                 Tick();
+                WardFx::Tick();  // 0.49.0: ward ripples, the rune ring's wisps, projectiles crossing a ward
             }
             static inline REL::Relocation<decltype(thunk)> func;
         };
@@ -2350,6 +2285,7 @@ namespace HW::Lair
         g.locked.clear();
         g.tinted = nullptr;
         g_fx = DomeFx{};  // 0.16.1: 3D and materials of the old session are gone
+        WardFx::Reset();  // 0.49.0
         g_fxOut.clear();
         Ground::ClearGrassFilter();  // TickGrass turns it back on (and reloads the grass) if a lair is standing
         QueueMain([] {

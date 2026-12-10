@@ -91,6 +91,8 @@ def dome_parts():
             continue
         _, r = nif.block(n, i)
         av, V, T, sh, al, desc, UV, N, C = nif.trishape(n, i, r)
+        if av['name'] not in ('HW_WardShell', 'HW_WardShellIn'):
+            continue   # 0.49.0: the rune ring (placed on the ground by the DLL) and the hidden ripples are not drawn here
         src = sh['src'].replace('\\', '/')
         if src not in tc:
             img = dds(os.path.join(root, src))
@@ -103,7 +105,7 @@ def dome_parts():
     return _DOME
 
 
-SPEED = {'HW_DomeShell': 0.004, 'HW_DomeShellIn': 0.004, 'HW_DomeAurora': -0.012, 'HW_DomeRunes': 0.003, 'HW_DomeRing': -0.003}
+SPEED = {}   # 0.49.0: the ward shell does not scroll
 LIGHT_RGB = {'fire': (1.0, 0.55, 0.22)}
 
 

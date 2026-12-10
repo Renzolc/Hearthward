@@ -328,7 +328,7 @@
             return "Lair Heart of Illusion. Attunes this camp or base: hostiles more than 20 m from the heart lose your trail, the Veil of Quiet when you sleep, the pale fox and the Hollow's pieces. One heart per place."sv;
         }
         if (a_label == "Lesser ward bubble"sv || a_label == "Ward bubble"sv || a_label == "Greater ward bubble"sv) {
-            return "A shimmering ward over your camp, charged by a filled Common Soul Gem. It always covers your foundation (6, 10 or 15 m out for a small, medium or large one) and grows or shrinks when you swap the foundation. Hostiles are held back at its edge while you are inside. Pick its color at the Builder Workbench, under Ward Colors. Inside it your camp keeps you warm: the cold eases off gradually while you stay. One bubble at a time."sv;
+            return "A shimmering ward over your camp, charged by a filled Common Soul Gem. It always covers your foundation with room to spare (7, 11 or 16 m out for a small, medium or large one) and grows or shrinks when you swap the foundation. Glowing runes ring its base, and it ripples where something strikes it. Hostiles are held back at its edge while you are inside. Pick its color at the Builder Workbench, under Ward Colors. Inside it your camp keeps you warm: the cold eases off gradually while you stay. One bubble at a time."sv;
         }
         if (a_label == "Wood chopping block"sv) {
             return "A chopping block. Use it with a Woodcutter's Axe in your pack to split firewood; when you get up, what you chopped goes into a storage chest at this camp or lair (+N Firewood to camp storage), or stays in your pack if none stands here."sv;

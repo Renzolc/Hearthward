@@ -1483,11 +1483,14 @@ std::size_t       FoundSweepOrphans(const FoundState& a_s, clock::time_point a_n
 }
 // 0.37.3: the ward bubble covers the foundation it stands on (the camp's, else 1000 units at a lair); a bubble that does not
 // match (a 0.36-0.37.2 Lesser / Greater one, or the foundation was just swapped) is re-scaled
+// 0.49.0: 60 units past the foundation's radius. At exactly its radius (0.37.3-0.48.2) the shell's lower band ran along the
+// stone drum (12 flat faces between radius 676 and 700 on a medium one) and the timber band (+4), crossing them at a grazing
+// angle all round the camp; now it stands clear of both and meets the levelled ground (380 out) instead.
 float WardFitAt(const RE::NiPoint3& a_pos)
 {
     for (const auto& [owner, s] : g_found) {
         if (s.up && std::hypot(a_pos.x - s.center.x, a_pos.y - s.center.y) < 400.0f) {
-            return FM::Radius(s.tier);
+            return FM::Radius(s.tier) + WardMath::kWardMargin;
         }
     }
     return 1000.0f;

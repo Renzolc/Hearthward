@@ -1,7 +1,7 @@
 # Credits
 
 Inspired by Tentapalooza. From 0.3.0 to 0.16.0 the force-field dome referenced Tentapalooza's sphere `Ruse\necrosphere.nif` (by Ruse) by path;
-since 0.16.1 the dome is Hearthward's own mesh and textures (`tools/art/dome.py`, GPL-3.0-or-later) and nothing of Tentapalooza is used.
+since 0.16.1 the dome is Hearthward's own mesh and textures (`tools/art/dome.py`; since 0.49.0 `tools/art/ward.py`, GPL-3.0-or-later; the runes are drawn from the Elder Futhark letter shapes) and nothing of Tentapalooza is used. The ward's shader set-up follows the vanilla ward effect meshes (wardbodyfx.nif, wardinhandfx.nif), read for reference only; none of their data is shipped.
 
 **SkyBuild** by **Sokco** (Nexus 196275, https://github.com/Sokco/SkyBuild, GPL-3.0-or-later): since 0.5.0
 the ground levelling under a lair is SkyBuild's own terrain code, ported into `src/skybuild/` - native

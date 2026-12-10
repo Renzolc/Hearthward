@@ -17,6 +17,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Arrange.h"
+#include "WardFx.h"
+#include "WardMath.h"
 #include "PlaceId.h"
 #include "KeyMap.h"
 #include "Sounds.h"
@@ -242,7 +244,7 @@ namespace HW::Arrange
                 const auto a = a_ref->GetAngle();
                 root->local.translate = p;
                 root->local.rotate.SetEulerAnglesXYZ(-a.x, -a.y, -a.z);
-                RE::NiUpdateData ud;
+                RE::NiUpdateData ud{};
                 root->Update(ud);
                 if (g_sync3DFallbacks++ < 3) {
                     logger::warn("Arrange: {:08X}'s 3D did not follow Update3DPosition (3D {:.0f},{:.0f},{:.0f}, reference {:.0f},{:.0f},{:.0f}); moved its node directly",

@@ -54,6 +54,7 @@ struct HeartSite
     std::int32_t hearts{ 0 };   // hearts standing here (more than one: only the first counts)
     RE::FormID   wardRef{ 0 };
     float        bubbleR{ 0.0f };  // 0.36.3: the widest ward bubble standing here (its radius in units; 0: none)
+    RE::FormID   bubbleRef{ 0 };   // 0.49.0: that bubble (it ripples where it holds a hostile)
 };
 std::vector<HeartSite> g_heartSites;  // read from the placed pieces every 2 s (not saved)
 clock::time_point      g_heartScan{};
@@ -100,6 +101,9 @@ void HeartScanOne(HeartSite& s)
             s.wardRef = id;
         }
         if (WardBubbleForm() && fid == WardBubbleForm()) {  // 0.36.3: a ward bubble is a ward, as wide as its tier
+            if (ref->GetScale() * 296.0f > s.bubbleR) {
+                s.bubbleRef = id;
+            }
             s.bubbleR = std::max(s.bubbleR, ref->GetScale() * 296.0f);
             if (!s.wardRef) {
                 s.wardRef = id;
@@ -223,6 +227,9 @@ std::int32_t WardHold(const HeartSite& s, RE::PlayerCharacter* a_player, float a
         }
         a->SetPosition(RE::NiPoint3{ s.center.x + nx * a_hold, s.center.y + ny * a_hold, pos.z }, true);
         ++pushed;
+        if (auto* bubble = s.bubbleRef ? Ref(s.bubbleRef) : nullptr) {  // 0.49.0: a ripple where the bubble holds it
+            WardFx::ImpactToward(bubble, RE::NiPoint3{ pos.x, pos.y, pos.z + 90.0f }, a->GetFormID());
+        }
     });
     if (pushed && clock::now() - g_heartWardNote > 30s) {
         g_heartWardNote = clock::now();

@@ -67,5 +67,7 @@ for s in ('void FlushTick(', 'Flush audit: {} piece(s) on a surface', 'Flush: {}
     assert s in st, s
 assert 'FlushTick(now);' in arr
 assert 'SpitSurfaceZ' in (R / 'src' / 'Pitch.inl').read_text() and 'GetLandHeight' in (R / 'src' / 'Foundation.inl').read_text()
-assert 'VERSION 0.48.' in (R / 'CMakeLists.txt').read_text()
+import re as _re
+_v = tuple(map(int, _re.search(r'VERSION (\d+)\.(\d+)\.(\d+)', (R / 'CMakeLists.txt').read_text()).groups()))
+assert _v >= (0, 48, 1), _v
 print('test_esp_0481 OK')

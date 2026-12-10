@@ -30,6 +30,7 @@
 #include "Bundles.h"
 #include "DayNight.h"
 #include "Lair.h"
+#include "WardFx.h"
 #include "Settings.h"
 #include "SiteTypes.h"
 #include "SleepEvent.h"

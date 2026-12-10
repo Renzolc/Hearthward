@@ -24,7 +24,7 @@ cp "$ROOT/SOURCE.txt" "$LIC/SOURCE.txt"
 # Nexus/GPL: the license text, a README with the copyright notice, and the complete source at the zip root.
 cp "$ROOT/LICENSE.txt" "$ROOT/README.txt" "$STAGE/"
 bash "$ROOT/tools/source_tree.sh" "$STAGE/Source"
-# 0.16.1: own meshes and textures (the lair dome: tools/art/dome.py) ship from assets/
+# 0.16.1: own meshes and textures (the ward / lair dome: tools/art/ward.py since 0.49.0) ship from assets/
 if [ -d "$ROOT/assets" ]; then cp -r "$ROOT/assets/." "$STAGE/"; fi
 mkdir -p "$ROOT/dist"
 OUT="$ROOT/dist/Hearthward-$VER.zip"
