@@ -455,6 +455,9 @@ namespace HW::Arrange
             if (base && base->GetFormID() == kFirePitBase) {
                 return 0.0f;  // 0.37.3: the stone fire pit's origin is the campfire's floor (its blocks go into the ground, the rim stands 16 up)
             }
+            if (std::int32_t kind = -1; Bundles::CampfireKindOf(a_ref->GetFormID(), kind)) {
+                return 0.0f;  // 0.48.0: a camp's fire stands with its origin on the floor (as a pitch lays it), held or set down
+            }
             float off = base ? -PieceMinZ(base) * a_ref->GetScale() : 0.0f;
             if (base && base->GetFormID() == 0x054623 && !g_reg.contains(a_ref->GetFormID())) {
                 off -= kLeanToSink * a_ref->GetScale();

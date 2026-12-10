@@ -38,7 +38,7 @@ bool IsFireCentredRef(RE::TESObjectREFR* a_r) { return IsFirePitRef(a_r) || IsSp
 float FireFloorZ(RE::TESObjectREFR* a_fire, const Frame& a_fr)
 {
     const auto fp = a_fire->GetPosition();
-    const float own = fp.z - BottomOffset(a_fire);
+    const float own = fp.z;  // the fire's origin is its floor (a pitch lays it at the camp's ground + 0; a move sets it on the floor)
     const float ray = FoundFloorFor(a_fire, fp.x, fp.y, a_fr.center.z);
     return std::isfinite(ray) && std::abs(ray - own) > 1.0f && std::abs(ray - own) < 60.0f && ray < own ? ray : own;
 }

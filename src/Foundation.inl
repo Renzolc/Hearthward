@@ -1083,6 +1083,29 @@ void FireCarryCollect(RE::TESObjectREFR* a_fire, std::uint32_t a_owner)
     for (const auto id : Bundles::CampfireParts(a_fire)) {
         add(Ref(id));
     }
+    // and what stands right on it without Campfire's script (the vanilla fire's flames, embers and light): runtime references within
+    // 60 units, not actors, not other camp pieces, not the foundation
+    if (auto* tes = RE::TES::GetSingleton()) {
+        tes->ForEachReferenceInRange(a_fire, 60.0f, [&](RE::TESObjectREFR* a_o) {
+            auto* b = a_o ? a_o->GetBaseObject() : nullptr;
+            if (!b || a_o == a_fire || (a_o->GetFormID() >> 24) != 0xFF || a_o->As<RE::Actor>() || a_o->IsDisabled() || a_o->IsDeleted() ||
+                g_reg.contains(a_o->GetFormID()) || g_free.contains(a_o->GetFormID()) || FoundIsPart(a_o->GetFormID())) {
+                return RE::BSContainer::ForEachResult::kContinue;
+            }
+            switch (b->GetFormType()) {
+            case RE::FormType::Activator:
+            case RE::FormType::Light:
+            case RE::FormType::MovableStatic:
+            case RE::FormType::Static:
+            case RE::FormType::Hazard:
+                add(a_o);
+                break;
+            default:
+                break;
+            }
+            return RE::BSContainer::ForEachResult::kContinue;
+        });
+    }
     const std::size_t parts = g_fireCarry.size();
     for (auto& [id, f] : g_free) {  // the stone fire pit and the cooking spit on it
         auto* r = f.placed && f.spot.owner == a_owner ? Ref(id) : nullptr;
@@ -1163,7 +1186,7 @@ bool FireMoveTo(const FireMoveState& a_m, RE::TESObjectREFR* a_r)
         ToWorld(fr.heading, lx, ly, wx, wy);
         pos.x = fr.center.x + wx, pos.y = fr.center.y + wy;
     }
-    pos.z = FoundFloorFor(a_r, pos.x, pos.y, fr.center.z) + BottomOffset(a_r);  // on the floor, exactly
+    pos.z = FoundFloorFor(a_r, pos.x, pos.y, fr.center.z);  // its origin on the floor, exactly (as a pitch lays it: the camp's ground + 0)
     a_r->SetPosition(pos);
     Sync3D(a_r);
     FireCarryFollow(a_r);
