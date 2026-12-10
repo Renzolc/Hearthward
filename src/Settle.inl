@@ -1,3 +1,14 @@
+// 0.48.2 (Alex, 1:16-1:18 PM: "stuff needs to sit on the foundation, not sink thru it"; "first do the ground flattening, THEN the
+// foundation spawns in, then everything else"). Root cause in the 0.48.1 log: the gap "measure" cast rays up from the floor and took
+// the first face of the piece's collision it met. Between a bed's or a grindstone's legs that face is the underside of the frame, and
+// once a piece had been lowered the rays started inside it and met its top: each measure found a new "gap" (bed 15.5, then 2.8,
+// then 21.5), each was taken off the piece AND added to its type's correction, which only grew (bed 39.8, drying rack 80 = the cap),
+// so every later spawn of that type went in deeper. The audit also ran 1.4 s before the foundation and campfire were reported in.
+// Now: no collision "gap" is learned at all. A piece's height is the surface under it (the foundation's top, else the highest real
+// ground) plus its own bottom offset (its mesh bound; a few meshes' own support level, KnownMeshZ). The audit compares each piece
+// with that and corrects BOTH ways (a gap or a penetration), never to below the surface, and logs both. Nothing is placed or
+// audited before the camp's surfaces are in, in order: 1 the ground's levelling (terrain edit idle), 2 the foundation (3D and
+// collision), 3 everything else (SurfacesReady).
 // 0.48.1 (GGMA-198 #3 and the acceptance rule "whatever is built on the foundation sits flush every time it is spawned in"):
 //  - root cause of the floating that 0.48.0 did not catch: the Settle measure only ran for pieces put through a snap (a spot
 //    marked "floor"), and it measured the LOWEST point of the collision. Crafted pieces standing in the camp's slots (the chopping
@@ -28,7 +39,7 @@ struct SettleE
     bool              floor{ false };
     bool              audit{ false };  // 0.48.1: counted in the flush audit
     std::uint8_t      tries{ 0 };
-    float             before{ -1.0f };  // the gap first measured (-1: not measurable)
+    float             before{ 0.0f };  // 0.48.2: its offset from the surface when first looked at (+ gap, - penetration)
 };
 std::vector<SettleE> g_settle;
 std::uint32_t        g_settleLogs{ 0 };
@@ -52,7 +63,7 @@ void SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds
     for (auto& e : g_settle) {
         if (e.id == id) {
             e.floor = e.floor || a_floor;
-            e.at = now + a_delay, e.expire = now + 10s, e.stage = 0, e.before = -1.0f;
+            e.at = now + a_delay, e.expire = now + 10s, e.stage = 0, e.before = 0.0f, e.tries = 0;
             return;
         }
     }
@@ -60,112 +71,93 @@ void SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds
         g_settle.push_back(SettleE{ id, now + a_delay, now + 10s, {}, a_r->GetPosition(), a_r->GetAngle(), 0, a_floor });
     }
 }
-// 0.48.1: how high the piece floats above a_floor, measured on its own collision. Rays go up from just over the floor on a grid of
-// its footprint (and at the cooking spit's two legs); each looks past what is in the way (the platform's own collision) to the
-// first face of the piece itself. 0: not measurable (no face found above the floor: the piece stands on it, or has no collision);
-// 1: on the floor (a_gap is the lowest face's height, under 0.8); 2: floating (a_gap is how high its lowest face is)
-constexpr int kGapNone = 0, kGapFlush = 1, kGapFloat = 2;
-int MeasureGap(RE::TESObjectREFR* a_r, float a_floor, float& a_gap)
-{
-    auto* base = a_r->GetBaseObject();
-    auto* bo = base ? base->As<RE::TESBoundObject>() : nullptr;
-    auto* cell = a_r->GetParentCell();
-    if (!bo || !cell) {
-        return kGapNone;
-    }
-    const float s = a_r->GetScale();
-    const bool  spit = IsSpitRef(a_r);
-    const float hx = 0.5f * static_cast<float>(bo->boundData.boundMax.x - bo->boundData.boundMin.x) * s;
-    const float hy = 0.5f * static_cast<float>(bo->boundData.boundMax.y - bo->boundData.boundMin.y) * s;
-    const float cx = 0.5f * static_cast<float>(bo->boundData.boundMax.x + bo->boundData.boundMin.x) * s;
-    const float cy = 0.5f * static_cast<float>(bo->boundData.boundMax.y + bo->boundData.boundMin.y) * s;
-    const float height = std::max(spit ? 105.0f : 0.0f, static_cast<float>(bo->boundData.boundMax.z - bo->boundData.boundMin.z) * s);
-    if (hx < 2.0f || hy < 2.0f || height < 4.0f) {
-        return kGapNone;
-    }
-    std::vector<std::pair<float, float>> pts;  // offsets from the origin in the piece's own frame
-    for (const float fx : { -0.4f, -0.2f, 0.0f, 0.2f, 0.4f }) {
-        for (const float fy : { -0.4f, -0.2f, 0.0f, 0.2f, 0.4f }) {
-            pts.emplace_back(cx + fx * 2.0f * hx, cy + fy * 2.0f * hy);
-        }
-    }
-    if (spit) {  // FireSpitCooking.nif: x -129.8..123.5, y -16..31.2; the legs stand at its two ends
-        for (const float lx : { -122.0f, 116.0f }) {
-            for (const float ly : { 0.0f, 8.0f, 16.0f }) {
-                pts.emplace_back(lx * s, ly * s);
-            }
-        }
-    }
-    const auto  p = a_r->GetPosition();
-    const float yaw = a_r->GetAngle().z;
-    int         hits = 0, touching = 0;
-    float       best = 1e9f;
-    for (const auto& [ox, oy] : pts) {
-        float wx = 0.0f, wy = 0.0f;
-        ToWorld(yaw, ox, oy, wx, wy);
-        const float topZ = a_floor + height + 10.0f;
-        RE::NiPoint3 from{ p.x + wx, p.y + wy, a_floor + 0.5f };
-        for (int k = 0; k < 4 && from.z < topZ; ++k) {
-            RayHit h;
-            if (!CastRay(cell, from, { from.x, from.y, topZ }, {}, h)) {
-                break;
-            }
-            if (h.ref == a_r) {
-                const float gap = h.p.z - a_floor;
-                ++hits;
-                if (gap < 0.8f) {
-                    ++touching;
-                }
-                best = std::min(best, gap);
-                break;
-            }
-            from.z = h.p.z + 1.5f;  // the platform's own collision (or another piece) first: look past it
-        }
-    }
-    if (hits < (spit ? 2 : 3)) {
-        return kGapNone;
-    }
-    if (touching > 0) {
-        a_gap = std::max(0.0f, best);
-        return kGapFlush;
-    }
-    // a gap above 0.45 of its height is a ray from inside a piece sunk into the floor meeting its top, not a float
-    if (best > std::min(40.0f, 0.45f * height)) {
-        return kGapNone;
-    }
-    a_gap = best;
-    return kGapFloat;
-}
-std::unordered_map<RE::FormID, float> g_gapFix;  // base form -> measured float (unscaled), taken off BottomOffset
-float GapFix(RE::TESObjectREFR* a_r)
-{
-    auto*      b = a_r ? a_r->GetBaseObject() : nullptr;
-    const auto it = b ? g_gapFix.find(b->GetFormID()) : g_gapFix.end();
-    return it != g_gapFix.end() ? it->second * a_r->GetScale() : 0.0f;
-}
+float GapFix(RE::TESObjectREFR*) { return 0.0f; }  // 0.48.2: nothing learned from collision rays (they over-corrected); kept for the callers
 void PinStatic(RE::TESObjectREFR* a_r)
 {
     if (a_r && a_r->Get3D()) {
         a_r->SetMotionType(RE::hkpMotion::MotionType::kKeyframed, true);
     }
 }
+// ---- 0.48.2 the staged surfaces: 1 the ground levelled, 2 the foundation in, 3 everything else ----
+struct SurfaceStage
+{
+    int               stage{ 0 };           // 0 unknown, 1 waiting for the ground, 2 for the foundation, 3 ready
+    clock::time_point since{}, groundIdle{}, foundIn{};
+    std::uint32_t     owner{ 0 };
+};
+SurfaceStage g_surf;
+bool         FoundReadyFor(std::uint32_t a_owner, std::string& a_wait, bool a_collision);  // Foundation.inl
+// the raised foundation near you (0: none standing)
+std::uint32_t FoundOwnerNear(const RE::NiPoint3& a_p)
+{
+    for (const auto& [owner, s] : g_found) {
+        if (s.up && !s.parts.empty() && std::hypot(s.center.x - a_p.x, s.center.y - a_p.y) < 6000.0f) {
+            return owner;
+        }
+    }
+    return 0;
+}
+bool SurfacesReady(clock::time_point a_now)
+{
+    auto*      pl = RE::PlayerCharacter::GetSingleton();
+    const auto owner = pl ? FoundOwnerNear(pl->GetPosition()) : 0;
+    const bool terrainIdle = !SkyBuild::Terrain::Busy();
+    if (!terrainIdle) {
+        g_surf.groundIdle = {};
+    } else if (g_surf.groundIdle == clock::time_point{}) {
+        g_surf.groundIdle = a_now;
+    }
+    std::string wait;
+    const bool  found = !owner || FoundReadyFor(owner, wait, true);
+    if (!found) {
+        g_surf.foundIn = {};
+    } else if (g_surf.foundIn == clock::time_point{}) {
+        g_surf.foundIn = a_now;
+    }
+    const bool groundOk = terrainIdle && a_now - g_surf.groundIdle >= 750ms;
+    const bool foundOk = groundOk && found && a_now - std::max(g_surf.foundIn, g_surf.groundIdle) >= 750ms;
+    int stage = !groundOk ? 1 : (!foundOk ? 2 : 3);
+    if (g_surf.stage == 0 || (stage < 3 && g_surf.stage == 3)) {
+        g_surf.since = a_now;  // a new sequence (a load, a pitch, a levelling, a foundation laid again)
+    }
+    const bool timedOut = stage < 3 && a_now - g_surf.since > 25s;
+    if (timedOut) {
+        stage = 3;
+    }
+    if (stage != g_surf.stage || owner != g_surf.owner) {
+        const float t = std::chrono::duration<float>(a_now - g_surf.since).count();
+        if (stage == 1) {
+            logger::info("Surfaces: stage 1 (the ground's levelling) started");
+        } else if (stage == 2) {
+            logger::info("Surfaces: stage 1 done ({:.1f} s); stage 2 (the foundation {:08X}: 3D and collision) started", t, owner);
+        } else if (timedOut) {
+            logger::warn("Surfaces: still waiting after 25 s (stage {}: {}); placing anyway", g_surf.stage, g_surf.stage == 1 ? "the ground's levelling" : wait);
+        } else {
+            logger::info("Surfaces: stage {} done ({:.1f} s after the sequence began; foundation {:08X}); stage 3: pieces placed and audited", owner ? 2 : 1, t, owner);
+        }
+        g_surf.stage = stage;
+        g_surf.owner = owner;
+    }
+    return stage == 3;
+}
+// the flush audit's numbers (a pass ends when no audited piece is waiting). Gap: above the surface; penetration: below it.
 struct FlushSeen
 {
     const void*  root{ nullptr };
     RE::NiPoint3 pos{};
 };
 std::unordered_map<RE::FormID, FlushSeen> g_flushSeen;
+std::unordered_map<RE::FormID, RE::NiPoint3> g_stairSettled;  // 0.48.2: the well's and the hitching post's settled spots (Foundation.inl)
 clock::time_point                         g_flushScanAt{};
-// 0.48.1: the flush audit's numbers (a pass ends when no audited piece is waiting)
 struct FlushStats
 {
-    int         n{ 0 }, floated{ 0 }, none{ 0 };
-    float       maxBefore{ 0.0f }, maxAfter{ 0.0f };
+    int         n{ 0 }, moved{ 0 };
+    float       gapBefore{ 0.0f }, penBefore{ 0.0f }, gapAfter{ 0.0f }, penAfter{ 0.0f };
     std::string worst;
 };
-FlushStats       g_flush;
-float            g_flushSessionMax{ 0.0f };  // the largest gap left after a pass this session
-std::uint32_t    g_flushLogs{ 0 };
+FlushStats    g_flush;
+float         g_flushSessionMax{ 0.0f };  // the largest |offset| left after a pass this session
+std::uint32_t g_flushLogs{ 0 };
 std::string PieceName(RE::TESObjectREFR* a_r)
 {
     auto* b = a_r ? a_r->GetBaseObject() : nullptr;
@@ -173,25 +165,44 @@ std::string PieceName(RE::TESObjectREFR* a_r)
     return n && *n ? n : std::format("{:08X}", b ? b->GetFormID() : 0u);
 }
 float SpitSurfaceZ(RE::TESObjectREFR* a_spit, const RE::NiPoint3& a_origin, float a_yaw, float a_nearZ);  // Pitch.inl
-void SettleFinish(SettleE& e, RE::TESObjectREFR* r, int a_m, float a_gap)
+int   StairPieceKind(const Free& a_f);                                                                   // Foundation.inl
+bool  IsStairPieceRef(RE::FormID a_id)
+{
+    const auto it = g_free.find(a_id);
+    return it != g_free.end() && StairPieceKind(it->second) != 0;
+}
+// where a piece resting on a surface belongs: the surface under it plus its bottom offset (the spit: under its two feet, 0.3 in).
+// Never lower than that: the clamp every correction goes through. NaN: no surface found.
+float FlushTarget(RE::TESObjectREFR* a_r, bool a_built, float& a_surface)
+{
+    const auto p = a_r->GetPosition();
+    if (IsSpitRef(a_r)) {
+        a_surface = SpitSurfaceZ(a_r, p, a_r->GetAngle().z, p.z);
+        return a_surface + BottomOffset(a_r) - 0.3f;
+    }
+    a_surface = FloorAt(a_r, p.x, p.y, p.z - BottomOffset(a_r), a_built);
+    return a_surface + BottomOffset(a_r);
+}
+void SettleFinish(SettleE& e, RE::TESObjectREFR* r, float a_after)
 {
     if (!e.audit) {
         return;
     }
-    const float after = a_m == kGapFloat ? a_gap : 0.0f;
-    const float before = e.before >= 0.0f ? e.before : after;
+    const float before = e.before;  // signed: + a gap, - a penetration
     ++g_flush.n;
-    g_flush.floated += before >= 0.8f ? 1 : 0;
-    g_flush.none += a_m == kGapNone && e.before < 0.0f ? 1 : 0;
-    g_flush.maxBefore = std::max(g_flush.maxBefore, before);
-    if (after > g_flush.maxAfter || g_flush.worst.empty()) {
+    g_flush.moved += std::abs(before) >= 0.8f ? 1 : 0;
+    g_flush.gapBefore = std::max(g_flush.gapBefore, before);
+    g_flush.penBefore = std::max(g_flush.penBefore, -before);
+    if (std::abs(a_after) > std::max(g_flush.gapAfter, g_flush.penAfter) || g_flush.worst.empty()) {
         g_flush.worst = PieceName(r);
     }
-    g_flush.maxAfter = std::max(g_flush.maxAfter, after);
-    if (before >= 0.8f || after >= 0.8f || g_flushLogs++ < 60) {
+    g_flush.gapAfter = std::max(g_flush.gapAfter, a_after);
+    g_flush.penAfter = std::max(g_flush.penAfter, -a_after);
+    if (std::abs(before) >= 0.8f || std::abs(a_after) >= 0.8f || g_flushLogs++ < 60) {
         logger::info("Flush: {} ({:08X}) {}", PieceName(r), e.id,
-            before >= 0.8f ? std::format("stood {:.1f} above its surface, now {:.1f}{}", before, after, after >= 0.8f ? " (still off)" : "")
-            : a_m == kGapNone ? "on its surface (no gap to measure)" : std::format("flush ({:.1f})", after));
+            std::abs(before) < 0.8f ? std::format("flush ({:+.1f})", a_after)
+                                    : std::format("{} {:.1f} {} its surface, now {:+.1f}{}", before > 0 ? "stood" : "was sunk", std::abs(before), before > 0 ? "above" : "into",
+                                          a_after, std::abs(a_after) >= 0.8f ? " (still off)" : ""));
     }
 }
 void SettleTick(clock::time_point a_now)
@@ -199,6 +210,7 @@ void SettleTick(clock::time_point a_now)
     if (g_settle.empty()) {
         return;
     }
+    const bool ready = SurfacesReady(a_now);
     std::erase_if(g_settle, [&](SettleE& e) {
         auto* r = Ref(e.id);
         if (!r || r->IsDisabled() || (g_holding && e.id == g_held.ref)) {
@@ -226,46 +238,34 @@ void SettleTick(clock::time_point a_now)
         PinStatic(r);
         const bool built = g_free.contains(e.id) && !g_reg.contains(e.id);
         const bool spit = IsSpitRef(r);
-        if (e.floor && !SettleSkip(r) && (!IsFireCentredRef(r) || spit)) {
-            auto  p = r->GetPosition();
-            float floor = spit ? SpitSurfaceZ(r, p, r->GetAngle().z, p.z) : FloorAt(r, p.x, p.y, p.z - BottomOffset(r), built);
-            if (!std::isfinite(floor)) {
-                floor = p.z - BottomOffset(r);
+        if (e.floor && !SettleSkip(r) && (!IsFireCentredRef(r) || spit) && !IsStairPieceRef(e.id)) {
+            if (!ready) {  // the ground and the foundation first
+                e.at = a_now + 250ms;
+                e.expire = a_now + 30s;
+                return false;
             }
-            if (e.stage == 0) {
-                const float z = floor + BottomOffset(r);
-                if (!spit && std::abs(z - p.z) > 0.5f && std::abs(z - p.z) < 120.0f) {
-                    p.z = z;
+            auto        p = r->GetPosition();
+            float       surface = 0.0f;
+            const float z = FlushTarget(r, built, surface);
+            if (std::isfinite(z)) {
+                const float off = p.z - z;  // + a gap, - a penetration
+                if (e.stage == 0) {
+                    e.before = off;
+                }
+                if (std::abs(off) > 0.5f && std::abs(off) < 200.0f && e.tries < 3) {
+                    p.z = z;  // the target is the surface plus the piece's bottom: never under the surface
                     r->SetPosition(p);
                     Sync3D(r);
+                    if (const auto fit = g_free.find(e.id); fit != g_free.end()) {
+                        MoveExtras(fit->second, r);
+                    }
+                    ++e.tries;
+                    e.stage = 1;
+                    e.at = a_now + 300ms;  // checked again once its 3D is there
+                    return false;
                 }
-                e.stage = 1;
-                e.at = a_now + 250ms;  // its collision where it now is first
-                return false;
+                SettleFinish(e, r, off);
             }
-            float     gap = 0.0f;
-            const int m = MeasureGap(r, floor, gap);  // stage 1: the first measure; stage 3: the check after a correction
-            if (e.stage == 1) {
-                e.before = m == kGapFloat ? gap : (m == kGapFlush ? 0.0f : -1.0f);
-            }
-            if (m == kGapFloat && gap >= 0.8f && e.tries < 3) {
-                auto* b = r->GetBaseObject();
-                auto& fix = g_gapFix[b->GetFormID()];
-                fix = std::min(80.0f, fix + gap / std::max(0.01f, r->GetScale()));
-                p.z -= gap;
-                r->SetPosition(p);
-                Sync3D(r);
-                if (const auto fit = g_free.find(e.id); fit != g_free.end()) {
-                    MoveExtras(fit->second, r);
-                }
-                logger::info("Settle: {} ({:08X}) stood {:.1f} above the floor ({:.0f}); set on it (its mesh bound is lowered {:.1f} from now on)", b->GetName(), e.id,
-                    gap, floor, fix);
-                ++e.tries;
-                e.stage = 3;
-                e.at = a_now + 300ms;
-                return false;
-            }
-            SettleFinish(e, r, m, gap);
             g_flushSeen[e.id] = { static_cast<const void*>(r->Get3D()), r->GetPosition() };  // what the audit left is not audited again
         }
         if (const auto fit = g_free.find(e.id); fit != g_free.end()) {
@@ -279,9 +279,10 @@ void SettleTick(clock::time_point a_now)
     });
     const bool waiting = std::ranges::any_of(g_settle, [](const SettleE& e) { return e.audit && e.stage != 2; });
     if (g_flush.n > 0 && !waiting) {
-        g_flushSessionMax = std::max(g_flushSessionMax, g_flush.maxAfter);
-        logger::info("Flush audit: {} piece(s) on a surface; {} stood off it (largest gap before {:.1f}, after {:.1f}{}); {} had no gap to measure; session maximum after {:.1f}",
-            g_flush.n, g_flush.floated, g_flush.maxBefore, g_flush.maxAfter, g_flush.maxAfter >= 0.8f ? ", " + g_flush.worst : std::string{}, g_flush.none, g_flushSessionMax);
+        g_flushSessionMax = std::max({ g_flushSessionMax, g_flush.gapAfter, g_flush.penAfter });
+        logger::info("Flush audit: {} piece(s) on a surface, {} moved; largest gap before {:.1f} after {:.1f}; largest penetration before {:.1f} after {:.1f}{}; session maximum after {:.1f}",
+            g_flush.n, g_flush.moved, g_flush.gapBefore, g_flush.gapAfter, g_flush.penBefore, g_flush.penAfter,
+            std::max(g_flush.gapAfter, g_flush.penAfter) >= 0.8f ? " (" + g_flush.worst + ")" : std::string{}, g_flushSessionMax);
         g_flush = {};
     }
 }
@@ -306,14 +307,14 @@ void FlushTick(clock::time_point a_now)
     }
     g_flushScanAt = a_now + 750ms;
     auto* pl = RE::PlayerCharacter::GetSingleton();
-    if (!pl || !pl->GetParentCell() || !g_pitchChecks.empty() || !g_snapQueue.empty() || g_holding) {
-        return;  // the pitch sequence and the snaps place first; the audit looks at what they left
+    if (!pl || !pl->GetParentCell() || !g_pitchChecks.empty() || !g_snapQueue.empty() || g_holding || !SurfacesReady(a_now)) {
+        return;  // the ground, the foundation, the pitch sequence and the snaps first; the audit looks at what they left
     }
     const auto pp = pl->GetPosition();
     int        budget = 6;
     auto       look = [&](RE::FormID a_id, bool a_floorSpot) {
         auto* r = budget > 0 ? Ref(a_id) : nullptr;
-        if (!r || r->IsDisabled() || !r->Is3DLoaded() || SettleSkip(r) || (IsFireCentredRef(r) && !IsSpitRef(r))) {
+        if (!r || r->IsDisabled() || !r->Is3DLoaded() || SettleSkip(r) || (IsFireCentredRef(r) && !IsSpitRef(r)) || IsStairPieceRef(a_id)) {
             return;
         }
         const auto pos = r->GetPosition();
@@ -329,11 +330,10 @@ void FlushTick(clock::time_point a_now)
         if (std::ranges::any_of(g_settle, [&](const SettleE& e) { return e.id == a_id; })) {
             return;
         }
-        const bool  built = g_free.contains(a_id) && !g_reg.contains(a_id);
-        const bool  spit = IsSpitRef(r);
-        const float surface = spit ? SpitSurfaceZ(r, pos, r->GetAngle().z, pos.z) : FloorAt(r, pos.x, pos.y, pos.z - BottomOffset(r), built);
-        const float raise = pos.z - (surface + BottomOffset(r));
-        if (std::isfinite(raise) && raise >= -8.0f && raise <= (a_floorSpot ? 14.0f : 6.0f)) {
+        float       surface = 0.0f;
+        const float target = FlushTarget(r, g_free.contains(a_id) && !g_reg.contains(a_id), surface);
+        const float off = pos.z - target;  // + a gap, - a penetration (0.48.1 sank some pieces up to 80 into the floor)
+        if (std::isfinite(off) && off >= -120.0f && off <= (a_floorSpot ? 14.0f : 6.0f)) {
             FlushAudit(r);
         }
     };
@@ -361,36 +361,33 @@ std::size_t ResnapCampImpl()
     if (!owner) {
         return 0;
     }
+    // 0.48.2: the same staged order as a pitch: every floor piece is audited (set on its surface, both ways) once the ground and the
+    // foundation are in; raised pieces (a table top, a shelf) keep their height
     std::size_t n = 0;
     for (auto& [id, f] : g_free) {
         auto* r = f.placed && f.spot.owner == owner && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
-        if (!r || r->IsDisabled() || SettleSkip(r) || IsFireCentredRef(r)) {
+        if (!r || r->IsDisabled() || SettleSkip(r) || IsFireCentredRef(r) || StairPieceKind(f)) {
             continue;
         }
-        auto        p = r->GetPosition();
-        const bool  built = !g_reg.contains(id);
-        const float floor = FloorAt(r, p.x, p.y, p.z - BottomOffset(r), built);
-        const float raise = p.z - (floor + BottomOffset(r));
-        if (!f.spot.floor && raise > 6.0f) {
-            continue;  // raised on purpose (a table top, a shelf)
+        float       surface = 0.0f;
+        const float off = r->GetPosition().z - FlushTarget(r, !g_reg.contains(id), surface);
+        if (!std::isfinite(off) || (!f.spot.floor && off > 6.0f)) {
+            continue;
         }
-        p.z = floor + BottomOffset(r);
-        r->SetPosition(p);
-        Sync3D(r);
-        MoveExtras(f, r);
-        SettleLater(r, true, 100ms);
+        FlushAudit(r);
         ++n;
     }
     for (const auto& [id, reg] : g_reg) {
         auto* r = reg.owner == owner && !g_free.contains(id) ? Ref(id) : nullptr;
         const auto o = r ? g_ovr.find(reg.key) : g_ovr.end();
         if (r && !r->IsDisabled() && !SettleSkip(r) && (o == g_ovr.end() || o->second.floor)) {
-            SettleLater(r, true, 100ms);
+            FlushAudit(r);
             ++n;
         }
     }
-    g_flushSeen.clear();  // 0.48.1: and every piece is audited again
+    g_flushSeen.clear();
+    g_stairSettled.clear();  // the well and the hitching post are grounded again
     CentrePitsOnFire(owner, "re-snap");
-    logger::info("Layout: re-snap camp {:08X}: {} piece(s) set on the surface again", owner, n);
+    logger::info("Layout: re-snap camp {:08X}: {} piece(s) audited onto their surface (after the ground and the foundation)", owner, n);
     return n;
 }

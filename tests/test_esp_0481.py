@@ -63,9 +63,9 @@ arr = (R / 'src' / 'Arrange.cpp').read_text()
 assert '0x07022E' in arr and 'a_minZ = -1.0f' in arr and '0x068ADB' in arr
 # the flush audit
 st = (R / 'src' / 'Settle.inl').read_text()
-for s in ('void FlushTick(', 'Flush audit: {} piece(s) on a surface', 'Flush: {} ({:08X}) {}', 'g_flushSessionMax', 'kGapFloat'):
+for s in ('void FlushTick(', 'Flush audit: {} piece(s) on a surface', 'Flush: {} ({:08X}) {}', 'g_flushSessionMax'):
     assert s in st, s
 assert 'FlushTick(now);' in arr
 assert 'SpitSurfaceZ' in (R / 'src' / 'Pitch.inl').read_text() and 'GetLandHeight' in (R / 'src' / 'Foundation.inl').read_text()
-assert 'VERSION 0.48.1' in (R / 'CMakeLists.txt').read_text()
+assert 'VERSION 0.48.' in (R / 'CMakeLists.txt').read_text()
 print('test_esp_0481 OK')

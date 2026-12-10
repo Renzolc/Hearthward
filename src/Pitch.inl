@@ -308,8 +308,13 @@ void PitchCheckTick(clock::time_point a_now)
 }
 // true once the camp can take its pieces: the foundation in (3D and collision) and the campfire standing, then 1 s more.
 // After 20 s it goes ahead anyway (logged), so a camp never waits forever.
+bool SurfacesReady(clock::time_point a_now);  // 0.48.2 Settle.inl
 bool PitchReady(clock::time_point a_now)
 {
+    if (!SurfacesReady(a_now)) {  // 0.48.2: stage 1 the ground's levelling, stage 2 the foundation, then the pieces
+        g_pitchReadyAt = {};
+        return a_now - g_pitchStart > 30s;
+    }
     std::string wait;
     RE::NiPoint3 fire;
     // collision is waited for 8 s; a foundation piece whose 3D is in but shows no Havok body by then is taken as it is

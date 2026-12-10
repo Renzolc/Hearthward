@@ -41,3 +41,4 @@ python3 test_esp_0460.py
 python3 test_esp_0470.py
 python3 test_esp_0480.py
 python3 test_esp_0481.py
+python3 test_esp_0482.py

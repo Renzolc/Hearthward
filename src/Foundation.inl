@@ -613,6 +613,66 @@ int StairPieceKind(const Free& a_f)
     const auto label = LabelOf(a_f.piece, a_f.form);
     return label == "Camp well" ? 1 : (label == "Hitching post" ? 2 : 0);
 }
+bool FoundIsPart(RE::FormID a_id);  // below
+// 0.48.2 (Alex, 1:17 PM: "hitching post sinking into mound"): the ground under a piece outside the foundation is the HIGHEST real
+// collision under its footprint (the land, a rock, the gravel mound: rays down at its middle and four points round it, past
+// actors such as a horse, the camp's own pieces and the foundation with its stair cheeks), never below the land's own height.
+// 0.48.1 used the land height alone, which is under a mound or rock lying on it.
+float StairGroundZ(RE::TESObjectREFR* a_r, float a_x, float a_y, float a_yaw, float a_half, float a_nearZ, float& a_land, float& a_hit)
+{
+    a_land = std::numeric_limits<float>::quiet_NaN();
+    a_hit = std::numeric_limits<float>::quiet_NaN();
+    auto* cell = a_r->GetParentCell();
+    if (auto* tes = RE::TES::GetSingleton(); tes && cell && !cell->IsInteriorCell()) {
+        if (float h = 0.0f; tes->GetLandHeight(RE::NiPoint3{ a_x, a_y, a_nearZ + 1500.0f }, h) && std::abs(h - a_nearZ) < 400.0f) {
+            a_land = h;
+        }
+    }
+    const float base = std::isfinite(a_land) ? a_land : a_nearZ;
+    auto*       world = cell ? cell->GetbhkWorld() : nullptr;
+    if (world) {
+        const float sc = RE::bhkWorld::GetWorldScale();
+        const float k = 0.6f * a_half;
+        const std::array<std::pair<float, float>, 5> pts{ { { 0.0f, 0.0f }, { k, k }, { -k, k }, { k, -k }, { -k, -k } } };
+        for (const auto& [ox, oy] : pts) {
+            float wx = 0.0f, wy = 0.0f;
+            ToWorld(a_yaw, ox, oy, wx, wy);
+            const float x = a_x + wx, y = a_y + wy;
+            float       from = base + 200.0f;
+            const float to = base - 60.0f;
+            for (int tries = 0; tries < 12 && from > to; ++tries) {
+                RE::bhkPickData pick;
+                pick.rayInput.from = RE::hkVector4(x * sc, y * sc, from * sc, 0.0f);
+                pick.rayInput.to = RE::hkVector4(x * sc, y * sc, to * sc, 0.0f);
+                pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
+                {
+                    RE::BSReadLockGuard lock(world->worldLock);
+                    world->PickObject(pick);
+                }
+                if (!pick.rayOutput.HasHit()) {
+                    break;
+                }
+                const float z = from - (from - to) * pick.rayOutput.hitFraction;
+                auto*       ref = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
+                const bool  skip = ref && (ref == a_r || ref->As<RE::Actor>() || g_free.contains(ref->GetFormID()) || g_reg.contains(ref->GetFormID()) ||
+                                         FoundIsPart(ref->GetFormID()));
+                if (!skip && z <= base + 120.0f) {  // the top surface here (an overhang or a branch higher up is looked past)
+                    a_hit = std::isfinite(a_hit) ? std::max(a_hit, z) : z;
+                    break;
+                }
+                from = z - 1.0f;
+            }
+        }
+    }
+    float g = std::isfinite(a_land) ? a_land : a_nearZ;
+    if (std::isfinite(a_hit) && a_hit > g) {
+        g = a_hit;  // never below the real surface
+    }
+    if (!std::isfinite(a_land) && !std::isfinite(a_hit)) {
+        g = FloorAt(a_r, a_x, a_y, a_nearZ, true);
+    }
+    return g;
+}
 bool StairPieceTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_at, float& a_yaw)
 {
     const int kind = a_r ? StairPieceKind(a_f) : 0;
@@ -623,28 +683,36 @@ bool StairPieceTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_a
     }
     // viewer-left, looking in at the stairs from outside, is (cos, -sin) of the stairs' yaw; right is the opposite
     const float sign = kind == 1 ? 1.0f : -1.0f;
-    const float lat = side + HalfWidth(a_r) + 40.0f;
+    // 0.48.2 (Alex, 1:16 PM: "move the well closer to the stairs"): the well's plinth (and its skirt, half-width 181) ends 6 units from
+    // the stair cheek's outer face. 0.48.0-0.48.1 used its record bound (192) plus 40, which left about 50 units of grass between them.
+    const float half = kind == 1 ? std::min(HalfWidth(a_r), 181.5f * a_r->GetScale()) : HalfWidth(a_r);
+    const float lat = side + half + (kind == 1 ? 6.0f : 40.0f);
     const float back = 40.0f;  // a little in from the foot, beside the lowest steps
     a_at = { foot.x + sign * std::cos(sy) * lat - std::sin(sy) * back, foot.y - sign * std::sin(sy) * lat - std::cos(sy) * back, foot.z };
-    // 0.48.1: the land's own height, never a ray (a ray beside the stairs met the cheek walls now and then and the piece hopped 80
-    // units between two heights every two seconds: Alex's log of 12:33 PM)
-    float ground = FloorAt(a_r, a_at.x, a_at.y, foot.z, true);
-    if (auto* tes = RE::TES::GetSingleton(); tes && a_r->GetParentCell() && !a_r->GetParentCell()->IsInteriorCell()) {
-        if (float h = 0.0f; tes->GetLandHeight(RE::NiPoint3{ a_at.x, a_at.y, foot.z + 1500.0f }, h) && std::abs(h - foot.z) < 400.0f) {
-            ground = h;
-        }
-    }
-    a_at.z = ground + BottomOffset(a_r);  // the ground, never the foundation
+    float land = 0.0f, hit = 0.0f;
+    const float ground = StairGroundZ(a_r, a_at.x, a_at.y, sy, half, foot.z, land, hit);
+    a_at.z = ground + BottomOffset(a_r);  // on the highest real surface under it, never the foundation
     a_yaw = sy;
+    static std::unordered_map<RE::FormID, std::pair<float, float>> logged;  // the land / ray heights last logged per piece
+    auto& lg = logged[a_r->GetFormID()];
+    if (std::abs(lg.first - land) > 2.0f || std::abs(lg.second - hit) > 2.0f) {
+        lg = { land, hit };
+        logger::info("Foundation: {} ground: land height {:.1f}, highest collision under it {:.1f}; set on {:.1f} (side offset {:.0f} from the stairs' middle)",
+            kind == 1 ? "Camp well" : "Hitching post", land, hit, ground, lat);
+    }
     return std::isfinite(a_at.z);
 }
 clock::time_point g_stairAnchorAt{};
+bool              SurfacesReady(clock::time_point a_now);  // Settle.inl
 void StairAnchorTick(clock::time_point a_now)
 {
     if (a_now < g_stairAnchorAt) {
         return;
     }
     g_stairAnchorAt = a_now + 2s;
+    if (!SurfacesReady(a_now)) {
+        return;  // 0.48.2: the ground's levelling and the foundation first
+    }
     for (auto& [id, f] : g_free) {
         auto* r = f.placed && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
         if (!r || r->IsDisabled() || !r->Is3DLoaded() || !StairPieceKind(f)) {
@@ -655,8 +723,14 @@ void StairAnchorTick(clock::time_point a_now)
         if (!StairPieceTarget(r, f, at, yaw)) {
             continue;
         }
+        // 0.48.2: settled once; a later reading up to 3 lower keeps the settled height (no flip between two heights, never below the surface)
+        if (const auto st = g_stairSettled.find(id); st != g_stairSettled.end() && std::hypot(st->second.x - at.x, st->second.y - at.y) < 2.0f &&
+                                                     st->second.z >= at.z && st->second.z - at.z < 3.0f) {
+            at.z = st->second.z;
+        }
         const auto p = r->GetPosition();
-        if (p.GetDistance(at) < 6.0f && std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) < 0.02f) {
+        if (std::hypot(p.x - at.x, p.y - at.y) < 6.0f && std::abs(p.z - at.z) < 1.0f && std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) < 0.02f) {
+            g_stairSettled[id] = at;
             continue;
         }
         r->SetPosition(at);
@@ -666,8 +740,9 @@ void StairAnchorTick(clock::time_point a_now)
         MoveExtras(f, r);
         Changed(r, &p);
         f.spot = SpotOf(r, f.spot.owner, true);
-        logger::info("Foundation: {} ({:08X}) set at the foot of the stairs, on the {} ({:.0f},{:.0f},{:.0f})", LabelOf(f.piece, f.form), id,
-            StairPieceKind(f) == 1 ? "left" : "right", at.x, at.y, at.z);
+        g_stairSettled[id] = at;
+        logger::info("Foundation: {} ({:08X}) set at the foot of the stairs, on the {} ({:.0f},{:.0f},{:.0f}; it was {:.0f} away)", LabelOf(f.piece, f.form), id,
+            StairPieceKind(f) == 1 ? "left" : "right", at.x, at.y, at.z, p.GetDistance(at));
     }
 }
 

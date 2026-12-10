@@ -338,6 +338,7 @@ namespace HW::Arrange
         void              SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds a_delay);  // 0.48.0 Settle.inl
         void              SettleTick(clock::time_point a_now);
         void              FlushTick(clock::time_point a_now);  // 0.48.1 Settle.inl
+        bool              SurfacesReady(clock::time_point a_now);  // 0.48.2 Settle.inl
         float             GapFix(RE::TESObjectREFR* a_r);
         void              PinStatic(RE::TESObjectREFR* a_r);
         bool              IsFireCentredRef(RE::TESObjectREFR* a_r);
@@ -496,7 +497,7 @@ namespace HW::Arrange
                 // 0.48.1: checked against the foundation's own collision with a ray (other camp pieces looked past): the surface a
                 // piece rests on is the one the ray meets, within a few units of the model's top
                 if (auto* cell = a_ref ? a_ref->GetParentCell() : nullptr; cell && cell->GetbhkWorld()) {
-                    if (float rz = 0.0f; RayDown(a_ref, cell, RE::NiPoint3{ a_x, a_y, top + 30.0f }, 60.0f, rz, true) && rz >= top - 8.0f && rz <= top + 3.0f) {
+                    if (float rz = 0.0f; RayDown(a_ref, cell, RE::NiPoint3{ a_x, a_y, top + 30.0f }, 60.0f, rz, true) && rz >= top - 1.5f && rz <= top + 3.0f) {
                         static int logged = 0;
                         if (std::abs(rz - top) > 0.75f && logged++ < 8) {
                             logger::info("Floor: the foundation's collision under ({:.0f},{:.0f}) is {:.1f} from its model's top; the ray's height is used", a_x, a_y, rz - top);
@@ -606,11 +607,14 @@ namespace HW::Arrange
             const auto now = clock::now();
             std::erase_if(g_snapQueue, [&](const auto& a_e) {
                 auto* r = Ref(a_e.first);
-                if (!r || now > a_e.second) {
+                if (!r || (now > a_e.second + 30s)) {
                     return true;
                 }
                 if (!r->Is3DLoaded()) {
                     return false;  // wait for its 3D
+                }
+                if (!SurfacesReady(now)) {
+                    return false;  // 0.48.2: the ground's levelling and the foundation first (kept past its 10 s while waiting)
                 }
                 auto        p = r->GetPosition();
                 const bool  built = g_free.contains(a_e.first) && !g_reg.contains(a_e.first);  // a crafted piece stands on the ground, not on camp pieces
