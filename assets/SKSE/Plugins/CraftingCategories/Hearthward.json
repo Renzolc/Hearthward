@@ -13,10 +13,16 @@
     }
   },
   "categories": {
-    "Structures and Floors": {
+    "Rugs": {
       "section": "HEARTHWARD",
       "keywords": [
         "HW_BuildCat_Structures"
+      ]
+    },
+    "Structures": {
+      "section": "HEARTHWARD",
+      "keywords": [
+        "HW_BuildCat_Shelters"
       ]
     },
     "Foundations": {

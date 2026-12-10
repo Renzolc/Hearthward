@@ -11,7 +11,7 @@ Hearthward's building is simple, Hearthfire-style crafting. This replaces the Fa
    by the power. There is no Camp Kit bag, no temporary bench and no fire menu. More floors are Camp-tier recipes.
 2. Activate the **Builder Workbench** (E) to open the vanilla crafting list, exactly like a Hearthfire workbench. One
    list, seven categories:
-   Structures and Floors, Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons.
+   Rugs (0.48.0; was Structures and Floors), Furniture, Storage, Crafting Stations, Decor and Trophies, Lighting, Add-ons.
    Each recipe shows its materials and a description: what the piece does and where it will stand.
 3. Craft. When the list closes, each crafted piece appears in **its own preset spot** in the camp layout. Nothing
    is placed by hand; there are no build keys.

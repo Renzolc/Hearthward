@@ -419,9 +419,16 @@ void Release()
             o->SetCollisionLayer(l);
         }
     }
+    const bool fire = FireHeld();
     if (r && !r->IsDisabled()) {
         Sync3D(r);
+        if (!fire) {
+            // 0.48.0 (GGMA-197 #2): kept still where it was put (no hop), and on the floor when set down on it
+            PinStatic(r);
+            SettleLater(r, g_releaseFloor, 150ms);
+        }
     }
+    g_releaseFloor = false;
     g_live = {};
     g_held = {};
     g_holding = false;

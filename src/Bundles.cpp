@@ -1073,7 +1073,10 @@ namespace HW::Bundles
             if (a_kind == kNeutral) {  // 0.37.0: the basic camp stands on its foundation's top (0 on the dirt pad)
                 pos.z += Arrange::FoundationLift(Arrange::OwnerId('C', "4"));
             }
-            const RE::NiPoint3 angle{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f };
+            RE::NiPoint3 angle{ 0.0f, 0.0f, c.heading + yaw * std::numbers::pi_v<float> / 180.0f };
+            if (float turn = 0.0f; fire && Arrange::CampfireTurn(Arrange::OwnerId('C', std::to_string(a_kind)), turn)) {
+                angle.z = c.heading + turn;  // 0.48.0 (GGMA-197 #3): turned as you set it down
+            }
             const bool         indoors = IsInteriorPlace(c.worldspace);
             if (indoors && !fire) {
                 // 0.42.0: indoors each piece must fit: a floor under it near the camp's level, headroom over it, and no wall
@@ -2738,10 +2741,9 @@ namespace HW::Bundles
         }
         void OnSetupCastChoice(std::uint8_t a_button)
         {
+            // 0.48.0 (GGMA-197 #16): Break camp / Cancel only; the camp styles stay in the camp ledger (Builder Workbench menu)
             if (a_button == 0) {
                 QueueMain([] { PackUp(kNeutral); });  // 0.33.1: the power packs the basic camp
-            } else if (a_button == 1) {
-                QueueMain([] { Sites::OpenLedger(); });  // 0.47.0 (GGMA-196 #17)
             }
         }
         bool LightVanillaFireImpl();
@@ -2777,7 +2779,7 @@ namespace HW::Bundles
                             return;
                         }
                     }
-                    if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Camp ledger (styles)", "Cancel")) {
+                    if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
                         PackUp(kNeutral);
                     }
                     return;
@@ -3493,20 +3495,49 @@ namespace HW::Bundles
             return cal ? cal->GetDaysPassed() : 0.0f;
         }
         // the ground by the post (the land or a static top), so a hitched horse never floats or sinks after a redeploy
+        // 0.48.0 (GGMA-197 #13): the side of the post away from the camp (the post stands at the foundation's stair foot, the camp on
+        // its plinth behind it), on the land: a hit on the foundation or another camp piece is passed through
         RE::NiPoint3 HitchSpot(RE::TESObjectREFR* a_post)
         {
-            auto        p = a_post->GetPosition();
+            const auto  pp = a_post->GetPosition();
             const float yaw = a_post->GetAngleZ();
-            p.x += 110.0f * std::cos(yaw);
-            p.y -= 110.0f * std::sin(yaw);
-            const auto hits = Ground::CastDown(RE::NiPoint3{ p.x, p.y, p.z + 200.0f }, 600.0f, 4);
+            RE::NiPoint3 centre = pp;
+            const auto&  c = g_camps[kNeutral];
+            const bool   camp = c.active;
+            if (camp) {
+                centre = c.center;
+            }
+            RE::NiPoint3 best = pp;
+            float        bestD = -1.0f;
+            for (int k = 0; k < 4; ++k) {  // the post's own +x first (0.47.0), then its other sides
+                const float a = yaw + static_cast<float>(k) * std::numbers::pi_v<float> * 0.5f;
+                RE::NiPoint3 p{ pp.x + 110.0f * std::cos(a), pp.y - 110.0f * std::sin(a), pp.z };
+                const float  d = std::hypot(p.x - centre.x, p.y - centre.y);
+                if (!camp) {
+                    best = p;
+                    break;
+                }
+                if (d > bestD + 1.0f) {
+                    bestD = d, best = p;
+                }
+            }
+            const auto hits = Ground::CastDown(RE::NiPoint3{ best.x, best.y, pp.z + 200.0f }, 800.0f, 6);
+            bool       landed = false;
             for (const auto& h : hits) {
-                if (h.terrain || (h.ref && h.ref != a_post->GetFormID())) {
-                    p.z = h.z;
+                if (h.terrain) {
+                    best.z = h.z, landed = true;
                     break;
                 }
             }
-            return p;
+            if (!landed) {
+                for (const auto& h : hits) {
+                    if (h.ref && h.ref != a_post->GetFormID() && !Arrange::IsFree(h.ref) && !Arrange::IsFoundationPart(h.ref)) {
+                        best.z = h.z;
+                        break;
+                    }
+                }
+            }
+            return best;
         }
         void HitchRelease(const char* a_why, bool a_follow = true)
         {
@@ -3833,6 +3864,29 @@ namespace HW::Bundles
             }
             return horse;
         }
+        // 0.48.0 (GGMA-197 #11): a trip is provisioned from the camp's storage first (Horsefeed, A Horse's Life's feed sacks and the foods
+        // its horses eat), then from your pack (Horsefeed and feed sacks only: your own food stays yours). It eats one feed per
+        // fRouteCellsPerFeed exterior cells (6; another worldspace counts as 12 cells), at least one, scaled by A Horse's Life's needs rate
+        // (GLOB AHLNeedsRate 0x28F: 5 is its default and counts as x1) when that mod is installed.
+        std::int32_t PackFeed(RE::PlayerCharacter* a_p)
+        {
+            std::int32_t n = 0;
+            for (const auto& [obj, k] : a_p->GetInventoryCounts([](RE::TESBoundObject& a_o) { return Arrange::IsHorseFeedItem(&a_o) && a_o.Is(RE::FormType::Misc); })) {
+                n += std::max(0, k);
+            }
+            return n;
+        }
+        float AhlRate()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* g = dh && dh->LookupModByName("AHorsesLife.esl") ? dh->LookupForm<RE::TESGlobal>(0x28F, "AHorsesLife.esl") : nullptr;
+            return g ? std::clamp(g->value / 5.0f, 0.2f, 5.0f) : 1.0f;
+        }
+        std::int32_t TripFeedNeed(float a_cells)
+        {
+            const float per = std::max(1.0f, Settings::Get().routeCellsPerFeed);
+            return std::max(1, static_cast<std::int32_t>(std::ceil(a_cells / per * AhlRate() - 0.01f)));
+        }
         void UseRouteTable()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -3850,13 +3904,16 @@ namespace HW::Bundles
                 Notify(why);
                 return;
             }
-            // 0.43.0 (Alex): a trip eats one Horsefeed (cooked at any cooking pot from vegetables and fruit); none, no trip
+            // 0.43.0 (Alex): a trip eats Horsefeed (cooked at any cooking pot from vegetables and fruit); none, no trip.
+            // 0.48.0 (GGMA-197 #11): the camp's storage counts first (and A Horse's Life's feed)
             auto*      hf = Arrange::Horsefeed();
-            const auto feed = hf ? player->GetItemCount(hf) : 0;
+            const auto stored = Arrange::CampFeedCount(Arrange::OwnerId('C', "4"));
+            const auto carried = PackFeed(player);
+            const auto feed = stored + carried;
             if (feed <= 0) {
-                Notify(hf ? "You have no Horsefeed for your horse. Cook some at a cooking pot from vegetables or fruit." : "Horsefeed is missing from Hearthward.esp: no trips.");
+                Notify(hf ? "You have no horse feed, in your pack or in camp storage. Cook Horsefeed at a cooking pot from vegetables or fruit." : "Horsefeed is missing from Hearthward.esp: no trips.");
                 Sounds::Play(Sounds::Cue::Fail);
-                logger::info("Route table: refused, no Horsefeed (form {})", hf ? "found" : "MISSING");
+                logger::info("Route table: refused, no horse feed (Horsefeed form {}; camp storage 0, pack 0)", hf ? "found" : "MISSING");
                 return;
             }
             if (!FastTravel::Enabled()) {
@@ -3873,10 +3930,11 @@ namespace HW::Bundles
             g_route.startHours = HoursNow();
             g_route.horse = horse->GetFormID();
             g_route.feedHad = feed;
-            Notify(std::format("Plan your route: pick a destination on the map. The trip costs one Horsefeed (you have {}){}.", feed,
+            Notify(std::format("Plan your route: pick a destination on the map. Your horse eats one feed per {:.0f} cells of road{} ({} in camp storage, {} in your pack){}.",
+                std::max(1.0f, s.routeCellsPerFeed) / AhlRate(), AhlRate() != 1.0f ? " (A Horse's Life's needs rate)" : "", stored, carried,
                 g_camps[kNeutral].active ? ", and you break camp as you leave" : ""));
-            logger::info("Route table: armed (horse {:08X} '{}', {} feed, survival {}, SMI {})", horse->GetFormID(), horse->GetName(), feed, SurvivalOn(),
-                REX::W32::GetModuleHandleW(L"SurvivalModeImproved.dll") != nullptr);
+            logger::info("Route table: armed (horse {:08X} '{}', feed {} in camp storage + {} in the pack, {:.0f} cells per feed x{:.2f} AHL rate, survival {}, SMI {})",
+                horse->GetFormID(), horse->GetName(), stored, carried, s.routeCellsPerFeed, AhlRate(), SurvivalOn(), REX::W32::GetModuleHandleW(L"SurvivalModeImproved.dll") != nullptr);
             if (auto* q = RE::UIMessageQueue::GetSingleton()) {
                 q->AddMessage(RE::MapMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kShow, nullptr);
             }
@@ -3887,12 +3945,31 @@ namespace HW::Bundles
             auto*      ws = a_player->GetWorldspace();
             const bool sameWs = (ws ? ws->GetFormID() : 0) == g_route.fromWs;
             const float cells = sameWs ? Dist2D(a_player->GetPosition(), g_route.from) / kCell : 12.0f;  // another worldspace: a long trip
-            // 0.43.0: one Horsefeed a trip, whatever the distance
-            const std::int32_t need = 1;
+            // 0.48.0 (GGMA-197 #11): feed for the trip's length (A Horse's Life's needs rate too), from the camp's storage first
+            // (before the camp is broken below), then your pack
+            const std::int32_t need = TripFeedNeed(cells);
             std::int32_t       left = need;
-            if (auto* hf = Arrange::Horsefeed(); hf && a_player->GetItemCount(hf) > 0) {
-                a_player->RemoveItem(hf, 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-                left = 0;
+            std::string        what;
+            left -= Arrange::TakeCampFeed(Arrange::OwnerId('C', "4"), left, what);
+            if (left > 0) {
+                std::vector<RE::TESBoundObject*> kinds;
+                if (auto* hf = Arrange::Horsefeed()) {
+                    kinds.push_back(hf);
+                }
+                for (const auto& [obj, k] : a_player->GetInventoryCounts([](RE::TESBoundObject& a_o) { return Arrange::IsHorseFeedItem(&a_o) && a_o.Is(RE::FormType::Misc); })) {
+                    if (k > 0 && std::ranges::find(kinds, obj) == kinds.end()) {
+                        kinds.push_back(obj);
+                    }
+                }
+                for (auto* obj : kinds) {
+                    const auto have = left > 0 ? a_player->GetItemCount(obj) : 0;
+                    const auto k = std::min(have, left);
+                    if (k > 0) {
+                        a_player->RemoveItem(obj, k, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                        left -= k;
+                        what += std::format("{}{} {} (pack)", what.empty() ? "" : ", ", k, obj->GetName());
+                    }
+                }
             }
             // 0.43.0 (Alex): the camp you rode away from is broken down (its bundle back in your pack, its ground and clutter restored)
             std::string broke;
@@ -3935,11 +4012,11 @@ namespace HW::Bundles
                 tired = " You're Road-Weary for a few hours.";
             }
             const auto ate = need - left;
-            Notify(std::format("You arrive after {:.0f} hours on the road. Your horse ate {} Horsefeed{}.{}{}", hours, ate,
-                short_ ? " (you had none left: it needs twice the rest)" : "", broke, tired));
+            Notify(std::format("You arrive after {:.0f} hours on the road. Your horse ate {} feed{}{}.{}{}", hours, ate, what.empty() ? "" : std::format(" ({})", what),
+                short_ ? std::format(", {} short: it needs twice the rest", left) : "", broke, tired));
             Sites::OnCaravanTrip();
-            logger::info("Route table: arrived after {:.1f} h, {:.1f} cells, {} of {} feed eaten, horse {:08X} {}, fast travel switched on {}, survival {}", hours, cells,
-                ate, need, g_route.horse, moved ? "moved to you" : "came along", g_route.switched, SurvivalOn());
+            logger::info("Route table: arrived after {:.1f} h, {:.1f} cells, {} of {} feed eaten ({}), horse {:08X} {}, fast travel switched on {}, survival {}", hours, cells,
+                ate, need, what.empty() ? "none" : what, g_route.horse, moved ? "moved to you" : "came along", g_route.switched, SurvivalOn());
             g_route = Route{};
         }
         // The map pauses the game, so the per-frame tick does not run while it is open: the map's opening (MenuOpenCloseEvent) starts
@@ -4704,12 +4781,13 @@ namespace HW::Bundles
             RE::BSEventNotifyControl ProcessEvent(const RE::TESSpellCastEvent* a_event, RE::BSTEventSource<RE::TESSpellCastEvent>*) override
             {
                 if (a_event && a_event->object && a_event->object->IsPlayerRef() && a_event->spell) {
+                    // 0.48.0 (GGMA-197 #7): read at once, in the cast event (before the power's own effect script runs), both powers
                     const auto spell = a_event->spell;
-                    QueueMain([spell] {
-                        if (auto* t = PredatorToggle(); t && t->GetFormID() == spell) {
-                            PVThermalCast();
-                        }
-                    });
+                    if (auto* t = PredatorToggle(); t && t->GetFormID() == spell) {
+                        PVThermalCast();
+                    } else if (auto* n = NightToggle(); n && n->GetFormID() == spell) {
+                        PVNightCast();
+                    }
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -5005,6 +5083,7 @@ namespace HW::Bundles
             f.dummy = static_cast<RE::TESBoundObject*>(d);
         }
         logger::info("Bundles: War Camp weapon rack {}, training dummy {}", f.warRack != nullptr, f.dummy != nullptr);
+        PVClearNoRecast();  // 0.48.0 (GGMA-197 #7)
         f.chalice = Bound(BundleLayouts::kChalice, kPlugin);
         f.vampireKw = RE::TESForm::LookupByID<RE::BGSKeyword>(kVampireKw);
         f.bloodPotion = dh->LookupForm<RE::AlchemyItem>(kBloodPotion, kDawnguard);
@@ -6018,6 +6097,36 @@ namespace HW::Bundles
             return now != 0;
         }
         return false;
+    }
+    // 0.48.0 (GGMA-197 #3): the basic camp's fire, and the references Campfire's script keeps for it (its fuel, flames, embers, light,
+    // steam: every ObjectReference variable of its CampCampfire script), so a move carries them with it instead of laying it again
+    RE::TESObjectREFR* CampfireRef()
+    {
+        const auto& c = g_camps[kNeutral];
+        auto*       r = c.active && c.campfireRef ? Ref(c.campfireRef) : nullptr;
+        return r && !r->IsDeleted() ? r : nullptr;
+    }
+    std::vector<RE::FormID> CampfireParts(RE::TESObjectREFR* a_fire)
+    {
+        std::vector<RE::FormID> out;
+        auto*                   obj = CampfireObject(a_fire);
+        auto*                   ti = obj ? obj->GetTypeInfo() : nullptr;
+        if (!ti) {
+            return out;
+        }
+        const auto n = ti->GetTotalNumVariables();
+        for (std::uint32_t i = 0; i < n && i < 256; ++i) {
+            const auto& v = obj->variables[i];
+            if (!v.IsObject() || !v.GetObject()) {
+                continue;
+            }
+            auto* r = v.Unpack<RE::TESObjectREFR*>();
+            if (r && r != a_fire && !r->IsDeleted() && !r->As<RE::Actor>() && std::ranges::find(out, r->GetFormID()) == out.end() &&
+                r->GetPosition().GetDistance(a_fire->GetPosition()) < 400.0f) {
+                out.push_back(r->GetFormID());
+            }
+        }
+        return out;
     }
     bool VanillaFireCold() { return VanillaFireColdImpl(); }    // 0.46.0
     bool LightVanillaFire() { return LightVanillaFireImpl(); }  // 0.46.0

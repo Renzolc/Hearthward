@@ -1175,6 +1175,215 @@ void PlantMenu(std::uint64_t a_key, std::size_t a_page)
     btn.emplace_back("Done", [] {});
     GardenButtons("Plant crop", btn);
 }
+// 0.48.0 (GGMA-197 #1): "Plant crop" opens the soil as a container, as CACO's soil plots do: a container named "Soil" (Hearthward.esp
+// HW_Soil) is laid under the planter and holds, while it is open, the seeds and ingredients you carry that can be planted (moved from
+// your pack, quest items excepted). Each one you take from it is planted in the next empty row ("Item planted."); once every row is
+// planted the window closes. Closing it puts everything left in the soil back in your pack and the container goes.
+struct SoilPick
+{
+    RE::FormID                chest{ 0 };
+    std::uint64_t             key{ 0 };
+    bool                      open{ false };   // the container menu was seen open
+    clock::time_point         at{};
+    std::int32_t              planted{ 0 };
+};
+SoilPick g_soil;
+std::int32_t BedEmptyRow(const Bed& a_b)
+{
+    for (int i = 0; i < a_b.plots; ++i) {
+        if (!a_b.p[i].item) {
+            return i;
+        }
+    }
+    return -1;
+}
+void SoilClose(const char* a_why)
+{
+    if (!g_soil.chest) {
+        return;
+    }
+    auto* r = Ref(g_soil.chest);
+    auto* p = RE::PlayerCharacter::GetSingleton();
+    std::int32_t back = 0;
+    if (r && p) {
+        auto inv = r->GetInventory();
+        for (auto& [obj, data] : inv) {
+            auto& [count, entry] = data;
+            if (count <= 0 || !obj) {
+                continue;
+            }
+            std::int32_t left = count;
+            if (entry && entry->extraLists) {
+                std::vector<RE::ExtraDataList*> lists(entry->extraLists->begin(), entry->extraLists->end());
+                for (auto* xl : lists) {
+                    const auto k = xl ? std::min(xl->GetCount(), left) : 0;
+                    if (k > 0) {
+                        r->RemoveItem(obj, k, RE::ITEM_REMOVE_REASON::kStoreInContainer, xl, p);
+                        left -= k, back += k;
+                    }
+                }
+            }
+            if (left > 0) {
+                r->RemoveItem(obj, left, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, p);
+                back += left;
+            }
+        }
+        r->Disable();
+        r->SetDelete(true);
+    }
+    logger::info("Garden: soil picker closed ({}): {} planted, {} item(s) back in the pack", a_why, g_soil.planted, back);
+    g_soil = {};
+}
+void SoilPicker(std::uint64_t a_key)
+{
+    auto it = g_beds.find(a_key);
+    auto* p = RE::PlayerCharacter::GetSingleton();
+    if (it == g_beds.end() || !p) {
+        return;
+    }
+    if (BedEmptyRow(it->second) < 0) {
+        Notify("Every row of this planter is planted.");
+        return;
+    }
+    if (g_soil.chest) {
+        SoilClose("a new one opened");
+    }
+    const auto held = PlantablesHeld();
+    if (held.empty()) {
+        Notify("You have nothing to plant.");
+        return;
+    }
+    auto* base = AsBound(HWForm(kSoilCont));
+    if (!base) {
+        logger::warn("Garden: HW_Soil (CONT {:03X}) is missing from Hearthward.esp; the plant list opens instead", kSoilCont);
+        PlantMenu(a_key, 0);
+        return;
+    }
+    auto at = p->GetPosition();
+    if (auto* pl = BedPlanter(a_key)) {
+        at = pl->GetPosition();
+    }
+    auto ref = p->PlaceObjectAtMe(base, false);
+    if (!ref) {
+        PlantMenu(a_key, 0);
+        return;
+    }
+    at.z -= 400.0f;  // out of sight under the planter
+    ref->SetPosition(at);
+    g_soil = { ref->GetFormID(), a_key, false, clock::now(), 0 };
+    std::int32_t moved = 0;
+    auto inv = p->GetInventory([](RE::TESBoundObject& a_o) { return g_plantOf.contains(a_o.GetFormID()); });
+    for (auto& [obj, data] : inv) {
+        auto& [count, entry] = data;
+        if (count <= 0 || !entry || entry->IsQuestObject()) {
+            continue;
+        }
+        std::int32_t left = count;
+        if (entry->extraLists) {
+            std::vector<RE::ExtraDataList*> lists(entry->extraLists->begin(), entry->extraLists->end());
+            for (auto* xl : lists) {
+                const auto k = xl ? std::min(xl->GetCount(), left) : 0;
+                if (k > 0) {
+                    p->RemoveItem(obj, k, RE::ITEM_REMOVE_REASON::kStoreInContainer, xl, ref.get());
+                    left -= k, moved += k;
+                }
+            }
+        }
+        if (left > 0) {
+            p->RemoveItem(obj, left, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, ref.get());
+            moved += left;
+        }
+    }
+    logger::info("Garden: soil picker {:08X} for bed {:08X}/{}: {} plantable item(s) of {} kind(s) laid out", ref->GetFormID(), BedOwner(a_key), BedSpot(a_key), moved, inv.size());
+    const auto id = ref->GetFormID();
+    SKSE::GetTaskInterface()->AddTask([id] {
+        auto* r = Ref(id);
+        auto* pc = RE::PlayerCharacter::GetSingleton();
+        if (r && pc && g_soil.chest == id) {
+            r->ActivateRef(pc, 0, nullptr, 1, false);
+            Notify("Take what you want to plant: one per row.");
+        }
+    });
+}
+// an item taken out of the soil: planted in the next empty row
+void SoilTaken(RE::FormID a_item, std::int32_t a_count)
+{
+    auto* p = RE::PlayerCharacter::GetSingleton();
+    auto* o = RE::TESForm::LookupByID<RE::TESBoundObject>(a_item);
+    auto  bt = g_beds.find(g_soil.key);
+    if (!p || !o || bt == g_beds.end() || !g_plantOf.contains(a_item)) {
+        return;
+    }
+    for (std::int32_t n = 0; n < a_count; ++n) {
+        const auto k = BedEmptyRow(bt->second);
+        if (k < 0 || p->GetItemCount(o) <= 0) {
+            break;
+        }
+        p->RemoveItem(o, 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        bt->second.p[k] = Plot{ a_item, HoursNowG(), BedNeed(bt->second) };
+        ++g_soil.planted;
+        Sounds::Play(Sounds::Cue::Place);
+        Notify("Item planted.");
+        logger::info("Garden: {} planted in row {} of bed {:08X}/{} from the soil (ripe in {:.1f} h{})", o->GetName(), k + 1, BedOwner(g_soil.key), BedSpot(g_soil.key),
+            bt->second.p[k].need, BedFertile(bt->second) ? ", fertilized" : "");
+    }
+    SyncBedVisuals(g_soil.key, bt->second);
+    if (BedEmptyRow(bt->second) < 0) {
+        Notify("Every row is planted.");
+        if (auto* q = RE::UIMessageQueue::GetSingleton()) {
+            q->AddMessage(RE::ContainerMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);
+        }
+    }
+}
+class SoilSink :
+    public RE::BSTEventSink<RE::TESContainerChangedEvent>,
+    public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+{
+public:
+    static SoilSink* Get()
+    {
+        static SoilSink s;
+        return &s;
+    }
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_e, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
+    {
+        const auto chest = g_soil.chest;
+        if (a_e && chest && a_e->oldContainer == chest && a_e->newContainer == 0x14 && a_e->itemCount > 0) {
+            const auto item = a_e->baseObj;
+            const auto n = a_e->itemCount;
+            SKSE::GetTaskInterface()->AddTask([item, n, chest] {
+                if (g_soil.chest == chest) {
+                    SoilTaken(item, n);
+                }
+            });
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
+    RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_e, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+    {
+        if (!a_e || !g_soil.chest || a_e->menuName != RE::ContainerMenu::MENU_NAME) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+        if (a_e->opening) {
+            g_soil.open = true;
+        } else {
+            const auto chest = g_soil.chest;
+            SKSE::GetTaskInterface()->AddTask([chest] {
+                if (g_soil.chest == chest) {
+                    SoilClose("the window closed");
+                }
+            });
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
+};
+// a soil container that never opened (or a load in between): its items back after 10 s
+void SoilTick(clock::time_point a_now)
+{
+    if (g_soil.chest && !g_soil.open && a_now - g_soil.at > 10s) {
+        SoilClose("its window never opened");
+    }
+}
 void FertilizeMenu(std::uint64_t a_key)
 {
     auto* p = RE::PlayerCharacter::GetSingleton();
@@ -1225,7 +1434,7 @@ void OpenPlanter(std::uint64_t a_key)
     std::vector<std::pair<std::string, std::function<void()>>> btn;
     btn.emplace_back("Do nothing", [] {});
     if (empty) {
-        btn.emplace_back("Plant crop", [a_key] { PlantMenu(a_key, 0); });
+        btn.emplace_back("Plant crop", [a_key] { SoilPicker(a_key); });  // 0.48.0 (GGMA-197 #1): the soil opens as a container
     }
     if (planted) {
         btn.emplace_back("Clear planter", [a_key] {
@@ -1392,6 +1601,7 @@ void GardenTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
     if (a_now < s_at || !a_p) {
         return;
     }
+    SoilTick(a_now);
     s_at = a_now + 2s;
     if (!g_visLoaded.empty()) {  // the plants a loaded game had are made anew (the plots are what counts)
         for (auto& id : g_visLoaded) {
@@ -1414,6 +1624,10 @@ void GardenInstall()
     }
     if (auto* h = RE::ScriptEventSourceHolder::GetSingleton()) {
         h->AddEventSink<RE::TESActivateEvent>(GardenSink::Get());
+        h->AddEventSink<RE::TESContainerChangedEvent>(SoilSink::Get());  // 0.48.0 the soil picker
+    }
+    if (auto* ui = RE::UI::GetSingleton()) {
+        ui->AddEventSink<RE::MenuOpenCloseEvent>(SoilSink::Get());
     }
     logger::info("Garden: Alchemy totem {} (camp brews +{}..{} gold, {} per {:.0f} real minutes, XP x{:.2f}), planters (a yield of {} every {:.0f} game hours)",
         Settings::Get().alchemyTotem ? "on" : "off (bAlchemyTotem=0)", Settings::Get().alchemyTotemGoldMin, Settings::Get().alchemyTotemGoldMax,

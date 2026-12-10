@@ -673,6 +673,17 @@ def hunter_mgefs():
                                            sub('DATA', as_constant_self(NIGHTEYE_DATA)), sub('DNAM', z("Fallback if Predator Vision is not loaded: you can see in the dark while rested."))]))
     return mg
 
+def catseye_fallback_glob():
+    """0.48.0: HW_CatsEyeFallback's id (allocated by build_menu_records.py in build_ids.json)"""
+    import json
+    ids = json.loads((Path(__file__).resolve().parent / 'build_ids.json').read_text())
+    if 'GLOB:HW_CatsEyeFallback' not in ids:
+        import build_menu_records
+        used = set(ids.values())
+        build_menu_records.alloc(ids, 'GLOB:HW_CatsEyeFallback', None, used)
+        (Path(__file__).resolve().parent / 'build_ids.json').write_text(json.dumps(ids, indent=1, sort_keys=True) + '\n')
+    return ids['GLOB:HW_CatsEyeFallback']
+
 def quest_buffs():
     rested = ctda_fn(FN_HASMGEF, OWN | 0xE77, 0, 1)
     return ability2(0xF20, 'HW_HunterQuestBuffs', "Hunter's Ledger",
@@ -680,7 +691,10 @@ def quest_buffs():
         [(0xF12, 10, 0, [rested, ctda(REWARD['PackBond'], 0, 1)]),
          (0xF13, 10, 0, [rested, ctda(REWARD['GhostStep'], 0, 1), ctda_fn(FN_GETBASEAV, AV_SNEAK, 5, 90)]),
          (0xF14, 15, 0, [rested, ctda(REWARD['Stag'], 0, 1), ctda_fn(FN_INTERIOR, 0, 0, 0)]),
-         (0xF15, 0, 0, [rested, ctda(REWARD['CatsEye'], 0, 1)])])  # Night Eye fallback; Predator Vision's toggle is granted from the DLL
+         # Night Eye fallback; Predator Vision's toggle is granted from the DLL. 0.48.0 (GGMA-197 #7): only while HW_CatsEyeFallback is 1
+         # (the DLL sets it only without Predator Vision): this effect has the MagicNightEye keyword and dispels Predator Vision's
+         # dispel check (HuntersVisionDispelSpell), which ends its vision
+         (0xF15, 0, 0, [rested, ctda(REWARD['CatsEye'], 0, 1), ctda(OWN | catseye_fallback_glob(), 0, 1)])])
 
 def qust(fid, edid, name, stages, objectives, aliases, hidden=False):
     """stages: (index, log text or None, complete?); objectives: (index, text, target alias or None); aliases: names (ids 0..).
@@ -854,6 +868,7 @@ def main(out):
     import build_menu_records  # 0.33.0 the building menu: a kit recipe per catalog piece at the Builder Workbench
     bm = build_menu_records.records(sys.modules[__name__])
     kws += bm['KYWD']; globs += bm['GLOB']; toks += bm['MISC']; cobjs += bm['COBJ']; n_books = 1 + len(bm['BOOK'])
+    b_cont += bm['CONT']  # 0.48.0 HW_Soil
     stats += bm['STAT']  # 0.44.0 the foundation meshes
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()] + bm['BOOK']), grup('LVLI', [tome_list()]), grup('CONT', [cont(), workshop_cont()] + b_cont),
               grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]

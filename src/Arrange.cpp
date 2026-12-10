@@ -309,12 +309,20 @@ namespace HW::Arrange
         }
 
         Held              g_held;
+        bool              g_releaseFloor{ false };  // 0.48.0: the piece being let go stands on the floor
         std::atomic<bool> g_holding{ false };
         void              BeginLive(RE::TESObjectREFR* a_ref);  // 0.32.0 (ArrangeLive.inl)
         float             MinRaise();                           // 0.32.2 (ArrangeLive.inl)
         bool              OnFloorNow();
         void              InstallBenchHook();
         void              Release();
+        void              SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds a_delay);  // 0.48.0 Settle.inl
+        void              SettleTick(clock::time_point a_now);
+        float             GapFix(RE::TESObjectREFR* a_r);
+        void              PinStatic(RE::TESObjectREFR* a_r);
+        bool              IsFireCentredRef(RE::TESObjectREFR* a_r);
+        bool              IsSpitRef(RE::TESObjectREFR* a_r);
+        void              NoteSpitTurn(std::uint32_t a_owner, float a_rad);  // 0.48.0 Pitch.inl
         std::string       LiveHelp();
         std::size_t       LiveCollisionNodes();
         std::mutex        g_keyLock;
@@ -451,7 +459,7 @@ namespace HW::Arrange
             if (base && base->GetFormID() == 0x054623 && !g_reg.contains(a_ref->GetFormID())) {
                 off -= kLeanToSink * a_ref->GetScale();
             }
-            return off;
+            return off - GapFix(a_ref);  // 0.48.0: less what it was measured to float
         }
         bool FoundTopAt(float a_x, float a_y, float& a_z);  // 0.37.0 Foundation.inl
         // the floor under (x, y) near z: what a piece set down there stands on
@@ -579,6 +587,7 @@ namespace HW::Arrange
                 if (const auto fit = g_free.find(a_e.first); fit != g_free.end()) {
                     MoveExtras(fit->second, r);
                 }
+                SettleLater(r, true, 300ms);  // 0.48.0: measured on its own collision, kept still
                 return true;
             });
         }
@@ -674,6 +683,7 @@ namespace HW::Arrange
         bool FireMoveBegin(RE::TESObjectREFR* a_ref);            // 0.44.0 Foundation.inl: the move key on a camp's fire
         bool FireMoveFinish(RE::PlayerCharacter* a_player);      // 0.44.0: and again where you want it
         bool FireHeld();                                         // 0.47.0 Foundation.inl: the campfire is held like any piece
+        void HeldCarry();                                        // 0.48.0 Foundation.inl
         void FireSetDown(bool a_restore, RE::TESObjectREFR* a_r);
         void Hold(RE::PlayerCharacter* a_player, RE::TESObjectREFR* r);
         void PickUp(RE::PlayerCharacter* a_player)
@@ -808,9 +818,15 @@ namespace HW::Arrange
                 Notify(std::format("Set it down at your camp, site or base (within {:.0f} m of it).", Settings::Get().arrangeMaxMeters));
                 return;  // keep holding
             }
+            if (IsSpitRef(r)) {  // 0.48.0 (GGMA-197 #15): the spit keeps the turn you gave it on its fire
+                if (auto* fire = Bundles::CampfireRef()) {
+                    NoteSpitTurn(owner, std::remainder(r->GetAngle().z - fire->GetAngle().z, 2.0f * kPi));
+                }
+            }
             a_free.spot = SpotOf(r, owner, OnFloorNow());
             a_free.placed = 1;
             LayoutRemember(g_held.ref, a_free, g_held.raise);  // 0.37.0: this spot's piece goes here from now on (re-crafted or re-pitched)
+            g_releaseFloor = a_free.spot.floor;  // 0.48.0: set on the surface after the release
             Changed(r, &g_held.fromPos);  // where it stood before counts too (the navmesh there opens up)
             const auto pos = r->GetPosition();
             logger::info("Arrange: built {} {:08X} set down {:.0f},{:.0f},{:.0f} (owner {:08X}, local {:.0f},{:.0f})", label, g_held.ref, pos.x, pos.y, pos.z, owner,
@@ -854,6 +870,7 @@ namespace HW::Arrange
                 o.tx = o.tilted ? a3.x : 0.0f;
                 o.ty = o.tilted ? a3.y : 0.0f;
                 o.floor = OnFloorNow() && !o.tilted ? 1 : 0;  // a leaning piece keeps its exact height (the snap pass would stand it on its low edge)
+                g_releaseFloor = o.floor != 0;  // 0.48.0
                 if (std::abs(o.dx) < 2.0f && std::abs(o.dy) < 2.0f && std::abs(o.dz) < 2.0f && std::abs(std::remainder(o.dyaw, 2.0f * kPi)) < 0.01f) {
                     g_ovr.erase(reg.key);  // set down on its own spot: no arrangement
                 } else if (g_ovr.size() < kMaxOverrides || g_ovr.contains(reg.key)) {
@@ -1094,6 +1111,7 @@ namespace HW::Arrange
 #include "ArrangeLive.inl"
 #include "FoundationState.inl"
 #include "Pitch.inl"  // 0.45.0 the pitch sequence and the fire pit on the campfire
+#include "Settle.inl"  // 0.48.0 set-down: static, on the surface; Re-snap camp
 #include "BuildKits.inl"
 #include "Slots.inl"
 #include "Foundation.inl"
@@ -1327,6 +1345,7 @@ namespace HW::Arrange
         if (!g_snapQueue.empty()) {
             SnapQueue();
         }
+        SettleTick(now);  // 0.48.0
         // ---- 0.37.0 the move key (as 0.35.1, without the workshop) ----
         std::vector<std::uint32_t> fromSink;
         {
@@ -1410,6 +1429,7 @@ namespace HW::Arrange
             } else {
                 Follow(a_player, false);
             }
+            HeldCarry();  // 0.48.0: a held campfire carries its parts; a held spit turns on its fire
         }
     }
 
@@ -1428,6 +1448,31 @@ namespace HW::Arrange
     bool Holding() { return g_holding; }
     // 0.46.0: take from a site's storage (its storage chests, then its holding container); how many were taken
     std::int32_t TakeFromCampStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, std::int32_t a_n) { return TakeFromStores(a_owner, a_obj, a_n); }
+    // 0.48.0 (GGMA-197 #9/#11): horse feed (Horsefeed, A Horse's Life's sacks and horse foods) and what of it a site's storage holds
+    bool IsHorseFeedItem(RE::TESBoundObject* a_obj) { return IsHorseFeed(a_obj); }
+    std::int32_t CampFeedCount(std::uint32_t a_owner)
+    {
+        std::int32_t n = 0;
+        for (const auto& [obj, k] : FeedInStores(a_owner)) {
+            n += k;
+        }
+        return n;
+    }
+    std::int32_t TakeCampFeed(std::uint32_t a_owner, std::int32_t a_n, std::string& a_what)
+    {
+        std::int32_t taken = 0;
+        for (const auto& [obj, k] : FeedInStores(a_owner)) {
+            if (taken >= a_n) {
+                break;
+            }
+            const auto got = TakeFromStores(a_owner, obj, std::min(k, a_n - taken));
+            if (got > 0) {
+                a_what += std::format("{}{} {}", a_what.empty() ? "" : ", ", got, obj->GetName());
+                taken += got;
+            }
+        }
+        return taken;
+    }
 
     // ---- 0.28.0: the stash and built pieces ----
     std::vector<StashLine> StashSummary()
@@ -2086,6 +2131,16 @@ namespace HW::Arrange
         return FoundClearAtImpl(a_owner, a_center, a_heading, a_ws);
     }
     bool FoundationTopAt(float a_x, float a_y, float& a_z) { return FoundTopAt(a_x, a_y, a_z); }
+    bool IsFoundationPart(RE::FormID a_ref) { return FoundIsPart(a_ref); }
+    bool CampfireTurn(std::uint32_t a_owner, float& a_rad)
+    {
+        const auto it = g_fireTurn.find(a_owner);
+        if (it == g_fireTurn.end()) {
+            return false;
+        }
+        a_rad = it->second;
+        return true;
+    }
     bool CampfireSpot(std::uint32_t a_owner, float& a_x, float& a_y)
     {
         const auto it = g_fireAt.find(a_owner);
@@ -2122,6 +2177,7 @@ namespace HW::Arrange
         return FM::Radius(it != g_found.end() ? it->second.tier : 0);
     }
     std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
+    std::size_t ResnapCamp() { return ResnapCampImpl(); }  // 0.48.0 (GGMA-197 #6)
     RE::TESBoundObject* Horsefeed()
     {
         auto* f = HWForm(kHorsefeed);

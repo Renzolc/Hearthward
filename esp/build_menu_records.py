@@ -24,6 +24,8 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              # 0.37.0: two more never-used gaps (0xC24-0xC3F is documented free in build_esp.py; 0xE53-0xE5F lies in the retired
              # camp-bundle block). tools/verify_ids.py checks that no id is written twice.
              (0xC35, 0xC3F), (0xE53, 0xE5F),
+             # 0.48.0: the lair light block's spare ids (0x860-0x863 are the four lair lights; 0x866-0x86F never used)
+             (0x866, 0x86F),
              # 0.37.1: the pool ran dry. These ids are written by no generator today (esp/Hearthward.esp was checked: 0xA31-0xA3F and
              # 0xB31-0xB3F are the unused tail of the old lair token blocks, 0xE31-0xE3F and 0xE45-0xE50 gaps in the camp-bundle block,
              # 0xF36-0xF3F, 0xF42-0xF4F and 0xF5B-0xF67 gaps beside the hunter's block). verify_ids.py still fails on any id written twice.
@@ -58,7 +60,9 @@ GATE_OF = {'Imperial tent': 'legion', 'Large Imperial tent (hall)': 'legion', 'I
 # 0.36.0: the camp crafting list's categories, Hearthfire style: (keyword suffix, the category name the list shows)
 # 0.47.0 (GGMA-196 #7-9, #11): Hall Furniture and Add-ons are gone; Farming, Camp Utilities, Wards and Quest Items are new; Decor and
 # Trophies is Decor. Each category also lists the "Take down" entries of its own pieces (#14); the Take down category keeps the rest.
-FOLDER_NAMES = [('Structures', 'Structures and Floors'), ('Foundation', 'Foundations'), ('WardColor', 'Ward Colors'), ('FurnRough', 'Furniture: Rough'), ('FurnCommon', 'Furniture: Common'),
+# 0.48.0 (GGMA-197 #14): the old 'Structures and Floors' category keeps only the rugs and is called Rugs (its keyword is kept);
+# tents, halls, palisades, walls, towers and the keep list under a new Structures category
+FOLDER_NAMES = [('Structures', 'Rugs'), ('Shelters', 'Structures'), ('Foundation', 'Foundations'), ('WardColor', 'Ward Colors'), ('FurnRough', 'Furniture: Rough'), ('FurnCommon', 'Furniture: Common'),
                 ('FurnFine', 'Furniture: Fine'), ('FurnNoble', 'Furniture: Noble'), ('Storage', 'Storage'),
                 ('Crafting', 'Crafting Stations'), ('Farming', 'Farming'), ('Camp', 'Camp Utilities'), ('Decor', 'Decor'), ('Lighting', 'Lighting'),
                 ('Wards', 'Wards'), ('Quest', 'Quest Items'),
@@ -70,23 +74,25 @@ MATS = {0x06F993: (5, 5.0), 0x05ACE4: (7, 1.0), 0x05ACE5: (20, 1.0), 0x0DB5D2: (
         # 0.36.3 the ward bubbles: filled soul gems, Ectoplasm, Void Salts, Quicksilver, Moonstone and Gold ingots
         0x02E4E5: (100, 0.5), 0x02E4F3: (250, 0.5), 0x02E4FB: (500, 0.5), 0x03AD63: (20, 0.2), 0x03AD60: (35, 0.2),
         0x05ADA0: (60, 1.0), 0x05AD9F: (55, 1.0), 0x05AD9E: (100, 1.0),
-        0x05AD93: (40, 1.0)}  # 0.37.0 Corundum Ingot (the great foundation)
+        0x05AD93: (40, 1.0),  # 0.37.0 Corundum Ingot (the great foundation)
+        0x0F7337: (2, 5.0)}   # 0.48.0 Quarried Stone (the stone foundations)
 # 0.37.3 camp foundations (src/FoundationMath.h): a disc, material x size (Small 435 / Medium 696 / Large 1044 units of
 # radius). The Small dirt pad is part of the basic camp (no recipe); every other one is crafted at the bench (Foundations).
 # One at a time: crafting one swaps it in (the old one's materials come back). Rank (HW_BuildRank) and cost rise with the
 # material (dirt < wood < stone < dressed / Nordic) and with the size. The tier number is FM::TierOf: 16 + material*3 + size.
 FW, IRON, STEEL, CORUNDUM, QUICKSILVER, LEATHER, WOLFPELT = 0x06F993, 0x05ACE4, 0x05ACE5, 0x05AD93, 0x05ADA0, 0x0DB5D2, 0x03AD74
+QUARRIED = 0x0F7337  # 0.48.0 (GGMA-197 #8): vanilla Quarried Stone (Skyrim.esm) for the stone foundations, not Firewood
 FOUND_MATERIALS = [  # (name, preview model, OBND, [(rank, cost) Small, Medium, Large])
     ('Dirt', 'Landscape\\Roads\\RoadStraight01.nif', [-486, -512, -37, 485, 512, 15],
      [None, (0, [(FW, 4), (IRON, 1)]), (1, [(FW, 8), (IRON, 2)])]),
     ('Wood plank', 'Architecture\\Whiterun\\WRInteriors\\WRCastle\\WRIntCastleFloorWoodMid01.nif', [-128, -128, 0, 128, 128, 0],
      [(0, [(FW, 10), (IRON, 2)]), (1, [(FW, 18), (IRON, 4)]), (2, [(FW, 30), (IRON, 6), (STEEL, 2)])]),
     ('Flagstone', 'Architecture\\Whiterun\\WRInteriors\\WRJorvaskr\\WRIntCHFloorStoneMid01.nif', [-128, -128, 0, 128, 128, 0],
-     [(1, [(FW, 6), (IRON, 6)]), (2, [(FW, 10), (IRON, 10), (STEEL, 2)]), (3, [(FW, 16), (IRON, 14), (STEEL, 6)])]),
+     [(1, [(QUARRIED, 6), (IRON, 6)]), (2, [(QUARRIED, 10), (IRON, 10), (STEEL, 2)]), (3, [(QUARRIED, 16), (IRON, 14), (STEEL, 6)])]),
     ('Dressed stone', 'Architecture\\Whiterun\\WRInteriors\\WRIntFloorSTMid01.nif', [-128, -128, -1, 128, 128, 0],
      [(2, [(IRON, 8), (STEEL, 4), (QUICKSILVER, 1)]), (3, [(IRON, 12), (STEEL, 8), (QUICKSILVER, 2)]), (4, [(STEEL, 14), (QUICKSILVER, 3), (CORUNDUM, 4)])]),
     ('Nordic carved stone', 'Dungeons\\Nordic\\Exterior\\NorTmpExtPlatMid02.nif', [-256, -256, 0, 256, 256, 0],
-     [(2, [(FW, 12), (IRON, 6), (STEEL, 4)]), (3, [(FW, 20), (IRON, 10), (STEEL, 8)]), (4, [(FW, 30), (STEEL, 16), (CORUNDUM, 4)])]),
+     [(2, [(QUARRIED, 12), (IRON, 6), (STEEL, 4)]), (3, [(QUARRIED, 20), (IRON, 10), (STEEL, 8)]), (4, [(QUARRIED, 30), (STEEL, 16), (CORUNDUM, 4)])]),
     ('Pelt-covered wood', 'Clutter\\Pelts\\PeltFloor01.nif', [-96, -96, 0, 96, 96, 0],
      [(1, [(FW, 10), (LEATHER, 2), (WOLFPELT, 2)]), (2, [(FW, 18), (LEATHER, 4), (WOLFPELT, 3)]), (3, [(FW, 30), (LEATHER, 6), (WOLFPELT, 5)])]),
 ]
@@ -105,7 +111,11 @@ FOUND_MODEL = ('Landscape\\Roads\\RoadStraight01.nif', [-486, -512, -37, 485, 51
 RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater',
                    # 0.47.0 (GGMA-196 #8, the dedupe): the Fletching bench is not a real station, and the decor Planter duplicated the
                    # garden planters (Farming). Tokens stay (catalog indices are saved); built ones still stand and can be taken down.
-                   'HW_FletchingBench', 'HHBigPlanter01'}
+                   'HW_FletchingBench', 'HHBigPlanter01',
+                   # 0.48.0 (GGMA-197 #14): Rugs only. The plank floors, the three platforms and the crafted hide lean-to have no recipe;
+                   # one already built is taken down with its materials refunded (src/Slots.inl RetiredSweep). The basic camp's own lean-to stays.
+                   'WRIntFloorMid01', 'WRIntFloorMid02', 'StockadeScaffoldTop4Sided01', 'StockadeScaffoldTop2Sided02',
+                   'NorTmpExtPlatFloorRaised01CutStone', 'StockadeLeanTo01'}
 # 0.47.0 (GGMA-196 #10): the pelt-covered foundations have no recipe (a saved one becomes the wood plank foundation of its size,
 # src/FoundationMath.h Migrate); their tokens stay in kFoundDefs
 RETIRED_FOUND_MATERIALS = {'Pelt-covered wood'}
@@ -120,8 +130,9 @@ TIER_FOLDER = ['FurnRough', 'FurnCommon', 'FurnFine', 'FurnNoble']
 TIER_OF = {lab: t for labs in G.TIERS.values() for t, lab in enumerate(labs)}
 TIER_OF.update({lab: 1 for lab in G.EXTRA_COMMON})
 FOLDER_OF = {'Bedroll': 'FurnRough', 'Cooking pot': 'Crafting', 'Firewood pile': 'Decor', 'Builder workbench': 'Crafting',
-             'Hide lean-to': 'Structures', 'Crate': 'Decor', 'Planter': 'Farming',
-             'Imperial banner': 'Decor', 'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures',
+             'Hide lean-to': 'Shelters', 'Crate': 'Decor', 'Planter': 'Farming',
+             'Imperial banner': 'Decor', 'Stormcloak banner': 'Decor', 'Banner post': 'Decor', 'Plank floor': 'Structures',  # (0.48.0: retired)
+            
              'Wood chopping block': 'Crafting',  # 0.37.3
              # 0.47.0 (GGMA-196): the new layout
              'Tanning rack': 'Crafting', "Jarl's chair": 'FurnNoble', 'Long hall table': 'FurnNoble',          # #8, #11
@@ -135,8 +146,8 @@ FOLDER_OF = {'Bedroll': 'FurnRough', 'Cooking pot': 'Crafting', 'Firewood pile':
              'Fletching bench': 'Crafting'}  # retired (no recipe)
 CAT_FOLDER = {'Lights I': 'Lighting', 'Lights II': 'Lighting', 'Furniture I': 'Furniture', 'Furniture II': 'Furniture',
               'Floors I': 'Structures', 'Floors II': 'Structures', 'Decor I': 'Decor', 'Crafting stations I': 'Crafting',
-              'Crafting stations II': 'Crafting', 'Tents': 'Structures', 'Foundations': 'Structures', 'Palisade': 'Structures',
-              'Halls': 'Structures', 'Walls and gates': 'Structures', 'Towers': 'Structures', 'Keep': 'Structures',
+              'Crafting stations II': 'Crafting', 'Tents': 'Shelters', 'Foundations': 'Shelters', 'Palisade': 'Shelters',
+              'Halls': 'Shelters', 'Walls and gates': 'Shelters', 'Towers': 'Shelters', 'Keep': 'Shelters',
               'Camp basics': 'Camp', 'Lair ward': 'Wards', 'Lair heart': 'Quest'}  # 0.47.0: Hall Furniture and Add-ons are gone
 
 # the two Hearthward.esp pieces: their model and bounds as build_esp.py writes them
@@ -437,6 +448,17 @@ def records(B):
         fid = get(f'STAT:HW_PeltHang{nm}')
         out['STAT'].append(B.stat(fid, f'HW_PeltHang{nm}', f'Renzo\\Hearthward\\Pelts\\HWPeltHang{nm}.nif', [-26, -9, -50, 26, 1, 6]))
         hides.append(fid)
+    # 0.48.0 (GGMA-197 #7): HW_CatsEyeFallback (GLOB): the Cat's Eye Night Eye (0xF15, a MagicNightEye effect) applies only while it is 1.
+    # The DLL sets it to 1 only when Predator Vision is not loaded: a second MagicNightEye effect dispels Predator Vision's own
+    # dispel-check effect, which switches its vision off.
+    g_cefb = get('GLOB:HW_CatsEyeFallback')
+    out['GLOB'].append(B.glob(g_cefb, 'HW_CatsEyeFallback'))
+    # 0.48.0 (GGMA-197 #1): HW_Soil (CONT): a planter's soil, opened as a container (as CACO's soil plots): it shows the seeds and
+    # ingredients you carry that can be planted; each one you take is planted (src/Garden.inl SoilPicker)
+    soil = get('CONT:HW_Soil')
+    out['CONT'] = [B.record('CONT', B.OWN | soil, [B.sub('EDID', B.z('HW_Soil')), B.sub('OBND', struct.pack('<6h', -20, -20, 0, 20, 20, 30)),
+                                                     B.sub('FULL', B.z('Soil')), B.sub('MODL', B.z('Clutter\\Containers\\MiscSackLarge.nif')),
+                                                     B.sub('DATA', struct.pack('<Bf', 0, 0.0))])]
     idf.write_text(json.dumps(ids, indent=1, sort_keys=True) + '\n')
     lines = ['// Generated by esp/build_menu_records.py (0.33.0): the building menu\'s kit tokens (Hearthward.esp MISC), by catalog piece.',
              '// Do not edit; change src/CatalogDefs.inl and rebuild the esp.', '#pragma once',
@@ -465,6 +487,8 @@ def records(B):
     lines += ['    { { ' + ', '.join(f'0x{f:03X}' for f in found_mesh[FOUND_MESH_OF[m]]) + ' } },  // ' + FOUND_MATERIALS[m][0] for m in range(len(FOUND_MATERIALS))]
     lines += ['} };', '']
     lines += [f'constexpr std::uint32_t kHorsefeed = 0x{hf:03X};  // 0.43.0 HW_Horsefeed (MISC): one per Route Planning Table trip', '']
+    lines += [f'constexpr std::uint32_t kCatsEyeFallbackGlob = 0x{g_cefb:03X};  // 0.48.0 HW_CatsEyeFallback (GLOB): 1 only without Predator Vision',
+              f'constexpr std::uint32_t kSoilCont = 0x{soil:03X};  // 0.48.0 HW_Soil (CONT): the planter\'s soil picker', '']
     lines += [f'constexpr std::uint32_t kGuideBook = 0x{g_book:03X}, kGuideGlob = 0x{g_gglob:03X};  // 0.37.2 the Camper\'s Guide', '']
     # the crafting list's categories, and each piece's category and attunement GLOB
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',

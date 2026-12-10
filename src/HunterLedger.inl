@@ -27,6 +27,7 @@
 
         constexpr RE::FormID kQuest0 = 0xF00;  // Q1..Q5 = 0xF00..0xF04
         constexpr RE::FormID kSneakBowPerk = 0xF08, kQuestBuffs = 0xF20, kRewardGlob0 = 0xF30, kRewardCatsEye = 0xF33;
+        constexpr RE::FormID kCatsEyeFallback = 0x866;  // 0.48.0 GLOB HW_CatsEyeFallback (esp/build_ids.json; tests/test_esp_0480.py checks it)
         // Predator Vision (Gopher): human lesser-power toggle "Hunters Predator Vision". Soft dependency — not a master.
         constexpr std::string_view kPredatorVisionPlugin = "Predator Vision.esp"sv;
         constexpr RE::FormID kPVThermalToggle = 0x019928;  // SPEL HuntersThermalVision (Predator Vision)
@@ -941,35 +942,176 @@
         private:
             std::function<void(bool)> m_fn;
         };
-        void PVThermalOn(std::function<void(bool)> a_then)
-        {
-            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new PVBoolCallback(std::move(a_then)));
-            PVCall("HuntersVisionScript", "isThermalVisionOn", RE::MakeFunctionArguments(), cb);
-        }
+#ifdef GetObject
+#    undef GetObject  // windows.h: BSScript::Variable::GetObject
+#endif
+        RE::SpellItem* PredatorToggle();
+        RE::SpellItem* NightToggle();
+        RE::TESGlobal* PVGlobal(RE::FormID a_id);
         bool g_pvSetPowersDue{ false };
-        // GGMA-187: Predator Vision's thermal power calls activateThermalVision(Target) with one argument where the function takes two,
-        // so Papyrus aborts it and the power does nothing (Renzo-Predator Vision Fix patches that script). Here, independently: when you
-        // cast the power, thermal sight is read at once and 0.6 s later; if the power changed nothing, it is toggled for it
-        // (activateThermalVision(player, true)). With the script fixed the power works and this does nothing.
-        void PVThermalCast()
+        clock::time_point g_pvLoadLogAt{};
+        // ---- 0.48.0 (GGMA-197 #7) the two powers, read and logged ----
+        // Predator Vision's state is read synchronously from its scripts' variables (HuntersVisionScript.HuntersVisionIMOD ->
+        // HuntersVisionIMODScript.nightVisionOn / thermalVisionOn, HuntersVisionScript.GophersThermalVisionActive), not through a
+        // queued call: 0.47.0 read the state "before" a cast asynchronously, after the power's own script could already have run,
+        // and then toggled thermal sight back off as "unchanged". Since 0.48.0 Renzo-Predator Vision Fix (its loose
+        // huntersthermalactivationscript.pex) is not needed: Hearthward does what that fix did.
+        RE::BSTSmartPointer<RE::BSScript::Object> PVObject(const char* a_script)
         {
-            PVThermalOn([](bool a_before) {
-                std::thread([a_before] {
-                    std::this_thread::sleep_for(600ms);
-                    QueueMain([a_before] {
-                        PVThermalOn([a_before](bool a_after) {
-                            if (a_after != a_before) {
-                                logger::info("Predator Vision: the thermal power toggled thermal sight itself ({} -> {})", a_before, a_after);
-                                return;
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto h = vm ? PVQuestHandle() : 0;
+            RE::BSTSmartPointer<RE::BSScript::Object> obj;
+            if (!h || !vm->FindBoundObject(h, a_script, obj)) {
+                return {};
+            }
+            return obj;
+        }
+        struct PVState
+        {
+            bool known{ false };      // the scripts were found and read
+            bool nv{ false };         // HuntersVisionIMODScript.nightVisionOn
+            bool thermal{ false };    // HuntersVisionIMODScript.thermalVisionOn
+            int  thermalGlob{ -1 };   // GophersThermalVisionActive
+            bool dispelCheck{ false };  // HuntersVisionDispelEffect (017372) is on you: its end switches the vision off
+            int  cheatNV{ -1 }, cheatThermal{ -1 };
+            bool hasNV{ false }, hasThermal{ false };
+            std::string nightEye;     // other active MagicNightEye effects (each can dispel the check)
+        };
+        RE::EffectSetting* PVDispelEffect()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh && dh->LookupModByName(kPVPlugin) ? dh->LookupForm<RE::EffectSetting>(0x017372, kPVPlugin) : nullptr;
+        }
+        bool PVBoolVar(const RE::BSTSmartPointer<RE::BSScript::Object>& a_o, const char* a_name, bool& a_out)
+        {
+            const auto* v = a_o ? a_o->GetProperty(a_name) : nullptr;
+            if (!v || !v->IsBool()) {
+                return false;
+            }
+            a_out = v->GetBool();
+            return true;
+        }
+        PVState PVRead()
+        {
+            PVState s;
+            auto* p = RE::PlayerCharacter::GetSingleton();
+            if (auto hv = PVObject("HuntersVisionScript")) {
+                if (const auto* v = hv->GetProperty("HuntersVisionIMOD"); v && v->IsObject()) {
+                    if (auto imod = v->GetObject()) {
+                        s.known = PVBoolVar(imod, "nightVisionOn", s.nv) && PVBoolVar(imod, "thermalVisionOn", s.thermal);
+                    }
+                }
+            }
+            if (auto* gl = RE::TESForm::LookupByEditorID<RE::TESGlobal>("GophersThermalVisionActive")) {
+                s.thermalGlob = static_cast<int>(gl->value);
+            }
+            if (auto* g = PVGlobal(kPVCheatNV)) {
+                s.cheatNV = static_cast<int>(g->value);
+            }
+            if (auto* g = PVGlobal(kPVCheatThermal)) {
+                s.cheatThermal = static_cast<int>(g->value);
+            }
+            if (p) {
+                auto* nt = NightToggle();
+                auto* th = PredatorToggle();
+                s.hasNV = nt && p->HasSpell(nt);
+                s.hasThermal = th && p->HasSpell(th);
+                auto*      dispel = PVDispelEffect();
+                const auto kwNightEye = RE::TESForm::LookupByID<RE::BGSKeyword>(0x0AD7C6);
+                if (auto* mt = p->AsMagicTarget()) {
+                    if (auto* list = mt->GetActiveEffectList()) {
+                        for (auto* ae : *list) {
+                            auto* base = ae && ae->effect ? ae->effect->baseEffect : nullptr;
+                            if (!base) {
+                                continue;
                             }
-                            auto* p = RE::PlayerCharacter::GetSingleton();
-                            const bool ok = p && PVCall("HuntersVisionScript", "activateThermalVision", RE::MakeFunctionArguments(static_cast<RE::Actor*>(p), true));
-                            logger::info("Predator Vision: the thermal power changed nothing (its script's call failed, GGMA-187); thermal sight toggled {} by Hearthward{}",
-                                a_before ? "off" : "on", ok ? "" : " (the call failed too)");
+                            const bool live = !(ae->flags.any(RE::ActiveEffect::Flag::kInactive) || ae->flags.any(RE::ActiveEffect::Flag::kDispelled));
+                            if (base == dispel && live) {
+                                s.dispelCheck = true;
+                            } else if (live && kwNightEye && base->HasKeyword(kwNightEye)) {
+                                s.nightEye += std::format("{}{} [{:08X}] from {}{}", s.nightEye.empty() ? "" : ", ", base->GetName(), base->GetFormID(),
+                                    ae->spell ? ae->spell->GetName() : "?", base->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kDispelWithKeywords) ? " (dispels by keyword)" : "");
+                            }
+                        }
+                    }
+                }
+            }
+            return s;
+        }
+        std::string PVText(const PVState& a_s)
+        {
+            if (!a_s.known) {
+                return "Predator Vision's scripts not readable";
+            }
+            return std::format("night vision {}, thermal {} (GophersThermalVisionActive {}), dispel check {}, powers NV {} thermal {}, cheats NV {} thermal {}, other Night Eye effects: {}",
+                a_s.nv ? "on" : "off", a_s.thermal ? "on" : "off", a_s.thermalGlob, a_s.dispelCheck ? "on" : "off", a_s.hasNV ? "known" : "missing",
+                a_s.hasThermal ? "known" : "missing", a_s.cheatNV, a_s.cheatThermal, a_s.nightEye.empty() ? "none" : a_s.nightEye);
+        }
+        void PVLogState(const char* a_when)
+        {
+            if (!PVQuestHandle()) {
+                return;
+            }
+            logger::info("Predator Vision state ({}): {}", a_when, PVText(PVRead()));
+        }
+        // a power was cast: its state now (before its effect's script runs: the cast event comes first), 2 s later (after it), and
+        // 4 s later (anything that switched it off again, e.g. a Night Eye effect dispelling the check). If nothing changed by 2 s
+        // the power is done for it: activateThermalVision / activateNightVision(player, true), as the power's own script calls them.
+        std::atomic<int> g_pvCastSeq{ 0 };
+        void PVCast(bool a_thermal)
+        {
+            const auto before = PVRead();
+            const int  seq = ++g_pvCastSeq;
+            const char* name = a_thermal ? "Hunters Predator Vision" : "Hunters Nightvision";
+            logger::info("Predator Vision: {} cast; before: {}", name, PVText(before));
+            std::thread([a_thermal, before, seq, name] {
+                std::this_thread::sleep_for(2000ms);
+                QueueMain([a_thermal, before, seq, name] {
+                    const auto after = PVRead();
+                    const bool was = a_thermal ? before.thermal : before.nv, now = a_thermal ? after.thermal : after.nv;
+                    logger::info("Predator Vision: {} +2 s: {}", name, PVText(after));
+                    if (!before.known || !after.known || seq != g_pvCastSeq.load()) {
+                        return;  // unreadable, or cast again meanwhile: nothing is done for it
+                    }
+                    if (now != was) {
+                        logger::info("Predator Vision: {} worked by itself ({} -> {})", name, was ? "on" : "off", now ? "on" : "off");
+                    } else if (Settings::Get().pvCastFix) {
+                        auto*      p = RE::PlayerCharacter::GetSingleton();
+                        const bool ok = p && PVCall("HuntersVisionScript", a_thermal ? "activateThermalVision" : "activateNightVision",
+                                                RE::MakeFunctionArguments(static_cast<RE::Actor*>(p), true));
+                        logger::info("Predator Vision: {} changed nothing (its effect's script did not run or failed); {} switched {} by Hearthward{}", name,
+                            a_thermal ? "thermal sight" : "night vision", was ? "off" : "on", ok ? "" : " (the call failed too)");
+                    } else {
+                        logger::info("Predator Vision: {} changed nothing; bPredatorVisionCastFix=0, left as it is", name);
+                    }
+                    std::thread([name, seq] {
+                        std::this_thread::sleep_for(2000ms);
+                        QueueMain([name, seq] {
+                            if (seq == g_pvCastSeq.load()) {
+                                logger::info("Predator Vision: {} +4 s: {}", name, PVText(PVRead()));
+                            }
                         });
-                    });
-                }).detach();
-            });
+                    }).detach();
+                });
+            }).detach();
+        }
+        void PVThermalCast() { PVCast(true); }
+        void PVNightCast() { PVCast(false); }
+        // 0.48.0: the two powers' effects (019925 night vision, 019926 thermal) carry "No Recast" in Predator Vision.esp; Renzo-Predator
+        // Vision Fix cleared it on the thermal one. It is cleared on both here, at data load, in memory only.
+        void PVClearNoRecast()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (!dh || !dh->LookupModByName(kPVPlugin)) {
+                return;
+            }
+            for (const RE::FormID id : { 0x019925u, 0x019926u }) {
+                if (auto* e = dh->LookupForm<RE::EffectSetting>(id, kPVPlugin)) {
+                    const bool had = e->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kNoRecast);
+                    e->data.flags.reset(RE::EffectSetting::EffectSettingData::Flag::kNoRecast);
+                    logger::info("Predator Vision: {} ({:08X}) No Recast {}", e->GetName(), e->GetFormID(), had ? "cleared" : "already clear");
+                }
+            }
         }
         bool g_stagSenseLogged{ false };
         // 0.45.0: every Predator Vision form is confirmed, not trusted by its local id alone: it must come from the plugin, have the
@@ -1080,6 +1222,17 @@
             auto*      sTh = PredatorToggle();
             const bool mod = gNV && gTh && sNV && sTh;
             auto* eye = RE::TESForm::LookupByID<RE::SpellItem>(kNightEyePower);
+            // 0.48.0 (GGMA-197 #7): the Cat's Eye Night Eye effect (a MagicNightEye effect that dispels by keyword) only without Predator
+            // Vision: with it, applying that effect dispels Predator Vision's own check effect and switches its vision off
+            const bool pvLoaded = RE::TESDataHandler::GetSingleton() && RE::TESDataHandler::GetSingleton()->LookupModByName(kPVPlugin);
+            if (auto* fb = Own<RE::TESGlobal>(kCatsEyeFallback); fb && fb->value != ((mod || pvLoaded) ? 0.0f : 1.0f)) {
+                fb->value = (mod || pvLoaded) ? 0.0f : 1.0f;
+                logger::info("Cat's Eye: HW_CatsEyeFallback {} ({})", fb->value, (mod || pvLoaded) ? "Predator Vision is loaded: its own night vision, no second Night Eye effect" : "no Predator Vision");
+            }
+            if (g_pvLoadLogAt != clock::time_point{} && clock::now() >= g_pvLoadLogAt) {
+                g_pvLoadLogAt = {};
+                PVLogState("game loaded");
+            }
             if (mod) {
                 // the mod is here: exactly what its two cheat checkboxes give
                 struct Cheat
@@ -1184,6 +1337,7 @@
         }
         void LoadCatsEye(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
         {
+            g_pvLoadLogAt = clock::now() + 5s;  // 0.48.0: Predator Vision's state logged once the game runs again
             std::uint8_t v[6]{};
             if (a_version == 1 || a_version == 2) {
                 for (std::size_t i = 0; i < (a_version == 2 ? 6u : 4u); ++i) {

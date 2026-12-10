@@ -258,8 +258,9 @@ namespace HW
         int   dummyLevelUps{ 5 };            // iDummyLevelUps (0.40.0): skill level-ups the dummy grants per window (0 = no limit), 0-100
         float dummyCooldownMinutes{ 30.0f }; // fDummyCooldownMinutes (0.40.0): real minutes the dummy teaches nothing after the last level-up of a window, 0-1440
         // 0.40.0 Route Planning Table
+        bool  pvCastFix{ true };             // bPredatorVisionCastFix (0.48.0): a Predator Vision power that changed nothing is done for it
         bool  routeTable{ true };            // bRouteTable: the Route Planning Table opens the map for a horse trip (fast travel, Survival Mode too)
-        float routeCellsPerFeed{ 6.0f };     // fRouteCellsPerFeed: 0.43.0 unused (a trip eats one Horsefeed); still read so an old INI line is harmless
+        float routeCellsPerFeed{ 6.0f };     // fRouteCellsPerFeed: 0.48.0 a trip eats one horse feed per this many cells (at least one)
 
         LairSize                                  defaults;
         std::unordered_map<std::string, LairSize> lairs;  // key: lowercase lair id

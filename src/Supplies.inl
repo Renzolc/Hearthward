@@ -23,7 +23,8 @@
 //   Open                          the chest, as any container
 //   Store all supplies            everything you carry that some crafting recipe in the load order uses (any COBJ input, so
 //                                 mod recipes such as Gourmet's and CACO's count), of the kinds the camp lends back for
-//                                 crafting (misc items, ingredients, soul gems, food); favourites and quest items stay
+//                                 crafting (misc items, ingredients, soul gems, food); favourites and quest items stay.
+//                                 0.48.0: every ingredient (INGR) and horse feed (Horsefeed, A Horse's Life's feed) too
 //   Light the camp fire           only without Campfire, while the basic camp's fire is laid cold: 1 Firewood, from camp
 //                                 storage first, then your pack (Bundles.cpp)
 // The activation is TESObjectCONT::Activate (vtable, like the workbench's TESFurniture hook); "Open" activates the chest again
@@ -62,7 +63,65 @@ void BuildCraftInputs()
     }
     logger::info("Supplies: {} crafting input(s) from {} recipe(s) in the load order", g_craftInputs.size(), recipes);
 }
-bool IsSupplyItem(RE::TESBoundObject* a_obj) { return a_obj && g_craftInputs.contains(a_obj->GetFormID()) && Borrowable(a_obj); }
+// 0.48.0 (GGMA-197 #9): A Horse's Life's horse feed (AHorsesLife.esl, soft: looked up by GetFormFromFile, nothing needed): its feed
+// sacks (MISC AHLSackofApples/Gourds/Cabbages/Carrots/Leeks 0x0F6-0x0FA) and the foods its horses eat (FLST AHLFood 0x0B4: apples,
+// cabbage, carrots, gourds, leeks...; ALCH), and Hearthward's own Horsefeed (MISC). They are stored by "Store all supplies" and a
+// Route Planning Table trip takes them from camp storage.
+constexpr std::string_view kAhlPlugin = "AHorsesLife.esl"sv;
+std::unordered_set<RE::FormID> g_horseFeed;
+bool                           g_horseFeedBuilt{ false };
+void BuildHorseFeed()
+{
+    if (g_horseFeedBuilt) {
+        return;
+    }
+    auto* dh = RE::TESDataHandler::GetSingleton();
+    if (!dh) {
+        return;
+    }
+    g_horseFeedBuilt = true;
+    if (auto* own = HWForm(kHorsefeed)) {
+        g_horseFeed.insert(own->GetFormID());
+    }
+    std::size_t sacks = 0, foods = 0;
+    if (dh->LookupModByName(kAhlPlugin)) {
+        for (RE::FormID id = 0x0F6; id <= 0x0FA; ++id) {
+            auto* f = dh->LookupForm(id, kAhlPlugin);
+            if (f && (f->Is(RE::FormType::Misc) || f->Is(RE::FormType::AlchemyItem) || f->Is(RE::FormType::Ingredient))) {
+                g_horseFeed.insert(f->GetFormID());
+                ++sacks;
+            }
+        }
+        if (auto* fl = dh->LookupForm<RE::BGSListForm>(0x0B4, kAhlPlugin)) {
+            fl->ForEachForm([&](RE::TESForm* a_f) {
+                if (a_f && (a_f->Is(RE::FormType::Misc) || a_f->Is(RE::FormType::AlchemyItem) || a_f->Is(RE::FormType::Ingredient))) {
+                    g_horseFeed.insert(a_f->GetFormID());
+                    ++foods;
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+    }
+    logger::info("Supplies: horse feed: Horsefeed{}; A Horse's Life {} ({} feed sack(s), {} horse food(s))", HWForm(kHorsefeed) ? "" : " (MISSING)",
+        dh->LookupModByName(kAhlPlugin) ? "installed" : "not installed", sacks, foods);
+}
+bool IsHorseFeed(RE::TESBoundObject* a_obj)
+{
+    BuildHorseFeed();
+    return a_obj && g_horseFeed.contains(a_obj->GetFormID());
+}
+// 0.48.0 (GGMA-197 #10): every ingredient (INGR, from any plugin) is a supply, a crafting input or not (Activated Werebeast Blood,
+// Bleeding Crown, Clouded Funnel Cap, Crushed Amber, Horse Hair, Pheasant Feathers, Torchbug Abdomen, White Cap, Wolf Eye...)
+bool IsSupplyItem(RE::TESBoundObject* a_obj)
+{
+    if (!a_obj || a_obj->GetFormID() == 0x00000F) {
+        return false;
+    }
+    if (a_obj->Is(RE::FormType::Ingredient) || IsHorseFeed(a_obj)) {
+        return true;
+    }
+    return g_craftInputs.contains(a_obj->GetFormID()) && Borrowable(a_obj);
+}
 
 // "Store all supplies": crafting inputs from your pack into a_chest (favourites and quest items stay)
 std::int32_t StoreAllSupplies(RE::TESObjectREFR* a_chest)
@@ -112,12 +171,9 @@ std::int32_t StoreAllSupplies(RE::TESObjectREFR* a_chest)
     return moved;
 }
 
-// take a_n of a_obj from a site's storage (its standing storage chests, then its holding container); what was taken
-std::int32_t TakeFromStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, std::int32_t a_n)
+// a site's storage: its standing storage chests, then its holding container
+std::vector<RE::TESObjectREFR*> StoreSources(std::uint32_t a_owner)
 {
-    if (!a_owner || !a_obj || a_n <= 0) {
-        return 0;
-    }
     std::vector<RE::TESObjectREFR*> sources;
     for (const auto& [id, f] : g_free) {
         if (f.placed && f.spot.owner == a_owner && IsStoragePiece(f.piece)) {
@@ -129,6 +185,42 @@ std::int32_t TakeFromStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, st
     if (auto* hold = HoldFor(a_owner, false)) {
         sources.push_back(hold);
     }
+    return sources;
+}
+// 0.48.0 (GGMA-197 #11): the horse feed in a site's storage, by kind (Horsefeed first, then A Horse's Life's sacks, then its foods)
+std::vector<std::pair<RE::TESBoundObject*, std::int32_t>> FeedInStores(std::uint32_t a_owner)
+{
+    std::vector<std::pair<RE::TESBoundObject*, std::int32_t>> out;
+    if (!a_owner) {
+        return out;
+    }
+    for (auto* src : StoreSources(a_owner)) {
+        for (const auto& [obj, data] : src->GetInventory([](RE::TESBoundObject& a_o) { return IsHorseFeed(&a_o); })) {
+            if (data.first <= 0) {
+                continue;
+            }
+            auto it = std::ranges::find_if(out, [&](const auto& a_e) { return a_e.first == obj; });
+            if (it == out.end()) {
+                out.emplace_back(obj, data.first);
+            } else {
+                it->second += data.first;
+            }
+        }
+    }
+    auto* own = HWForm(kHorsefeed);
+    std::ranges::stable_sort(out, [own](const auto& a, const auto& b) {
+        const int ra = a.first == own ? 0 : a.first->Is(RE::FormType::Misc) ? 1 : 2, rb = b.first == own ? 0 : b.first->Is(RE::FormType::Misc) ? 1 : 2;
+        return ra < rb;
+    });
+    return out;
+}
+// take a_n of a_obj from a site's storage (its standing storage chests, then its holding container); what was taken
+std::int32_t TakeFromStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, std::int32_t a_n)
+{
+    if (!a_owner || !a_obj || a_n <= 0) {
+        return 0;
+    }
+    const auto sources = StoreSources(a_owner);
     std::int32_t taken = 0;
     for (auto* src : sources) {
         if (taken >= a_n) {

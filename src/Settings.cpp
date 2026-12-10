@@ -270,6 +270,7 @@ namespace HW
             else if (key == "idummylevelups") dummyLevelUps = std::clamp(static_cast<int>(f), 0, 100);
             else if (key == "fdummycooldownminutes") dummyCooldownMinutes = std::clamp(f, 0.0f, 1440.0f);
             else if (key == "broutetable") routeTable = b;
+            else if (key == "bpredatorvisioncastfix") pvCastFix = b;
             else if (key == "froutecellsperfeed") routeCellsPerFeed = std::clamp(f, 1.0f, 100.0f);
             else if (key.rfind("bforceunlock", 0) == 0 && key.size() > 12) {
                 if (b) forceUnlock.insert(key.substr(12)); else forceUnlock.erase(key.substr(12));
@@ -498,6 +499,7 @@ namespace HW
             { "Bundles", "iDummyLevelUps", fi(dummyLevelUps) },
             { "Bundles", "fDummyCooldownMinutes", ff(dummyCooldownMinutes) },
             { "Bundles", "bRouteTable", fb(routeTable) },
+            { "Bundles", "bPredatorVisionCastFix", fb(pvCastFix) },
             { "Bundles", "fRouteCellsPerFeed", ff(routeCellsPerFeed) },
         };
         auto lower = [](std::string s) {

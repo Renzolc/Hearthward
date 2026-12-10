@@ -31,16 +31,46 @@ bool IsSpitRef(RE::TESObjectREFR* a_r)
 }
 bool IsFireCentredRef(RE::TESObjectREFR* a_r) { return IsFirePitRef(a_r) || IsSpitRef(a_r); }
 // every stone fire pit and cooking spit of the camp onto the campfire that stands now; its spot becomes the fire's. 0 when no fire stands.
+// 0.48.0 (GGMA-197 #4, #15): both stand on the floor the fire stands on (the fire's own height: a ray down at the fire's middle met
+// its logs and stones, and the spit floated); the spit is centred over the fire whatever its turn, and its turn is the fire's
+// plus the one you gave it (it turns freely round the fire's middle; square to the fire by default), so it keeps it when the
+// fire moves or turns.
+float FireFloorZ(RE::TESObjectREFR* a_fire, const Frame& a_fr)
+{
+    const auto fp = a_fire->GetPosition();
+    const float own = fp.z - BottomOffset(a_fire);
+    const float ray = FoundFloorFor(a_fire, fp.x, fp.y, a_fr.center.z);
+    return std::isfinite(ray) && std::abs(ray - own) > 1.0f && std::abs(ray - own) < 60.0f && ray < own ? ray : own;
+}
+void NoteSpitTurn(std::uint32_t a_owner, float a_rad)
+{
+    g_spitTurn[a_owner] = a_rad;
+    logger::info("Arrange: cooking spit turned {:.0f} deg on its fire", a_rad * 180.0f / kPi);
+}
+float SpitYawOn(std::uint32_t a_owner, RE::TESObjectREFR* a_fire)
+{
+    const auto it = g_spitTurn.find(a_owner);
+    return a_fire->GetAngle().z + (it != g_spitTurn.end() ? it->second : 0.0f);
+}
+RE::NiPoint3 SpitAt(RE::TESObjectREFR* a_fire, float a_yaw)
+{
+    const auto fp = a_fire->GetPosition();
+    float      wx = 0.0f, wy = 0.0f;
+    ToWorld(a_yaw, 3.2f, -7.6f, wx, wy);  // its middle (-3.2, 7.6 from its origin) over the fire's middle
+    return { fp.x + wx, fp.y + wy, fp.z };
+}
 std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
 {
-    RE::NiPoint3 fire;
-    if (a_owner != OwnerId('C', "4") || !Bundles::CampfireAt(fire)) {
+    auto* fireRef = a_owner == OwnerId('C', "4") ? Bundles::CampfireRef() : nullptr;
+    if (!fireRef) {
         return 0;
     }
     const auto fit = g_frames.find(a_owner);
     if (fit == g_frames.end()) {
         return 0;
     }
+    const auto  fire = fireRef->GetPosition();
+    const float floorZ = FireFloorZ(fireRef, fit->second);
     std::size_t n = 0;
     for (auto& [id, f] : g_free) {
         auto* r = f.placed && f.spot.owner == a_owner && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
@@ -48,34 +78,64 @@ std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
             continue;
         }
         const bool  spit = IsSpitRef(r);
-        const float yaw = fit->second.heading;
-        RE::NiPoint3 at{ fire.x, fire.y, 0.0f };
-        if (spit) {
-            float wx = 0.0f, wy = 0.0f;
-            ToWorld(yaw, 3.2f, -7.6f, wx, wy);
-            at.x += wx, at.y += wy;
-        }
+        const float yaw = spit ? SpitYawOn(a_owner, fireRef) : r->GetAngle().z;
+        RE::NiPoint3 at = spit ? SpitAt(fireRef, yaw) : RE::NiPoint3{ fire.x, fire.y, 0.0f };
         const auto  rp = r->GetPosition();
         auto        ang = r->GetAngle();
-        at.z = FoundFloorFor(r, fire.x, fire.y, fit->second.center.z) + BottomOffset(r);
+        at.z = floorZ + BottomOffset(r);
         const bool turn = spit && std::abs(std::remainder(ang.z - yaw, 2.0f * kPi)) > 0.01f;
-        if (std::hypot(rp.x - at.x, rp.y - at.y) >= 2.0f || std::abs(rp.z - at.z) >= 2.0f || turn) {
+        if (std::hypot(rp.x - at.x, rp.y - at.y) >= 1.0f || std::abs(rp.z - at.z) >= 1.0f || turn) {
             r->SetPosition(at);
             if (spit) {
                 ang.x = ang.y = 0.0f;
                 ang.z = yaw;
                 r->SetAngle(ang);
             }
+            if (r->Get3D()) {
+                r->SetMotionType(RE::hkpMotion::MotionType::kKeyframed, true);
+            }
             Sync3D(r);
             MoveExtras(f, r);
             Changed(r);
             ++n;
-            logger::info("{}: {:08X} centred on the campfire at ({:.0f},{:.0f},{:.0f}) ({}; it was {:.0f} units away)", spit ? "Cooking spit" : "Fire pit", id, at.x, at.y, at.z,
-                a_why, std::hypot(rp.x - at.x, rp.y - at.y));
+            logger::info("{}: {:08X} centred on the campfire at ({:.0f},{:.0f},{:.0f}), yaw {:.0f} ({}; it was {:.0f} units away)", spit ? "Cooking spit" : "Fire pit", id, at.x,
+                at.y, at.z, yaw * 180.0f / kPi, a_why, std::hypot(rp.x - at.x, rp.y - at.y));
         }
         f.spot = SpotOf(r, a_owner, true);  // its own spot is the fire's: a pack-up stashes it there, a pitch puts it back there
     }
     return n;
+}
+// 0.48.0: each frame while you hold the campfire (what it carries comes along) or the cooking spit (it stays centred over the fire
+// and only turns: the wheel or your own turn)
+void FireCarryFollow(RE::TESObjectREFR* a_fire);  // Foundation.inl
+bool FireHeld();
+void HeldCarry()
+{
+    auto* r = g_holding ? Ref(g_held.ref) : nullptr;
+    if (!r) {
+        return;
+    }
+    if (FireHeld()) {
+        FireCarryFollow(r);
+        return;
+    }
+    if (!IsSpitRef(r)) {
+        return;
+    }
+    const auto it = g_free.find(g_held.ref);
+    auto*      fire = it != g_free.end() && it->second.spot.owner == OwnerId('C', "4") ? Bundles::CampfireRef() : nullptr;
+    const auto fit = g_frames.find(OwnerId('C', "4"));
+    if (!fire || fit == g_frames.end()) {
+        return;
+    }
+    auto ang = r->GetAngle();
+    ang.x = ang.y = 0.0f;
+    auto at = SpitAt(fire, ang.z);
+    at.z = FireFloorZ(fire, fit->second) + BottomOffset(r);
+    r->SetPosition(at);
+    r->SetAngle(ang);
+    Sync3D(r);
+    MoveExtras(it->second, r);
 }
 
 // ---- the pitch sequence ----
@@ -122,8 +182,12 @@ void PitchCheckQueue(RE::FormID a_id)
     g_pitchChecks.push_back({ a_id, clock::now() + 10s, 0 });
 }
 // where a put-back piece should stand: its spot in the camp's frame now (the frame may have risen with the foundation)
+bool StairPieceTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_at, float& a_yaw);  // 0.48.0 Foundation.inl
 bool PitchTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_at, float& a_yaw)
 {
+    if (StairPieceTarget(a_r, a_f, a_at, a_yaw)) {
+        return true;  // 0.48.0 (GGMA-197 #12, #13): the well and the hitching post at the stairs' foot
+    }
     const auto fit = g_frames.find(a_f.spot.owner);
     if (fit == g_frames.end()) {
         return false;

@@ -230,6 +230,15 @@ namespace HW::Menu
                 }
             }
             Help("Forgets where you moved your camp's pieces: crafted pieces and the fire's hides and bench go back to their own spots now (stand at your camp), and future camps use the default layout.");
+            if (ImGui::Button("Re-snap camp")) {  // 0.48.0 (GGMA-197 #6)
+                if (auto* tasks = SKSE::GetTaskInterface()) {
+                    tasks->AddTask([] {
+                        const auto n = Arrange::ResnapCamp();
+                        RE::SendHUDMessage::ShowHUDMessage(n ? "Re-snapped: your camp's pieces stand on the surface again." : "Stand at your camp to re-snap it.");
+                    });
+                }
+            }
+            Help("Sets every piece of the camp you stand at that stands on the floor onto the surface under it again (raised and leaning pieces keep their height). Pieces you set down are snapped by themselves; this is for a camp that was already floating.");
             // 0.40.0
             ImGui::SeparatorText("Alchemy totem");
             Check("Alchemy totem", s.alchemyTotem, "Potions and poisons you brew at a camp's alchemy lab while an Alchemy totem stands at that camp gain gold value and Alchemy experience. Default: on.");

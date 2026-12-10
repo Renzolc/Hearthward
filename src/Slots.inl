@@ -816,6 +816,74 @@ void CampWarmthTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
         Warmth::RestoreAmount(st.campWarmthPerSecond * secs * Sites::SeasonWarmthMul(), false);
     }
 }
+// 0.48.0 (GGMA-197 #14): "Structures and Floors" is "Rugs" now. The plank floors, the three platforms and the crafted hide lean-to have
+// no recipe; one already built (standing, or packed up in the stash) is taken down once and its materials come back. Their spot groups
+// stay (saved by index) and nothing else depends on them: the rugs keep the floors group, the tents the shelter group, and the basic
+// camp's own lean-to is a camp piece, not a crafted one.
+bool IsRetiredPiece(std::uint16_t a_piece)
+{
+    static constexpr std::string_view kRetired[] = { "Plank floor", "Plank floor, worn", "Wooden platform", "Wooden platform, open", "Stone platform", "Hide lean-to" };
+    return IsCat(a_piece) && std::ranges::find(kRetired, std::string_view(Catalog::kPieces[a_piece].label)) != std::end(kRetired);
+}
+clock::time_point g_retiredAt{};
+void StairAnchorTick(clock::time_point a_now);  // 0.48.0 Foundation.inl
+std::size_t       RetiredSweep(clock::time_point a_now)
+{
+    if (a_now < g_retiredAt || g_holding) {
+        return 0;
+    }
+    g_retiredAt = a_now + 5s;
+    std::vector<std::string> lines;
+    for (auto it = g_stash.begin(); it != g_stash.end();) {
+        if (IsRetiredPiece(it->piece)) {
+            const auto label = std::string(LabelOf(it->piece, it->form));
+            const auto back = SlotRefund(it->piece);
+            logger::info("Retired piece: a packed-up {} is gone from the stash; refunded {}", label, back.empty() ? "nothing" : back);
+            lines.push_back(back.empty() ? label : std::format("{} ({})", label, back));
+            it = g_stash.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    std::vector<RE::FormID> ids;
+    for (const auto& [id, f] : g_free) {
+        if (f.placed && IsRetiredPiece(f.piece) && Ref(id)) {
+            ids.push_back(id);
+        }
+    }
+    for (const auto id : ids) {
+        const auto it = g_free.find(id);
+        if (it == g_free.end()) {
+            continue;
+        }
+        const auto  piece = it->second.piece;
+        const auto  label = std::string(LabelOf(piece, it->second.form));
+        std::string back;
+        if (const auto* g = SlotGroupOf(piece)) {
+            AssignSlot(id, it->second);
+            const auto so = g_slotOf.find(id);
+            SlotRemoveAt(*g, so != g_slotOf.end() ? so->second.second : 0, id, back);
+        } else {
+            ToStash(id, nullptr, true);
+            if (TakeFromStash(piece)) {
+                back = SlotRefund(piece);
+            }
+        }
+        logger::info("Retired piece: {} ({:08X}) taken down; refunded {}", label, id, back.empty() ? "nothing" : back);
+        lines.push_back(back.empty() ? label : std::format("{} ({})", label, back));
+    }
+    if (!lines.empty()) {
+        std::string all;
+        for (std::size_t i = 0; i < lines.size() && i < 6; ++i) {
+            all += (i ? "; " : "") + lines[i];
+        }
+        if (lines.size() > 6) {
+            all += std::format("; and {} more", lines.size() - 6);
+        }
+        Notify(std::format("Plank floors, platforms and the crafted lean-to are no longer built (the category is Rugs now). Taken down, materials back in your pack: {}.", all));
+    }
+    return lines.size();
+}
 void SlotsTick(RE::PlayerCharacter* a_p)
 {
     auto*      ui = RE::UI::GetSingleton();
@@ -855,6 +923,8 @@ void SlotsTick(RE::PlayerCharacter* a_p)
     g_slotCampUp = up;
     FoundTick(up, now);  // 0.37.0: a camp from before 0.37.0 gets its dirt pad; missing foundation pieces come back
     PitchCheckTick(now);  // 0.45.0: put-back pieces checked against their spots, set again up to 3 times
+    RetiredSweep(now);    // 0.48.0 (GGMA-197 #14): plank floors, platforms and the crafted lean-to are refunded
+    StairAnchorTick(now); // 0.48.0 (GGMA-197 #12, #13): the well and the hitching post at the stairs' foot
     if (g_pitAfterFireAt != clock::time_point{} && now >= g_pitAfterFireAt) {
         g_pitAfterFireAt = {};
         CentrePitsOnFire(camp, "after the campfire move");

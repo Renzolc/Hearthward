@@ -21,7 +21,7 @@
 // layouts"). Included in Arrange.cpp's private namespace after Slots.inl.
 //
 // Foundations: every camp stands on one foundation. The dirt pad comes with the basic camp (free, no recipe); the three
-// raised stone platforms are upgrades crafted at the bench (Structures and Floors), sized to the ward bubbles. Only one
+// raised stone platforms are upgrades crafted at the bench (Structures), sized to the ward bubbles. Only one
 // stands at a time: crafting another swaps it in (the old upgrade's materials come back, the dirt pad has none), and
 // "Take down: (foundation, back to dirt)" goes back to the pad. The basic camp (fire, hides, bench) and every crafted
 // piece stand on its top; the tier is kept per camp, so the camp is pitched on the same foundation wherever you go.
@@ -574,6 +574,95 @@ float FoundFloorFor(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_grou
     return FloorAt(a_ref, a_x, a_y, a_groundZ, true);
 }
 
+// 0.48.0 (GGMA-197 #12, #13): on a raised foundation the camp well stands at the foot of the stairs on the LEFT and the hitching
+// post on the RIGHT (as seen from outside, facing the stairs), on the ground beside the stair cheeks, turned to face out the way
+// the stairs run. They follow the foundation: pitched, redeployed or moved, they go there again (StairAnchorTick, the pitch check).
+// The stairs' world direction is the foundation mesh's own turn (its stairs run along its +y); their foot is Plinth::FootDist(R)
+// from the centre, and the stair is StairHalfW(R) + kCheekW wide each side of its middle.
+bool StairFoot(std::uint32_t a_owner, RE::NiPoint3& a_foot, float& a_yaw, float& a_side)
+{
+    const auto it = g_found.find(a_owner);
+    if (it == g_found.end() || !it->second.up || !it->second.plinth || it->second.parts.empty()) {
+        return false;
+    }
+    const auto& s = it->second;
+    auto*       dh = RE::TESDataHandler::GetSingleton();
+    const auto  mesh = dh ? dh->LookupFormID(FoundMeshOf(s.tier), "Hearthward.esp") : 0;
+    RE::TESObjectREFR* m = nullptr;
+    for (const auto id : s.parts) {
+        auto* r = Ref(id);
+        if (r && r->GetBaseObject() && r->GetBaseObject()->GetFormID() == mesh) {
+            m = r;
+            break;
+        }
+    }
+    if (!m) {
+        return false;
+    }
+    const float R = FM::Radius(s.tier);
+    a_yaw = m->GetAngle().z;
+    const auto  c = m->GetPosition();
+    const float d = Plinth::FootDist(R);
+    a_foot = { c.x + std::sin(a_yaw) * d, c.y + std::cos(a_yaw) * d, s.center.z };
+    a_side = Plinth::StairHalfW(R) + Plinth::kCheekW;
+    return true;
+}
+// 0 none, 1 the well (left), 2 the hitching post (right)
+int StairPieceKind(const Free& a_f)
+{
+    const auto label = LabelOf(a_f.piece, a_f.form);
+    return label == "Camp well" ? 1 : (label == "Hitching post" ? 2 : 0);
+}
+bool StairPieceTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_at, float& a_yaw)
+{
+    const int kind = a_r ? StairPieceKind(a_f) : 0;
+    RE::NiPoint3 foot;
+    float        sy = 0.0f, side = 0.0f;
+    if (!kind || !StairFoot(a_f.spot.owner, foot, sy, side)) {
+        return false;
+    }
+    // viewer-left, looking in at the stairs from outside, is (cos, -sin) of the stairs' yaw; right is the opposite
+    const float sign = kind == 1 ? 1.0f : -1.0f;
+    const float lat = side + HalfWidth(a_r) + 40.0f;
+    const float back = 40.0f;  // a little in from the foot, beside the lowest steps
+    a_at = { foot.x + sign * std::cos(sy) * lat - std::sin(sy) * back, foot.y - sign * std::sin(sy) * lat - std::cos(sy) * back, foot.z };
+    a_at.z = FloorAt(a_r, a_at.x, a_at.y, foot.z, true) + BottomOffset(a_r);  // the ground, never the foundation
+    a_yaw = sy;
+    return std::isfinite(a_at.z);
+}
+clock::time_point g_stairAnchorAt{};
+void StairAnchorTick(clock::time_point a_now)
+{
+    if (a_now < g_stairAnchorAt) {
+        return;
+    }
+    g_stairAnchorAt = a_now + 2s;
+    for (auto& [id, f] : g_free) {
+        auto* r = f.placed && !(g_holding && id == g_held.ref) ? Ref(id) : nullptr;
+        if (!r || r->IsDisabled() || !r->Is3DLoaded() || !StairPieceKind(f)) {
+            continue;
+        }
+        RE::NiPoint3 at;
+        float        yaw = 0.0f;
+        if (!StairPieceTarget(r, f, at, yaw)) {
+            continue;
+        }
+        const auto p = r->GetPosition();
+        if (p.GetDistance(at) < 6.0f && std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) < 0.02f) {
+            continue;
+        }
+        r->SetPosition(at);
+        r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, yaw });
+        PinStatic(r);
+        Sync3D(r);
+        MoveExtras(f, r);
+        Changed(r, &p);
+        f.spot = SpotOf(r, f.spot.owner, true);
+        logger::info("Foundation: {} ({:08X}) set at the foot of the stairs, on the {} ({:.0f},{:.0f},{:.0f})", LabelOf(f.piece, f.form), id,
+            StairPieceKind(f) == 1 ? "left" : "right", at.x, at.y, at.z);
+    }
+}
+
 // the move key leaves these where they are
 bool FoundIsPart(RE::FormID a_id)
 {
@@ -965,6 +1054,76 @@ float         FireMaxR(std::int32_t a_kind, std::uint32_t a_owner)
 // fit glow, turns, and Esc / the put-back key leave it). Set down, it goes back for a moment and is laid again where you set it
 // (Campfire's flames and light come with it), and the stone fire pit and the cooking spit follow it at once and again once the
 // relaid fire stands. Its spot is saved in the camp's frame (HWF1), the same frame the spots use.
+// 0.48.0 (GGMA-197 #3): the campfire moves as one, as smoothly as a planter: what Campfire keeps for it (its fuel, flames, embers,
+// light) and the stone fire pit and cooking spit round it are carried with it every frame, each at its own offset and turn from
+// the fire, and set down there: never taken down and laid again (0.47.0's relay, which jumped and jumbled the stones and put out
+// the flames). Its spot and turn are saved in the camp's frame (HWF1 v4), so a pitch lays it there, turned the same way.
+struct FireCarried
+{
+    RE::FormID id{ 0 };
+    float      lx{ 0 }, ly{ 0 }, dz{ 0 }, dyaw{ 0 };
+};
+std::vector<FireCarried> g_fireCarry;
+void FireCarryCollect(RE::TESObjectREFR* a_fire, std::uint32_t a_owner)
+{
+    g_fireCarry.clear();
+    const auto fp = a_fire->GetPosition();
+    const float fy = a_fire->GetAngle().z;
+    auto add = [&](RE::TESObjectREFR* r) {
+        if (!r || r == a_fire || r->IsDeleted() || std::ranges::any_of(g_fireCarry, [&](const FireCarried& c) { return c.id == r->GetFormID(); })) {
+            return;
+        }
+        const auto p = r->GetPosition();
+        FireCarried c{ r->GetFormID() };
+        ToLocal(fy, p.x - fp.x, p.y - fp.y, c.lx, c.ly);
+        c.dz = p.z - fp.z;
+        c.dyaw = r->GetAngle().z - fy;
+        g_fireCarry.push_back(c);
+    };
+    for (const auto id : Bundles::CampfireParts(a_fire)) {
+        add(Ref(id));
+    }
+    const std::size_t parts = g_fireCarry.size();
+    for (auto& [id, f] : g_free) {  // the stone fire pit and the cooking spit on it
+        auto* r = f.placed && f.spot.owner == a_owner ? Ref(id) : nullptr;
+        if (r && IsFireCentredRef(r)) {
+            add(r);
+        }
+    }
+    logger::info("Arrange: campfire {:08X} carries {} of Campfire's own reference(s) and {} fire pit / spit", a_fire->GetFormID(), parts, g_fireCarry.size() - parts);
+}
+// every frame while the fire is held, and once more when it is put back
+void FireCarryFollow(RE::TESObjectREFR* a_fire)
+{
+    if (!a_fire) {
+        return;
+    }
+    const auto  fp = a_fire->GetPosition();
+    const float fy = a_fire->GetAngle().z;
+    for (const auto& c : g_fireCarry) {
+        auto* r = Ref(c.id);
+        if (!r) {
+            continue;
+        }
+        float wx = 0.0f, wy = 0.0f;
+        ToWorld(fy, c.lx, c.ly, wx, wy);
+        const RE::NiPoint3 at{ fp.x + wx, fp.y + wy, fp.z + c.dz };
+        auto               ang = r->GetAngle();
+        ang.z = fy + c.dyaw;
+        if (r->GetPosition().GetDistance(at) < 0.2f && std::abs(std::remainder(r->GetAngle().z - ang.z, 2.0f * kPi)) < 0.001f) {
+            continue;
+        }
+        r->SetPosition(at);
+        r->SetAngle(ang);
+        if (r->Get3D()) {
+            r->SetMotionType(RE::hkpMotion::MotionType::kKeyframed, true);
+        }
+        Sync3D(r);
+        if (const auto fit = g_free.find(c.id); fit != g_free.end()) {
+            MoveExtras(fit->second, r);
+        }
+    }
+}
 bool FireMoveBegin(RE::TESObjectREFR* a_ref)
 {
     std::int32_t kind = -1;
@@ -974,22 +1133,24 @@ bool FireMoveBegin(RE::TESObjectREFR* a_ref)
     }
     g_fireMove = { false, kind, OwnerId('C', std::to_string(kind)), clock::now(), a_ref->GetFormID() };
     logger::info("Arrange: campfire {:08X} (camp kind {}) picked up to move", a_ref->GetFormID(), kind);
+    FireCarryCollect(a_ref, g_fireMove.owner);
     Hold(p, a_ref);
     return true;
 }
 bool FireHeld() { return g_fireMove.held && g_holding && g_held.ref == g_fireMove.held; }
-// the campfire goes to (a_tx, a_ty) in the world: laid again there, the pit and the spit with it
-bool FireMoveTo(const FireMoveState& a_m, float a_tx, float a_ty)
+// the campfire was set down at a_r's place now (a_r stands there with what it carries): its spot and turn are saved, the pit and the
+// spit are centred on it. false: too far from the camp (it goes back).
+bool FireMoveTo(const FireMoveState& a_m, RE::TESObjectREFR* a_r)
 {
     const auto fit = g_frames.find(a_m.owner);
-    RE::NiPoint3 from;
-    if (fit == g_frames.end() || !Bundles::CampfireAtKind(a_m.kind, from)) {
+    if (fit == g_frames.end() || !a_r) {
         Notify("The campfire moves only while you are at its camp.");
         return false;
     }
     const auto& fr = fit->second;
+    auto        pos = a_r->GetPosition();
     float       lx = 0.0f, ly = 0.0f;
-    ToLocal(fr.heading, a_tx - fr.center.x, a_ty - fr.center.y, lx, ly);
+    ToLocal(fr.heading, pos.x - fr.center.x, pos.y - fr.center.y, lx, ly);
     const float d = std::hypot(lx, ly), maxR = FireMaxR(a_m.kind, a_m.owner);
     if (d > maxR + 600.0f) {
         Notify("That is too far from your camp. Set the campfire down on the camp's ground.");
@@ -998,51 +1159,73 @@ bool FireMoveTo(const FireMoveState& a_m, float a_tx, float a_ty)
     const bool pulled = d > maxR;
     if (pulled) {
         lx *= maxR / d, ly *= maxR / d;
+        float wx = 0.0f, wy = 0.0f;
+        ToWorld(fr.heading, lx, ly, wx, wy);
+        pos.x = fr.center.x + wx, pos.y = fr.center.y + wy;
     }
-    const auto old = g_fireAt.find(a_m.owner);
-    const std::optional<std::pair<float, float>> before = old != g_fireAt.end() ? std::optional{ old->second } : std::nullopt;
+    pos.z = FoundFloorFor(a_r, pos.x, pos.y, fr.center.z) + BottomOffset(a_r);  // on the floor, exactly
+    a_r->SetPosition(pos);
+    Sync3D(a_r);
+    FireCarryFollow(a_r);
     g_fireAt[a_m.owner] = { lx, ly };
-    if (!Bundles::RelayCampfire(a_m.kind)) {
-        if (before) {
-            g_fireAt[a_m.owner] = *before;
-        } else {
-            g_fireAt.erase(a_m.owner);
-        }
-        Notify("The campfire could not be laid there.");
-        return false;
-    }
-    // 0.45.0 (bug 5): the stone fire pit (0.47.0: and the cooking spit) follow the fire wherever it went, and their saved spot is the
-    // fire's, so a pack-up and pitch, or a save and reload, put them back round the fire. The relaid fire may take a frame to stand,
-    // so they are centred again once the fire is in (SlotsTick).
+    g_fireTurn[a_m.owner] = std::remainder(a_r->GetAngle().z - fr.heading, 2.0f * kPi);
+    Changed(a_r, &g_held.fromPos);
     std::size_t pits = CentrePitsOnFire(a_m.owner, "the campfire moved");
     g_pitAfterFireAt = clock::now() + 2s;
     Sounds::Play(Sounds::Cue::Place);
     Notify(std::format("The campfire is moved{}. It is laid there again whenever you pitch this camp (Reset camp layout puts it back).",
         pulled ? " (to the edge of the floor)" : ""));
-    logger::info("Arrange: campfire moved to ({:.0f}, {:.0f}) in its camp's frame{}{}", lx, ly, pulled ? ", pulled in onto the floor" : "",
-        pits ? ", its fire pit / cooking spit followed" : "");
+    logger::info("Arrange: campfire moved to ({:.0f}, {:.0f}) in its camp's frame, turned {:.0f} deg, carried as one{}{}", lx, ly,
+        g_fireTurn[a_m.owner] * 180.0f / kPi, pulled ? ", pulled in onto the floor" : "", pits ? ", its fire pit / cooking spit centred" : "");
     return true;
 }
-// set down (or put back) while the campfire is held: it goes back to where it was, then is laid again where you set it
+// set down (or put back) while the campfire is held: it stays where you set it, with everything it carries
 void FireSetDown(bool a_restore, RE::TESObjectREFR* a_r)
 {
     const auto m = g_fireMove;
     g_fireMove = {};
-    const auto to = a_r ? a_r->GetPosition() : RE::NiPoint3{};
-    if (a_r) {
-        a_r->SetPosition(g_held.fromPos);
-        a_r->SetAngle(g_held.fromAng);
-        Sync3D(a_r);
-    }
+    const auto back = [&] {
+        if (a_r) {
+            a_r->SetPosition(g_held.fromPos);
+            a_r->SetAngle(g_held.fromAng);
+            Sync3D(a_r);
+            FireCarryFollow(a_r);
+        }
+    };
     if (a_restore || !a_r) {
+        back();
         Notify("The campfire stays where it is.");
-        return;
-    }
-    if (std::hypot(to.x - g_held.fromPos.x, to.y - g_held.fromPos.y) < 4.0f) {
+    } else if (const auto to = a_r->GetPosition(); std::hypot(to.x - g_held.fromPos.x, to.y - g_held.fromPos.y) < 4.0f &&
+                                                   std::abs(std::remainder(a_r->GetAngle().z - g_held.fromAng.z, 2.0f * kPi)) < 0.01f) {
+        back();
         Notify("The campfire stays where it is.");
-        return;
+    } else if (!FireMoveTo(m, a_r)) {
+        back();
     }
-    FireMoveTo(m, to.x, to.y);
+    g_fireCarry.clear();
+}
+// 0.44.0's two-press move (the key again where you stand): the fire goes just in front of you, carried the same way
+bool FireMoveToPoint(const FireMoveState& a_m, float a_tx, float a_ty)
+{
+    RE::NiPoint3 from;
+    auto*        r = Bundles::CampfireAtKind(a_m.kind, from) ? Bundles::CampfireRef() : nullptr;
+    if (!r) {
+        Notify("The campfire moves only while you are at its camp.");
+        return false;
+    }
+    FireCarryCollect(r, a_m.owner);
+    const auto was = r->GetPosition();
+    r->SetPosition(RE::NiPoint3{ a_tx, a_ty, was.z });
+    Sync3D(r);
+    FireCarryFollow(r);
+    const bool ok = FireMoveTo(a_m, r);
+    if (!ok) {
+        r->SetPosition(was);
+        Sync3D(r);
+        FireCarryFollow(r);
+    }
+    g_fireCarry.clear();
+    return ok;
 }
 bool FireMoveFinish(RE::PlayerCharacter* a_player)
 {
@@ -1056,7 +1239,7 @@ bool FireMoveFinish(RE::PlayerCharacter* a_player)
     }
     const auto  pp = a_player->GetPosition();
     const float a = a_player->GetAngleZ();
-    FireMoveTo(m, pp.x + 110.0f * std::sin(a), pp.y + 110.0f * std::cos(a));  // (0.44.0's two-press move: just in front of you)
+    FireMoveToPoint(m, pp.x + 110.0f * std::sin(a), pp.y + 110.0f * std::cos(a));  // (0.44.0's two-press move: just in front of you)
     return true;
 }
 
@@ -1065,7 +1248,8 @@ std::size_t ResetLayoutImpl()
 {
     const auto owner = CampOwner();
     const auto n = g_layout.Reset(owner);
-    if (g_fireAt.erase(owner)) {  // 0.44.0: the campfire back on its own spot
+    g_spitTurn.erase(owner);
+    if ((g_fireTurn.erase(owner) | g_fireAt.erase(owner)) != 0) {  // 0.44.0: the campfire back on its own spot (0.48.0: and its turn)
         Bundles::RelayCampfire(4);
         logger::info("Layout: the campfire goes back to its own spot");
     }
@@ -1407,6 +1591,14 @@ void FoundSave(SKSE::SerializationInterface* a_intfc)
     for (const auto& [owner, xy] : g_fireAt) {
         a_intfc->WriteRecordData(owner), a_intfc->WriteRecordData(xy.first), a_intfc->WriteRecordData(xy.second);
     }
+    a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_fireTurn.size()));  // v4 (0.48.0)
+    for (const auto& [owner, a] : g_fireTurn) {
+        a_intfc->WriteRecordData(owner), a_intfc->WriteRecordData(a);
+    }
+    a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_spitTurn.size()));
+    for (const auto& [owner, a] : g_spitTurn) {
+        a_intfc->WriteRecordData(owner), a_intfc->WriteRecordData(a);
+    }
     logger::info("Co-save: HWF1 v{}: {} foundation(s), {} remembered spot(s), {} built piece spot(s), ward colour {}", kFoundVersion, g_found.size(), g_layout.spots.size(),
         g_slotOf.size(), g_wardColour);
 }
@@ -1536,6 +1728,22 @@ bool FoundLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
             }
         }
     }
+    g_fireTurn.clear();
+    g_spitTurn.clear();
+    if (a_version >= 4) {
+        for (auto* m : { &g_fireTurn, &g_spitTurn }) {
+            std::uint32_t n = 0;
+            a_intfc->ReadRecordData(n);
+            for (std::uint32_t k = 0; k < n && k < 64; ++k) {
+                std::uint32_t owner = 0;
+                float         a = 0.0f;
+                a_intfc->ReadRecordData(owner), a_intfc->ReadRecordData(a);
+                if (std::isfinite(a)) {
+                    (*m)[owner] = std::remainder(a, 2.0f * kPi);
+                }
+            }
+        }
+    }
     logger::info("Co-save: HWF1 v{}: {} foundation(s), {} remembered spot(s), {} built piece spot(s), ward colour {}", a_version, g_found.size(), g_layout.spots.size(),
         g_slotOf.size(), g_wardColour);
     return true;
@@ -1550,4 +1758,6 @@ void FoundRevert()
     g_foundCheckAt = {};
     g_foundPending.clear();
     g_fireAt.clear();
+    g_fireTurn.clear();
+    g_spitTurn.clear();
 }

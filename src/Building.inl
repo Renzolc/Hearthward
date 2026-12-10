@@ -216,6 +216,10 @@ void OpenBuilding2()
     if (C2B()) {
         add(HomeDefenseLabel(), [] { OpenHomeDefense(); });  // 0.31.0
     }
+    add("Re-snap camp", [] {  // 0.48.0 (GGMA-197 #6)
+        const auto n = Arrange::ResnapCamp();
+        Notify(n ? std::format("Re-snapped: {} piece{} set on the surface again.", n, n == 1 ? "" : "s") : "Stand at your camp to re-snap it.");
+    });
     add("Camp ledger (styles)", [] { OpenCampLedger(); });  // 0.47.0 (GGMA-196 #17)
     add("Close", [] { Sounds::Play(Sounds::Cue::MenuClose); });
     ShowButtons(std::format("Your camp ({}). {} piece{} built.{}", RankWord(CampRank()), Arrange::FreeCount(), Arrange::FreeCount() == 1 ? "" : "s",

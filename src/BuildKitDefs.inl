@@ -49,11 +49,11 @@ constexpr std::array<std::uint32_t, 110> kKitTokens{ {
     0x9E8,  // 24: Arcane enchanter (Crafting, rank 2, value 50, weight 12.0)
     0x9EB,  // 25: Brazier (Lighting, rank 2, value 14, weight 2.0)
     0x9EE,  // 26: Standing brazier (Lighting, rank 2, value 21, weight 3.0)
-    0x9F1,  // 27: Nordic tent (Structures, rank 2, value 60, weight 28.0)
-    0x9F4,  // 28: Imperial tent (Structures, rank 2, value 60, weight 28.0)
-    0x9F7,  // 29: Wooden platform (Structures, rank 0, value 54, weight 42.0)
-    0x9FA,  // 30: Wooden platform, open (Structures, rank 0, value 44, weight 32.0)
-    0x9FD,  // 31: Stone platform (Structures, rank 0, value 100, weight 24.0)
+    0x9F1,  // 27: Nordic tent (Shelters, rank 2, value 60, weight 28.0)
+    0x9F4,  // 28: Imperial tent (Shelters, rank 2, value 60, weight 28.0)
+    0x9F7,  // 29: Wooden platform (Shelters, rank 0, value 54, weight 42.0)
+    0x9FA,  // 30: Wooden platform, open (Shelters, rank 0, value 44, weight 32.0)
+    0x9FD,  // 31: Stone platform (Shelters, rank 0, value 100, weight 24.0)
     0xAC5,  // 32: Plank floor, worn (Structures, rank 0, value 20, weight 20.0)
     0xAC8,  // 33: Bed (FurnCommon, rank 4, value 41, weight 24.5)
     0xACB,  // 34: Noble shelf (FurnNoble, rank 4, value 80, weight 34.0)
@@ -62,28 +62,28 @@ constexpr std::array<std::uint32_t, 110> kKitTokens{ {
     0xAD4,  // 37: Anvil (Crafting, rank 5, value 68, weight 6.0)
     0xAD7,  // 38: Smelter (Crafting, rank 5, value 62, weight 26.0)
     0xADA,  // 39: Jarl's chair (FurnNoble, rank 5, value 70, weight 32.0)
-    0xADD,  // 40: Plank fence (Structures, rank 3, value 15, weight 15.0)
-    0xAE0,  // 41: Plank fence gate (Structures, rank 3, value 27, weight 21.0)
-    0xAE3,  // 42: Woven fence (Structures, rank 3, value 10, weight 10.0)
-    0xAE6,  // 43: Stake fence (Structures, rank 3, value 13, weight 10.1)
-    0xAE9,  // 44: Stake (Structures, rank 3, value 5, weight 5.0)
-    0xAEC,  // 45: Large Imperial tent (hall) (Structures, rank 4, value 126, weight 56.2)
-    0xAEF,  // 46: Large Nordic tent (hall) (Structures, rank 4, value 126, weight 56.2)
+    0xADD,  // 40: Plank fence (Shelters, rank 3, value 15, weight 15.0)
+    0xAE0,  // 41: Plank fence gate (Shelters, rank 3, value 27, weight 21.0)
+    0xAE3,  // 42: Woven fence (Shelters, rank 3, value 10, weight 10.0)
+    0xAE6,  // 43: Stake fence (Shelters, rank 3, value 13, weight 10.1)
+    0xAE9,  // 44: Stake (Shelters, rank 3, value 5, weight 5.0)
+    0xAEC,  // 45: Large Imperial tent (hall) (Shelters, rank 4, value 126, weight 56.2)
+    0xAEF,  // 46: Large Nordic tent (hall) (Shelters, rank 4, value 126, weight 56.2)
     0xAF2,  // 47: Long hall table (FurnNoble, rank 4, value 37, weight 31.0)
-    0xAF5,  // 48: Imperial wall (Structures, rank 5, value 98, weight 36.0)
-    0xAF8,  // 49: Imperial wall gate (Structures, rank 5, value 118, weight 37.0)
-    0xAFB,  // 50: Stockade wall (Structures, rank 5, value 64, weight 52.0)
-    0xAFE,  // 51: Stockade corner (Structures, rank 5, value 47, weight 41.0)
-    0xBC6,  // 52: Timber wall (Structures, rank 5, value 74, weight 62.0)
-    0xBC9,  // 53: Stockade tower (Structures, rank 5, value 140, weight 104.4)
-    0xBCC,  // 54: Imperial gate tower (Structures, rank 5, value 212, weight 62.0)
-    0xBCF,  // 55: Imperial keep tower (Structures, rank 5, value 410, weight 122.0)
+    0xAF5,  // 48: Imperial wall (Shelters, rank 5, value 98, weight 36.0)
+    0xAF8,  // 49: Imperial wall gate (Shelters, rank 5, value 118, weight 37.0)
+    0xAFB,  // 50: Stockade wall (Shelters, rank 5, value 64, weight 52.0)
+    0xAFE,  // 51: Stockade corner (Shelters, rank 5, value 47, weight 41.0)
+    0xBC6,  // 52: Timber wall (Shelters, rank 5, value 74, weight 62.0)
+    0xBC9,  // 53: Stockade tower (Shelters, rank 5, value 140, weight 104.4)
+    0xBCC,  // 54: Imperial gate tower (Shelters, rank 5, value 212, weight 62.0)
+    0xBCF,  // 55: Imperial keep tower (Shelters, rank 5, value 410, weight 122.0)
     0xBD2,  // 56: Imperial banner (Decor, rank 5, value 10, weight 6.1)
     0xBD5,  // 57: Stormcloak banner (Decor, rank 5, value 10, weight 6.1)
     0xBD8,  // 58: Banner post (Decor, rank 5, value 12, weight 11.0)
     0xBDB,  // 59: Builder workbench (Crafting, rank 0, value 27, weight 21.0)
     0xBDE,  // 60: Trophy board (Quest, rank 0, value 13, weight 10.1)
-    0xBE1,  // 61: Hide lean-to (Structures, rank 0, value 35, weight 19.0)
+    0xBE1,  // 61: Hide lean-to (Shelters, rank 0, value 35, weight 19.0)
     0xBE4,  // 62: Drying rack (Crafting, rank 2, value 27, weight 21.0)
     0xBE7,  // 63: Fletching bench (Crafting, rank 2, value 40, weight 24.0)
     0xBEA,  // 64: Weapon rack (Decor, rank 2, value 34, weight 22.0)
@@ -218,15 +218,15 @@ constexpr std::array<FoundDef, 17> kFoundDefs{ {
     FoundDef{ 0xE50, 19, "Wood plank foundation, small", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x05ACE4, 2 } } },
     FoundDef{ 0xF38, 20, "Wood plank foundation, medium", { Catalog::Cost{ 0x06F993, 18 }, Catalog::Cost{ 0x05ACE4, 4 } } },
     FoundDef{ 0xF3B, 21, "Wood plank foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 2 } } },
-    FoundDef{ 0xF3E, 22, "Flagstone foundation, small", { Catalog::Cost{ 0x06F993, 6 }, Catalog::Cost{ 0x05ACE4, 6 } } },
-    FoundDef{ 0xF43, 23, "Flagstone foundation, medium", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 2 } } },
-    FoundDef{ 0xF46, 24, "Flagstone foundation, large", { Catalog::Cost{ 0x06F993, 16 }, Catalog::Cost{ 0x05ACE4, 14 }, Catalog::Cost{ 0x05ACE5, 6 } } },
+    FoundDef{ 0xF3E, 22, "Flagstone foundation, small", { Catalog::Cost{ 0x0F7337, 6 }, Catalog::Cost{ 0x05ACE4, 6 } } },
+    FoundDef{ 0xF43, 23, "Flagstone foundation, medium", { Catalog::Cost{ 0x0F7337, 10 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 2 } } },
+    FoundDef{ 0xF46, 24, "Flagstone foundation, large", { Catalog::Cost{ 0x0F7337, 16 }, Catalog::Cost{ 0x05ACE4, 14 }, Catalog::Cost{ 0x05ACE5, 6 } } },
     FoundDef{ 0xF49, 25, "Dressed stone foundation, small", { Catalog::Cost{ 0x05ACE4, 8 }, Catalog::Cost{ 0x05ACE5, 4 }, Catalog::Cost{ 0x05ADA0, 1 } } },
     FoundDef{ 0xF4C, 26, "Dressed stone foundation, medium", { Catalog::Cost{ 0x05ACE4, 12 }, Catalog::Cost{ 0x05ACE5, 8 }, Catalog::Cost{ 0x05ADA0, 2 } } },
     FoundDef{ 0xF4F, 27, "Dressed stone foundation, large", { Catalog::Cost{ 0x05ACE5, 14 }, Catalog::Cost{ 0x05ADA0, 3 }, Catalog::Cost{ 0x05AD93, 4 } } },
-    FoundDef{ 0xF5D, 28, "Nordic carved stone foundation, small", { Catalog::Cost{ 0x06F993, 12 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 4 } } },
-    FoundDef{ 0xF60, 29, "Nordic carved stone foundation, medium", { Catalog::Cost{ 0x06F993, 20 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 8 } } },
-    FoundDef{ 0xF63, 30, "Nordic carved stone foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x05ACE5, 16 }, Catalog::Cost{ 0x05AD93, 4 } } },
+    FoundDef{ 0xF5D, 28, "Nordic carved stone foundation, small", { Catalog::Cost{ 0x0F7337, 12 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 4 } } },
+    FoundDef{ 0xF60, 29, "Nordic carved stone foundation, medium", { Catalog::Cost{ 0x0F7337, 20 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 8 } } },
+    FoundDef{ 0xF63, 30, "Nordic carved stone foundation, large", { Catalog::Cost{ 0x0F7337, 30 }, Catalog::Cost{ 0x05ACE5, 16 }, Catalog::Cost{ 0x05AD93, 4 } } },
     FoundDef{ 0xF66, 31, "Pelt-covered wood foundation, small", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x0DB5D2, 2 }, Catalog::Cost{ 0x03AD74, 2 } } },
     FoundDef{ 0xF0A, 32, "Pelt-covered wood foundation, medium", { Catalog::Cost{ 0x06F993, 18 }, Catalog::Cost{ 0x0DB5D2, 4 }, Catalog::Cost{ 0x03AD74, 3 } } },
     FoundDef{ 0xF0D, 33, "Pelt-covered wood foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x0DB5D2, 6 }, Catalog::Cost{ 0x03AD74, 5 } } },
@@ -244,8 +244,11 @@ constexpr std::array<std::array<std::uint32_t, 3>, 6> kFoundMeshes{ {
 
 constexpr std::uint32_t kHorsefeed = 0xE0E;  // 0.43.0 HW_Horsefeed (MISC): one per Route Planning Table trip
 
+constexpr std::uint32_t kCatsEyeFallbackGlob = 0x866;  // 0.48.0 HW_CatsEyeFallback (GLOB): 1 only without Predator Vision
+constexpr std::uint32_t kSoilCont = 0x868;  // 0.48.0 HW_Soil (CONT): the planter's soil picker
+
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 
-constexpr std::array<const char*, 17> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Storage", "Crafting Stations", "Farming", "Camp Utilities", "Decor", "Lighting", "Wards", "Quest Items", "Camper's Guide", "Take down" } };
-constexpr std::array<std::uint8_t, 110> kKitFolderOf{ { 3, 8, 7, 11, 12, 12, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 11, 9, 8, 8, 8, 8, 8, 12, 12, 0, 0, 0, 0, 0, 0, 4, 6, 5, 7, 8, 8, 6, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 11, 11, 11, 8, 14, 0, 8, 8, 11, 10, 14, 10, 14, 7, 11, 7, 8, 13, 14, 14, 14, 14, 14, 14, 13, 13, 13, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6, 8, 10, 14, 9, 9, 10, 10, 7, 12, 12, 12, 12, 12, 12 } };
+constexpr std::array<const char*, 18> kKitFolders{ { "Rugs", "Structures", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Storage", "Crafting Stations", "Farming", "Camp Utilities", "Decor", "Lighting", "Wards", "Quest Items", "Camper's Guide", "Take down" } };
+constexpr std::array<std::uint8_t, 110> kKitFolderOf{ { 4, 9, 8, 12, 13, 13, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 12, 10, 9, 9, 9, 9, 9, 13, 13, 1, 1, 1, 1, 1, 0, 5, 7, 6, 8, 9, 9, 7, 1, 1, 1, 1, 1, 1, 1, 7, 1, 1, 1, 1, 1, 1, 1, 1, 12, 12, 12, 9, 15, 1, 9, 9, 12, 11, 15, 11, 15, 8, 12, 8, 9, 14, 15, 15, 15, 15, 15, 15, 14, 14, 14, 4, 4, 4, 4, 5, 6, 6, 6, 6, 7, 7, 7, 7, 9, 11, 15, 10, 10, 11, 11, 8, 13, 13, 13, 13, 13, 13 } };
 constexpr std::array<std::uint16_t, 110> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };
