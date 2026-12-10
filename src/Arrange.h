@@ -73,6 +73,7 @@ namespace HW::Arrange
     std::string FoundationClearAt(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws);
     void        FoundationPacked(std::uint32_t a_owner);   // Bundles: a camp was packed up (its foundation goes; the tier is kept)
     bool        FoundationTopAt(float a_x, float a_y, float& a_z);  // the top of a standing raised foundation under (x, y)
+    std::int32_t TakeFromCampStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, std::int32_t a_n);  // 0.46.0 (Supplies.inl)
     bool CampfireSpot(std::uint32_t a_owner, float& a_x, float& a_y);  // 0.44.0: where you moved the camp's fire (camp frame); false: its own spot
     bool FirePitStanding();  // 0.37.4: the stone fire pit stands round the campfire (the campfire's own round stones are hidden then)
     void        FoundationFit(std::uint32_t a_owner, float& a_flat, float& a_clear);  // 0.37.3: the levelled and the cleared radius its foundation needs (0: none)

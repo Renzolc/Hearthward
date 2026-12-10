@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <filesystem>
 #include "Arrange.h"
 #include "CampingXP.h"
 #include "Ground.h"
@@ -93,6 +94,20 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
         const auto v = REL::Module::get().version();
         logger::info("Hearthward " HW_VERSION_STRING " lairs (Address Library) on Skyrim {} ({})", v.string("."),
             REL::Module::IsAE() ? (v.minor() >= 7 ? "1.7 runtime" : "Anniversary Edition runtime") : REL::Module::IsSE() ? "Special Edition 1.5.97 runtime" : "unknown runtime");
+    }
+    {
+        // 0.46.0 (bug 6) hardened load: every hook and form lookup goes through the Address Library. Without the database for this
+        // runtime CommonLib stops the game with an error box at the first lookup; instead Hearthward stays off and says why in its log
+        // (SKSE lists it as not loaded). The same file name CommonLib's IDDB::load opens.
+        const auto        v = REL::Module::get().version();
+        const std::string file = std::format("Data/SKSE/Plugins/{}-{}.bin", REL::Module::IsAE() ? "versionlib" : "version", v.string());
+        std::error_code   ec;
+        if (!std::filesystem::exists(std::filesystem::path(file), ec)) {
+            logger::critical("Hearthward is OFF: {} is missing. Install Address Library for SKSE Plugins for Skyrim {} (the \"All in one\" file covers 1.5.97, 1.6.x and 1.7.x).",
+                file, v.string("."));
+            return false;
+        }
+        logger::info("Address Library: {} found", file);
     }
     HW::Settings::Get().Load();
     HW::Lair::InstallSerialization();

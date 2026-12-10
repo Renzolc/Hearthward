@@ -10,6 +10,7 @@ File-local IDs (index 01 = this plugin):
   0x807 CONT HW_LairStorage              chest base (non-respawning, empty)
   0x808 CONT HW_WorkshopStorage          0.35.0 the workshop's storage (Builder Workbench inventory), non-respawning, empty
   0x809 REFR HW_WorkshopStorageRef       0.35.0 its one persistent REFR in HW_HoldingCell (moved under the workbench by the DLL)
+  0x80A CONT HW_SuppliesChest           0.46.0 the Supplies Chest (a camp storage piece; the DLL adds Open / Store all supplies)
   0x810-0x813 MGEF  summon effects (Script archetype, no script; the DLL reacts)
   0x820-0x823 SPEL  lesser powers, one per lair
   0x830-0x833 SPEL  sleep buffs (abilities; the DLL adds and removes them in game hours)
@@ -423,6 +424,14 @@ def war_rack():
         sub('FULL', z('Weapon Rack')), sub('MODL', z('Clutter\\WeaponRack\\WRSingle01.nif')),
         sub('DATA', struct.pack('<Bf', 0, 0.0))])
 
+def supplies_chest():
+    # 0.46.0 the Supplies Chest (0x80A, an id no generator or DLL source used): a camp storage chest with the vanilla large
+    # Nordic chest mesh (Ruins_LargeChest.nif, its own vanilla collision; bounds as Skyrim.esm LargeChestNoRespawn)
+    return record('CONT', OWN | 0x80A, [
+        sub('EDID', z('HW_SuppliesChest')), sub('OBND', struct.pack('<6h', -65, -34, 0, 65, 34, 85)),
+        sub('FULL', z('Supplies Chest')), sub('MODL', z('Clutter\\Ruins\\Ruins_LargeChest.nif')),
+        sub('DATA', struct.pack('<Bf', 0, 0.0))])
+
 def caravan_trunk():
     return record('CONT', OWN | 0xE18, [
         sub('EDID', z('HW_CaravanTrunk')), sub('OBND', struct.pack('<6h', -68, -24, 0, 68, 24, 32)),
@@ -535,7 +544,7 @@ def bundle_records():
     spels.append(rank_ability(0xE75, 'HW_CampBuff_MasterHunt', 'Master of the Hunt',
         "Slept in a Hunter's Camp: bows do 20% more damage and draw 20% faster, sneak attacks with a bow are 40% stronger, you sense animals within 60 m, Stamina regenerates 20% faster, and you skin better. 24 game hours.",
         [(0xE77, 0), (0xE28, 20), (0xE29, 20)], draw=20, detect=197))
-    chests = [war_rack(), caravan_trunk(),
+    chests = [war_rack(), caravan_trunk(), supplies_chest(),
               record('CONT', OWN | 0xE66, [sub('EDID', z('HW_HunterChest')), sub('OBND', struct.pack('<6h', -34, -22, 0, 34, 22, 36)),
                                            sub('FULL', z("Hunter's Chest")), sub('MODL', z('Clutter\\Containers\\Chest01\\Chest01.nif')),
                                            sub('DATA', struct.pack('<Bf', 0, 0.0))]),

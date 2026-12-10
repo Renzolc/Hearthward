@@ -106,7 +106,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "floors", "out on either side of the camp, then in front of the fire", { "Small rug", "Rug", "Long runner", "Round rug", "Fur rug", "Fur rug, dark", "Fur rug, large", "Plank floor", "Plank floor, worn" },
             { { -380, -90, 0 }, { 380, -90, 0 }, { 0, -370, 0 } } },
         { "platform", "on the left of the camp", { "Wooden platform", "Wooden platform, open", "Stone platform" }, { { -520, 120, 90 } } },
-        { "storage", "left of the fire, then by the workbench", { "Storage chest", "Hunter's chest", "Caravan trunk", "Chest of drawers" }, { { -190, 110, 90 }, { -230, -30, 90 }, { 330, 170, 270 } } },
+        { "storage", "left of the fire, then by the workbench", { "Storage chest", "Hunter's chest", "Caravan trunk", "Chest of drawers", "Supplies chest" }, { { -190, 110, 90 }, { -230, -30, 90 }, { 330, 170, 270 } } },
         { "cooking", "over the fire", { "Cooking pot" }, { { 0, -48, 0 } } },  // 0.37.1: the cooking spit straddles the fire, roasts over the flames
         { "woodpile", "beside the fire", { "Firewood pile" }, { { -120, 30 } } },
         { "trophy board", "by the workbench", { "Trophy board" }, { { 330, -120 } } },

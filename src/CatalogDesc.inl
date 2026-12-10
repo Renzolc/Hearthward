@@ -280,6 +280,9 @@
         if (a_label == "Caravan trunk"sv) {
             return "A travel trunk for the road's goods. When you break camp, what it holds goes into your pack."sv;
         }
+        if (a_label == "Supplies chest"sv) {  // 0.46.0
+            return "The camp's supply store. Activate it to open it or to Store all supplies: every crafting material, ingredient and food you carry goes in (favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
+        }
         if (a_label == "Arcane altar"sv) {
             return "A stone altar for study. While it stands at your camp, sleep nearby grants the arcane rest blessing."sv;
         }

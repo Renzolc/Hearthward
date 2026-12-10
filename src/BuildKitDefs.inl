@@ -21,7 +21,7 @@
 // Do not edit; change src/CatalogDefs.inl and rebuild the esp.
 #pragma once
 constexpr std::uint32_t kKitRankGlob = 0x90E, kKitFreeGlob = 0x90F, kKitKeyword = 0x905;
-constexpr std::array<std::uint32_t, 103> kKitTokens{ {
+constexpr std::array<std::uint32_t, 104> kKitTokens{ {
     0x910,  // 0: Bedroll (FurnRough, rank 0, value 16, weight 2.2)
     0x913,  // 1: Cooking pot (Crafting, rank 0, value 12, weight 6.0)
     0x916,  // 2: Storage chest (Storage, rank 0, value 23, weight 20.1)
@@ -125,6 +125,7 @@ constexpr std::array<std::uint32_t, 103> kKitTokens{ {
     0xF21,  // 100: Large garden planter (Crafting, rank 2, value 60, weight 42.2)
     0xF2A,  // 101: Route planning table (Crafting, rank 2, value 43, weight 31.2)
     0xE08,  // 102: Camp well (Structures, rank 0, value 49, weight 33.0)
+    0xF52,  // 103: Supplies chest (Storage, rank 0, value 50, weight 32.2)
 } };
 
 struct GateDef { std::uint32_t glob; const char* plugin; std::uint32_t quest; std::uint16_t stage; const char* edid; const char* did; };
@@ -134,7 +135,9 @@ constexpr std::array<GateDef, 4> kGates{ {
     GateDef{ 0xE5F, "Dawnguard.esm", 0x00594C, 200, "DLC1VampireBaseIntro", "finished The Bloodstone Chalice" },
     GateDef{ 0xA35, "Skyrim.esm", 0x000000, 0, "HouseKey", "own a house" },
 } };
-constexpr std::array<std::int8_t, 103> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 3, 3, 3, 3, -1, -1, -1, -1, -1, -1, -1 } };
+constexpr std::array<std::int8_t, 104> kKitGateOf{ { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 3, 3, 3, 3, -1, -1, -1, -1, -1, -1, -1, -1 } };
+
+constexpr std::array<std::uint8_t, 104> kKitListedLocked{ { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } };  // 0.46.0 listed while locked
 
 constexpr std::array<std::uint32_t, 46> kTakeTokens{ {
     0xD3E,  // Take down: shelter
@@ -226,5 +229,5 @@ constexpr std::uint32_t kHorsefeed = 0xE0E;  // 0.43.0 HW_Horsefeed (MISC): one 
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 
 constexpr std::array<const char*, 15> kKitFolders{ { "Structures and Floors", "Foundations", "Ward Colors", "Furniture: Rough", "Furniture: Common", "Furniture: Fine", "Furniture: Noble", "Hall Furniture", "Storage", "Crafting Stations", "Decor and Trophies", "Lighting", "Add-ons", "Camper's Guide", "Take down" } };
-constexpr std::array<std::uint8_t, 103> kKitFolderOf{ { 3, 9, 8, 10, 11, 11, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 7, 9, 9, 9, 9, 11, 11, 0, 0, 0, 0, 0, 0, 4, 6, 5, 8, 9, 9, 7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 9, 10, 0, 9, 9, 8, 9, 9, 10, 10, 8, 8, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 0 } };
-constexpr std::array<std::uint16_t, 103> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };
+constexpr std::array<std::uint8_t, 104> kKitFolderOf{ { 3, 9, 8, 10, 11, 11, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 7, 9, 9, 9, 9, 11, 11, 0, 0, 0, 0, 0, 0, 4, 6, 5, 8, 9, 9, 7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 9, 10, 0, 9, 9, 8, 9, 9, 10, 10, 8, 8, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 0, 8 } };
+constexpr std::array<std::uint16_t, 104> kKitAttune{ { 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0xCB0, 0xCB1, 0xCB2, 0xCB3, 0xCB4, 0xCB5, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000 } };

@@ -143,4 +143,5 @@ inline constexpr std::array kPieces{
     Piece{ 0x80000E6C, "Large garden planter", 5, { Cost{ 0x06F993, 8 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_GardenPlanterLarge (ACTI, Hearthward.esp) _BYOH\Architecture\BYOHHouse\BYOHBYOHGreenhsPlanter01.nif
     Piece{ 0x80000E6E, "Route planning table", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0800E4, 2 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x80000E6F, -1 } }, 0 },  // HW_RouteTable (ACTI, Hearthward.esp) Clutter\CivilWar\CivilWarTable01.nif
     Piece{ 0x80000E78, "Camp well", 0, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x012FDF, 1 } }, {  }, 0 },  // HW_CampWell (ACTI, Hearthward.esp) Architecture\Farmhouse\FarmWell01.nif
+    Piece{ 0x8000080A, "Supplies chest", 0, { Cost{ 0x06F993, 6 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_SuppliesChest (CONT, Hearthward.esp) Clutter\Ruins\Ruins_LargeChest.nif
 };

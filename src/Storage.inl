@@ -51,7 +51,7 @@ bool IsStoragePiece(std::uint16_t a_piece)
         return false;
     }
     const std::string_view l = Catalog::kPieces[a_piece].label;
-    return l == "Storage chest" || l == "Chest of drawers" || l == "Hunter's chest" || l == "Caravan trunk";
+    return l == "Storage chest" || l == "Chest of drawers" || l == "Hunter's chest" || l == "Caravan trunk" || l == "Supplies chest";  // 0.46.0 Supplies chest
 }
 std::int32_t ItemCount(RE::TESObjectREFR* a_ref)
 {
@@ -226,7 +226,9 @@ void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
     if (sources.empty()) {
         return;
     }
-    float room = p->GetTotalCarryWeight() - p->GetWeightInContainer();  // nothing past what you can carry: no over-encumbered message
+    // 0.46.0: no carry limit during a loan (the plan: lift "no more than you can carry"); a loan is open only while a crafting
+    // menu is, and what is left goes back when it closes. bLoanCarryLimit=1 keeps the old limit.
+    float room = Settings::Get().loanCarryLimit ? p->GetTotalCarryWeight() - p->GetWeightInContainer() : 1.0e9f;
     g_borrow.owner = h.owner;
     std::int32_t lent = 0, kinds = 0, skipped = 0;
     for (auto* src : sources) {

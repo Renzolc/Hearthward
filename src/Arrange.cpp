@@ -1091,6 +1091,7 @@ namespace HW::Arrange
 #include "Foundation.inl"
 #include "Storage.inl"
 #include "Garden.inl"  // 0.38.0 the Alchemy totem and the garden planters
+#include "Supplies.inl"  // 0.46.0 the Supplies Chest
 #include "BenchGuard.inl"  // 0.40.2 the bench exit guard, hold sanity, the menu-key diagnostic
 
         std::atomic<std::uint32_t>                                 g_sinkDowns{ 0 };  // key-down events the sink has seen in all
@@ -1291,6 +1292,7 @@ namespace HW::Arrange
         SlotsInstall();
         StorageInstall();  // 0.37.3
         GardenInstall();   // 0.38.0
+        SuppliesInstall(); // 0.46.0
         BenchGuardInstall();  // 0.40.2
         std::thread(PollThread).detach();
     }
@@ -1413,6 +1415,8 @@ namespace HW::Arrange
         return it != g_reg.end() && g_ovr.contains(it->second.key);
     }
     bool Holding() { return g_holding; }
+    // 0.46.0: take from a site's storage (its storage chests, then its holding container); how many were taken
+    std::int32_t TakeFromCampStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, std::int32_t a_n) { return TakeFromStores(a_owner, a_obj, a_n); }
 
     // ---- 0.28.0: the stash and built pieces ----
     std::vector<StashLine> StashSummary()

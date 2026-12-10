@@ -100,6 +100,67 @@ void GateTick()
         Notify(opened);
     }
 }
+// 0.46.0 (bug 6) recipes listed while locked (esp/build_menu_records.py LOCK_LISTED: the Ward bubble and the Ward totem). Their
+// material recipe has no rank condition, so the bench always lists them. While the camp rank is below the category's, the kit
+// is named "<piece> (locked: camp rank II, you are I)" in the list, and crafting it builds nothing and gives the materials back.
+std::unordered_map<RE::FormID, std::string> g_kitPlainName;  // listed-locked kit token -> its own name
+const char* RankRoman(std::int32_t a_r)
+{
+    static constexpr const char* kR[] = { "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
+    return a_r >= 0 && a_r <= 10 ? kR[a_r] : "?";
+}
+std::int32_t KitRankNeeded(std::uint16_t a_piece)
+{
+    return a_piece < Catalog::kPieces.size() && Catalog::kPieces[a_piece].cat < Catalog::kCats.size() ? Catalog::kCats[Catalog::kPieces[a_piece].cat].rank : 0;
+}
+std::int32_t KitRankNow() { return Debug().freeRank ? 99 : Sites::CampRankNow(); }
+bool KitListedLocked(std::uint16_t a_piece) { return a_piece < kKitListedLocked.size() && kKitListedLocked[a_piece] && KitRankNow() < KitRankNeeded(a_piece); }
+std::string KitLockReason(std::uint16_t a_piece)
+{
+    return std::format("needs camp rank {} (you are {})", RankRoman(KitRankNeeded(a_piece)), RankRoman(std::min(KitRankNow(), 10)));
+}
+void SyncKitLockNames()
+{
+    static std::string s_last;
+    std::string        state;
+    for (const auto& [tok, plain] : g_kitPlainName) {
+        const auto it = g_kitOf.find(tok);
+        auto*      f = RE::TESForm::LookupByID(tok);
+        auto*      named = f ? f->As<RE::TESFullName>() : nullptr;
+        if (it == g_kitOf.end() || !named) {
+            continue;
+        }
+        const bool locked = KitListedLocked(it->second);
+        const auto want = locked ? std::format("{} (locked: {})", plain, KitLockReason(it->second)) : plain;
+        if (std::string_view(named->fullName.c_str()) != want) {
+            named->fullName = want;
+        }
+        state += std::format("{}{}: {}", state.empty() ? "" : ", ", plain, locked ? KitLockReason(it->second) : "open");
+    }
+    if (state != s_last) {
+        s_last = state;
+        logger::info("Building menu: listed-locked recipes: {}", state.empty() ? "none" : state);
+    }
+}
+// a listed-locked kit crafted while locked: nothing is built, the materials of its recipe come back
+bool RefundLockedKit(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::int32_t a_n)
+{
+    if (!KitListedLocked(a_piece) || a_n <= 0) {
+        return false;
+    }
+    auto*      dh = RE::TESDataHandler::GetSingleton();
+    const bool free = Debug().freeCost;
+    for (const auto& c : Catalog::kPieces[a_piece].cost) {
+        auto* m = dh && c.id && c.n && !free ? AsBound(dh->LookupForm(c.id, "Skyrim.esm")) : nullptr;
+        if (m) {
+            a_p->AddObjectToContainer(m, nullptr, c.n * a_n, nullptr);
+        }
+    }
+    const auto label = LabelOf(a_piece, 0);
+    logger::info("Camp crafting: {} x{} crafted while locked ({}): nothing built, materials given back", label, a_n, KitLockReason(a_piece));
+    Notify(std::format("{} is locked: it {}. Your materials are back in your pack.", label, KitLockReason(a_piece)));
+    return true;
+}
 // the recipes' conditions: HW_BuildRank (categories above the camp rank are hidden) and HW_BuildFree (debug free crafting)
 void SyncKitGlobals()
 {
@@ -120,6 +181,7 @@ void SyncKitGlobals()
     }
     GateTick();
     SyncBenchGlobs(RE::PlayerCharacter::GetSingleton());  // 0.37.0: take-down entries for what is built, the foundation tier, the ward colour
+    SyncKitLockNames();  // 0.46.0
 }
 struct KitSink : RE::BSTEventSink<RE::TESContainerChangedEvent>
 {
@@ -146,6 +208,11 @@ void InstallKits()
     for (std::size_t i = 0; i < kKitTokens.size() && i < Catalog::kPieces.size(); ++i) {
         if (const auto id = dh->LookupFormID(kKitTokens[i], "Hearthward.esp")) {
             g_kitOf[id] = static_cast<std::uint16_t>(i);
+            if (i < kKitListedLocked.size() && kKitListedLocked[i]) {  // 0.46.0
+                auto* f = RE::TESForm::LookupByID(id);
+                auto* named = f ? f->As<RE::TESFullName>() : nullptr;
+                g_kitPlainName[id] = named ? std::string(named->fullName.c_str()) : std::string(Catalog::kPieces[i].label);
+            }
         }
     }
     for (std::size_t i = 0; i < kTakeTokens.size(); ++i) {
@@ -231,7 +298,8 @@ std::string KitDescText(RE::FormID a_kit)
         return {};
     }
     const auto spot = SlotText(it->second);
-    return std::format("{}{}{}{}", Catalog::DescOf(Catalog::kPieces[it->second]), spot.empty() ? "" : "\n\n", spot, FreeNote(CostText(Catalog::kPieces[it->second].cost)));
+    const auto lock = KitListedLocked(it->second) ? std::format("\n\nLocked: it {}. Crafting it now builds nothing and gives the materials back.", KitLockReason(it->second)) : std::string{};
+    return std::format("{}{}{}{}{}", Catalog::DescOf(Catalog::kPieces[it->second]), spot.empty() ? "" : "\n\n", spot, FreeNote(CostText(Catalog::kPieces[it->second].cost)), lock);
 }
 bool SlotBuild(std::uint16_t a_piece, bool a_crafted);  // Slots.inl
 RE::FormID SlotLastBuilt();                            // 0.37.1 Slots.inl
@@ -288,6 +356,9 @@ void TakeKits(RE::PlayerCharacter* a_p)
             continue;
         }
         a_p->RemoveItem(f, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        if (RefundLockedKit(a_p, piece, n)) {  // 0.46.0: listed while locked, crafted while locked
+            continue;
+        }
         logger::info("Camp crafting: {} x{} crafted", LabelOf(piece, 0), n);
         for (std::int32_t i = 0; i < n; ++i) {
             if (SlotBuild(piece, true) && SlotLastBuilt()) {

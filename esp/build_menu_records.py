@@ -94,6 +94,10 @@ for _m, (_name, _model, _b, _rows) in enumerate(FOUND_MATERIALS):
 FOUND_MODEL = ('Landscape\\Roads\\RoadStraight01.nif', [-486, -512, -37, 485, 512, 15])
 # 0.37.3: the Lesser and Greater ward bubbles have no recipe any more (one Ward bubble, as wide as the foundation)
 RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater'}
+# 0.46.0 (bug 6): recipes listed even while locked. Their material recipe has no rank condition, so the bench always lists them;
+# the DLL names the kit "<piece> (locked: camp rank II)" while the camp's rank is below the category's, and crafting one while
+# locked builds nothing and gives the materials back (src/BuildKits.inl). The free twin keeps its rank condition.
+LOCK_LISTED = {'HW_WardBubble', 'SOVStoneTotem01'}
 # 0.37.0 the ward bubble's colour is picked at the bench (src/Slots.inl kWardColours, same order)
 WARD_COLOURS = ['Azure', 'Sun gold', 'Emerald', 'Crimson', 'Violet', 'Frost', 'Ember', 'Dusk']
 # 0.37.2 furniture tiers (esp/guide_data.py TIERS): a piece of a tier lists under that tier's category
@@ -145,7 +149,8 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'HW_GardenPlanter': ('Architecture\\Solitude\\Clutter\\SBigPlanter02.nif', [-44, -44, 0, 44, 44, 97]),
               'HW_GardenPlanterLarge': ('_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', [-126, -55, -2, 126, 55, 47]),
               'HW_RouteTable': ('Clutter\\CivilWar\\CivilWarTable01.nif', [-80, -64, 0, 84, 60, 63]),  # 0.40.0
-              'HW_CampWell': ('Architecture\\Farmhouse\\FarmWell01.nif', [-192, -192, -32, 192, 192, 222])}  # 0.41.0
+              'HW_CampWell': ('Architecture\\Farmhouse\\FarmWell01.nif', [-192, -192, -32, 192, 192, 222]),  # 0.41.0
+              'HW_SuppliesChest': ('Clutter\\Ruins\\Ruins_LargeChest.nif', [-65, -34, 0, 65, 34, 85])}  # 0.46.0
 # 0.34.0: a Lair Heart's recipe also needs its school's attunement (GLOB HW_Attuned_<lair>, 0xCB0 + school; kept by the DLL)
 HEART_ATTUNE = {'RiftenTempleofMaraBowl01': 0xCB0, 'GiantObeliskBlue04': 0xCB1, 'SoulGemHolderWithStand': 0xCB2,
                 'DweFloorLanternOn': 0xCB3, 'SOVBrazier01': 0xCB4, 'NocturnalAltar01': 0xCB5}
@@ -253,10 +258,11 @@ def records(B):
             defs.append((tok, i, name, folder, rank, value, weight))
             continue
         conds_rank = [B.ctda(B.OWN | g_rank, 3, rank)] if rank > 0 else []
+        mat_rank = [] if p['edid'] in LOCK_LISTED else conds_rank  # 0.46.0: listed while locked
         comps = [(m, n) for m, n in p['cost']]
         r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
         r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
-        r += [B.ctda(B.OWN | g_free, 0, 0)] + conds_rank
+        r += [B.ctda(B.OWN | g_free, 0, 0)] + mat_rank
         if p['label'] in GATE_OF:
             r += [B.ctda(B.OWN | g_gate[GATE_OF[p['label']]], 0, 1)]  # 0.37.1: hidden until the quest is done (free mode skips it)
         if p['edid'] in HEART_ATTUNE:
@@ -406,6 +412,7 @@ def records(B):
               f'constexpr std::array<GateDef, {len(GATES)}> kGates{{ {{']
     lines += [f'    GateDef{{ 0x{g_gate[k]:03X}, "{pl}", 0x{q:06X}, {st}, "{ed}", "{did}" }},' for k, (pl, q, st, ed, did) in GATES.items()]
     lines += ['} };', f'constexpr std::array<std::int8_t, {len(defs)}> kKitGateOf{{ {{ ' + ', '.join(str(list(GATES).index(GATE_OF[pieces[i]["label"]]) if pieces[i]["label"] in GATE_OF else -1) for _, i, *_ in defs) + ' } };', '']
+    lines += [f'constexpr std::array<std::uint8_t, {len(defs)}> kKitListedLocked{{ {{ ' + ', '.join('1' if pieces[i]['edid'] in LOCK_LISTED else '0' for _, i, *_ in defs) + ' } };  // 0.46.0 listed while locked', '']
     lines += [f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeTokens{{ {{'] + [f'    0x{tok:03X},  // Take down: {g}' for tok, g, _ in takes] + ['} };',
               f'constexpr std::array<const char*, {len(takes)}> kTakeGroups{{ {{ ' + ', '.join(f'"{g}"' for _, g, _ in takes) + ' } };',
               f'constexpr std::array<std::uint32_t, {len(takes)}> kTakeVisGlobs{{ {{ ' + ', '.join(f'0x{v:03X}' for _, _, v in takes) + ' } };', '']

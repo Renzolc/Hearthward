@@ -209,6 +209,10 @@ EXTRA_PIECES = [
     # (src/CampWell.cpp: its IvyRefillActivator keyword is put on the well's base in memory, so Tears of Kyne's own activate sink
     # refills your waterskins and bottles); without it a CACO Jug of Water, or with neither mod only a drink.
     (0x000E78, 'Hearthward.esp', 'HW_CampWell', 'Camp well', 'Camp basics', [(FW, 6), (IR, 2), (BK, 1)], 'ACTI', 'Architecture\\Farmhouse\\FarmWell01.nif'),
+    # 0.46.0: the Supplies Chest (Hearthward.esp CONT, the vanilla large Nordic chest mesh by path). A storage chest like the others
+    # (packing up keeps its contents in the camp's holding container; stations borrow from it), and activating it offers Open,
+    # "Store all supplies" (every crafting input you carry, favourites kept) and, without Campfire, lighting a cold camp fire.
+    (0x00080A, 'Hearthward.esp', 'HW_SuppliesChest', 'Supplies chest', 'Camp basics', [(FW, 6), (IR, 2), (LS, 2)], 'CONT', 'Clutter\\Ruins\\Ruins_LargeChest.nif'),
 ]
 
 

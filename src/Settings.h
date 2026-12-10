@@ -76,6 +76,8 @@ namespace HW
         bool  prepareUninstall{ false };         // 0.5.1: pack up a standing lair on load and refuse new ones (then save and uninstall)
         bool  clearGrass{ true };
         bool  autoLightCampfire{ false };       // 0.45.0: bAutoLightCampfire: Hearthward lights a new camp fire itself (and relights one that burned out); 0 = a new camp's fire is laid cold and Campfire lights it
+        bool  suppliesChestMenu{ true };        // 0.46.0: bSuppliesChestMenu: activating a Supplies Chest asks Open / Store all supplies (0 = it just opens)
+        bool  loanCarryLimit{ false };          // 0.46.0: bLoanCarryLimit: a crafting loan from camp storage stops at what you can carry (0 = no limit while the menu is open)
         bool  respectCampfireLegality{ false }; // 0.45.0: bRespectCampfireLegality: warn (never refuse) when Campfire says camping here is not allowed
         bool  instantWarmth{ true };
         bool  campingXP{ true };             // 0.7.1: Campfire Camping XP for sleeping in a lair or camp (once per game day)

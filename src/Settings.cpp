@@ -119,6 +119,8 @@ namespace HW
             else if (key == "bcleargrass") clearGrass = b;
             else if (key == "bautolightcampfire") autoLightCampfire = b;
             else if (key == "brespectcampfirelegality") respectCampfireLegality = b;
+            else if (key == "bloancarrylimit") loanCarryLimit = b;
+            else if (key == "bsupplieschestmenu") suppliesChestMenu = b;
             else if (key == "binstantwarmth") instantWarmth = b;
             else if (key == "bcampingxp") campingXP = b;
             else if (key == "fwarmthtopupseconds") warmthTopUpSeconds = std::clamp(f, 1.0f, 60.0f);
@@ -385,6 +387,8 @@ namespace HW
             { "Camp", "bAutoLightCampfire", fb(autoLightCampfire) },
             { "Camp", "bRespectCampfireLegality", fb(respectCampfireLegality) },
             { "Camp", "bCraftFromStorage", fb(craftFromStorage) },
+            { "Camp", "bLoanCarryLimit", fb(loanCarryLimit) },
+            { "Camp", "bSuppliesChestMenu", fb(suppliesChestMenu) },
             { "Camp", "bAlchemyTotem", fb(alchemyTotem) },
             { "Camp", "fAlchemyTotemBonus", ff(alchemyTotemBonus) },
             { "Camp", "iAlchemyTotemGoldMin", fi(alchemyTotemGoldMin) },

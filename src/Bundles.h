@@ -97,6 +97,10 @@ namespace HW::Bundles
     bool         CampfireAtKind(std::int32_t a_kind, RE::NiPoint3& a_pos);
     float        CampFlatRadius(std::int32_t a_kind);
     bool         RelayCampfire(std::int32_t a_kind);
+    // 0.46.0 without Campfire: the basic camp's fire is laid cold (no flames) unless bAutoLightCampfire=1; lighting it costs one
+    // Firewood, from camp storage first, then your pack (the Set up Camp power at the camp, or the Supplies Chest, offers it)
+    bool         VanillaFireCold();   // main thread: the basic camp stands, Campfire is not installed and its fire has no flames
+    bool         LightVanillaFire();  // main thread: true if lit
     std::int32_t LiftCamp(float a_delta);  // 0.37.0: the basic camp's pieces up or down onto a new foundation top (the fire laid again); how many moved
     std::int32_t HunterPoints();
     bool         HunterLearned();

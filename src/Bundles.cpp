@@ -933,8 +933,15 @@ namespace HW::Bundles
             return (r >= 0 && r <= 5) ? f.hunterBuff[static_cast<std::size_t>(r)] : nullptr;
         }
 
+        // 0.46.0: without Campfire the basic camp's fire is laid cold: its flames (FXfireWithEmbers01_Cheap) are left out at set-up
+        // and placed when you light it (LightVanillaFire). bAutoLightCampfire=1 keeps the old lit fire.
+        bool g_coldLay{ false };
+        bool IsFlameFx(const Layouts::Item& a_it) { return a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap"; }
         bool Wanted(std::int32_t a_kind, const Piece& a_p)
         {
+            if (g_coldLay && a_kind == kNeutral && IsFlameFx(a_p.it)) {
+                return false;
+            }
             if (a_kind == kHunter && a_p.up >= 18 && !HunterBit(BundleLayouts::kUpWall)) {
                 return false;  // 0.9.0 quest trophies (Greymantle, White Stag) hang on the Great trophy wall
             }
@@ -2327,6 +2334,7 @@ namespace HW::Bundles
             int  placed = 0, missing = 0;
             bool prevResolved = true;
             g_leftOut.clear();
+            g_coldLay = a_kind == kNeutral && !CampfireBase() && !Settings::Get().autoLightCampfire;  // 0.46.0
             for (std::uint32_t i = 0; i < d.count; ++i) {
                 const auto& p = d.pieces[i];
                 if (p.alt && prevResolved) {
@@ -2343,6 +2351,11 @@ namespace HW::Bundles
                     ++missing;
                 }
                 prevResolved = resolved;
+            }
+            const bool cold = g_coldLay;
+            g_coldLay = false;
+            if (cold) {
+                logger::info("{}: camp fire laid cold (no Campfire, bAutoLightCampfire=0); lighting it costs 1 Firewood", d.id);
             }
             if (a_kind == kNeutral) {  // 0.31.5: no two pieces on one spot (a rug under the bedroll read as a second bedroll)
                 if (const auto n = SeparateProps(a_kind); n > 0) {
@@ -2374,6 +2387,9 @@ namespace HW::Bundles
                                       : std::format("You set up the {}. Use the camp kit to pack it up or to build upgrades.", d.name));
             if (Settings::Get().respectCampfireLegality && !indoors) {
                 WarnIfCampingIllegal();  // 0.45.0: optional (default off); a warning only, the camp stands
+            }
+            if (cold) {
+                Notify("The fire is laid but not lit. To light it (1 Firewood, from camp storage first), cast Set up Camp at the camp or use a Supplies Chest.");
             }
         }
 
@@ -2712,6 +2728,15 @@ namespace HW::Bundles
                 QueueMain([] { PackUp(kNeutral); });  // 0.33.1: the power packs the basic camp
             }
         }
+        bool LightVanillaFireImpl();
+        void OnSetupCastColdChoice(std::uint8_t a_button)  // 0.46.0: the fire is cold (no Campfire): light it, or break camp
+        {
+            if (a_button == 0) {
+                QueueMain([] { LightVanillaFireImpl(); });
+            } else if (a_button == 1) {
+                QueueMain([] { PackUp(kNeutral); });
+            }
+        }
         void HandleSetUpCamp()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -2731,6 +2756,11 @@ namespace HW::Bundles
                 const auto ws = PlaceOf(player);  // 0.42.0: the cell indoors
                 const bool here = ws && c.worldspace == ws->GetFormID() && Dist2D(player->GetPosition(), c.center) < kDefs[kNeutral].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
                 if (here) {
+                    if (VanillaFireCold()) {  // 0.46.0
+                        if (RE::MessageBoxMenu::Create("Your camp", OnSetupCastColdChoice, 0, 4, 10, "Light the fire (1 Firewood)", "Break camp", "Cancel")) {
+                            return;
+                        }
+                    }
                     if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
                         PackUp(kNeutral);
                     }
@@ -4094,6 +4124,73 @@ namespace HW::Bundles
             }
             logger::info("Camp: {} basic camp piece(s) moved {:.0f} units {} onto the foundation", n, std::abs(a_delta), a_delta > 0 ? "up" : "down");
             return n;
+        }
+
+        // 0.46.0 the cold fire without Campfire: the flames piece of the basic camp, if it stands
+        std::int32_t FlameIndex()
+        {
+            const auto& d = kDefs[kNeutral];
+            for (std::uint32_t i = 0; i < d.count; ++i) {
+                if (IsFlameFx(d.pieces[i].it)) {
+                    return static_cast<std::int32_t>(i);
+                }
+            }
+            return -1;
+        }
+        bool FlamesStand()
+        {
+            const auto& c = g_camps[kNeutral];
+            const auto  fx = FlameIndex();
+            for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
+                if (static_cast<std::int32_t>(c.items[k]) == fx) {
+                    if (auto* r = Ref(c.objects[k]); r && !r->IsDeleted()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        bool VanillaFireColdImpl() { return g_camps[kNeutral].active && !CampfireBase() && FlameIndex() >= 0 && !FlamesStand(); }
+        bool LightVanillaFireImpl()
+        {
+            auto& c = g_camps[kNeutral];
+            auto* p = RE::PlayerCharacter::GetSingleton();
+            auto* fw = RE::TESForm::LookupByID<RE::TESBoundObject>(0x06F993);  // Firewood01
+            if (!p || !fw || !VanillaFireColdImpl()) {
+                return false;
+            }
+            auto       from = "camp storage";
+            const auto owner = Arrange::OwnerId('C', "4");
+            if (Arrange::TakeFromCampStores(owner, fw, 1) < 1) {
+                if (CountItem(p, fw) < 1) {
+                    Notify("You need 1 Firewood to light the fire (none in camp storage or your pack).");
+                    logger::info("Camp: the cold fire was not lit: no firewood");
+                    return false;
+                }
+                p->RemoveItem(fw, 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                from = "your pack";
+            }
+            bool       resolved = false;
+            const auto id = PlacePiece(kNeutral, static_cast<std::uint32_t>(FlameIndex()), resolved);
+            // the flames sit on the fire's own stones (the camp may have been lifted onto a foundation since)
+            for (std::size_t k = 0; id && k < c.objects.size() && k < c.items.size(); ++k) {
+                const auto& it = kDefs[kNeutral].pieces[c.items[k]].it;
+                if (it.editorID && std::string_view(it.editorID) == "Campfire01Off") {
+                    if (auto* stones = Ref(c.objects[k]); stones && Ref(id)) {
+                        auto pos = stones->GetPosition();
+                        pos.z += 10.0f;
+                        Ref(id)->SetPosition(pos);
+                    }
+                    break;
+                }
+            }
+            logger::info("Camp: the cold fire lit ({:08X}), 1 Firewood from {}", id, from);
+            if (!id) {
+                p->AddObjectToContainer(fw, nullptr, 1, nullptr);
+                return false;
+            }
+            Notify(std::format("You light the fire (1 Firewood from {}).", from));
+            return true;
         }
 
         std::int32_t CampAt(RE::PlayerCharacter* a_player)
@@ -5823,6 +5920,8 @@ namespace HW::Bundles
         }
         return false;
     }
+    bool VanillaFireCold() { return VanillaFireColdImpl(); }    // 0.46.0
+    bool LightVanillaFire() { return LightVanillaFireImpl(); }  // 0.46.0
     bool CampfireAt(RE::NiPoint3& a_pos)
     {
         const auto& c = g_camps[kNeutral];
