@@ -4,8 +4,8 @@
 	<!-- Always installed: the plugin, meshes, textures, settings file, crafting-menu config and the license documents. -->
 	<requiredInstallFiles>
 		<file source="Hearthward.esp" destination="Hearthward.esp" />
-		<folder source="meshes" destination="meshes" />
-		<folder source="textures" destination="textures" />
+		<folder source="meshes/Renzo" destination="meshes/Renzo" />
+		<folder source="textures/Renzo" destination="textures/Renzo" />
 		<file source="SKSE/Plugins/Hearthward.ini" destination="SKSE/Plugins/Hearthward.ini" />
 		<folder source="SKSE/Plugins/CraftingCategories" destination="SKSE/Plugins/CraftingCategories" />
 		<folder source="SKSE/Plugins/Hearthward-licenses" destination="SKSE/Plugins/Hearthward-licenses" />
@@ -81,6 +81,35 @@ Chosen by default when the installer cannot tell which version you have.</descri
 										</pattern>
 									</patterns>
 								</dependencyType>
+							</typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+		<installStep name="Elsa Wolfsong">
+			<optionalFileGroups order="Explicit">
+				<group name="Elsa Wolfsong, the Hunter's Apprentice" type="SelectExactlyOne">
+					<plugins order="Explicit">
+						<plugin name="Elsa Wolfsong (recommended)">
+							<description>Elsa Wolfsong is the young hunter who asks to learn the trade in The Hunter's Apprentice (Hunter's Ledger). She is a real follower in the vanilla follower framework and, once her lessons are done, can be married through the vanilla courting and Temple of Mara wedding (wear the Amulet of Mara). Her dialogue is voiced (Malin, from the ElevenLabs Voice Library).
+Adds Hearthward - Quests.esp, a light (ESL) plugin whose only master is Skyrim.esm, plus her face, her voice files and her lip sync. It overrides no vanilla record: it adds her own records and, for the vanilla follower and marriage topics, a reply that only she gives.
+Optional: your own mods can give her a different look; see the README ("Elsa Wolfsong's appearance"). No other mod is required.</description>
+							<files>
+								<file source="Hearthward - Quests.esp" destination="Hearthward - Quests.esp" />
+								<folder source="meshes/actors" destination="meshes/actors" />
+								<folder source="textures/actors" destination="textures/actors" />
+								<folder source="Sound" destination="Sound" />
+							</files>
+							<typeDescriptor>
+								<type name="Recommended" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="No Elsa (the apprentice stays an unnamed hunter)">
+							<description>Installs nothing for her. The Hunter's Apprentice quest still works with an unnamed apprentice who does not talk or follow.</description>
+							<files />
+							<typeDescriptor>
+								<type name="Optional" />
 							</typeDescriptor>
 						</plugin>
 					</plugins>

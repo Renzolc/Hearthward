@@ -37,7 +37,7 @@
 //   after every swap, by scanning the created potions and poisons for the mark (idempotent; it does not matter whether the save
 //   keeps the override), and the twins' names are kept in HWX1 in case the engine rebuilds one without its name. Potions you
 //   already had, potions brewed at any other lab, and the experience you earn are never touched.
-// 0.40.0 rework (Alex: "it isn't enhancing the value of crafted potions"):
+// 0.40.0 rework (Renzo: "it isn't enhancing the value of crafted potions"):
 //   Why 0.38/0.39 did nothing: the brewing session was opened by the workbench activation hook and closed again by BrewTick as soon
 //   as the crafting menu was not open 3 s after that activation. Walking to the lab and sitting down usually takes longer than 3 s,
 //   so the session was gone before the menu opened; ItemCrafted was then ignored and no brew was ever swapped (every save loaded
@@ -50,13 +50,13 @@
 //   Twins from 0.38/0.39 (magnitude 0) keep the old fAlchemyTotemBonus doubling.
 //   Experience: the bonus also counts as Alchemy skill use (PlayerCharacter::AddSkillExperience, bonus x fAlchemyTotemXPMult): the
 //   experience the potion would have given had it been worth that much more.
-//   0.43.0 (Alex): the experience bonus is 100-500% of the brew's own experience (its value as skill use), by its tier: the gold
+//   0.43.0 (Renzo): the experience bonus is 100-500% of the brew's own experience (its value as skill use), by its tier: the gold
 //   roll's place between the least and the most (200 -> 100%, 275 -> 200%, 350 -> 300%, 425 -> 400%, 500 -> 500% by default),
 //   x fAlchemyTotemXPMult. Only the boosted brews (iAlchemyTotemPotions, 5) get it.
 //   Limit: iAlchemyTotemPotions boosted brews (5), then the totem rests fAlchemyTotemCooldownMinutes of real time (30; Quota.cpp,
 //   co-save HWJ1, wall clock, so it runs on while the game is closed and a reload does not reset it). Brews while it rests are
 //   ordinary. Each boosted brew says the gold and how many are left; a resting totem says how long.
-// 0.40.1 fix (Alex's crash, 2026-12-07: the crafting menu of a Caravan Trunk crashed in ContainerMenu, std::__non_rtti_object):
+// 0.40.1 fix (Renzo's crash, 2026-12-07: the crafting menu of a Caravan Trunk crashed in ContainerMenu, std::__non_rtti_object):
 //   The twin of a poison was made with AddPoison into a CreatedObjPtr that was released on return. AddPoison does not take a
 //   reference for that pointer (it is typed as a plain BSTSmartPointer), so the release left the twin's refcount at 0 while it
 //   sat in your pack: BGSCreatedObjectManager freed it, the form ID (FF002A72) went to the next form made (the Caravan Trunk), and

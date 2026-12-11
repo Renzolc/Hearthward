@@ -20,7 +20,7 @@
 #include <cstdint>
 #include <string>
 
-// 0.51.0 Missives support, built into Hearthward (Alex: "add missive support for hearthward, with a craftable missive board that picks up
+// 0.51.0 Missives support, built into Hearthward (Renzo: "add missive support for hearthward, with a craftable missive board that picks up
 // local missives/bounties based on the hold / have it specifically go for bounties"). Missives (Nexus 17576) is found at run time
 // (Integrations::Mod::kMissives); nothing of it is a master and none of its files is changed.
 //  * How Missives posts a job: each town board (a container, _M_MissiveBoard) has a trigger box (_M_ActivatorScript) that, when you walk

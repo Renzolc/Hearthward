@@ -614,7 +614,7 @@ int StairPieceKind(const Free& a_f)
     return label == "Camp well" ? 1 : (label == "Hitching post" ? 2 : 0);
 }
 bool FoundIsPart(RE::FormID a_id);  // below
-// 0.48.2 (Alex, 1:17 PM: "hitching post sinking into mound"): the ground under a piece outside the foundation is the HIGHEST real
+// 0.48.2 (Renzo, 1:17 PM: "hitching post sinking into mound"): the ground under a piece outside the foundation is the HIGHEST real
 // collision under its footprint (the land, a rock, the gravel mound: rays down at its middle and four points round it, past
 // actors such as a horse, the camp's own pieces and the foundation with its stair cheeks), never below the land's own height.
 // 0.48.1 used the land height alone, which is under a mound or rock lying on it.
@@ -711,7 +711,7 @@ bool StairPieceTarget(RE::TESObjectREFR* a_r, const Free& a_f, RE::NiPoint3& a_a
     }
     // viewer-left, looking in at the stairs from outside, is (cos, -sin) of the stairs' yaw; right is the opposite
     const float sign = kind == 1 ? 1.0f : -1.0f;
-    // 0.48.2 (Alex, 1:16 PM: "move the well closer to the stairs"): the well's plinth (and its skirt, half-width 181) ends 6 units from
+    // 0.48.2 (Renzo, 1:16 PM: "move the well closer to the stairs"): the well's plinth (and its skirt, half-width 181) ends 6 units from
     // the stair cheek's outer face. 0.48.0-0.48.1 used its record bound (192) plus 40, which left about 50 units of grass between them.
     const float half = kind == 1 ? std::min(HalfWidth(a_r), 181.5f * a_r->GetScale()) : HalfWidth(a_r);
     const float lat = side + half + (kind == 1 ? 6.0f : 40.0f);
@@ -786,7 +786,7 @@ void StairAnchorTick(clock::time_point a_now)
         StairSettleOne(id, f);
     }
 }
-// 0.49.1 (Alex, 2:20 PM: "when crafted it still ties to place, it should auto place, along with the hitching post"): a crafted well or
+// 0.49.1 (Renzo, 2:20 PM: "when crafted it still ties to place, it should auto place, along with the hitching post"): a crafted well or
 // hitching post stands at the foot of the stairs at once (the tick above takes up to 2 s, and the craft used to put the piece in your
 // hands, where that tick then took it from you again). False: not one of these, or not placeable yet (the tick settles it later).
 bool StairSettleNow(RE::FormID a_id)

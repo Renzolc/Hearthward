@@ -38,7 +38,7 @@ assert 'std::min(HalfWidth(a_r), 181.5f * a_r->GetScale())' in fo and '(kind == 
 for h in hw:
     old, new = h + cheek + 192 + 40, h + cheek + 181.5 + 6
     assert new - 181.5 - (h + cheek) == 6.0 and old - new == 44.5
-# a model of the audit rule on the 0.48.1 offsets from Alex's log (sunk -80, -39.8, -29.9; gaps 34, 5.9)
+# a model of the audit rule on the 0.48.1 offsets from Renzo's log (sunk -80, -39.8, -29.9; gaps 34, 5.9)
 def audit(z, surface, bottom):
     target = surface + bottom
     return max(target, target)  # the only value the correction may write

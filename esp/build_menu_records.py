@@ -52,7 +52,7 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              (0xDA1, 0xDA1), (0xDA8, 0xDA8), (0xDBA, 0xDBA), (0xDD1, 0xDD1), (0xDD4, 0xDD5), (0xDD8, 0xDD8), (0xE17, 0xE17), (0xE1A, 0xE1A),
              (0xE1D, 0xE1F), (0xE24, 0xE27), (0xE63, 0xE63), (0xE65, 0xE65), (0xE68, 0xE68), (0xE84, 0xE85), (0xE87, 0xE88), (0xEAD, 0xEAE),
              (0xEB4, 0xEB5), (0xEB8, 0xEB8), (0xF81, 0xF81), (0xF84, 0xF85), (0xF88, 0xF88)]
-# 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Alex: the
+# 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Renzo: the
 # Imperial pieces need the Legion, the Stormcloak banner the Stormcloaks, the Blood chalice the Bloodstone Chalice). One GLOB a
 # gate, kept by the DLL (src/BuildKits.inl GateTick, from the quest's executed stages: nothing is hard-wired to a DLC master);
 # only the material recipe carries the condition, so debug free crafting (the free twin) opens every gate. Hidden until unlocked,
@@ -479,7 +479,7 @@ def records(B):
     out['GLOB'].append(B.glob(g_gglob, 'HW_GuideGiven'))
     out['COBJ'].append(B.record('COBJ', B.OWN | g_grec, [B.sub('EDID', B.z('HW_BuildGuide')), B.sub('CNAM', struct.pack('<I', B.OWN | g_book)),
                                                          B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]))
-    # 0.43.0 Horsefeed (Alex): a MISC item, one eaten per Route Planning Table trip (src/Bundles.cpp), cooked at any cooking pot
+    # 0.43.0 Horsefeed (Renzo): a MISC item, one eaten per Route Planning Table trip (src/Bundles.cpp), cooked at any cooking pot
     # (Skyrim.esm CraftingCookpot) from vanilla vegetables and fruit (and wheat)
     hf = get('MISC:HW_Horsefeed')
     out['MISC'].append(B.record('MISC', B.OWN | hf, [B.sub('EDID', B.z('HW_Horsefeed')), B.sub('OBND', struct.pack('<6h', -13, -15, -26, 14, 8, 27)),

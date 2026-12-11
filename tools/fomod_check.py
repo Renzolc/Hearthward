@@ -36,8 +36,12 @@ for step, gname, gtype, plugins in groups:
     for p in plugins:
         inst = dict(req); inst.update(expand(p.findall('files/*')))
         dll = [d for d in inst if d.lower() == 'skse/plugins/hearthward.dll']
-        assert len(dll) == 1, f'{p.get("name")}: {len(dll)} DLLs'
-        print(f'  option "{p.get("name")}": {len(inst)} files, DLL <- {inst[dll[0]]}')
+        if any('hearthward.dll' in (f.get('source') or '').lower() for q in plugins for f in q.findall('files/*')):  # the game-version group
+            assert len(dll) == 1, f'{p.get("name")}: {len(dll)} DLLs'
+            print(f'  option "{p.get("name")}": {len(inst)} files, DLL <- {inst[dll[0]]}')
+        else:  # 0.52.0: an add-on group (Elsa Wolfsong): its files exist in the archive; it installs no DLL of its own
+            assert not dll, f'{p.get("name")}: an add-on option must not install the DLL'
+            print(f'  option "{p.get("name")}": {len(inst) - len(req)} files of its own')
         assert 'Hearthward.esp' in inst
 # everything in the archive (but the fomod folder) is installed by some option
 every = set()

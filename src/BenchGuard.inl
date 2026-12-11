@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// 0.40.2 (Alex's report, 2026-12-08 10:10 AM: after crafting at the camp's Builder Workbench the Tween menu, pause menu and Favorites would not open, and
+// 0.40.2 (Renzo's report, 2026-12-08 10:10 AM: after crafting at the camp's Builder Workbench the Tween menu, pause menu and Favorites would not open, and
 // activating the bed opened the workbench's crafting list again): three defences and a diagnostic. Nothing here sends input or touches controls.
 //  1. Bench exit guard: when a crafting menu closes (or Hearthward hides it after a camp craft) and the player is still occupying one of Hearthward's
 //     benches kGrace seconds later, the engine's own furniture exit (Actor::StopInteractingQuick) takes them out. At most twice; logged.

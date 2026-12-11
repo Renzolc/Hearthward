@@ -414,7 +414,7 @@ void TakeKits(RE::PlayerCharacter* a_p)
         logger::info("Camp crafting: {} x{} crafted", LabelOf(piece, 0), n);
         for (std::int32_t i = 0; i < n; ++i) {
             if (SlotBuild(piece, true) && SlotLastBuilt()) {
-                // 0.49.1 (Alex, 2:20 PM: "when crafted it still ties to place, it should auto place, along with the hitching post"): the
+                // 0.49.1 (Renzo, 2:20 PM: "when crafted it still ties to place, it should auto place, along with the hitching post"): the
                 // well and the hitching post belong at the foot of the stairs (the camp puts them there itself and took a hand-placed one
                 // back), so they are set there now and not put in your hands.
                 const auto lbl = LabelOf(piece, 0);

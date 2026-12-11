@@ -70,6 +70,7 @@ namespace HW::BundleLayouts
     inline constexpr RE::FormID kSetUpCampEffect = 0xE61;
     inline constexpr RE::FormID kLearnedCamp = 0xE62;
     inline constexpr RE::FormID kTrophyBoard = 0xE64;
+    inline constexpr RE::FormID kTrophyRack = 0xF0F;  // 0.52.0
     inline constexpr RE::FormID kHunterChest = 0xE66;
     inline constexpr RE::FormID kFletchingBench = 0xE67;
     inline constexpr RE::FormID kHunterBowRack = 0xE69;
@@ -272,6 +273,8 @@ namespace HW::BundleLayouts
         // 0.36.2 the basic camp's other floors: a hide each side of the fire (the third, PeltFloor02, lies under the shelter spot)
         { { "Skyrim.esm", 0x05C015, -150.0f, -140.0f, 1.0f, 20.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor01" }, false },
         { { "Skyrim.esm", 0x05C017, 150.0f, -140.0f, 1.0f, 340.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor03" }, false },
+        // 0.52.0 the Trophy Rack (Hunter's Ledger): at the edge of camp, facing the fire. Appended: saved camps index this list.
+        { { "Hearthward.esp", kTrophyRack, -310.0f, -60.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_TrophyRack" }, false },
     };
 
     // 0.20.0 Arcane Camp: a large leather tent with the bedroll at the back and an arcane enchanter inside, ward

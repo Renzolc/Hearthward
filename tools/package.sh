@@ -11,6 +11,7 @@ mkdir -p "$STAGE/SKSE/Plugins"
 cp "${DLL:-$ROOT/build/Hearthward.dll}" "$STAGE/SKSE/Plugins/Hearthward.dll"
 cp "$ROOT/Hearthward.ini" "$STAGE/SKSE/Plugins/"
 cp "$ROOT/esp/Hearthward.esp" "$STAGE/"
+cp "$ROOT/esp/Hearthward - Quests.esp" "$STAGE/"  # 0.52.0: Elsa Wolfsong (ESL, master Skyrim.esm only); the FOMOD makes it optional
 # 0.5.0: GPL-3.0-or-later (SkyBuild terrain port): licenses and where the source is
 LIC="$STAGE/SKSE/Plugins/Hearthward-licenses"
 mkdir -p "$LIC"

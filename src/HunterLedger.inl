@@ -35,7 +35,25 @@
 
         constexpr RE::FormID kGreymantlePelt = 0xF40, kWhiteStagPelt = 0xF41, kClawTree = 0xF48, kGreymantle = 0xF50, kWhiteStag = 0xF51;
         constexpr RE::FormID kIronArrow = 0x01397D, kHunterNordF = 0x0BFB48, kAnimalKw = 0x013798, kPlayerFaction = 0x000DB1;
-        constexpr std::int8_t kTrophyGreymantle = 18, kTrophyStag = 19;  // HWK1 mask bits set by the quests (shown with the trophy wall)
+        constexpr std::int8_t kTrophyGreymantle = 18, kTrophyStag = 19;
+        // 0.52.0 the Trophy Rack and the Ledger rewards (esp/build_esp.py ledger_rewards(); count globals in esp/build_ids.json)
+        constexpr RE::FormID kRackBase = 0xF0F, kSabresBitePerk = 0xF09, kGhostStepSpell = 0xF0B, kStagBlessingSpell = 0xF0C, kStagVigorSpell = 0xF0E;
+        constexpr RE::FormID kLQPup = 0xDA8, kLQGrow = 0xDBA, kLQWolves = 0xDD1, kLQSkins = 0xDD4, kLQHits = 0xDD5;
+        constexpr RE::FormID kWolfFaction = 0x03E691;
+        // Elsa Wolfsong, the apprentice (esp/build_quests_esp.py: "Hearthward - Quests.esp", master Skyrim.esm only)
+        constexpr std::string_view kQuestsPlugin = "Hearthward - Quests.esp"sv;
+        constexpr RE::FormID       kElsaNPC = 0x800, kElsaLineGlob = 0x804;
+        enum RackSlot : std::uint8_t
+        {
+            kSlotOrphans = 0,
+            kSlotBeast,
+            kSlotWhiteStag,
+            kSlotSabreCat,
+            kSlotApprentice,
+            kSlotQuestCount,  // 5..10: the totem tablets (no totem quests yet: dormant and hidden)
+        };
+        constexpr const char* kSlotNames[11] = { "Orphans", "Beast", "WhiteStag", "SabreCat", "Apprentice", "TotemHearth", "TotemWard", "TotemAlchemy",
+            "TotemForge", "TotemAncestors", "TotemWanderer" };  // HWK1 mask bits set by the quests (shown with the trophy wall)
         constexpr float       kUnitsPerM = 70.0f;
 
         struct Ledger
@@ -60,7 +78,15 @@
             // rewards (mirrored into the HW_Reward* globals the ESP conditions read)
             std::uint8_t packBond{ 0 }, ghostStep{ 0 }, stagReward{ 0 }, catsEye{ 0 }, lore{ 0 };
             std::uint8_t wolfBuffed{ 0 };
+            // 0.52.0 the Trophy Rack ('HWK3'): mounted trophies, the sabre-cat pelts offered, the wolf truce set by us
+            std::uint16_t mounted{ 0 };
+            std::uint8_t  q4Sabre{ 0 }, q4Snowy{ 0 }, orphansSet{ 0 }, elsaReady{ 0 };
             // not saved
+            bool                           rackLoaded{ false };  // HWK3 was in this save (else: an older save, auto-mounted once)
+            bool                           rackChecked{ false };
+            bool                           orphansSession{ false };
+            bool                           rackEnsured{ false };
+            std::unordered_set<RE::FormID> questWolves;  // quest-alias wolves taken out of WolfFaction this session
             bool         shadowing{ false };
             bool         askedStag{ false };
             RE::FormID   lastCorpse{ 0 };
@@ -180,6 +206,30 @@
             }
         }
 
+        // 0.52.0: the live x/y counts in the journal (objective text "<Global=HW_LQ_...>", QTGL on the quest)
+        void ShowCount(std::int32_t a_q, RE::FormID a_glob, std::int32_t a_value, std::uint16_t a_obj, bool a_refresh = true)
+        {
+            auto* g = Own<RE::TESGlobal>(a_glob);
+            if (!g) {
+                return;
+            }
+            g->value = static_cast<float>(a_value);
+            auto* q = QuestOf(a_q);
+            if (!q || !q->IsRunning()) {
+                return;
+            }
+            Native(q, "Quest", "UpdateCurrentInstanceGlobal", g);
+            if (a_refresh && g_q.stage[a_q] == a_obj) {
+                Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>(a_obj), true, true);
+            }
+        }
+        void PublishCounts()
+        {
+            ShowCount(1, kLQPup, g_q.pupFeeds, 10, false), ShowCount(1, kLQGrow, g_q.growFeeds, 40, false);
+            ShowCount(2, kLQWolves, std::min(g_q.q2Wolves, 8), 10, false);
+            ShowCount(5, kLQSkins, g_q.skins, 20, false), ShowCount(5, kLQHits, std::min(g_q.hits, 20), 30, false);
+        }
+
         // ---- placement helpers ----
         bool GroundAt(float a_x, float a_y, float a_nearZ, float& a_z)
         {
@@ -224,19 +274,28 @@
                 a_actor->StopCombat();
             }
         }
+        // 0.52.0: the Ledger runs at the Hunter's Camp if one stands (older saves), else at your camp (every site's basic camp)
+        std::int32_t LKind() { return g_camps[kHunter].active ? kHunter : kNeutral; }
         RE::NiPoint3 CampPoint(float a_x, float a_y)
         {
-            const auto& c = g_camps[kHunter];
+            const auto  k = LKind();
+            const auto& c = g_camps[k];
+            if (k == kNeutral) {  // the basic camp's own spots: clear of the shelter, the chest, the bench and the Trophy Rack
+                const bool left = a_x < 0.0f;
+                a_x = left ? -230.0f : 260.0f;
+                a_y = left ? 250.0f : -170.0f;
+            }
             auto p = Local(c.center, c.heading, a_x, a_y);
-            p.z = c.groundZ + 2.0f;
+            p.z = c.groundZ + 2.0f + (k == kNeutral ? Arrange::FoundationLift(Arrange::OwnerId('C', "4")) : 0.0f);
             return p;
         }
         RE::TESObjectREFR* CampRef(RE::TESBoundObject* a_base) { return a_base ? Ref(PieceRef(kHunter, a_base->GetFormID())) : nullptr; }
         bool PlayerAtCamp(RE::PlayerCharacter* a_player, float a_extra = 0.0f)
         {
-            const auto& c = g_camps[kHunter];
+            const auto  k = LKind();
+            const auto& c = g_camps[k];
             const auto  ws = PlaceOf(a_player);
-            return c.active && ws && ws->GetFormID() == c.worldspace && Dist2D(a_player->GetPosition(), c.center) < kDefs[kHunter].clearRadius + a_extra;
+            return c.active && ws && ws->GetFormID() == c.worldspace && Dist2D(a_player->GetPosition(), c.center) < kDefs[k].clearRadius + a_extra;
         }
         bool HasFood(RE::PlayerCharacter* a_player, RE::TESBoundObject*& a_food)
         {
@@ -271,7 +330,7 @@
         void PlaceQuestWolf()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
-            auto& c = g_camps[kHunter];
+            auto& c = g_camps[LKind()];
             if (!player || !c.active || !f.encWolf || g_q.stage[1] < 10) {
                 return;
             }
@@ -330,17 +389,16 @@
             g_q.lastFeedDay = today;
             if (s == 10) {
                 ++g_q.pupFeeds;
+                ShowCount(1, kLQPup, std::min(g_q.pupFeeds, 3), 10);
                 if (g_q.pupFeeds >= 3) {
-                    Notify("The pup creeps into camp and eats from your hand.");
-                    Advance(1, 20);
-                    if (HunterBit(BundleLayouts::kUpDen)) {
-                        Advance(1, 30);
-                    }
+                    Notify("The pup creeps into camp and eats from your hand. Sleep at camp with it close by.");
+                    Advance(1, 30);  // 0.52.0: no wolf den needed (stage 20 is skipped)
                 } else {
                     Notify(std::format("You leave {} for the pup. It comes a little closer ({}/3 days).", food->GetName(), g_q.pupFeeds));
                 }
             } else {
                 ++g_q.growFeeds;
+                ShowCount(1, kLQGrow, std::min(g_q.growFeeds, 5), 40);
                 if (g_q.growFeeds >= 5) {
                     Notify("The wolf is fully grown.");
                     Advance(1, 50);
@@ -360,34 +418,33 @@
                     w->GetActorRuntimeData().boolBits.reset(RE::Actor::BOOL_BITS::kPlayerTeammate);
                 }
             }
-            g_q.packBond = 1;
+            g_q.packBond = 1;  // 0.52.0: "Orphans of the Pack earned" (Pack Bond's stats are gone; the camp wolf stays)
             Advance(1, 100);
             PlaceQuestWolf();
             PublishLedger();
-            Notify(g_hunter.wolfFollow ? "The wolf walks with you. Pack Bond learned." : "The wolf keeps the camp. Pack Bond learned.");
+            Notify(std::string(g_hunter.wolfFollow ? "The wolf walks with you." : "The wolf keeps the camp.") +
+                   " Mount its trophy on the Trophy Rack: then the wild wolves of Skyrim will leave you be.");
         }
+        // 0.52.0: Pack Bond (+50 Health, +0.25 attack damage on the camp wolf while you were rested) is retired. A save that has it
+        // applied right now takes it back once; the wolf itself stays.
         void PackBondUpkeep()
         {
-            auto*      w = LiveActor(g_hunter.wolfRef);
-            const bool want = g_q.packBond && w && Rested();
-            if (want == (g_q.wolfBuffed != 0) || (!w && !g_q.wolfBuffed)) {
+            if (!g_q.wolfBuffed) {
                 return;
             }
-            if (!w) {  // the wolf is gone; nothing to take back
-                g_q.wolfBuffed = 0;
-                return;
+            if (auto* w = LiveActor(g_hunter.wolfRef)) {
+                w->AsActorValueOwner()->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kPermanent, RE::ActorValue::kHealth, -50.0f);
+                w->AsActorValueOwner()->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kPermanent, RE::ActorValue::kAttackDamageMult, -0.25f);
+                logger::info("Ledger: Pack Bond retired; the camp wolf's +50 Health / +0.25 attack damage taken back");
             }
-            const float sign = want ? 1.0f : -1.0f;
-            w->AsActorValueOwner()->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kPermanent, RE::ActorValue::kHealth, 50.0f * sign);
-            w->AsActorValueOwner()->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kPermanent, RE::ActorValue::kAttackDamageMult, 0.25f * sign);
-            g_q.wolfBuffed = want ? 1 : 0;
+            g_q.wolfBuffed = 0;
         }
 
         // ---- Q2 Beast of the Hunt ----
         void PlanBeastTrail()
         {
             auto*       player = RE::PlayerCharacter::GetSingleton();
-            const auto& c = g_camps[kHunter];
+            const auto& c = g_camps[LKind()];
             auto*       ws = player ? player->GetWorldspace() : nullptr;
             if (!player || !ws) {
                 return;
@@ -578,7 +635,7 @@
             if (a_button == 0) {
                 QueueMain([] {
                     g_q.stagReward = 1;
-                    StagLeaves("The white stag bounds into the trees. Stag's Blessing learned.");
+                    StagLeaves("The white stag bounds into the trees. Record it at the Trophy Rack for Stag's Blessing.");
                     Advance(3, 100);
                     PublishLedger();
                 });
@@ -605,15 +662,76 @@
                 Native(a, "Actor", "ClearKeepOffsetFromActor");
             }
         }
+        RE::TESNPC* ElsaBase()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* f2 = dh ? ::HW::Integrations::LookupForm(dh, kElsaNPC, kQuestsPlugin) : nullptr;
+            return f2 ? f2->As<RE::TESNPC>() : nullptr;
+        }
+        bool IsElsa(RE::Actor* a_actor) { return a_actor && ElsaBase() && a_actor->GetActorBase() == ElsaBase(); }
+        // 0.52.0: once her lessons are done Elsa can be recruited through the vanilla follower framework (her own dialogue,
+        // "Hearthward - Quests.esp"; recruit and dismiss call DialogueFollowerScript, so Nether's Follower Framework and similar mods see it)
+        void ElsaFollowerReady(RE::Actor* a_elsa)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* potential = RE::TESForm::LookupByID<RE::TESFaction>(0x05C84D);
+            if (!a_elsa || !player || !potential || !IsElsa(a_elsa)) {
+                return;
+            }
+            if (!a_elsa->IsInFaction(potential)) {
+                a_elsa->AddToFaction(potential, 0);
+            }
+            // marriageable once the apprenticeship is complete (vanilla PotentialMarriageFaction; the Amulet of Mara and the rest of the
+            // courting flow are the vanilla INFOs' own conditions, cloned for her in Hearthward - Quests.esp)
+            if (auto* marriage = RE::TESForm::LookupByID<RE::TESFaction>(0x019809); marriage && !a_elsa->IsInFaction(marriage)) {
+                a_elsa->AddToFaction(marriage, 0);
+            }
+            Native(a_elsa, "Actor", "SetRelationshipRank", static_cast<RE::Actor*>(player), static_cast<std::int32_t>(3));
+            a_elsa->SetDisplayName("Elsa Wolfsong", true);
+            if (!g_q.elsaReady) {
+                g_q.elsaReady = 1;
+                logger::info("Ledger: Elsa Wolfsong {:08X} can be recruited", a_elsa->GetFormID());
+            }
+        }
+        // a lesson line in her own voice (HW_ElsaLesson, the line picked by HW_ElsaLine)
+        void ElsaSay(std::int32_t a_line)
+        {
+            auto* a = LiveActor(g_q.apprentice);
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* g = dh ? ::HW::Integrations::LookupForm(dh, kElsaLineGlob, kQuestsPlugin) : nullptr;
+            auto* topic = dh ? ::HW::Integrations::LookupForm(dh, kElsaLineGlob + 1, kQuestsPlugin) : nullptr;
+            if (!a || !IsElsa(a) || !g || !topic || !g->As<RE::TESGlobal>() || !a->Is3DLoaded()) {
+                return;
+            }
+            g->As<RE::TESGlobal>()->value = static_cast<float>(a_line);
+            Native(a, "ObjectReference", "Say", topic->As<RE::TESTopic>(), static_cast<RE::Actor*>(nullptr), false);
+        }
+        // 0.52.0: Elsa's follower and marriage lines are clones of the vanilla INFOs (Hearthward - Quests.esp), so the vanilla fragment scripts
+        // (DialogueFollower, courting, the Temple of Mara wedding, the spouse store) do the work. The DLL only notes that she spoke.
+        void ElsaTopicEnd(RE::FormID a_info, RE::Actor* a_speaker)
+        {
+            if (a_speaker && IsElsa(a_speaker)) {
+                logger::info("Elsa Wolfsong: line {:08X} finished", a_info);
+            }
+        }
         void PlaceApprentice()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
-            if (!player || !g_camps[kHunter].active || g_q.stage[5] < 10) {
+            if (!player || !g_camps[LKind()].active || g_q.stage[5] < 10) {
                 return;
             }
             auto* a = LiveActor(g_q.apprentice);
+            if (a && ElsaBase() && !IsElsa(a)) {  // 0.52.0: an older save's nameless apprentice makes way for Elsa
+                a->Disable();
+                a->SetDelete(true);
+                a = nullptr;
+                g_q.apprentice = 0;
+            }
+            if (a && a->IsPlayerTeammate()) {
+                return;  // she follows you: left where she is
+            }
             if (!a) {
-                auto* base = RE::TESForm::LookupByID<RE::TESNPC>(kHunterNordF);
+                auto* base = ElsaBase() ? ElsaBase() : RE::TESForm::LookupByID<RE::TESNPC>(kHunterNordF);
                 auto  ref = base ? player->PlaceObjectAtMe(base, true) : nullptr;
                 a = ref ? ref->As<RE::Actor>() : nullptr;
                 if (!a) {
@@ -626,8 +744,13 @@
             }
             a->SetPosition(CampPoint(-140.0f, 150.0f), true);
             a->Enable(false);
-            a->SetDisplayName(g_q.stage[5] >= 100 ? "Journeyman Hunter" : "Apprentice Hunter", true);
+            if (!IsElsa(a)) {
+                a->SetDisplayName(g_q.stage[5] >= 100 ? "Journeyman Hunter" : "Apprentice Hunter", true);
+            }
             Calm(a);
+            if (g_q.stage[5] >= 100) {
+                ElsaFollowerReady(a);
+            }
             Alias(5, 0, a);
             if (g_q.stage[5] == 20) {
                 Shadow(true);
@@ -635,7 +758,7 @@
         }
         void LoreUpkeep(RE::PlayerCharacter* a_player)
         {
-            if (!g_q.lore || !g_camps[kHunter].active) {
+            if (!LoreOn() || !g_camps[kHunter].active) {
                 return;
             }
             auto* chest = CampRef(f.hunterChest);
@@ -668,35 +791,18 @@
         }
 
         // ---- shared triggers ----
+        // 0.52.0: the quests are offered at the Trophy Rack (or the Trophy Board) and never start by themselves
+        constexpr std::int32_t kOfferRank[6] = { 0, 1, 3, 4, 3, 5 };
+        constexpr const char*  kQuestName[6] = { "", "Orphans of the Pack", "Beast of the Hunt", "The White Stag", "The Sabre Cat Pair", "The Hunter's Apprentice" };
+        bool Offerable(std::int32_t a_q) { return QuestsOn() && g_q.stage[a_q] == 0 && HunterRank() >= kOfferRank[a_q]; }
         void LedgerCheck()
         {
             if (!QuestsOn()) {
                 return;
             }
-            const auto rank = HunterRank();
-            if (g_q.stage[1] == 0 && rank >= 1 && HunterBit(BundleLayouts::kUpDen) && g_hunter.wolfPelts >= 3) {
-                Advance(1, 10);
-                Notify("Hunter's Ledger: a wolf pup watches the camp from the tree line.");
-                PlaceQuestWolf();
-            }
-            if (g_q.stage[1] == 20 && HunterBit(BundleLayouts::kUpDen)) {
+            if (g_q.stage[1] == 20) {  // an older save waiting for the wolf den: no den is needed any more
                 Advance(1, 30);
                 PlaceQuestWolf();
-            }
-            if (g_q.stage[2] == 0 && rank >= 3) {
-                Advance(2, 10);
-                Notify("Hunter's Ledger: a great grey wolf has been killing at the edge of the marches.");
-            }
-            if (g_q.stage[4] == 20 && HunterBit(BundleLayouts::kUpPlaque)) {
-                g_q.catsEye = 1;
-                Advance(4, 100);
-                PublishLedger();
-                Notify("The sabre-cat pair is mounted. Cat's Eye learned.");
-            }
-            if (g_q.stage[5] == 0 && rank >= 5 && HunterBit(BundleLayouts::kUpCot) && g_camps[kHunter].active && g_q.apprentice == 0) {
-                Advance(5, 10);
-                PlaceApprentice();
-                Notify("Hunter's Ledger: a young hunter has come to the camp, asking to learn.");
             }
         }
         // How many of this pelt the Trophy Board leaves in your pack (quest and upgrade costs that need them).
@@ -706,8 +812,8 @@
                 return 0;
             }
             std::int32_t keep = 0;
-            if (g_q.stage[4] == 20 && !HunterBit(BundleLayouts::kUpPlaque) && (a_pelt == kSabrePelt || a_pelt == kSnowySabrePelt)) {
-                keep = 1;
+            if (g_q.stage[4] == 10 && ((a_pelt == kSabrePelt && !g_q.q4Sabre) || (a_pelt == kSnowySabrePelt && !g_q.q4Snowy))) {
+                keep = 0;  // 0.52.0: offered for the pair (they go on the rack)
             }
             if (g_q.stage[5] == 10 && a_pelt == kBearPelt) {
                 keep = 3;
@@ -730,11 +836,11 @@
                         player->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                         extra += 25 * n;
                         g_hunter.mask |= (1u << bit);
-                        Notify(std::format("You mount the {} on the board. It will hang on the trophy wall.", obj->GetName()));
+                        Notify(std::format("You hand in the {}.", obj->GetName()));
                         if (id == kGreymantlePelt && g_q.stage[2] >= 50 && g_q.stage[2] < 100) {
                             g_q.ghostStep = 1;
                             Advance(2, 100);
-                            Notify("Ghost Step learned.");
+                            Notify("Beast of the Hunt is done. Mount Greymantle's trophy on the Trophy Rack to learn Ghost Step.");
                         }
                     }
                 }
@@ -744,22 +850,25 @@
             }
             if (g_q.stage[2] == 10) {
                 g_q.q2Wolves += a_wolves;
+                ShowCount(2, kLQWolves, std::min(g_q.q2Wolves, 8), 10);
                 if (g_q.q2Wolves >= 8) {
                     PlanBeastTrail();
                     Advance(2, 20);
                     PlaceTree(0);
                     Notify("The pelts tell of a beast called Greymantle. Its trail starts at a claw-marked stump near camp.");
                 } else if (a_wolves > 0) {
-                    Notify(std::format("The board tracks the beast: {}/8 wolf pelts.", g_q.q2Wolves));
+                    Notify(std::format("The rack tracks the beast: {}/8 wolf pelts.", g_q.q2Wolves));
                 }
             }
-            if (g_q.stage[4] == 0 && a_sabre > 0 && HunterRank() >= 3) {
-                Advance(4, 10);
-                Notify("Hunter's Ledger: the sabre cat's mate is white.");
-            }
-            if (g_q.stage[4] == 10 && a_snowy > 0) {
-                Advance(4, 20);
-                Notify("The sabre-cat pair is complete. Build the plaque to mount them.");
+            if (g_q.stage[4] == 10) {  // 0.52.0: a Sabre Cat pelt and a Snowy one, then mounted on the rack
+                g_q.q4Sabre |= a_sabre > 0 ? 1 : 0;
+                g_q.q4Snowy |= a_snowy > 0 ? 1 : 0;
+                if (g_q.q4Sabre && g_q.q4Snowy) {
+                    Advance(4, 20);
+                    Notify("The sabre-cat pair is complete. Mount it on the Trophy Rack.");
+                } else if (a_sabre > 0 || a_snowy > 0) {
+                    Notify(g_q.q4Sabre ? "The rack has its sabre cat. Now its white mate: a Snowy Sabre Cat pelt." : "The rack has the white one. Now a Sabre Cat pelt to pair it with.");
+                }
             }
             return extra;
         }
@@ -793,10 +902,6 @@
                     Advance(1, 40);
                 }
             }
-            if (g_q.stage[3] == 0 && HunterRank() >= 4) {
-                Advance(3, 10);
-                Notify("Hunter's Ledger: a white stag was seen at dawn near camp.");
-            }
             LedgerCheck();
         }
         void LedgerOnDeath(RE::TESObjectREFR* a_dead)
@@ -810,7 +915,7 @@
                     a_dead->AddObjectToContainer(pelt, nullptr, 1, nullptr);
                 }
                 Advance(2, 60);
-                Notify("Greymantle is dead. Take its pelt to the Trophy Board.");
+                Notify("Greymantle is dead. Take its pelt to the Trophy Rack.");
                 for (auto& t : g_q.trees) {
                     Unplace(t);
                 }
@@ -821,7 +926,7 @@
                 g_q.stagReward = 2;
                 Advance(3, 110);
                 PublishLedger();
-                Notify("The white stag is yours. Stag Strike learned; its pelt belongs on the Trophy Board.");
+                Notify("The white stag is yours. Mount its trophy on the Trophy Rack for White Stag's Vigor.");
             }
         }
         // A hide arrived from a dead animal (looted, or Simple Hunting Overhaul's skinning).
@@ -838,10 +943,11 @@
             }
             g_q.skinned.insert(a_corpse);
             ++g_q.skins;
+            ShowCount(5, kLQSkins, std::min(g_q.skins, 3), 20);
             if (g_q.skins >= 3) {
-                Shadow(false);
                 Advance(5, 30);
-                Notify("\"I think I've got it.\" Next lesson: the bow, at the camp range.");
+                ElsaSay(2);
+                Notify("\"I think I've got it.\" Next lesson: the bow. Archery targets or live game, with her watching.");
                 PlaceApprentice();
             } else {
                 Notify(std::format("Your apprentice watches closely ({}/3).", g_q.skins));
@@ -852,7 +958,16 @@
             if (g_q.stage[5] != 30) {
                 return;
             }
-            if (++g_q.hits >= 20) {
+            auto* elsa = LiveActor(g_q.apprentice);
+            auto* pc = RE::PlayerCharacter::GetSingleton();
+            if (!elsa || !pc || elsa->GetPosition().GetDistance(pc->GetPosition()) > 30.0f * kUnitsPerM) {
+                return;  // 0.52.0: she has to see it
+            }
+            ++g_q.hits;
+            ShowCount(5, kLQHits, std::min(g_q.hits, 20), 30);
+            if (g_q.hits >= 20) {
+                Shadow(false);
+                ElsaSay(3);
                 Advance(5, 40);
                 Notify("\"Good grouping.\" Last lesson: she needs jerky and a wolf pelt for her first quiver.");
             } else if (g_q.hits % 5 == 0) {
@@ -913,7 +1028,7 @@
             const auto h = policy->GetHandleForObject(RE::TESQuest::FORMTYPE, q);
             return h == policy->EmptyHandle() ? 0 : h;
         }
-        // 0.48.1 (Alex's save, 12:50 PM): HuntersVisionScript.OnInit is stuck on native calls (Actor.GetRace, Actor.HasSpell) from when
+        // 0.48.1 (Renzo's save, 12:50 PM): HuntersVisionScript.OnInit is stuck on native calls (Actor.GetRace, Actor.HasSpell) from when
         // Predator Vision was first set up in that save, so every call to that script queues for ever (41 threads stuck) and
         // DispatchMethodCall still returns true. A call now carries a completion callback; if one has not returned within 5 s Predator
         // Vision is marked frozen for this save: no more calls are made (the cast fallback, Cat's Eye SetPowers) and it is logged once.
@@ -1239,7 +1354,7 @@
         }
         // Hunter's Camp rested with the Stag's Blessing (the white stag spared): thermal sight, and with it Sense Dead, while the rest
         // buff lasts. Only when Sense Dead is installed; without it the blessing gives what it always did.
-        bool StagSenseOn() { return !Settings::Get().prepareUninstall && g_q.stagReward == 1 && Rested() && SenseDeadPresent(); }
+        bool StagSenseOn() { return !Settings::Get().prepareUninstall && g_q.stagReward == 1 && (g_q.mounted & (1u << kSlotWhiteStag)) && Rested() && SenseDeadPresent(); }
         bool TotemStanding()
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
@@ -1258,10 +1373,7 @@
             if (g_catsEye.built) {
                 return true;
             }
-            // Earned from the old hunter's ledger: the power is kept (nothing earned is lost).
-            if (auto* g = Own<RE::TESGlobal>(kRewardCatsEye); g && g->value >= 1.0f) {
-                return true;
-            }
+            // 0.52.0: The Sabre Cat Pair no longer grants Predator Vision (its reward is Sabre's Bite); only the totem does
             return false;
         }
         void SyncCatsEyePower(RE::PlayerCharacter* a_player)
@@ -1409,14 +1521,233 @@
             }
             logger::info("Co-save: HWY1 totem built {} (set NV {}, thermal {}; Night Eye power {})", g_catsEye.built, g_catsEye.setNV, g_catsEye.setThermal, g_catsEye.addedNightEye);
         }
+        // ---- 0.52.0 the Trophy Rack ----
+        // Every camp comes with one (BundleLayouts kNeutral, placed after the ground is levelled and the foundation is down; an
+        // older camp gets it the next time you are there). It offers the Ledger quests (Accept / Not now), shows their progress
+        // and what they earned, and takes the trophies: a finished quest's trophy is mounted here, and only then does its reward
+        // start. Its mesh (tools/art/trophyrack.py) carries a hidden node per trophy (HW_Slot_<name>), shown once mounted.
+        bool Mounted(std::uint8_t a_slot) { return (g_q.mounted & (1u << a_slot)) != 0; }
+        bool Earned(std::uint8_t a_slot)
+        {
+            switch (a_slot) {
+            case kSlotOrphans:    return g_q.packBond != 0;
+            case kSlotBeast:      return g_q.ghostStep != 0;
+            case kSlotWhiteStag:  return g_q.stagReward != 0;
+            case kSlotSabreCat:   return g_q.catsEye != 0 || g_q.stage[4] == 20;
+            case kSlotApprentice: return g_q.lore != 0;
+            default:              return false;  // the totem tablets: no totem quests yet
+            }
+        }
+        bool SlotShown(std::uint8_t a_slot) { return Mounted(a_slot) && !(a_slot == kSlotWhiteStag && g_q.stagReward == 1); }  // spared: recorded, no trophy
+        const char* MountLabel(std::uint8_t a_slot)
+        {
+            switch (a_slot) {
+            case kSlotOrphans:    return "Mount the wolf's trophy";
+            case kSlotBeast:      return "Mount Greymantle's trophy";
+            case kSlotWhiteStag:  return g_q.stagReward == 1 ? "Record the white stag" : "Mount the white stag";
+            case kSlotSabreCat:   return "Mount the sabre-cat pair";
+            case kSlotApprentice: return "Mount Elsa's first quiver";
+            default:              return "Mount";
+            }
+        }
+        const char* RewardText(std::uint8_t a_slot)
+        {
+            switch (a_slot) {
+            case kSlotOrphans:    return "Orphans of the Pack: wild wolves leave you be (Greymantle, werewolves and quest wolves do not; a wolf you attack fights back)";
+            case kSlotBeast:      return "Ghost Step: Sneak +10";
+            case kSlotWhiteStag:  return g_q.stagReward == 1 ? "Stag's Blessing: health regenerates 15% faster outdoors" : "White Stag's Vigor: Health +50";
+            case kSlotSabreCat:   return "Sabre's Bite: critical hits do 15% more damage";
+            case kSlotApprentice: return "Lore of the Hunt: jerky, arrows and the odd pelt in the Hunter's Chest, better hides while rested";
+            default:              return "";
+            }
+        }
+        std::vector<RE::TESObjectREFR*> RackRefs()
+        {
+            std::vector<RE::TESObjectREFR*> out;
+            for (const auto k : { kNeutral, kHunter }) {
+                if (!g_camps[k].active) {
+                    continue;
+                }
+                for (const auto id : g_camps[k].objects) {
+                    auto* r = Ref(id);
+                    if (r && f.trophyRack && r->GetBaseObject() == f.trophyRack && !r->IsDeleted()) {
+                        out.push_back(r);
+                    }
+                }
+            }
+            return out;
+        }
+        void RackSync()
+        {
+            for (auto* r : RackRefs()) {
+                auto* root = r->Get3D();
+                if (!root) {
+                    continue;
+                }
+                for (std::uint8_t i = 0; i < 11; ++i) {
+                    if (auto* n = root->GetObjectByName(std::string("HW_Slot_") + kSlotNames[i])) {
+                        const bool hide = !(i < kSlotQuestCount && SlotShown(i));
+                        if (n->GetFlags().any(RE::NiAVObject::Flag::kHidden) != hide) {
+                            n->SetAppCulled(hide);
+                        }
+                    }
+                }
+            }
+        }
+        // Orphans of the Pack: PlayerFaction and WolfFaction are friends (the vanilla Faction natives, saved with the game and set
+        // again after every load). Greymantle is not in WolfFaction (esp); werewolves have their own faction; a wolf a quest holds in
+        // an alias is taken out of WolfFaction while it is loaded, so it stays what its quest made it.
+        void SetWolfTruce(bool a_on)
+        {
+            auto* pf = RE::TESForm::LookupByID<RE::TESFaction>(kPlayerFaction);
+            auto* wf = RE::TESForm::LookupByID<RE::TESFaction>(kWolfFaction);
+            if (!pf || !wf) {
+                return;
+            }
+            if (a_on) {
+                Native(pf, "Faction", "SetAlly", wf, true, true);  // friends both ways
+            } else {
+                Native(pf, "Faction", "SetEnemy", wf, true, true);  // back to neutral both ways
+            }
+            logger::info("Ledger: Orphans of the Pack {} (PlayerFaction / WolfFaction)", a_on ? "on: friends" : "off: neutral");
+        }
+        void QuestWolvesHostile(RE::PlayerCharacter* a_player)
+        {
+            auto* wf = RE::TESForm::LookupByID<RE::TESFaction>(kWolfFaction);
+            auto* pl = RE::ProcessLists::GetSingleton();
+            if (!wf || !pl) {
+                return;
+            }
+            pl->ForEachHighActor([&](RE::Actor* a) {
+                if (!a || a == a_player || a->GetFormID() == g_hunter.wolfRef || g_q.questWolves.contains(a->GetFormID()) || !a->IsInFaction(wf)) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (a->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) {
+                    g_q.questWolves.insert(a->GetFormID());
+                    Native(a, "Actor", "RemoveFromFaction", wf);
+                    logger::info("Ledger: quest wolf {:08X} ({}) stays hostile", a->GetFormID(), a->GetDisplayFullName());
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        void ApplyRewards(RE::PlayerCharacter* a_player)
+        {
+            const bool un = Settings::Get().prepareUninstall;
+            auto       spell = [&](RE::FormID a_id, bool a_on) {
+                auto* sp = Own<RE::SpellItem>(a_id);
+                if (!sp) {
+                    return;
+                }
+                if (a_on && !a_player->HasSpell(sp)) {
+                    a_player->AddSpell(sp);
+                } else if (!a_on && a_player->HasSpell(sp)) {
+                    a_player->RemoveSpell(sp);
+                }
+            };
+            spell(kGhostStepSpell, !un && g_q.ghostStep && Mounted(kSlotBeast));
+            spell(kStagBlessingSpell, !un && g_q.stagReward == 1 && Mounted(kSlotWhiteStag));
+            spell(kStagVigorSpell, !un && g_q.stagReward == 2 && Mounted(kSlotWhiteStag));
+            if (auto* perk = Own<RE::BGSPerk>(kSabresBitePerk)) {
+                const bool on = !un && g_q.catsEye && Mounted(kSlotSabreCat);
+                if (on && !a_player->HasPerk(perk)) {
+                    a_player->AddPerk(perk);
+                } else if (!on && a_player->HasPerk(perk)) {
+                    a_player->RemovePerk(perk);
+                }
+            }
+            const bool truce = !un && g_q.packBond && Mounted(kSlotOrphans);
+            if (truce != (g_q.orphansSet != 0) || (truce && !g_q.orphansSession)) {
+                SetWolfTruce(truce);
+                g_q.orphansSet = truce ? 1 : 0;
+                g_q.orphansSession = true;
+            }
+            if (truce) {
+                QuestWolvesHostile(a_player);
+            }
+        }
+        void Mount(std::uint8_t a_slot)
+        {
+            if (!Earned(a_slot) || Mounted(a_slot)) {
+                return;
+            }
+            g_q.mounted |= static_cast<std::uint16_t>(1u << a_slot);
+            if (a_slot == kSlotSabreCat && g_q.stage[4] == 20) {
+                g_q.catsEye = 1;
+                Advance(4, 100);
+                PublishLedger();
+            }
+            logger::info("Ledger: {} mounted on the Trophy Rack", kSlotNames[a_slot]);
+            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                ApplyRewards(player);
+            }
+            RackSync();
+            Notify(std::format("{}. {}.", a_slot == kSlotWhiteStag && g_q.stagReward == 1 ? "The white stag is in the ledger" : "The trophy hangs on the rack", RewardText(a_slot)));
+        }
+        std::vector<std::uint8_t> Mountable()
+        {
+            std::vector<std::uint8_t> out;
+            for (std::uint8_t i = 0; i < kSlotQuestCount; ++i) {
+                if (Earned(i) && !Mounted(i)) {
+                    out.push_back(i);
+                }
+            }
+            return out;
+        }
+        // An older camp (pitched before 0.52.0) gets its rack the first time you are at it
+        void EnsureRack(RE::PlayerCharacter* a_player)
+        {
+            auto& c = g_camps[kNeutral];
+            if (g_q.rackEnsured || !QuestsOn() || !f.trophyRack || !c.active || !a_player || !PlayerAtCamp(a_player, 1500.0f) || LKind() != kNeutral) {
+                return;
+            }
+            g_q.rackEnsured = true;
+            if (PieceRef(kNeutral, f.trophyRack->GetFormID())) {
+                return;
+            }
+            const auto& d = kDefs[kNeutral];
+            for (std::uint32_t i = 0; i < d.count; ++i) {
+                const auto& it = d.pieces[i].it;
+                if (it.id == BundleLayouts::kTrophyRack && std::string_view(it.plugin) == "Hearthward.esp") {
+                    bool resolved = false;
+                    const auto id = PlacePiece(kNeutral, i, resolved);
+                    logger::info("Trophy Rack: added to the standing camp ({:08X})", id);
+                    return;
+                }
+            }
+        }
+        void RackTick(RE::PlayerCharacter* a_player)
+        {
+            if (!g_q.rackChecked) {
+                g_q.rackChecked = true;
+                if (!g_q.rackLoaded) {  // a save from before 0.52.0: what it had earned is mounted already (nothing earned is lost)
+                    for (std::uint8_t i = 0; i < kSlotQuestCount; ++i) {
+                        if (Earned(i) && !(i == kSlotSabreCat && g_q.stage[4] == 20)) {
+                            g_q.mounted |= static_cast<std::uint16_t>(1u << i);
+                        }
+                    }
+                    if (g_q.stage[4] >= 10 && g_q.stage[4] < 100) {
+                        g_q.q4Sabre = 1;  // that quest began with a Sabre Cat pelt
+                    }
+                    logger::info("Ledger: older save, trophies mounted for what it had earned (mask {:04X})", g_q.mounted);
+                }
+                PublishCounts();
+                if (g_q.lore) {
+                    ElsaFollowerReady(LiveActor(g_q.apprentice));
+                }
+            }
+            EnsureRack(a_player);
+            ApplyRewards(a_player);
+            RackSync();
+        }
         void LedgerTick(RE::PlayerCharacter* a_player)
         {
             if (auto* perk = Own<RE::BGSPerk>(kSneakBowPerk); perk && g_hunter.learned && !Settings::Get().prepareUninstall && !a_player->HasPerk(perk)) {
                 a_player->AddPerk(perk);
             }
-            if (auto* qb = Own<RE::SpellItem>(kQuestBuffs); qb && Rested() && !a_player->HasSpell(qb)) {
-                a_player->AddSpell(qb);  // rides along with the tier buff (removed again in ClearSleepBuff)
+            if (auto* qb = Own<RE::SpellItem>(kQuestBuffs); qb && a_player->HasSpell(qb)) {
+                a_player->RemoveSpell(qb);  // 0.52.0: retired (the rewards are permanent once mounted on the Trophy Rack)
             }
+            RackTick(a_player);
             SyncCatsEyePower(a_player);
             PackBondUpkeep();
             if (!QuestsOn()) {
@@ -1428,8 +1759,8 @@
             }
             BeastUpkeep(a_player);
             StagUpkeep(a_player);
-            if (g_q.stage[5] == 20 && (g_camps[kHunter].active || HunterAddonOn())) {
-                Shadow(true);
+            if (g_q.stage[5] == 20 || g_q.stage[5] == 30) {
+                Shadow(true);  // 0.52.0: she follows you through her first two lessons (skinning, the bow)
             }
             LoreUpkeep(a_player);
         }
@@ -1463,39 +1794,38 @@
         }
         std::string LedgerText()
         {
-            auto line = [](const char* a_name, std::uint16_t a_s, const std::string& a_now) { return std::format("\n{}: {}", a_name, a_s == 0 ? "-" : a_now); };
+            auto line = [](std::int32_t a_q, const std::string& a_now) {
+                const auto s = g_q.stage[a_q];
+                std::string st = s != 0 ? a_now
+                                        : (HunterRank() >= kOfferRank[a_q] ? std::string("offered at the Trophy Rack")
+                                                                           : std::format("offered at camp rank {}", kOfferRank[a_q]));
+                return std::format("\n{}: {}", kQuestName[a_q], st);
+            };
             const auto& q = g_q;
             std::string out = std::format("Hunter's Ledger. Rank {} ({}), {} Hunt Points.", HunterRank(), RankTitle(HunterRank()), g_hunter.points);
             if (!QuestsOn()) {
                 return out + "\n(Quests are off: bHunterQuests=0.)";
             }
-            out += line("Orphans of the Pack", q.stage[1],
-                q.stage[1] >= 100 ? "done (Pack Bond)" : q.stage[1] >= 50 ? "grown: choose its place" : q.stage[1] >= 40 ? std::format("raising it ({}/5 days fed)", q.growFeeds) :
-                q.stage[1] >= 30 ? "sleep at camp with the pup nearby" : q.stage[1] >= 20 ? "build a wolf den" : std::format("win its trust ({}/3 days fed)", q.pupFeeds));
-            if (q.stage[1] == 0) {
-                out += " (rank 1, wolf den, 3 wolf pelts offered)";
-            }
-            out += line("Beast of the Hunt", q.stage[2],
-                q.stage[2] >= 100 ? "done (Ghost Step)" : q.stage[2] >= 60 ? "offer Greymantle's pelt" : q.stage[2] >= 50 ? "kill Greymantle" :
-                q.stage[2] >= 20 ? std::format("follow the claw marks ({}/3)", (q.stage[2] - 20) / 10) : std::format("offer wolf pelts ({}/8)", q.q2Wolves));
-            if (q.stage[2] == 0) {
-                out += " (rank 3)";
-            }
-            out += line("The White Stag", q.stage[3],
-                q.stage[3] >= 110 ? "hunted (Stag Strike)" : q.stage[3] >= 100 ? "spared (Stag's Blessing)" : q.stage[3] >= 40 ? "hunt the stag" :
+            auto done = [](std::uint8_t a_slot) { return Mounted(a_slot) ? std::string("done, mounted") : std::string("done: mount it at the Trophy Rack"); };
+            out += line(1, q.stage[1] >= 100 ? done(kSlotOrphans) : q.stage[1] >= 50 ? "grown: choose its place" :
+                q.stage[1] >= 40 ? std::format("raising it ({}/5 days fed)", q.growFeeds) : q.stage[1] >= 20 ? "sleep at camp with the pup nearby" :
+                std::format("win its trust ({}/3 days fed)", q.pupFeeds));
+            out += line(2, q.stage[2] >= 100 ? done(kSlotBeast) : q.stage[2] >= 60 ? "hand in Greymantle's pelt" : q.stage[2] >= 50 ? "kill Greymantle" :
+                q.stage[2] >= 20 ? std::format("follow the claw marks ({}/3)", (q.stage[2] - 20) / 10) : std::format("offer wolf pelts ({}/8)", std::min(q.q2Wolves, 8)));
+            out += line(3, q.stage[3] >= 100 ? (q.stage[3] >= 110 ? "hunted, " : "spared, ") + done(kSlotWhiteStag) : q.stage[3] >= 40 ? "hunt the stag" :
                 q.stage[3] >= 30 ? "decide its fate" : q.stage[3] >= 20 ? std::format("stalk it ({:.0f}/60 s)", q.stalk) : "look for it at dawn, 5-8 am, clear weather");
-            if (q.stage[3] == 0) {
-                out += " (sleep in a rank 4 camp)";
+            out += line(4, q.stage[4] >= 100 ? done(kSlotSabreCat) : q.stage[4] >= 20 ? "mount the pair at the Trophy Rack" :
+                std::format("offer a Sabre Cat pelt ({}) and a Snowy Sabre Cat pelt ({})", q.q4Sabre ? "done" : "to do", q.q4Snowy ? "done" : "to do"));
+            out += line(5, q.stage[5] >= 100 ? done(kSlotApprentice) : q.stage[5] >= 40 ? "give her jerky and a wolf pelt" : q.stage[5] >= 30 ? std::format("arrows on targets or game ({}/20)", std::min(q.hits, 20)) :
+                q.stage[5] >= 20 ? std::format("skin animals with her close ({}/3)", std::min(q.skins, 3)) : "take her on: 3 bear pelts and 4 beasts or bow kills");
+            std::string earned;
+            for (std::uint8_t i = 0; i < kSlotQuestCount; ++i) {
+                if (Earned(i)) {
+                    earned += std::format("\n- {}{}", RewardText(i), Mounted(i) ? "" : " (not mounted yet)");
+                }
             }
-            out += line("The Sabre Cat Pair", q.stage[4], q.stage[4] >= 100 ? "done (Cat's Eye)" : q.stage[4] >= 20 ? "build the sabre-cat plaque" : "offer a Snowy Sabre Cat pelt");
-            if (q.stage[4] == 0) {
-                out += " (rank 3, offer a Sabre Cat pelt)";
-            }
-            out += line("The Hunter's Apprentice", q.stage[5],
-                q.stage[5] >= 100 ? "done (Lore of the Hunt)" : q.stage[5] >= 40 ? "give her jerky and a wolf pelt" : q.stage[5] >= 30 ? std::format("range practice ({}/20)", q.hits) :
-                q.stage[5] >= 20 ? std::format("skin animals with her close ({}/3)", q.skins) : "take her on: 3 bear pelts and 4 beasts or bow kills");
-            if (q.stage[5] == 0) {
-                out += " (rank 5, apprentice cot)";
+            if (!earned.empty()) {
+                out += "\n\nRewards:" + earned;
             }
             return out;
         }
@@ -1514,7 +1844,9 @@
             Sites::HuntReq(4, 200, kills, true);
             player->RemoveItem(bear, 3, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
             Advance(5, 20);
+            ShowCount(5, kLQSkins, 0, 20);
             Shadow(true);
+            ElsaSay(1);
             Notify("\"Thank you! I'll stay close and watch.\" First lesson: skin 3 animals with her close by.");
         }
         void GiveQuiverMakings()
@@ -1534,7 +1866,9 @@
             Advance(5, 100);
             PublishLedger();
             PlaceApprentice();
-            Notify("She stitches her first quiver. Your apprentice is a journeyman now. Lore of the Hunt learned.");
+            ElsaFollowerReady(LiveActor(g_q.apprentice));
+            ElsaSay(4);
+            Notify("She stitches her first quiver: Elsa is a journeyman hunter now, and she would follow you if you asked. Mount her quiver on the Trophy Rack for Lore of the Hunt.");
         }
         void CallWolf()
         {
@@ -1544,7 +1878,13 @@
                 Notify("The wolf comes to you.");
             }
         }
-        void OpenBoardMenu()
+        // 0.52.0: the quest actions (both boards) and the offers (Accept / Not now)
+        bool HasQuestActions()
+        {
+            return QuestsOn() && (((g_q.stage[1] == 10 || g_q.stage[1] == 40) && LiveActor(g_hunter.wolfRef)) || g_q.stage[1] == 50 || g_q.stage[5] == 10 ||
+                                     g_q.stage[5] == 40 || (g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)));
+        }
+        void OpenQuestActions()
         {
             g_boardActs.clear();
             std::vector<std::string> labels;
@@ -1552,38 +1892,143 @@
                 labels.push_back(std::move(a_label));
                 g_boardActs.push_back(std::move(a_fn));
             };
-            add("Offer pelts", [] { OfferPelts(); });
-            add("Hunter's Ledger", [] {
-                const auto text = LedgerText();
-                g_boardActs.clear();
-                g_boardActs.push_back([] {});
-                ShowButtons(text, { "Close" });
-            });
-            if (QuestsOn()) {
-                if ((g_q.stage[1] == 10 || g_q.stage[1] == 40) && LiveActor(g_hunter.wolfRef)) {
-                    add("Feed the wolf", [] { FeedWolf(); });
-                }
-                if (g_q.stage[1] == 50) {
-                    add("Wolf: keep the camp", [] { SettleWolf(false); });
-                    if (Settings::Get().wolfFollow) {
-                        add("Wolf: walk with me", [] { SettleWolf(true); });
-                    }
-                }
-                if (g_q.stage[5] == 10) {
-                    add("Take on the apprentice", [] { TakeApprentice(); });
-                } else if (g_q.stage[5] == 40) {
-                    add("Give her jerky and a pelt", [] { GiveQuiverMakings(); });
-                }
-                if (labels.size() < 5 && g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)) {
-                    add("Call the wolf", [] { CallWolf(); });
+            if ((g_q.stage[1] == 10 || g_q.stage[1] == 40) && LiveActor(g_hunter.wolfRef)) {
+                add("Feed the wolf", [] { FeedWolf(); });
+            }
+            if (g_q.stage[1] == 50) {
+                add("Wolf: keep the camp", [] { SettleWolf(false); });
+                if (Settings::Get().wolfFollow) {
+                    add("Wolf: walk with me", [] { SettleWolf(true); });
                 }
             }
-            add("Cancel", [] {});
-            const auto title = std::format("Trophy Board: rank {} ({}), {} Hunt Points", HunterRank(), RankTitle(HunterRank()), g_hunter.points);
-            if (!ShowButtons(title, labels)) {
+            if (g_q.stage[5] == 10) {
+                add("Take on the apprentice", [] { TakeApprentice(); });
+            } else if (g_q.stage[5] == 40) {
+                add("Give her jerky and a pelt", [] { GiveQuiverMakings(); });
+            }
+            if (labels.size() < 5 && g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)) {
+                add("Call the wolf", [] { CallWolf(); });
+            }
+            add("Back", [] {});
+            ShowButtons("Hunter's Ledger: what needs doing", labels);
+        }
+        std::string OfferText(std::int32_t a_q)
+        {
+            static constexpr const char* k[6] = { "",
+                "Orphans of the Pack\n\nA wolf pup watches the camp from the tree line. Win its trust with food over three days, see it through a night at camp, then raise it.\n\nReward, once its trophy hangs on the rack: wild wolves leave you be.",
+                "Beast of the Hunt\n\nSomething big is killing at the edge of the marches. Bring the rack 8 wolf or ice wolf pelts and it will show you where the trail starts.\n\nReward, once Greymantle's trophy hangs on the rack: Ghost Step, Sneak +10.",
+                "The White Stag\n\nA white stag is seen near camp at dawn, in clear weather. Stalk it unseen and decide its fate.\n\nSpare it: Stag's Blessing, health regenerates 15% faster outdoors. Hunt it: its pelt, its trophy and White Stag's Vigor, Health +50.",
+                "The Sabre Cat Pair\n\nSabre cats run in pairs, and some mates are white. Bring a Sabre Cat pelt and a Snowy Sabre Cat pelt and mount the pair here.\n\nReward: Sabre's Bite, critical hits do 15% more damage.",
+                "The Hunter's Apprentice\n\nA young hunter, Elsa, wants to learn the trade. Teach her skinning, the bow and how to make her first quiver.\n\nReward: Lore of the Hunt, and a companion who would follow you." };
+            return k[a_q];
+        }
+        void Accept(std::int32_t a_q)
+        {
+            if (!Offerable(a_q)) {
+                return;
+            }
+            Advance(a_q, 10);
+            switch (a_q) {
+            case 1:
+                ShowCount(1, kLQPup, 0, 10);
+                PlaceQuestWolf();
+                break;
+            case 2:
+                ShowCount(2, kLQWolves, std::min(g_q.q2Wolves, 8), 10);
+                break;
+            case 5:
+                PlaceApprentice();
+                break;
+            default:
+                break;
+            }
+            Notify(std::format("Hunter's Ledger: {} accepted.", kQuestName[a_q]));
+        }
+        void OfferQuest(std::int32_t a_q)
+        {
+            g_boardActs.clear();
+            g_boardActs.push_back([a_q] { Accept(a_q); });
+            g_boardActs.push_back([] {});
+            ShowButtons(OfferText(a_q), { "Accept", "Not now" });
+        }
+        std::vector<std::int32_t> Offers()
+        {
+            std::vector<std::int32_t> out;
+            for (std::int32_t q = 1; q <= 5; ++q) {
+                if (Offerable(q)) {
+                    out.push_back(q);
+                }
+            }
+            return out;
+        }
+        void OpenOffers()
+        {
+            const auto offers = Offers();
+            if (offers.size() == 1) {
+                OfferQuest(offers[0]);
+                return;
+            }
+            g_boardActs.clear();
+            std::vector<std::string> labels;
+            for (const auto q : offers) {
+                labels.push_back(kQuestName[q]);
+                g_boardActs.push_back([q] { OfferQuest(q); });
+            }
+            labels.push_back("Back");
+            g_boardActs.push_back([] {});
+            ShowButtons("New Ledger quests", labels);
+        }
+        void OpenMounts()
+        {
+            const auto m = Mountable();
+            if (m.size() == 1) {
+                Mount(m[0]);
+                return;
+            }
+            g_boardActs.clear();
+            std::vector<std::string> labels;
+            for (const auto i : m) {
+                labels.push_back(MountLabel(i));
+                g_boardActs.push_back([i] { Mount(i); });
+            }
+            labels.push_back("Back");
+            g_boardActs.push_back([] {});
+            ShowButtons("The Trophy Rack", labels);
+        }
+        void ShowLedgerPage()
+        {
+            const auto text = LedgerText();
+            g_boardActs.clear();
+            g_boardActs.push_back([] {});
+            ShowButtons(text, { "Close" });
+        }
+        // The Trophy Rack's menu (and, for older camps, the Trophy Board's): never more than six buttons
+        void OpenRackMenu(bool a_board)
+        {
+            g_boardActs.clear();
+            std::vector<std::string> labels;
+            auto add = [&](std::string a_label, std::function<void()> a_fn) {
+                labels.push_back(std::move(a_label));
+                g_boardActs.push_back(std::move(a_fn));
+            };
+            add("Hunter's Ledger", [] { ShowLedgerPage(); });
+            if (const auto n = Offers().size(); n > 0) {
+                add(std::format("New quests ({})", n), [] { OpenOffers(); });
+            }
+            if (const auto n = Mountable().size(); n > 0 && !a_board) {
+                add(n == 1 ? std::string(MountLabel(Mountable()[0])) : std::format("Mount trophies ({})", n), [] { OpenMounts(); });
+            }
+            add("Offer pelts", [] { OfferPelts(); });
+            if (HasQuestActions()) {
+                add("Quest actions", [] { OpenQuestActions(); });
+            }
+            add("Close", [] {});
+            const auto title = std::format("{}: rank {} ({}), {} Hunt Points", a_board ? "Trophy Board" : "Trophy Rack", HunterRank(), RankTitle(HunterRank()), g_hunter.points);
+            if (!ShowButtons(title, labels) && a_board) {
                 OfferPelts();
             }
         }
+        void OpenBoardMenu() { OpenRackMenu(true); }
 
         // ---- co-save (HWK2) ----
         void SaveLedger(SKSE::SerializationInterface* a_intfc)
@@ -1641,4 +2086,27 @@
             fix(g_q.beast), fix(g_q.stag), fix(g_q.apprentice);
             logger::info("Co-save: HWK2 stages {}/{}/{}/{}/{} rewards PB{} GS{} ST{} CE{} LH{}", g_q.stage[1], g_q.stage[2], g_q.stage[3], g_q.stage[4], g_q.stage[5],
                 g_q.packBond, g_q.ghostStep, g_q.stagReward, g_q.catsEye, g_q.lore);
+        }
+
+        // ---- co-save (HWK3, 0.52.0): the Trophy Rack ----
+        void SaveRack(SKSE::SerializationInterface* a_intfc)
+        {
+            if (!a_intfc->OpenRecord('HWK3', 1)) {
+                return;
+            }
+            a_intfc->WriteRecordData(g_q.mounted);
+            a_intfc->WriteRecordData(g_q.q4Sabre), a_intfc->WriteRecordData(g_q.q4Snowy);
+            a_intfc->WriteRecordData(g_q.orphansSet), a_intfc->WriteRecordData(g_q.elsaReady);
+        }
+        void LoadRack(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
+        {
+            if (a_version != 1) {
+                logger::warn("Co-save: HWK3 version {} not understood; skipped", a_version);
+                return;
+            }
+            a_intfc->ReadRecordData(g_q.mounted);
+            a_intfc->ReadRecordData(g_q.q4Sabre), a_intfc->ReadRecordData(g_q.q4Snowy);
+            a_intfc->ReadRecordData(g_q.orphansSet), a_intfc->ReadRecordData(g_q.elsaReady);
+            g_q.rackLoaded = true;
+            logger::info("Co-save: HWK3 trophies mounted {:04X}, sabre pair {}/{}, wolf truce {}, Elsa {}", g_q.mounted, g_q.q4Sabre, g_q.q4Snowy, g_q.orphansSet, g_q.elsaReady);
         }

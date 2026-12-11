@@ -50,3 +50,4 @@ python3 test_esp_0490.py
 python3 test_esp_0491.py
 python3 test_esp_0500.py
 python3 test_esp_0510.py
+python3 test_esp_0520.py

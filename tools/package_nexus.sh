@@ -13,6 +13,7 @@ CL="${COMMONLIB_PATH:-${AW_TOOLCHAIN:-/workspace/autowheel-tc}/external/CommonLi
 mkdir -p "$G/SKSE/Plugins/Hearthward-licenses"
 cp "$ROOT/build/Hearthward.dll" "$ROOT/Hearthward.ini" "$G/SKSE/Plugins/"
 cp "$ROOT/esp/Hearthward.esp" "$G/"
+cp "$ROOT/esp/Hearthward - Quests.esp" "$G/"  # 0.52.0: Elsa Wolfsong (ESL, master Skyrim.esm only)
 cp -r "$ROOT/assets/." "$G/"
 L="$G/SKSE/Plugins/Hearthward-licenses"
 cp "$ROOT/LICENSE" "$L/LICENSE-GPL-3.0.txt"

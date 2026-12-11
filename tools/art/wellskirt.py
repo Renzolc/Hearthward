@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Renzo
-"""0.49.1 (Alex, 2:07 PM: "the well looks terrible ... floating, doesnt sit well, that added bottom part has weird clipping issues"):
+"""0.49.1 (Renzo, 2:07 PM: "the well looks terrible ... floating, doesnt sit well, that added bottom part has weird clipping issues"):
 the camp well's footing. The well mesh's own stone plinth (Skyking's farm well replacer, wellbase.dds: a regular octagon, apothem
 181.5, 51 units tall, flat bottom at -34.2; the vanilla well's is a square of 192) is cut off flat, so on a slope its downhill
 side stands clear of the grass. 0.48.1-0.48.2 put a closed SQUARE wall (half-width 181) under it: its corners at 45 degrees

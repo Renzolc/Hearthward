@@ -296,6 +296,8 @@ namespace HW::Bundles
         bool g_migrateAlchBundles{ false };
 
         std::mutex  g_statusLock;
+        std::string g_ledgerCache;  // 0.52.0 the Hunter's Ledger for the Quests page (under g_statusLock)
+        bool        g_elsaInstalled = false;  // 0.52.0 Hearthward - Quests.esp is loaded (under g_statusLock)
         std::string g_status;
 
         struct Forms
@@ -332,6 +334,7 @@ namespace HW::Bundles
             RE::EffectSetting*                      setupEffect{ nullptr };
             RE::TESGlobal*                          learnedCamp{ nullptr };
             RE::TESBoundObject*                     trophyBoard{ nullptr };
+            RE::TESBoundObject*                     trophyRack{ nullptr };  // 0.52.0
             RE::TESBoundObject*                     hunterChest{ nullptr };
             RE::TESBoundObject*                     fletch{ nullptr };
             RE::TESBoundObject*                     hunterBowRack{ nullptr };
@@ -786,6 +789,12 @@ namespace HW::Bundles
         bool         LedgerOnActivate(RE::TESObjectREFR* a_ref);
         void         LedgerTick(RE::PlayerCharacter* a_player);
         void         OpenBoardMenu();
+        void         OpenRackMenu(bool a_board);
+        void         ElsaTopicEnd(RE::FormID a_info, RE::Actor* a_speaker);
+        std::string  LedgerText();
+        bool         QuestsOn();
+        void         SaveRack(SKSE::SerializationInterface* a_intfc);
+        void         LoadRack(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version);
         void         FeedWolf();
         bool         LoreOn();
         std::uint16_t QuestStage(std::int32_t a_q);
@@ -962,6 +971,9 @@ namespace HW::Bundles
             }
             if (a_kind == kNeutral && IsStarterFloor(a_it)) {
                 return false;  // 0.37.1: no hides lie around a new camp; fur rugs and rugs are crafted at the bench
+            }
+            if (a_kind == kNeutral && a_it.id == BundleLayouts::kTrophyRack && std::string_view(a_it.plugin) == "Hearthward.esp") {
+                return Settings::Get().hunterQuests;  // 0.52.0: every camp has the Trophy Rack (when the Ledger quests are on)
             }
             if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && !IsStarterFloor(a_it) && !IsCampBench(a_it) &&
                 !(a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap")) {
@@ -2392,8 +2404,8 @@ namespace HW::Bundles
                     w->Enable(false);
                 }
             }
-            if (a_kind == kHunter) {
-                LedgerOnSetUp();
+            if (a_kind == kHunter || (a_kind == kNeutral && !g_camps[kHunter].active)) {
+                LedgerOnSetUp();  // 0.52.0: the basic camp too (it has the Trophy Rack)
             }
             Sites::OnHostUp(TypeOfKind(a_kind));
             logger::info("Set up {}: centre ({:.0f},{:.0f},{:.0f}) heading {:.0f}, earthwork {:.0f} ({} probes), placed {} missing {}, cleared {}, ground level {} grass {} (stroke {})",
@@ -2428,6 +2440,9 @@ namespace HW::Bundles
                     }
                 }
                 LedgerOnPackUp();
+            }
+            if (a_kind == kNeutral && !g_camps[kHunter].active) {
+                LedgerOnPackUp();  // 0.52.0
             }
             if (a_kind == kWar) {
                 EmptyRack();
@@ -2986,7 +3001,7 @@ namespace HW::Bundles
         }
 
 #include "HunterLedger.inl"
-        bool          LoreOn() { return g_q.lore != 0 && Rested(); }
+        bool          LoreOn() { return g_q.lore != 0 && (g_q.mounted & (1u << kSlotApprentice)) && Rested(); }  // 0.52.0: once her quiver is mounted
         std::uint16_t QuestStage(std::int32_t a_q) { return g_q.stage[static_cast<std::size_t>(a_q)]; }
 
         // ---- Nomad's Caravan: travel from the hitching post ----
@@ -3904,7 +3919,7 @@ namespace HW::Bundles
                 Notify(why);
                 return;
             }
-            // 0.43.0 (Alex): a trip eats Horsefeed (cooked at any cooking pot from vegetables and fruit); none, no trip.
+            // 0.43.0 (Renzo): a trip eats Horsefeed (cooked at any cooking pot from vegetables and fruit); none, no trip.
             // 0.48.0 (GGMA-197 #11): the camp's storage counts first (and A Horse's Life's feed)
             auto*      hf = Arrange::Horsefeed();
             const auto stored = Arrange::CampFeedCount(Arrange::OwnerId('C', "4"));
@@ -3971,7 +3986,7 @@ namespace HW::Bundles
                     }
                 }
             }
-            // 0.43.0 (Alex): the camp you rode away from is broken down (its bundle back in your pack, its ground and clutter restored)
+            // 0.43.0 (Renzo): the camp you rode away from is broken down (its bundle back in your pack, its ground and clutter restored)
             std::string broke;
             for (std::int32_t k = 0; k < kKinds; ++k) {
                 auto& c = g_camps[k];
@@ -4743,8 +4758,12 @@ namespace HW::Bundles
                 }
             }
             auto status = StatusText();
+            auto ledger = QuestsOn() ? LedgerText() : std::string();
+            const bool elsa = ElsaBase() != nullptr;
             std::scoped_lock l(g_statusLock);
+            g_elsaInstalled = elsa;
             g_status = std::move(status);
+            g_ledgerCache = std::move(ledger);
         }
 
         // ---- events ----
@@ -4775,8 +4794,20 @@ namespace HW::Bundles
             RE::BSTEventSink<RE::TESHitEvent>,
             RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
             RE::BSTEventSink<RE::TESDeathEvent>,
-            RE::BSTEventSink<RE::TESSpellCastEvent>
+            RE::BSTEventSink<RE::TESSpellCastEvent>,
+            RE::BSTEventSink<RE::TESTopicInfoEvent>
         {
+            // 0.52.0 Elsa Wolfsong's follower lines
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
+            {
+                if (!a_event || !a_event->speakerRef || a_event->type != RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd || a_event->speakerRef->GetFormType() != RE::FormType::ActorCharacter) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const auto info = a_event->topicInfoFormID;
+                const auto who = a_event->speakerRef->GetFormID();
+                QueueMain([info, who] { ElsaTopicEnd(info, RE::TESForm::LookupByID<RE::Actor>(who)); });
+                return RE::BSEventNotifyControl::kContinue;
+            }
             // 0.47.0 (GGMA-187): the player casts Predator Vision's thermal power: checked that it did something (HunterLedger.inl)
             RE::BSEventNotifyControl ProcessEvent(const RE::TESSpellCastEvent* a_event, RE::BSTEventSource<RE::TESSpellCastEvent>*) override
             {
@@ -4879,6 +4910,8 @@ namespace HW::Bundles
                     if (std::ranges::find(g_camps[kind].objects, id) != g_camps[kind].objects.end()) {
                         QueueMain([kind] { UseKit(kind); });
                     }
+                } else if (base && f.trophyRack && base == f.trophyRack) {
+                    QueueMain([] { OpenRackMenu(false); });  // 0.52.0 the Trophy Rack (offers, trophies, rewards)
                 } else if (base && f.trophyBoard && base == f.trophyBoard &&
                            (std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end() || Arrange::IsFree(id))) {  // 0.32.2: a crafted board too
                     QueueMain([] { OpenBoardMenu(); });  // 0.9.0: Offer pelts / Hunter's Ledger / quest actions
@@ -4918,10 +4951,20 @@ namespace HW::Bundles
                 if (a_event->cause.get() == RE::PlayerCharacter::GetSingleton() && f.archeryTarget && g_camps[kHunter].active &&
                     a_event->target->GetBaseObject() == f.archeryTarget &&
                     std::ranges::find(g_camps[kHunter].objects, a_event->target->GetFormID()) != g_camps[kHunter].objects.end()) {
-                    QueueMain([] {
-                        RangeHit();
-                        LedgerOnRangeHit();
-                    });
+                    QueueMain([] { RangeHit(); });
+                }
+                // 0.52.0 The Hunter's Apprentice, her bow lesson: your arrows on any archery target or on game, while she watches
+                if (a_event->cause.get() == RE::PlayerCharacter::GetSingleton() && g_q.stage[5] == 30 && a_event->source) {
+                    auto* w = RE::TESForm::LookupByID<RE::TESObjectWEAP>(a_event->source);
+                    auto* tb = a_event->target->GetBaseObject();
+                    auto* ta = a_event->target->As<RE::Actor>();
+                    static auto* animal = RE::TESForm::LookupByID<RE::BGSKeyword>(0x013798);  // ActorTypeAnimal
+                    const bool target = tb && ((f.archeryTarget && tb == f.archeryTarget) ||
+                                                  (tb->GetName() && std::string_view(tb->GetName()).find("Target") != std::string_view::npos && !ta));
+                    const bool game = ta && animal && ta->HasKeyword(animal);
+                    if (w && (w->IsBow() || w->IsCrossbow()) && (target || game)) {
+                        QueueMain([] { LedgerOnRangeHit(); });
+                    }
                 }
                 if (!f.dummy) {
                     return RE::BSEventNotifyControl::kContinue;
@@ -4989,6 +5032,9 @@ namespace HW::Bundles
                         ApplyBedRest(player, bedTier);  // 0.37.2: the tier of the bed you slept in
                         Sites::CampSlept(slept, HoursNow());  // 0.37.2: +1 camp point for a night at camp (once a game day)
                     }
+                    if (kind == kHunter || kind == kNeutral || HunterAddonOn()) {
+                        LedgerOnSleep(slept);  // 0.52.0: any camp, with or without a blessing
+                    }
                     if (!player || !spell) {
                         return;
                     }
@@ -5003,9 +5049,6 @@ namespace HW::Bundles
                     gp.buffSpell = spell->GetFormID();
                     gp.buffExpires = HoursNow() + hours;
                     Notify(std::format("{}: you wake rested at camp ({} hours).", bname && *bname ? bname : spell->GetName(), static_cast<int>(hours)));
-                    if (kind == kHunter || HunterAddonOn()) {
-                        LedgerOnSleep(slept);
-                    }
                 });
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -5179,6 +5222,7 @@ namespace HW::Bundles
         f.setupEffect = ::HW::Integrations::LookupForm<RE::EffectSetting>(dh, BundleLayouts::kSetUpCampEffect, kPlugin);
         f.learnedCamp = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, BundleLayouts::kLearnedCamp, kPlugin);
         f.trophyBoard = Bound(BundleLayouts::kTrophyBoard, kPlugin);
+        f.trophyRack = Bound(BundleLayouts::kTrophyRack, kPlugin);
         f.hunterChest = Bound(BundleLayouts::kHunterChest, kPlugin);
         f.fletch = Bound(BundleLayouts::kFletchingBench, kPlugin);
         f.hunterBowRack = Bound(BundleLayouts::kHunterBowRack, kPlugin);
@@ -5207,6 +5251,7 @@ namespace HW::Bundles
         holder->AddEventSink<RE::TESSleepStartEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSleepStopEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESHitEvent>(Sinks::Get());
+        holder->AddEventSink<RE::TESTopicInfoEvent>(Sinks::Get());  // 0.52.0
         holder->AddEventSink<RE::TESMagicEffectApplyEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESDeathEvent>(Sinks::Get());
         holder->AddEventSink<RE::TESSpellCastEvent>(Sinks::Get());  // 0.47.0 GGMA-187
@@ -5432,6 +5477,7 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(learned);
         }
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
+        SaveRack(a_intfc);  // 0.52.0 the Trophy Rack ('HWK3')
         SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWY1'; 0.37.2 wrote it as 'HWP1', which the lairs' own record also uses)
         if (a_intfc->OpenRecord('HWT1', 1)) {  // 0.37.2: pelts offered, by kind, and the hides hanging on the boards
             for (const auto n : g_peltS.n) {
@@ -5527,6 +5573,10 @@ namespace HW::Bundles
         }
         if (a_type == 'HWY1') {
             LoadCatsEye(a_intfc, a_version);
+            return true;
+        }
+        if (a_type == 'HWK3') {
+            LoadRack(a_intfc, a_version);
             return true;
         }
         if (a_type == 'HWK2') {
@@ -5846,6 +5896,16 @@ namespace HW::Bundles
     {
         std::scoped_lock l(g_statusLock);
         return g_status;
+    }
+    bool ElsaInstalled()
+    {
+        std::scoped_lock l(g_statusLock);
+        return g_elsaInstalled;
+    }
+    std::string CachedHunterLedger()
+    {
+        std::scoped_lock l(g_statusLock);
+        return g_ledgerCache;
     }
 
     // 0.7.2 debug menu
@@ -6680,7 +6740,7 @@ namespace HW::Bundles
         return out;
     }
     // 0.31.6 test mode: pack the standing camp away (no kit back) and pitch it again here, so the clearing and the ground
-    // placement run on the real spot (the RockShelf under Alex's camp); TestPlacement then checks the result
+    // placement run on the real spot (the RockShelf under Renzo's camp); TestPlacement then checks the result
     std::vector<std::array<std::string, 3>> TestReplaceCamp()
     {
         std::vector<std::array<std::string, 3>> out;

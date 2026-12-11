@@ -1,5 +1,5 @@
 Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (SE 1.5.97, AE 1.6.640+, 1.7.x)
-Version 0.42.0
+Version 0.52.0
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify
@@ -61,3 +61,9 @@ UNINSTALLING
   Empty Lair Storage and any site chests, set bPrepareUninstall=1 in SKSE/Plugins/Hearthward.ini and load
   your save: standing lairs and camps are packed up and everything they cleared is put back.
   Wait a few seconds, save, then remove the mod.
+
+ELSA WOLFSONG (optional component of the installer)
+  Hearthward - Quests.esp is an ESL plugin (master: Skyrim.esm only) with Elsa Wolfsong, the Hunter's Apprentice: a follower and, after her
+  lessons, a wife (wear the Amulet of Mara, then ask "Interested in me, are you?"). It changes no vanilla record. Skip the component and the
+  apprentice stays an unnamed hunter. Her voice is "Malin" (Malin - Professional Commercial), a stock voice from the ElevenLabs Voice
+  Library, generated on a paid ElevenLabs plan. Her look uses vanilla assets only; mods for a different look are optional (see README.md).

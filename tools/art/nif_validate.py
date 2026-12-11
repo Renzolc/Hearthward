@@ -14,7 +14,7 @@ def check(path):
     n = nif.parse(path); b = n['b']; B = n['blocks']; T = [t for t, _, _ in B]
     if n['bsver'] != 100: p.append(f"bsver {n['bsver']}")
     ok_types = {'BSFadeNode', 'BSXFlags', 'BSTriShape', 'BSLightingShaderProperty', 'BSShaderTextureSet', 'bhkCollisionObject', 'bhkRigidBody',
-                'bhkListShape', 'bhkBoxShape', 'bhkConvexTransformShape', 'NiAlphaProperty'}
+                'bhkListShape', 'bhkBoxShape', 'bhkConvexTransformShape', 'NiAlphaProperty', 'NiNode'}
     for t in set(T) - ok_types: p.append('unexpected block type ' + t)
     for i, (t, o, sz) in enumerate(B):
         if t == 'BSXFlags' and sz != 8: p.append(f'{i} BSXFlags size {sz}')
@@ -45,6 +45,12 @@ def check(path):
             r_ = struct.unpack_from('<f', b, o + 4)[0]; he = struct.unpack_from('<3f', b, o + 16)
             if not (0 < r_ <= 0.1 + 1e-6) or min(he) <= 0: p.append(f'{i} box radius {r_} / half extents {he}')
         if t == 'NiAlphaProperty' and sz != 15: p.append(f'{i} NiAlphaProperty size {sz}')
+        if t == 'NiNode':   # 0.52.0 the Trophy Rack's slot nodes: NiAVObject (no properties in SSE) + children + effects
+            r = nif.R(b, o); r.u('I'); ne = r.u('I'); r.o += 4 * ne; r.u('i'); r.u('I'); r.u('13f'); r.u('i')
+            nc = r.u('I'); kids = struct.unpack_from('<%di' % nc, b, r.o) if nc else (); r.o += 4 * nc; nf = r.u('I'); r.o += 4 * nf
+            if r.o - o != sz: p.append(f'{i} NiNode size {sz} != {r.o - o}')
+            for k in kids:
+                if not (0 <= k < len(B) and T[k] in ('BSTriShape', 'NiNode')): p.append(f'{i} NiNode child ref {k}')
     # root: BSFadeNode with the collision object (when there is one) in its collision slot
     r = nif.R(b, B[0][1]); r.u('I'); ne = r.u('I'); r.o += 4 * ne; r.u('i'); r.u('I'); r.u('13f'); coll = r.u('i')
     has_shape = 'bhkRigidBody' in T

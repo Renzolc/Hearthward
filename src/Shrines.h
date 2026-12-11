@@ -21,7 +21,7 @@
 #include <cstdint>
 #include <string>
 
-// 0.50.0 Wintersun support, built into Hearthward (Alex: "upon praying to a shine unlocks it for crafting at camp, also unlock a prayer mat
+// 0.50.0 Wintersun support, built into Hearthward (Renzo: "upon praying to a shine unlocks it for crafting at camp, also unlock a prayer mat
 // for wintersun that boosts favor gain when praying on it by 10x"; "no this is built into hearthward"). Wintersun is found at run time
 // (Integrations::Mod::kWintersun); nothing of it is a master and none of its files is changed.
 //  * Unlocks: praying at a deity's shrine (activating any of that deity's shrine activators, or Wintersun's worship-request effect landing

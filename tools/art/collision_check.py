@@ -100,4 +100,8 @@ if __name__ == '__main__':
             total += len(P); print(('FAIL ' if P else 'ok   ') + os.path.basename(p), len(chain_types(n)), 'blocks', g, *P)
     p = os.path.join(d, 'meshes', 'Renzo', 'Hearthward', 'TrophyBoard.nif'); n = nif.parse(p); P = []
     vanilla_compare(n, van, P); total += len(P); print(('FAIL ' if P else 'ok   ') + 'TrophyBoard.nif', len(chain_types(n)), 'blocks', *P)
+    p = os.path.join(d, 'meshes', 'Renzo', 'Hearthward', 'TrophyRack.nif')   # 0.52.0
+    if os.path.exists(p):
+        n = nif.parse(p); P = []
+        vanilla_compare(n, van, P); total += len(P); print(('FAIL ' if P else 'ok   ') + 'TrophyRack.nif', len(chain_types(n)), 'blocks', *P)
     print('collision_check:', total, 'problem(s)'); sys.exit(1 if total else 0)

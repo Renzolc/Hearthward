@@ -178,7 +178,7 @@ namespace HW::Arrange
             }
         }
         // 0.37.1: the standing brazier (WhiteRun's WRBrazier01) stands 80 below its origin to 41 above it. A mod in the load order
-        // can rewrite the record's OBND (Alex's showed a buried bowl with its flame several feet up: the record said 0..121 while
+        // can rewrite the record's OBND (Renzo's showed a buried bowl with its flame several feet up: the record said 0..121 while
         // the mesh is still -80..41). A piece whose mesh we know takes its bottom and top from the vanilla mesh, not from the
         // record. tests/test_preset_overlap.py and hw_model_bounds.json agree with these numbers.
         bool KnownMeshZ(RE::TESForm* a_base, float& a_minZ, float& a_maxZ)
@@ -213,7 +213,7 @@ namespace HW::Arrange
                 a_maxZ = 40.0f;
                 return true;
             }
-            // 0.49.1 (Alex, 2:17 PM: "the crafting bench also floats"): the Builder Workbench (HW_BuilderCamp, the Hearthfire carpenter's bench
+            // 0.49.1 (Renzo, 2:17 PM: "the crafting bench also floats"): the Builder Workbench (HW_BuilderCamp, the Hearthfire carpenter's bench
             // _BYOH\Furniture\CraftingWorkbench01.nif) has its legs at z 0 and its top at 63.3, but its record's OBND says -34..64 (and the
             // wrong x/y). A pitch lays it with its origin on the floor (right), then the flush audit measured a 34-unit "penetration" from
             // the record's bottom and raised it 34 units off the floor. Its support level is the mesh's own: 0.

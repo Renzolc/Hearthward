@@ -61,6 +61,8 @@ namespace HW::Bundles
     void        ClearSleepBuff();  // one Hearthward after-sleep buff at a time: a lair blessing replaces a camp buff
     std::string StatusText();      // main thread
     std::string CachedStatus();
+    bool        ElsaInstalled();  // 0.52.0: Hearthward - Quests.esp is loaded
+    std::string CachedHunterLedger();  // 0.52.0: the Hunter's Ledger (quests, counts, rewards); empty when the quests are off
 
     // 0.7.2 debug menu (main thread). a_kind: 0 Hunter, 1 War, 2 Roost, 3 Caravan.
     void         DebugGive(std::int32_t a_kind);   // one bundle into the pack (none if you already carry one)

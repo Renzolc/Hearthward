@@ -235,7 +235,7 @@ EXTRA_PIECES = [
     (0x093A89, 'Skyrim.esm', 'WHfirebrazier01', 'Windhelm brazier', 'Lights II', [(IR, 4), (FW, 1)], 'STAT', 'Architecture\\Windhelm\\WHfirebrazier01.nif',
      [(0x0CD824, -10), (0x0BBAE5, 40)]),
 ]
-# 0.50.0 (Alex: "upon praying to a shrine unlocks it for crafting at camp, also unlock a prayer mat for wintersun that boosts favor gain
+# 0.50.0 (Renzo: "upon praying to a shrine unlocks it for crafting at camp, also unlock a prayer mat for wintersun that boosts favor gain
 # when praying on it by 10x"). A camp shrine is the deity's real shrine activator (the Nine Divines' from Skyrim.esm, the rest Wintersun's
 # own, looked up by name at run time: no master), so worship, blessings and favor go through Wintersun exactly as at a shrine in the world.
 # Same deities, ids, scale and height as the lair's centre shrine (src/Layouts.h kDeities). A pedestal shrine stands on the vanilla

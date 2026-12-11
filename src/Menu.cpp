@@ -833,6 +833,17 @@ namespace HW::Menu
                 }
                 ImGui::Separator();
             }
+            if (const auto hl = Bundles::CachedHunterLedger(); !hl.empty()) {  // 0.52.0
+                ImGui::SeparatorText("Hunter's Ledger");
+                ImGui::TextWrapped("%s", hl.c_str());
+                ImGui::TextDisabled("Quests are offered and trophies mounted at the Trophy Rack, in every camp.");
+                if (Bundles::ElsaInstalled()) {  // 0.52.0: Hearthward - Quests.esp
+                    ImGui::TextWrapped("Elsa Wolfsong (The Hunter's Apprentice): once her lessons are done she is a follower you can recruit and dismiss by talking to her. "
+                                       "She can also be married: wear the Amulet of Mara and ask \"Interested in me, are you?\"; the vanilla courting and Temple of Mara wedding follow. "
+                                       "Her look can be swapped for one from your own mods (see the README, Elsa Wolfsong's appearance).");
+                }
+                ImGui::Separator();
+            }
             ImGui::TextWrapped("Rank, rested buffs, quests and upgrades of every Hearthward site. Read-only: build, hand in and tend at each site's board.");
             for (std::size_t i = 0; i < view.size(); ++i) {
                 const auto& v = view[i];

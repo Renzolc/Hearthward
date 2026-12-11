@@ -1,4 +1,4 @@
-// 0.48.2 (Alex, 1:16-1:18 PM: "stuff needs to sit on the foundation, not sink thru it"; "first do the ground flattening, THEN the
+// 0.48.2 (Renzo, 1:16-1:18 PM: "stuff needs to sit on the foundation, not sink thru it"; "first do the ground flattening, THEN the
 // foundation spawns in, then everything else"). Root cause in the 0.48.1 log: the gap "measure" cast rays up from the floor and took
 // the first face of the piece's collision it met. Between a bed's or a grindstone's legs that face is the underside of the frame, and
 // once a piece had been lowered the rays started inside it and met its top: each measure found a new "gap" (bed 15.5, then 2.8,

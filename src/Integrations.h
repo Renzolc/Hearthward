@@ -20,7 +20,7 @@
 #include <cstdint>
 #include <string_view>
 
-// 0.50.0 (Alex: "hearthward has built in support for various mods i told you about, intergrate that support in the SKSE menu"): one place
+// 0.50.0 (Renzo: "hearthward has built in support for various mods i told you about, intergrate that support in the SKSE menu"): one place
 // that knows every mod Hearthward works with. Each is found at run time (a plugin by name, an SKSE DLL by its module) and has an on / off
 // switch on the Mod Support page ([Integrations] b<Key> in Hearthward.ini, default on). A mod switched off is treated exactly as if it were
 // not installed: every Hearthward lookup of its plugin goes through LookupForm / LookupModByName below and finds nothing, and its DLL is
