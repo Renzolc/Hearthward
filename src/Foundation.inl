@@ -795,6 +795,104 @@ bool StairSettleNow(RE::FormID a_id)
     return it != g_free.end() && StairPieceKind(it->second) && StairSettleOne(a_id, it->second);
 }
 
+// 0.53.0 the Hunter's Totem's spot (src/TotemSlotMath.h): on the ground outside the foundation like the well and the hitching post, at
+// its own angle round the camp (38 degrees round from the stairs, on the hitching post's side), clear of every slot spot, the stairs
+// and the stair pieces. It is a basic camp piece (Bundles), not a crafted one, so Bundles hands it here every 2 s once the ground is
+// levelled and the foundation is in (SurfacesReady), the same order the well and the hitching post wait for.
+float TotemPieceR(std::string_view a_group)
+{
+    if (a_group == "halls") return 560.0f;
+    if (a_group == "planters") return 170.0f;
+    if (a_group == "lights") return 40.0f;
+    if (a_group == "seats" || a_group == "decor" || a_group == "totem") return 70.0f;
+    if (a_group == "chopping block" || a_group == "training dummy") return 60.0f;
+    return 110.0f;
+}
+std::vector<TotemSlot::Circle> TotemPieces(bool a_stairs)
+{
+    std::vector<TotemSlot::Circle> v;
+    for (const auto& g : SlotGroups()) {
+        const std::string_view n = g.name;
+        if (n == "ward bubble" || n == "cooking" || n == "fire pit" || (a_stairs && (n == "well" || n == "hitching post"))) {
+            continue;  // the bubble is over everything; the well and the post go to the stairs' foot (StairPieces) on a raised foundation
+        }
+        for (const auto& sp : g.spots) {
+            v.push_back({ sp.x, sp.y, TotemPieceR(n) });
+        }
+    }
+    return v;
+}
+std::unordered_map<RE::FormID, RE::NiPoint3> g_totemSettled;
+std::string                                  g_totemNote;  // the last spot, for the test mode and the report
+bool TotemTarget(std::uint32_t a_owner, RE::TESObjectREFR* a_r, RE::NiPoint3& a_at, float& a_yaw, TotemSlot::Pick& a_pick)
+{
+    const auto it = g_found.find(a_owner);
+    if (!a_r || it == g_found.end()) {
+        return false;
+    }
+    const auto& s = it->second;
+    const float R = FM::Radius(s.tier);
+    RE::NiPoint3 foot;
+    float        sy = 0.0f, side = 0.0f;
+    const bool   stairs = StairFoot(a_owner, foot, sy, side);
+    const float  stairDeg = stairs ? std::fmod((sy - s.heading) * 180.0f / kPi + 720.0f, 360.0f) : std::numeric_limits<float>::quiet_NaN();
+    a_pick = TotemSlot::Choose(R, stairDeg, side, Plinth::FootDist(R), TotemPieces(stairs));
+    float wx = 0.0f, wy = 0.0f;
+    ToWorld(s.heading, a_pick.x, a_pick.y, wx, wy);
+    a_at = { s.center.x + wx, s.center.y + wy, s.center.z };
+    a_yaw = s.heading + a_pick.deg * kPi / 180.0f;
+    // the ground: the footing's lowest and highest (17 rays over r 32), then each of the six stones (src/TotemSlotMath.h BaseZ)
+    float land = 0.0f, hit = 0.0f, lo = std::numeric_limits<float>::quiet_NaN();
+    const float hi = StairGroundZ(a_r, a_at.x, a_at.y, a_yaw, 32.0f, s.center.z, land, hit, true, &lo);
+    float stoneLo = std::numeric_limits<float>::infinity();
+    for (const float deg : { 66.0f, 108.0f, 146.0f, 214.0f, 252.0f, 294.0f }) {  // tools/art/totempole.py STONE_ANG on the 64 x 38 ellipse
+        const float a = deg * kPi / 180.0f;
+        float       ox = 0.0f, oy = 0.0f;
+        ToWorld(a_yaw, 64.0f * std::sin(a), -38.0f * std::cos(a), ox, oy);
+        float l2 = 0.0f, h2 = 0.0f, lo2 = std::numeric_limits<float>::quiet_NaN();
+        StairGroundZ(a_r, a_at.x + ox, a_at.y + oy, a_yaw, 14.0f, s.center.z, l2, h2, true, &lo2);
+        if (std::isfinite(lo2)) {
+            stoneLo = std::min(stoneLo, lo2);
+        }
+    }
+    const float ground = TotemSlot::BaseZ(lo, hi, std::isfinite(stoneLo) ? stoneLo : std::numeric_limits<float>::quiet_NaN());
+    a_at.z = ground + BottomOffset(a_r);
+    g_totemNote = std::format("camp frame ({:.0f}, {:.0f}) at {:.0f} degrees, {:.0f} from the centre ({} foundation, radius {:.0f}{}), clearance {:.0f}{}; ground: footing {:.1f}..{:.1f}, stones' lowest {:.1f}, set on {:.1f}",
+        a_pick.x, a_pick.y, a_pick.deg, std::hypot(a_pick.x, a_pick.y), s.plinth ? "raised" : "flat", R, stairs ? std::format(", stairs at {:.0f}", stairDeg) : std::string(),
+        a_pick.clear, a_pick.ok ? "" : " (NO spot with 30 clear: the most open one)", lo, hi, stoneLo, ground);
+    return std::isfinite(a_at.z);
+}
+bool TotemSettleOne(std::uint32_t a_owner, RE::FormID a_id)
+{
+    auto* r = Ref(a_id);
+    if (!r || r->IsDisabled() || !r->Is3DLoaded()) {
+        return false;
+    }
+    RE::NiPoint3    at;
+    float           yaw = 0.0f;
+    TotemSlot::Pick pk;
+    if (!TotemTarget(a_owner, r, at, yaw, pk)) {
+        return false;
+    }
+    if (const auto st = g_totemSettled.find(a_id); st != g_totemSettled.end() && std::hypot(st->second.x - at.x, st->second.y - at.y) < 2.0f &&
+                                                   st->second.z >= at.z && st->second.z - at.z < 3.0f) {
+        at.z = st->second.z;  // as the well: a later reading a little lower keeps the settled height
+    }
+    const auto p = r->GetPosition();
+    if (std::hypot(p.x - at.x, p.y - at.y) < 6.0f && std::abs(p.z - at.z) < 1.0f && std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) < 0.02f) {
+        g_totemSettled[a_id] = at;
+        return true;
+    }
+    r->SetPosition(at);
+    r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, yaw });
+    PinStatic(r);
+    Sync3D(r);
+    Changed(r, &p);
+    g_totemSettled[a_id] = at;
+    logger::info("Foundation: Hunter's Totem ({:08X}) set outside the foundation: {} (it was {:.0f} away)", a_id, g_totemNote, p.GetDistance(at));
+    return true;
+}
+
 // the move key leaves these where they are
 bool FoundIsPart(RE::FormID a_id)
 {

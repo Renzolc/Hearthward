@@ -47,7 +47,7 @@ assert struct.unpack('<I', g(b'RNAM')[0])[0] == 0x013746 and struct.unpack('<I',
 assert len(g(b'PNAM')) == 4 and len(g(b'NAM9')[0]) == 76 and len(g(b'NAMA')[0]) == 16
 assert struct.unpack('<I', g(b'DOFT')[0])[0] == 0x01000802 and g(b'FULL')[0] == b'Elsa Wolfsong\0'
 assert [struct.unpack('<I', d)[0] for d in g(b'PNAM')] == [0x040228, 0x0E4DA1, 0x0EAA75, 0x0EC1B2]  # ice-blue eyes, brows 7, Nord hair 18, marks
-vt = by[('VTYP', 0x01000801)][4]; assert dict(vt)[b'DNAM'] == b'\x03'  # allows default dialogue, female
+vt = by[('VTYP', 0x01000801)][4]; assert dict(vt)[b'DNAM'] in (b'\x03', b'\x02')  # female (0.53.0: 02, no default dialogue; tests/test_esp_0530.py)
 q = by[('QUST', 0x01000803)][4]; assert struct.unpack_from('<H', dict(q)[b'DNAM'])[0] & 1, 'start game enabled'
 # DIALs
 dials = {r[1]: r for r in recs if r[0] == 'DIAL'}

@@ -20,6 +20,7 @@
 #include "WardFx.h"
 #include "WardMath.h"
 #include "WellMath.h"
+#include "TotemSlotMath.h"  // 0.53.0
 #include "PlaceId.h"
 #include "KeyMap.h"
 #include "Sounds.h"
@@ -2299,6 +2300,15 @@ namespace HW::Arrange
         // ground) and cleared just past it (its stair sides are cleared by the plinth itself)
         a_flat = r + Plinth::kLevelMargin, a_clear = r + Plinth::kClearMargin;
     }
+    bool SettleTotem(std::uint32_t a_owner, RE::FormID a_ref)
+    {
+        if (!SurfacesReady(clock::now())) {
+            return false;  // the ground's levelling and the foundation first, as the well and the hitching post
+        }
+        return TotemSettleOne(a_owner, a_ref);
+    }
+    void        TotemForget() { g_totemSettled.clear(); }
+    std::string TotemSpotNote() { return g_totemNote; }
     float FoundationRadius(std::uint32_t a_owner)
     {
         const auto it = g_found.find(a_owner);

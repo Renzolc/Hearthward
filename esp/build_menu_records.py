@@ -52,6 +52,11 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              (0xDA1, 0xDA1), (0xDA8, 0xDA8), (0xDBA, 0xDBA), (0xDD1, 0xDD1), (0xDD4, 0xDD5), (0xDD8, 0xDD8), (0xE17, 0xE17), (0xE1A, 0xE1A),
              (0xE1D, 0xE1F), (0xE24, 0xE27), (0xE63, 0xE63), (0xE65, 0xE65), (0xE68, 0xE68), (0xE84, 0xE85), (0xE87, 0xE88), (0xEAD, 0xEAE),
              (0xEB4, 0xEB5), (0xEB8, 0xEB8), (0xF81, 0xF81), (0xF84, 0xF85), (0xF88, 0xF88)]
+# 0.53.0: ids the pelt system's removal released but that an older save can still name (placed hanging hides, pelts carried in
+# the inventory): kept out of the pool so they never come back as a different record. The two Trophy Board recipes (0xBDF,
+# 0xBE0) went back to the pool: nothing in a save points at a recipe.
+#   0x8FC-0x8FF STAT HW_PeltHangGrey/Light/Dark/Tawny, 0xF40 MISC HW_GreymantlePelt, 0xF41 MISC HW_WhiteStagPelt
+QUARANTINED_IDS = {0x8FC, 0x8FD, 0x8FE, 0x8FF, 0xF40, 0xF41}
 # 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Renzo: the
 # Imperial pieces need the Legion, the Stormcloak banner the Stormcloaks, the Blood chalice the Bloodstone Chalice). One GLOB a
 # gate, kept by the DLL (src/BuildKits.inl GateTick, from the quest's executed stages: nothing is hard-wired to a DLC master);
@@ -109,7 +114,7 @@ FOUND_MATERIALS = [  # (name, preview model, OBND, [(rank, cost) Small, Medium, 
     ('Nordic carved stone', 'Dungeons\\Nordic\\Exterior\\NorTmpExtPlatMid02.nif', [-256, -256, 0, 256, 256, 0],
      [(2, [(QUARRIED, 12), (IRON, 6), (STEEL, 4)]), (3, [(QUARRIED, 20), (IRON, 10), (STEEL, 8)]), (4, [(QUARRIED, 30), (STEEL, 16), (CORUNDUM, 4)])]),
     ('Pelt-covered wood', 'Clutter\\Pelts\\PeltFloor01.nif', [-96, -96, 0, 96, 96, 0],
-     [(1, [(FW, 10), (LEATHER, 2), (WOLFPELT, 2)]), (2, [(FW, 18), (LEATHER, 4), (WOLFPELT, 3)]), (3, [(FW, 30), (LEATHER, 6), (WOLFPELT, 5)])]),
+     [(1, [(FW, 10), (LEATHER, 5)]), (2, [(FW, 18), (LEATHER, 8)]), (3, [(FW, 30), (LEATHER, 12)])]),  # 0.53.0: leather instead of wolf pelts (no recipe since 0.47.0)
 ]
 FOUND_SIZES = ['small', 'medium', 'large']
 FOUND_MESH_FLOORS = ['Dirt', 'Wood', 'Flagstone', 'Dressed', 'Nordic']  # tools/art/foundation.py SHIP_FLOORS
@@ -130,7 +135,10 @@ RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater',
                    # 0.48.0 (GGMA-197 #14): Rugs only. The plank floors, the three platforms and the crafted hide lean-to have no recipe;
                    # one already built is taken down with its materials refunded (src/Slots.inl RetiredSweep). The basic camp's own lean-to stays.
                    'WRIntFloorMid01', 'WRIntFloorMid02', 'StockadeScaffoldTop4Sided01', 'StockadeScaffoldTop2Sided02',
-                   'NorTmpExtPlatFloorRaised01CutStone', 'StockadeLeanTo01'}
+                   'NorTmpExtPlatFloorRaised01CutStone', 'StockadeLeanTo01',
+                   # 0.53.0: the pelt system is gone; the Trophy Board has no recipe (its token stays: catalog indices are saved) and a
+                   # built one is taken down with its materials refunded (src/Slots.inl RetiredSweep)
+                   'HW_TrophyBoard'}
 # 0.47.0 (GGMA-196 #10): the pelt-covered foundations have no recipe (a saved one becomes the wood plank foundation of its size,
 # src/FoundationMath.h Migrate); their tokens stay in kFoundDefs
 RETIRED_FOUND_MATERIALS = {'Pelt-covered wood'}
@@ -295,6 +303,7 @@ def records(B):
     idf = HERE / 'build_ids.json'
     ids = json.loads(idf.read_text()) if idf.exists() else {}
     used = set(ids.values())
+    used |= QUARANTINED_IDS  # 0.53.0
     get = lambda k: alloc(ids, k, None, used)
     kw_kit = get('KYWD:HW_BuildKit')
     # 0.47.0: the retired Hall Furniture and Add-ons keywords' ids carry Camp Utilities and Wards (keywords are never saved)
@@ -504,12 +513,7 @@ def records(B):
             out['STAT'].append(B.stat(fid, edid, f'Renzo\\Hearthward\\Foundation\\HWFoundation{sz}{fl}.nif', [-r, -r, -d, r, max(r, yend), 12]))
             row.append(fid)
         found_mesh.append(row)
-    # 0.44.0 the Trophy Board's hanging hides (tools/art/trophyboard.py), one STAT per tint
-    hides = []
-    for nm in ['Grey', 'Light', 'Dark', 'Tawny']:
-        fid = get(f'STAT:HW_PeltHang{nm}')
-        out['STAT'].append(B.stat(fid, f'HW_PeltHang{nm}', f'Renzo\\Hearthward\\Pelts\\HWPeltHang{nm}.nif', [-26, -9, -50, 26, 1, 6]))
-        hides.append(fid)
+    # 0.53.0: the Trophy Board's hanging hides (HW_PeltHang*, 0.44.0) are gone with the pelt offerings
     # 0.48.1 (GGMA-198 #1): the camp well's stone skirt (tools/art/wellskirt.py), the well's extra (src/CatalogDefs.inl)
     fid = get('STAT:HW_WellSkirt')
     out['STAT'].append(B.stat(fid, 'HW_WellSkirt', 'Renzo\\Hearthward\\WellSkirt.nif', [-180, -180, -140, 180, 180, -20]))
@@ -564,11 +568,6 @@ def records(B):
               f'constexpr std::uint32_t kHasWintersunGlob = 0x{G_HAS_WINTERSUN:03X};  // HW_HasWintersun', '']
     gpl = ''.join((ROOT / 'src' / 'Building.inl').read_text().splitlines(keepends=True)[:18]) + '\n'
     (ROOT / 'src' / 'BuildKitDefs.inl').write_text(gpl + '\n'.join(lines))
-    # 0.44.0 the Trophy Board's hanging hides (Hearthward.esp STAT), for Bundles.cpp
-    (ROOT / 'src' / 'PeltHides.inl').write_text(gpl + '\n'.join([
-        '// Generated by esp/build_menu_records.py (0.44.0). Do not edit.', '#pragma once',
-        '// the Trophy Board\'s hanging hides (Hearthward.esp STAT, tools/art/trophyboard.py): grey, pale, dark, tawny',
-        'constexpr std::uint32_t kPeltHideGrey = 0x%03X, kPeltHidePale = 0x%03X, kPeltHideDark = 0x%03X, kPeltHideTawny = 0x%03X;' % tuple(hides), '']))
     js = {'$schema': 'https://raw.githubusercontent.com/Exit-9B/CraftingCategories/main/docs/CraftingCategories.schema.json',
           'sections': {'HEARTHWARD': {'priority': 5, 'keywords': ['HW_BuildKit'], 'icon': {'source': 'skyui/icons_item_psychosteve.swf', 'label': 'default_misc'}}},
           'categories': {name: {'section': 'HEARTHWARD', 'keywords': [f'HW_BuildCat_{f}']} for f, name in FOLDER_NAMES}}

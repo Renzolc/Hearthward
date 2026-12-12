@@ -38,6 +38,8 @@ CXXFLAGS=${HW_CXXFLAGS:-}   # e.g. -stdlib=libc++ -I<llvm>/include/c++/v1 -L<llv
 /tmp/hw_test_ward_math
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_well_math test_well_math.cpp
 /tmp/hw_test_well_math
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_totem_slot test_totem_slot.cpp
+/tmp/hw_test_totem_slot
 python3 ../tools/check_records.py
 python3 test_guide.py
 python3 test_preset_overlap.py
@@ -51,3 +53,4 @@ python3 test_esp_0491.py
 python3 test_esp_0500.py
 python3 test_esp_0510.py
 python3 test_esp_0520.py
+python3 test_esp_0530.py

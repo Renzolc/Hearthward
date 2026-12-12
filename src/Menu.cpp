@@ -756,34 +756,23 @@ namespace HW::Menu
                 }
                 Help("Marks the current step of The Hearthward Road done, this save only. It does not place pieces or found a base; it only advances the road tracker.");
             }
-            ImGui::SeparatorText("Trophy board (Hunt Points)");
+            ImGui::SeparatorText("Hunter's Totem (rank)");
             {
-                ImGui::TextDisabled("Hunt Points %d.", Bundles::DebugHuntPoints());
-                for (const int add : { 10, 50, 200 }) {
-                    ImGui::PushID(3100 + add);
-                    if (ImGui::Button(std::format("+{} Hunt Points", add).c_str())) {
-                        Dbg::Run([add] {
-                            Bundles::DebugSetHuntPoints(Bundles::DebugHuntPoints() + add);
-                            Dbg::SetLast(std::format("Hunt Points {}", Bundles::DebugHuntPoints()));
+                ImGui::TextDisabled("Totem height %d of 5, Hunter rank %d.", Bundles::DebugTotemLevel(), Bundles::DebugHunterRank());
+                for (int lv = 0; lv <= 5; ++lv) {
+                    ImGui::PushID(3100 + lv);
+                    if (ImGui::Button(std::format("Height {}", lv).c_str())) {
+                        Dbg::Run([lv] {
+                            Bundles::DebugSetTotemLevel(lv);
+                            Dbg::SetLast(std::format("Hunter's Totem height {}", Bundles::DebugTotemLevel()));
                         });
                     }
-                    ImGui::SameLine();
+                    if (lv < 5) {
+                        ImGui::SameLine();
+                    }
                     ImGui::PopID();
                 }
-                if (ImGui::Button("Hunt Points to 0")) {
-                    Dbg::Run([] {
-                        Bundles::DebugSetHuntPoints(0);
-                        Dbg::SetLast("Hunt Points 0");
-                    });
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Spawn test pelts (3 of each)")) {
-                    Dbg::Run([] {
-                        Bundles::DebugGivePelts(3);
-                        Dbg::SetLast("3 of each pelt added");
-                    });
-                }
-                Help("Offering pelts at a crafted trophy board gives Hunt Points. This is an add-on, not a separate camp type.");
+                Help("0.53.0: sets the Hunter's Totem's height (and so the Hunter rank) by mounting the first tiers in the Ledger order and taking the rest down. Quest progress is not changed; this is for testing the totem's look and the rank's add-ons. Old Hunt Points are cleared.");
             }
         }
 
@@ -931,7 +920,7 @@ namespace HW::Menu
             ImGui::TextDisabled("Hearthward " HW_VERSION_STRING);
             ImGui::SeparatorText("Camp rank and points");
             ImGui::TextWrapped("%s", Sites::CampPointsLine().c_str());
-            Note("Rank I at 5 points, II at 15, III at 30, IV at 50, V at 80. Points: 2 for the first time you build each kind of piece, 1 for sleeping at camp 6 hours or more (once a day), 5 for finishing a quest that opens a piece, and pelts at the Trophy Board (wolf or fox 2, ice wolf 3, bear 4, snow bear or sabre cat 6, snowy sabre cat 8; Greymantle and White Stag 25). The Trophy Board, bedroll, lean-to, chest, hitching post, cooking pot and tanning rack need no rank.");
+            Note("Rank I at 5 points, II at 15, III at 30, IV at 50, V at 80. Points: 2 for the first time you build each kind of piece, 1 for sleeping at camp 6 hours or more (once a day), 5 for finishing a quest that opens a piece. The bedroll, lean-to, chest, hitching post, cooking pot and tanning rack need no rank.");
             {
                 // 0.38.0: Alchemy totems (camp brews worth double) and the garden planters' plots
                 const auto garden = Arrange::GardenStatus();

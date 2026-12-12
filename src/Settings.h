@@ -232,7 +232,6 @@ namespace HW
         float       autoTestFlatY{ 0.0f };
         int   hunterRankPoints[6]{ 0, 5, 15, 30, 50, 80 };
         float hunterSkinTime[6]{ 0.75f, 0.70f, 0.65f, 0.60f, 0.55f, 0.50f };
-        float hunterExtraHide[6]{ 0.10f, 0.12f, 0.15f, 0.18f, 0.22f, 0.25f };
         float hunterBowDmg[6]{ 0.f, 5.f, 8.f, 12.f, 15.f, 20.f };
         float hunterStamina[6]{ 0.f, 10.f, 10.f, 15.f, 15.f, 20.f };
         float hunterDraw[6]{ 0.f, 0.f, 8.f, 12.f, 15.f, 20.f };

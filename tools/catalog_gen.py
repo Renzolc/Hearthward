@@ -82,9 +82,9 @@ PIECES = [
     ('Rug04', 'Rug', 'Floors I', [(LN, 2), (LS, 1)]),
     ('Rug09', 'Long runner', 'Floors I', [(LN, 3), (LS, 1)]),
     ('RugRound01', 'Round rug', 'Floors I', [(LN, 3)]),
-    ('PeltFloor01', 'Fur rug', 'Floors I', [(WP, 1), (LS, 1)]),
-    ('PeltFloor02', 'Fur rug, dark', 'Floors I', [(WP, 1), (LS, 1)]),
-    ('PeltFloor03', 'Fur rug, large', 'Floors I', [(WP, 2), (LS, 1)]),
+    ('PeltFloor01', 'Fur rug', 'Floors I', [(LE, 2), (LS, 1)]),  # 0.53.0: leather, not a wolf pelt
+    ('PeltFloor02', 'Fur rug, dark', 'Floors I', [(LE, 2), (LS, 1)]),
+    ('PeltFloor03', 'Fur rug, large', 'Floors I', [(LE, 4), (LS, 2)]),
     ('WRIntFloorMid01', 'Plank floor', 'Floors I', [(FW, 4)]),
     ('CommonCrate01', 'Crate', 'Decor I', [(FW, 2)]),
     ('HHBigPlanter01', 'Planter', 'Decor I', [(FW, 2)]),
@@ -154,7 +154,7 @@ PLACEABLE = {'STAT', 'FURN', 'CONT', 'MSTT', 'ACTI', 'LIGH', 'MISC'}
 HW_FLAG = 0x80000000
 EXTRA_PIECES = [
     (0x000874, 'Hearthward.esp', 'HW_BuilderCamp', 'Builder workbench', 'Camp basics', [(FW, 4), (IR, 1)], 'FURN', 'the camp builder workbench'),
-    (0x000E64, 'Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 1)], 'ACTI', 'offer pelts here: Hunt Points and camp rank'),
+    (0x000E64, 'Hearthward.esp', 'HW_TrophyBoard', 'Trophy board', 'Camp basics', [(FW, 2), (LS, 1)], 'ACTI', "retired (0.53.0): the Hunter's Totem holds the Ledger"),
     (0x054623, 'Skyrim.esm', 'StockadeLeanTo01', 'Hide lean-to', 'Camp basics', [(FW, 3), (LE, 2)], 'STAT', 'Clutter\\Stockade\\StockadeLeanTo01.nif'),
     # 0.33.1: old camp-style stations as add-on pieces at the one camp (effects apply where they stand)
     (0x000E14, 'Hearthward.esp', 'HW_DryingRack', 'Drying rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'ACTI', 'Clutter\\DeadAnimals\\FishRack01.nif'),
@@ -163,7 +163,7 @@ EXTRA_PIECES = [
     (0x0DB894, 'Skyrim.esm', 'CombatDummy01', 'Training dummy', 'Crafting stations I', [(FW, 6), (LE, 2)], 'ACTI', 'Clutter\\PracticeDummy\\PracticeDummy01.nif'),
     (0x000E15, 'Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif'),
     (0x000E1C, 'Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Camp basics', [(FW, 3), (LS, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
-    (0x08E5E1, 'Skyrim.esm', 'FalmerTotem01', "Cat's Eye totem", 'Decor I', [(LE, 2), (WP, 1)], 'STAT', 'Clutter\\FalmerTotems\\falmertotem.nif'),  # 0.37.1: a carved totem standing on the ground, not a floating sabre-cat head
+    (0x08E5E1, 'Skyrim.esm', 'FalmerTotem01', "Cat's Eye totem", 'Decor I', [(LE, 3)], 'STAT', 'Clutter\\FalmerTotems\\falmertotem.nif'),  # 0.37.1: a carved totem standing on the ground, not a floating sabre-cat head
     (0x000E66, 'Hearthward.esp', 'HW_HunterChest', "Hunter's chest", 'Furniture I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\Containers\\Chest01\\Chest01.nif'),
     (0x000E69, 'Hearthward.esp', 'HW_HunterBowRack', 'Bow rack', 'Crafting stations I', [(FW, 4), (IR, 1)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
     (0x000E18, 'Hearthward.esp', 'HW_CaravanTrunk', 'Caravan trunk', 'Furniture I', [(FW, 4), (LE, 2)], 'CONT', 'Furniture\\Noble\\NobleChest01.nif'),
@@ -260,7 +260,7 @@ SHRINES = [
     ('Malacath', WS_PLUGIN, 0x0C60C4, 'WSN_Altar_Daedra_Malacath_Activator', [(OR, 2), (IR, 2)], 'Landscape\\Rocks\\Cairns\\RockCairnEvil04.nif'),
     ('Sanguine', WS_PLUGIN, 0x0C60C5, 'WSN_Altar_Daedra_Sanguine_Activator', [(WINE, 2), (IR, 1)], 'Clutter\\Hagraven\\HagravenBloodbowl01.nif'),
     ('Peryite', WS_PLUGIN, 0x0FDD3E, 'WSN_Altar_Daedra_Peryite_Activator', [(TUSK, 1), (BM, 2)], 'Clutter\\Bones\\MammothSkull3.nif'),
-    ('Hircine', WS_PLUGIN, 0x107FC5, 'WSN_Altar_Daedra_Hircine_Activator', [(WP, 2), (CLAW, 1)], 'Clutter\\Statues\\ShrineofHircine.nif'),
+    ('Hircine', WS_PLUGIN, 0x107FC5, 'WSN_Altar_Daedra_Hircine_Activator', [(LE, 3), (CLAW, 1)], 'Clutter\\Statues\\ShrineofHircine.nif'),
     ('Jyggalag', WS_PLUGIN, 0x107FC6, 'WSN_Altar_Daedra_Jyggalag_Activator', [(ST, 3), (SV, 1)], 'Wintersun\\Runspect\\statue_fem_warrior.nif'),
     ('Namira', WS_PLUGIN, 0x107FC7, 'WSN_Altar_Daedra_Namira_Activator', [(SKULL, 1), (BM, 2)], 'Clutter\\Bones\\HumanSkullFullStatic.nif'),
     ('Sheogorath', WS_PLUGIN, 0x107FC8, 'WSN_Altar_Daedra_Sheogorath_Activator', [(CHEESE, 1), (WINE2, 1)], 'Clutter\\Food\\CheeseWheel01B.nif'),

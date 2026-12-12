@@ -100,14 +100,14 @@ struct DedMat
 };
 // the dedication materials (esp/sites_records.py OLD_KIT and sites_data.ARCANE_DEDICATE, Skyrim.esm), style order Hunter, War, Roost, Caravan, Arcane
 inline const std::vector<DedMat> kDedMats[5] = {
-    { { 0x0DB5D2, 4 }, { 0x0800E4, 6 }, { 0x03AD74, 2 }, { 0x06F993, 4 }, { 0x05ACE4, 1 } },
+    { { 0x0DB5D2, 6 }, { 0x0800E4, 6 }, { 0x06F993, 4 }, { 0x05ACE4, 1 } },  // 0.53.0: 2 leather instead of 2 wolf pelts
     { { 0x0DB5D2, 6 }, { 0x034CD6, 6 }, { 0x05ACE4, 6 }, { 0x05ACE5, 4 }, { 0x06F993, 6 } },
     { { 0x0DB5D2, 4 }, { 0x034CD6, 6 }, { 0x05ACE4, 2 }, { 0x034CDD, 4 }, { 0x03AD76, 2 }, { 0x06F993, 4 } },
     { { 0x0DB5D2, 6 }, { 0x034CD6, 8 }, { 0x05ACE4, 4 }, { 0x06F993, 10 }, { 0x04B0BA, 5 } },
     { { 0x02E4E3, 1 }, { 0x0DB5D2, 2 }, { 0x034CD6, 2 } },
 };
 inline constexpr const char* kStyleGives[5] = {
-    "Hunter's Rest when you sleep there (bows +10% damage, Stamina regenerates 15% faster), the hunter's add-ons (trophy board, drying rack, Cat's Eye totem) and the Hunter's Ledger.",
+    "Hunter's Rest when you sleep there (bows +10% damage, Stamina regenerates 15% faster), the hunter's add-ons (Hunter's Totem, drying rack, Cat's Eye totem) and the Hunter's Ledger.",
     "Drilled when you sleep there (melee +5% damage, blocking +10%), the war add-ons (training dummy, weapon rack) and the camp's war tent.",
     "Night's Repose when you sleep there (Magicka regenerates 25% faster at night, Illusion +10%), the blood chalice and shelter from the sun for a vampire.",
     "Wayfarer's Rest when you sleep there (carry weight +25, Stamina regenerates 10% faster), the hitching post and caravan trunk, and route planning with your horse.",

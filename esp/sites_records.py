@@ -229,7 +229,7 @@ def season_recipe_records(B, out):
 
 ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V']
 OLD_KIT = {  # the old camp bundle materials (esp/build_esp.bundle_records), paid again to dedicate a neutral camp
-    'Hunter': [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)],
+    'Hunter': [(0x000DB5D2, 6), (0x000800E4, 6), (0x0006F993, 4), (0x0005ACE4, 1)],  # 0.53.0: 2 more leather, no wolf pelts
     'War': [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)],
     'Roost': [(0x000DB5D2, 4), (0x00034CD6, 6), (0x0005ACE4, 2), (0x00034CDD, 4), (0x0003AD76, 2), (0x0006F993, 4)],
     'Caravan': [(0x000DB5D2, 6), (0x00034CD6, 8), (0x0005ACE4, 4), (0x0006F993, 10), (0x0004B0BA, 5)]}

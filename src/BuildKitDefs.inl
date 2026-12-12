@@ -36,9 +36,9 @@ constexpr std::array<std::uint32_t, 153> kKitTokens{ {
     0x931,  // 11: Rug (Structures, rank 0, value 5, weight 1.1)
     0x934,  // 12: Long runner (Structures, rank 0, value 6, weight 1.6)
     0x937,  // 13: Round rug (Structures, rank 0, value 3, weight 1.5)
-    0x93A,  // 14: Fur rug (Structures, rank 0, value 18, weight 2.1)
-    0x93D,  // 15: Fur rug, dark (Structures, rank 0, value 18, weight 2.1)
-    0x9D0,  // 16: Fur rug, large (Structures, rank 0, value 33, weight 4.1)
+    0x93A,  // 14: Fur rug (Structures, rank 0, value 23, weight 4.1)
+    0x93D,  // 15: Fur rug, dark (Structures, rank 0, value 23, weight 4.1)
+    0x9D0,  // 16: Fur rug, large (Structures, rank 0, value 46, weight 8.2)
     0x9D3,  // 17: Plank floor (Structures, rank 0, value 20, weight 20.0)
     0x9D6,  // 18: Crate (Decor, rank 1, value 10, weight 10.0)
     0x9D9,  // 19: Planter (Farming, rank 1, value 10, weight 10.0)
@@ -90,7 +90,7 @@ constexpr std::array<std::uint32_t, 153> kKitTokens{ {
     0xBED,  // 65: Training dummy (Camp, rank 2, value 50, weight 34.0)
     0xBF0,  // 66: Blood chalice (Quest, rank 2, value 17, weight 11.0)
     0xBF3,  // 67: Hitching post (Camp, rank 0, value 18, weight 15.1)
-    0xBF6,  // 68: Cat's Eye totem (Quest, rank 1, value 35, weight 6.0)
+    0xBF6,  // 68: Cat's Eye totem (Quest, rank 1, value 30, weight 6.0)
     0xBF9,  // 69: Hunter's chest (Storage, rank 1, value 34, weight 22.0)
     0xBFC,  // 70: Bow rack (Decor, rank 2, value 27, weight 21.0)
     0xBFF,  // 71: Caravan trunk (Storage, rank 1, value 40, weight 24.0)
@@ -146,7 +146,7 @@ constexpr std::array<std::uint32_t, 153> kKitTokens{ {
     0x83D,  // 121: Shrine of Malacath (Shrines, rank 1, value 104, weight 4.0)
     0x84D,  // 122: Shrine of Sanguine (Shrines, rank 1, value 57, weight 2.0)
     0x856,  // 123: Shrine of Peryite (Shrines, rank 1, value 50, weight 2.0)
-    0x859,  // 124: Shrine of Hircine (Shrines, rank 1, value 32, weight 4.1)
+    0x859,  // 124: Shrine of Hircine (Shrines, rank 1, value 32, weight 6.1)
     0x85C,  // 125: Shrine of Jyggalag (Shrines, rank 1, value 110, weight 4.0)
     0x85F,  // 126: Shrine of Namira (Shrines, rank 1, value 11, weight 3.0)
     0x879,  // 127: Shrine of Sheogorath (Shrines, rank 1, value 47, weight 2.5)
@@ -273,9 +273,9 @@ constexpr std::array<FoundDef, 17> kFoundDefs{ {
     FoundDef{ 0xF5D, 28, "Nordic carved stone foundation, small", { Catalog::Cost{ 0x0F7337, 12 }, Catalog::Cost{ 0x05ACE4, 6 }, Catalog::Cost{ 0x05ACE5, 4 } } },
     FoundDef{ 0xF60, 29, "Nordic carved stone foundation, medium", { Catalog::Cost{ 0x0F7337, 20 }, Catalog::Cost{ 0x05ACE4, 10 }, Catalog::Cost{ 0x05ACE5, 8 } } },
     FoundDef{ 0xF63, 30, "Nordic carved stone foundation, large", { Catalog::Cost{ 0x0F7337, 30 }, Catalog::Cost{ 0x05ACE5, 16 }, Catalog::Cost{ 0x05AD93, 4 } } },
-    FoundDef{ 0xF66, 31, "Pelt-covered wood foundation, small", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x0DB5D2, 2 }, Catalog::Cost{ 0x03AD74, 2 } } },
-    FoundDef{ 0xF0A, 32, "Pelt-covered wood foundation, medium", { Catalog::Cost{ 0x06F993, 18 }, Catalog::Cost{ 0x0DB5D2, 4 }, Catalog::Cost{ 0x03AD74, 3 } } },
-    FoundDef{ 0xF0D, 33, "Pelt-covered wood foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x0DB5D2, 6 }, Catalog::Cost{ 0x03AD74, 5 } } },
+    FoundDef{ 0xF66, 31, "Pelt-covered wood foundation, small", { Catalog::Cost{ 0x06F993, 10 }, Catalog::Cost{ 0x0DB5D2, 5 } } },
+    FoundDef{ 0xF0A, 32, "Pelt-covered wood foundation, medium", { Catalog::Cost{ 0x06F993, 18 }, Catalog::Cost{ 0x0DB5D2, 8 } } },
+    FoundDef{ 0xF0D, 33, "Pelt-covered wood foundation, large", { Catalog::Cost{ 0x06F993, 30 }, Catalog::Cost{ 0x0DB5D2, 12 } } },
 } };
 
 // 0.44.0 the foundation meshes (Hearthward.esp STAT) by material (FoundationMath::Material) and size

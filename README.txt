@@ -1,5 +1,5 @@
 Hearthward - summoned lairs for Skyrim Special Edition / Anniversary Edition (SE 1.5.97, AE 1.6.640+, 1.7.x)
-Version 0.52.0
+Version 0.53.0
 Copyright (C) 2026 Renzo
 
 This program is free software: you can redistribute it and/or modify

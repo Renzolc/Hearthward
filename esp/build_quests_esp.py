@@ -52,7 +52,7 @@ def info(fid, text, emo, val, conds, flags=0):
                                        sub('NAM2', b'\0'), sub('NAM3', b'\0')] + conds)
 
 def dial(fid, edid, subtype, data, n_info, full=None):
-    s = [sub('EDID', z(edid))] + ([sub('FULL', z(full))] if full else []) + [sub('PNAM', struct.pack('<f', 50.0)), sub('QNAM', struct.pack('<I', OWN | QUST_)),
+    s = [sub('EDID', z(edid))] + ([sub('FULL', z(full))] if full else []) + [sub('PNAM', struct.pack('<f', 100.0)), sub('QNAM', struct.pack('<I', OWN | QUST_)),
          sub('DATA', data), sub('SNAM', subtype.encode()), sub('TIFC', struct.pack('<I', n_info))]
     return record('DIAL', OWN | fid, s)
 
@@ -133,9 +133,9 @@ def build(jobs_out=None):
     add(LESSON, 'HW_ElsaDialogue', 'HW_ElsaLesson', 'CUST', bytes.fromhex('00000000'), [D.LESSON[i] for i in (1, 2, 3, 4)],
         lambda k: [cond(74, OWN | GLOB_, 0, k + 1)])
     # --- non-dialogue records
-    vtyp = record('VTYP', OWN | VTYP_, [sub('EDID', z('HW_ElsaVoice')), sub('DNAM', b'\x03')])
+    vtyp = record('VTYP', OWN | VTYP_, [sub('EDID', z('HW_ElsaVoice')), sub('DNAM', b'\x02')])  # female, no default dialogue
     otft = record('OTFT', OWN | OTFT_, [sub('EDID', z('HW_ElsaOutfit')), sub('INAM', b''.join(struct.pack('<I', f) for f in (0x10594B, 0x013910, 0x013912)))])
-    qst = record('QUST', OWN | QUST_, [sub('EDID', z('HW_ElsaDialogue')), sub('DNAM', struct.pack('<HBBII', 0x0001, 50, 0, 0, 0)), sub('NEXT', b''),
+    qst = record('QUST', OWN | QUST_, [sub('EDID', z('HW_ElsaDialogue')), sub('DNAM', struct.pack('<HBBII', 0x0011, 100, 0xFF, 0, 0)), sub('NEXT', b''),
                                        sub('ANAM', struct.pack('<I', 0))])
     glob = B.glob(GLOB_, 'HW_ElsaLine')
     # DIAL top group: each DIAL followed by its INFO group (type 7, label = the DIAL's FormID)

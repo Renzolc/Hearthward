@@ -101,7 +101,7 @@ namespace HR
     inline constexpr Mat kBundle[3][3] = {
         { { Form{ "Skyrim.esm", 0x05ACE4 }, { 3, 5, 8 } }, { Form{ "Skyrim.esm", 0x05ACE5 }, { 1, 2, 4 } }, { Form{ "Skyrim.esm", 0x06F993 }, { 4, 6, 8 } } },    // IngotIron, IngotSteel, Firewood01 (MISC)
         { { Form{ "Skyrim.esm", 0x06F993 }, { 8, 12, 16 } }, { Form{ "Skyrim.esm", 0x0DB5D2 }, { 2, 3, 5 } }, { Form{ "Skyrim.esm", 0x0800E4 }, { 4, 6, 10 } } },  // Firewood01, Leather01, LeatherStrips (MISC)
-        { { Form{ "Skyrim.esm", 0x0DB5D2 }, { 3, 5, 8 } }, { Form{ "Skyrim.esm", 0x03AD74 }, { 1, 2, 3 } }, { Form{ "Skyrim.esm", 0x06F993 }, { 4, 6, 8 } } },    // Leather01, WolfPelt, Firewood01 (MISC)
+        { { Form{ "Skyrim.esm", 0x0DB5D2 }, { 3, 5, 8 } }, { Form{ "Skyrim.esm", 0x0800E4 }, { 2, 3, 5 } }, { Form{ "Skyrim.esm", 0x06F993 }, { 4, 6, 8 } } },    // Leather01, LeatherStrips, Firewood01 (MISC) (0.53.0: no wolf pelts)
     };
     inline constexpr std::int32_t kParty[3] = { 3, 5, 7 }, kPts[3] = { 6, 9, 12 }, kKills[3] = { 3, 5, 8 };
 

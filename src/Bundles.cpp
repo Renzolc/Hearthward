@@ -202,8 +202,8 @@ namespace HW::Bundles
         struct HunterState
         {
             std::uint32_t mask{ 0 };
-            std::int32_t  points{ 0 };
-            std::int32_t  wolfPelts{ 0 };
+            std::int32_t  points{ 0 };     // 0.53.0: frozen (pelts were the only source); still counts toward the rank on older saves
+            std::int32_t  wolfPelts{ 0 };  // 0.53.0: unused, kept for the co-save layout
             std::int32_t  wolfStage{ 0 };  // 0 none, 1 pup waiting, 2 den, 3 following growth, 4 grown
             RE::FormID    wolfRef{ 0 };
             std::uint8_t  wolfFollow{ 0 };  // 1 = follows the player
@@ -213,19 +213,8 @@ namespace HW::Bundles
         };
         HunterState g_hunter;
 
-        // 0.37.2 hanging pelts on the trophy board: what was offered, by kind, and the hides hanging on the boards
-        struct PeltRef
-        {
-            RE::FormID   board{ 0 };
-            std::uint8_t slot{ 0 };
-            std::uint8_t kind{ 0 };
-            RE::FormID   ref{ 0 };
-        };
-        struct PeltState
-        {
-            std::array<std::int32_t, 9> n{};  // offered, by kind (kPelts order)
-            std::vector<PeltRef>        refs;
-        } g_peltS;
+        // 0.53.0: the hanging hides of the retired Trophy Board, read from an older co-save ('HWT1') and taken down once
+        std::vector<RE::FormID> g_oldHides;
 
         constexpr RE::FormID kGold = 0x00000F;
         constexpr RE::FormID kHideKw = 0x0914EA;
@@ -236,12 +225,9 @@ namespace HW::Bundles
         constexpr RE::FormID kBearPelt = 0x03AD52, kCaveBearPelt = 0x03AD53, kSnowBearPelt = 0x03AD54;
         constexpr RE::FormID kSabrePelt = 0x03AD6D, kSnowySabrePelt = 0x03AD6E;
 
-        struct PeltDef { RE::FormID id; std::int32_t points; };
-        constexpr PeltDef kPelts[] = {
-            { kWolfPelt, 2 }, { kIceWolfPelt, 3 }, { kFoxPelt, 2 }, { kSnowFoxPelt, 2 },
-            { kBearPelt, 4 }, { kCaveBearPelt, 4 }, { kSnowBearPelt, 6 },
-            { kSabrePelt, 6 }, { kSnowySabrePelt, 8 },
-        };
+        // vanilla pelts, for the hide bonuses (Skinner's Rest, the apprentice's skinning lesson). 0.53.0: pelts are no longer offered
+        // anywhere and earn nothing; Hunt Points and the pelt counts are gone.
+        constexpr RE::FormID kHides[] = { kWolfPelt, kIceWolfPelt, kFoxPelt, kSnowFoxPelt, kBearPelt, kCaveBearPelt, kSnowBearPelt, kSabrePelt, kSnowySabrePelt };
 
         struct Cost { RE::FormID id; std::int32_t n; };
         struct UpgradeDef
@@ -253,39 +239,38 @@ namespace HW::Bundles
             const Cost*  costs;
             std::int32_t nCosts;
         };
-        constexpr Cost kCBoard[] = { { kFirewood, 2 }, { kStrips, 1 } };  // 0.37.2: two firewood and a leather strip
         constexpr Cost kCChest[] = { { kFirewood, 8 }, { kIron, 2 }, { kLeather, 2 } };
         constexpr Cost kCArrows[] = { { kFirewood, 4 }, { kStrips, 2 } };
         constexpr Cost kCLights[] = { { kIron, 1 }, { kFirewood, 2 } };
-        constexpr Cost kCDen[] = { { kFirewood, 2 }, { kLeather, 2 }, { kWolfPelt, 1 } };
+        constexpr Cost kCDen[] = { { kFirewood, 2 }, { kLeather, 2 } };  // 0.53.0: no wolf pelt
         constexpr Cost kCFletch[] = { { kFirewood, 10 }, { kIron, 4 }, { kStrips, 6 }, { kSteel, 1 } };
         constexpr Cost kCSmoke[] = { { kFirewood, 8 }, { kLeather, 3 }, { kIron, 2 } };
         constexpr Cost kCTan2[] = { { kStrips, 8 }, { kFirewood, 6 } };
-        constexpr Cost kCLodge[] = { { kLeather, 10 }, { kStrips, 12 }, { kFirewood, 10 }, { kIron, 4 }, { kBearPelt, 3 } };
+        constexpr Cost kCLodge[] = { { kLeather, 10 }, { kStrips, 12 }, { kFirewood, 10 }, { kIron, 4 } };  // 0.53.0: no bear pelts
         constexpr Cost kCRange[] = { { kFirewood, 8 }, { kStrips, 6 }, { kLeather, 2 } };
         constexpr Cost kCSpit[] = { { kIron, 2 }, { kFirewood, 4 } };
         constexpr Cost kCLook[] = { { kFirewood, 16 }, { kStrips, 12 }, { kIron, 6 }, { kSteel, 2 } };
         constexpr Cost kCRack[] = { { kIron, 4 }, { kSteel, 2 }, { kLeather, 4 }, { kFirewood, 4 } };
-        constexpr Cost kCPlaque[] = { { kSabrePelt, 1 }, { kSnowySabrePelt, 1 }, { kStrips, 4 } };
+        constexpr Cost kCPlaque[] = { { kStrips, 4 }, { kIron, 1 } };  // 0.53.0: no sabre-cat pelts
         constexpr Cost kCKennel[] = { { kFirewood, 6 }, { kLeather, 2 } };
         constexpr Cost kCWall[] = { { kFirewood, 12 }, { kLeather, 10 }, { kIron, 4 } };
         constexpr Cost kCCot[] = { { kLeather, 8 }, { kFirewood, 6 } };  // 0.25.0: the 200 gold is now the rank V kill objective
         constexpr Cost kCCrown[] = { { kFirewood, 4 }, { kStrips, 6 } };
         constexpr UpgradeDef kUpgrades[] = {
-            { 0, 0, "Trophy Board", "the board that starts the pelt progression", kCBoard, 2 },
+            // 0.53.0: bit 0, the Trophy Board, is retired (the Hunter's Totem holds the Ledger; rank comes from its tiers)
             { 1, 1, "Hunter's Chest", "persistent camp storage", kCChest, 3 },
             { 2, 1, "Arrow barrel", "a barrel and crate by the entrance", kCArrows, 2 },
             { 3, 1, "Lanterns", "two hanging lanterns", kCLights, 2 },
-            { 4, 1, "Wolf den", "a hay bed for a wolf companion", kCDen, 3 },
+            { 4, 1, "Wolf den", "a hay bed for a wolf companion", kCDen, 2 },
             { 5, 2, "Fletching bench", "a work table for arrows", kCFletch, 4 },
             { 6, 2, "Smoking rack", "a second rack for smoked jerky (later)", kCSmoke, 3 },
             { 7, 2, "Second tanning rack", "another tanning frame in the left yard", kCTan2, 2 },
-            { 8, 3, "Lodge tent", "replaces the lean-to with a larger hide lodge", kCLodge, 5 },
+            { 8, 3, "Lodge tent", "replaces the lean-to with a larger hide lodge", kCLodge, 4 },
             { 9, 3, "Archery range", "three targets; hits teach a little Archery", kCRange, 3 },
             { 10, 3, "Roasting spit", "a stone ring around the fire", kCSpit, 2 },
             { 11, 4, "Lookout platform", "a raised perch in the back-right corner", kCLook, 4 },
             { 12, 4, "Bow rack", "stores bows, returned when you pack up", kCRack, 4 },
-            { 13, 4, "Sabre-cat plaque", "mount the sabre-cat pair", kCPlaque, 3 },
+            { 13, 4, "Sabre-cat plaque", "mount the sabre-cat pair", kCPlaque, 2 },
             { 14, 4, "Kennel", "hay under the lookout", kCKennel, 2 },
             { 15, 5, "Great trophy wall", "mounted heads on the lodge facade", kCWall, 3 },
             { 16, 5, "Apprentice cot", "a bed for the apprentice (quest later)", kCCot, 2 },
@@ -777,19 +762,18 @@ namespace HW::Bundles
 
         std::int32_t HunterRank();  // defined with the 0.8.0 upgrade helpers
         // 0.9.0 Hunter's Ledger (HunterLedger.inl, included after the wolf helpers)
-        std::int32_t HoldBack(RE::FormID a_pelt);
-        std::int32_t LedgerOnOffer(std::int32_t a_wolves, std::int32_t a_sabre, std::int32_t a_snowy);
         void         LedgerCheck();
         void         LedgerOnSetUp();
         void         LedgerOnPackUp();
         void         LedgerOnSleep(float a_slept);
         void         LedgerOnRangeHit();
-        void         LedgerOnDeath(RE::TESObjectREFR* a_dead);
+        void         LedgerOnDeath(RE::TESObjectREFR* a_dead, bool a_byPlayer);
         void         LedgerOnSkinned(RE::FormID a_corpse);
         bool         LedgerOnActivate(RE::TESObjectREFR* a_ref);
         void         LedgerTick(RE::PlayerCharacter* a_player);
-        void         OpenBoardMenu();
-        void         OpenRackMenu(bool a_board);
+        void         UseTotem();         // 0.53.0 the Hunter's Totem
+        void         OpenQuestActions();
+        std::uint8_t TotemLevel();
         void         ElsaTopicEnd(RE::FormID a_info, RE::Actor* a_speaker);
         std::string  LedgerText();
         bool         QuestsOn();
@@ -926,7 +910,9 @@ namespace HW::Bundles
             }
             return r;
         }
-        std::int32_t HunterRank() { return Sites::HuntRankCap(HunterRankFromPoints(g_hunter.points)); }  // 0.25.0: the tier gates
+        // 0.25.0: the tier gates. 0.53.0: the rank is the Hunter's Totem's height (one tier per Ledger quest, in order); an older save
+        // keeps the rank its Hunt Points had reached, so nobody goes down.
+        std::int32_t HunterRank() { return Sites::HuntRankCap(std::max<std::int32_t>(TotemLevel(), HunterRankFromPoints(g_hunter.points))); }
         bool         HunterBit(std::int8_t a_bit) { return a_bit >= 0 && (g_hunter.mask & (1u << a_bit)) != 0; }
         void         PublishHunter()
         {
@@ -1277,7 +1263,8 @@ namespace HW::Bundles
             for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
                 const auto id = c.objects[k];
                 auto*      r = Ref(id);
-                if (!r || r->IsDeleted() || r->IsDisabled() || !r->GetParentCell() || id == c.campfireRef || (f.trunk && r->GetBaseObject() == f.trunk) || Arrange::IsArranged(id)) {
+                if (!r || r->IsDeleted() || r->IsDisabled() || !r->GetParentCell() || id == c.campfireRef || (f.trunk && r->GetBaseObject() == f.trunk) || Arrange::IsArranged(id) ||
+                    (f.trophyRack && r->GetBaseObject() == f.trophyRack)) {  // 0.53.0: the totem is set by Arrange::SettleTotem
                     continue;
                 }
                 const auto& it = d.pieces[c.items[k]].it;
@@ -1333,7 +1320,8 @@ namespace HW::Bundles
             const auto&       d = kDefs[a_kind];
             for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
                 auto* r = Ref(c.objects[k]);
-                if (!r || r->IsDeleted() || r->IsDisabled() || c.objects[k] == c.campfireRef || (f.trunk && r->GetBaseObject() == f.trunk)) {
+                if (!r || r->IsDeleted() || r->IsDisabled() || c.objects[k] == c.campfireRef || (f.trunk && r->GetBaseObject() == f.trunk) ||
+                    (f.trophyRack && r->GetBaseObject() == f.trophyRack)) {  // 0.53.0: outside the foundation, on its own spot
                     continue;
                 }
                 const auto& it = d.pieces[c.items[k]].it;
@@ -2355,6 +2343,7 @@ namespace HW::Bundles
             }
             if (a_kind == kNeutral) {  // 0.37.0: its foundation (the dirt pad, or the raised one you built) goes down first
                 Arrange::FoundationPitched(Arrange::OwnerId('C', "4"), c.center, c.heading, ws, leveled);
+                Arrange::TotemForget();  // 0.53.0: the totem goes to its spot round this foundation
             }
             if (a_kind == kWar) {
                 g_warTent = PickWarTent();
@@ -2697,8 +2686,8 @@ namespace HW::Bundles
             }
             const bool more = first + shown < g_upPage.size();
             std::string next = Sites::HuntRankNeed(HunterRank() + 1);
-            const auto  title = std::format("Build an upgrade (rank {}, {} Hunt Points){}:", HunterRank(), g_hunter.points,
-                 HunterRank() < 5 && HunterRankFromPoints(g_hunter.points) > HunterRank() ? std::format(". Rank {} needs: {}", HunterRank() + 1, next) : std::string());
+            const auto  title = std::format("Build an upgrade (rank {}){}:", HunterRank(),
+                 HunterRank() < 5 && std::max<std::int32_t>(TotemLevel(), HunterRankFromPoints(g_hunter.points)) > HunterRank() ? std::format(". Rank {} needs: {}", HunterRank() + 1, next) : std::string());
             // MessageBoxMenu::Create takes up to a handful of buttons; we pass Pack/next via the last slot.
             auto* b0 = shown > 0 ? labels[0].c_str() : "Cancel";
             auto* b1 = shown > 1 ? labels[1].c_str() : (more ? "More" : "Cancel");
@@ -2720,9 +2709,8 @@ namespace HW::Bundles
                 }
             }
             if (g_upPage.empty()) {
-                Notify(HunterRank() <= 0 && !HunterBit(0)
-                    ? "Build the Trophy Board first, then offer pelts to raise your rank."
-                    : "Nothing left to build at this rank. Offer more pelts at the Trophy Board.");
+                Notify(HunterRank() <= 0 ? "Finish Ledger quests at the Hunter's Totem to raise your rank."
+                                         : "Nothing left to build at this rank. Each Ledger quest finished at the Hunter's Totem raises it.");
                 return;
             }
             ShowUpgradePage();
@@ -2804,104 +2792,7 @@ namespace HW::Bundles
             }
             SetUp(kNeutral);  // 0.33.1: the basic camp (fire, hides, workbench)
         }
-        void OfferPelts()
-        {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            if (!player) {
-                return;
-            }
-            std::int32_t added = 0, count = 0, wolves = 0, sabre = 0, snowy = 0, kept = 0;
-            for (const auto& pelt : kPelts) {
-                auto* obj = BoundID(pelt.id);
-                const auto keep = HoldBack(pelt.id);
-                const auto pidx = static_cast<std::size_t>(&pelt - kPelts);
-                const auto inPack = CountItem(player, obj);
-                const auto have = inPack - std::min(inPack, keep);
-                kept += std::min(inPack, keep);
-                if (have <= 0 || !obj) {
-                    continue;
-                }
-                g_peltS.n[pidx] = std::min(g_peltS.n[pidx] + have, 999);  // 0.37.2: the board shows it
-                sabre += pelt.id == kSabrePelt ? have : 0;
-                snowy += pelt.id == kSnowySabrePelt ? have : 0;
-                player->RemoveItem(obj, have, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-                added += have * pelt.points;
-                count += have;
-                if (pelt.id == kWolfPelt || pelt.id == kIceWolfPelt) {
-                    wolves += have;
-                }
-            }
-            const auto before = HunterRank();
-            const auto unique = LedgerOnOffer(wolves, sabre, snowy);  // Greymantle / White Stag pelts (25 each) and quest steps
-            if (count == 0 && unique == 0) {
-                Notify(kept > 0 ? std::format("You keep {} pelt{} back for the Ledger. Hunt Points: {}, rank {}.", kept, kept == 1 ? "" : "s", g_hunter.points, HunterRank())
-                                : std::format("The board is empty. Offer pelts here. Hunt Points: {}, rank {}.", g_hunter.points, HunterRank()));
-                return;
-            }
-            added += unique;
-            count += unique / 25;
-            g_hunter.points += added;
-            g_hunter.wolfPelts += wolves;
-            PublishHunter();
-            if (unique > 0 && g_camps[kHunter].active) {
-                RebuildHunter();  // the new trophy
-            }
-            const auto after = HunterRank();
-            if (after > before) {
-                Sounds::Play(Sounds::Cue::RankUp);
-                Notify(std::format("You offer {} pelt{} (+{}). Rank {} — {}.", count, count == 1 ? "" : "s", added, after, after == 1 ? "Tracker" : after == 2 ? "Hunter" : after == 3 ? "Stalker" : after == 4 ? "Warden of the Wild" : "Master of the Hunt"));
-            } else {
-                Notify(std::format("You offer {} pelt{} (+{} Hunt Points). Total {}, rank {}.", count, count == 1 ? "" : "s", added, g_hunter.points, after));
-            }
-            if (kept > 0) {
-                Notify(std::format("You keep {} pelt{} back for the Ledger.", kept, kept == 1 ? "" : "s"));
-            }
-            LedgerCheck();
-        }
-        void MaybeExtraHide(RE::FormID a_base, std::int32_t a_count)
-        {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            auto* obj = BoundID(a_base);
-            if (!player || !obj || a_count <= 0 || g_hunter.extraSuppress) {
-                return;
-            }
-            const bool hunterBuffOn = gp.buffSpell != 0 && HoursNow() < gp.buffExpires &&
-                std::ranges::any_of(f.hunterBuff, [&](RE::SpellItem* sp) { return sp && sp->GetFormID() == gp.buffSpell; });
-            if (!hunterBuffOn) {
-                return;
-            }
-            bool isHide = false;
-            for (const auto& p : kPelts) {
-                if (p.id == a_base) {
-                    isHide = true;
-                    break;
-                }
-            }
-            if (!isHide) {
-                if (auto* kwf = obj->As<RE::BGSKeywordForm>(); kwf && f.animalHideKw && kwf->HasKeyword(f.animalHideKw)) {
-                    isHide = true;
-                }
-            }
-            if (!isHide) {
-                return;
-            }
-            const auto  r = std::clamp(HunterRank(), 0, 5);
-            float       chance = Settings::Get().hunterExtraHide[r] + (LoreOn() ? 0.10f : 0.0f);  // 0.9.0 Lore of the Hunt: +10 points
-            if (r >= 5 && (a_base == kBearPelt || a_base == kCaveBearPelt || a_base == kSnowBearPelt || a_base == kSabrePelt || a_base == kSnowySabrePelt)) {
-                chance = 1.0f;  // guaranteed second pelt from bears and sabre cats at rank 5
-            }
-            if (chance <= 0.0f) {
-                return;
-            }
-            const float roll = static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX);
-            if (roll > chance) {
-                return;
-            }
-            g_hunter.extraSuppress = true;
-            player->AddObjectToContainer(obj, nullptr, 1, nullptr);
-            g_hunter.extraSuppress = false;
-            Notify("Skinner's Rest: an extra pelt.");
-        }
+        // 0.53.0: Skinner's Rest no longer rolls extra pelts (MaybeExtraHide and fHunterExtraHide0-5 are gone)
         void UseFletching()
         {
             Notify("The fletching bench will take arrow recipes in a later pass. For now it marks the station.");
@@ -2984,7 +2875,7 @@ namespace HW::Bundles
                 return;
             }
             if (QuestStage(1) == 50) {
-                OpenBoardMenu();
+                OpenQuestActions();  // keep the camp / walk with me
                 return;
             }
             if (!Settings::Get().wolfFollow) {
@@ -4273,6 +4164,9 @@ namespace HW::Bundles
                     fireAt = k;
                     continue;
                 }
+                if (f.trophyRack && r->GetBaseObject() == f.trophyRack) {
+                    continue;  // 0.53.0: the Hunter's Totem stands on the ground outside the foundation (Arrange::SettleTotem)
+                }
                 auto pos = r->GetPosition();
                 pos.z += a_delta;
                 r->SetPosition(pos);
@@ -4439,177 +4333,19 @@ namespace HW::Bundles
             return dh ? AsBound(::HW::Integrations::LookupForm(dh, a_id, "Skyrim.esm"sv)) : nullptr;
         }
 
-        // ---- 0.37.2 hanging pelts on the trophy board (0.44.0: Hearthward's own board and hides) ----
-        // The board shows what you have offered: a hide for each kind, draped over its two crossbars. The board and the hides are Hearthward's
-        // own meshes (tools/art/trophyboard.py; the vanilla pelt texture by path), the hides lit like any static (no glow, no soft lighting).
-        // Each hide's origin is the crossbar's centre, so it stays wrapped on the bar at any scale. They are plain static refs with no
-        // activation, so the board keeps "Offer Pelts". They follow the board when it is moved and go when it is packed up or taken down.
-#include "PeltHides.inl"
-        struct PeltLook
+        // ---- 0.53.0 the retired Trophy Board's hanging hides (0.37.2-0.52.x): an older save's come down once ----
+        void OldHidesTick()
         {
-            RE::FormID form;
-            float      scale;
-        };
-        constexpr PeltLook kPeltLooks[9] = {  // kPelts order: wolf, ice wolf, fox, snow fox, bear, cave bear, snow bear, sabre, snowy sabre
-            { kPeltHideGrey, 1.0f }, { kPeltHidePale, 1.0f }, { kPeltHideTawny, 0.93f }, { kPeltHidePale, 0.93f }, { kPeltHideDark, 1.15f },
-            { kPeltHideDark, 1.1f }, { kPeltHidePale, 1.15f }, { kPeltHideTawny, 1.1f }, { kPeltHidePale, 1.1f },
-        };
-        constexpr PeltLook kPeltUnique[2] = { { kPeltHideGrey, 1.25f }, { kPeltHidePale, 1.25f } };  // Greymantle, White Stag: the centre column
-        constexpr PeltLook kPeltDecor = { kPeltHideDark, 0.95f };                                     // a plain hide
-        constexpr std::int8_t kPeltKindUnique = 20, kPeltKindDecor = 30;
-        constexpr float       kPeltSlotX[6] = { -50.0f, 0.0f, 50.0f, -50.0f, 0.0f, 50.0f };
-        constexpr float       kPeltSlotZ[6] = { 175.0f, 175.0f, 175.0f, 100.0f, 100.0f, 100.0f };  // the crossbars (trophyboard.py BAR_Z)
-        constexpr float       kPeltFace = -11.0f;                                                 // the crossbars' line (BAR_Y)
-        struct PeltWant
-        {
-            std::uint8_t slot;
-            std::uint8_t kind;
-        };
-        // which hide goes where: the quest trophies in the centre column, then one of each kind offered (best first), more of the same once
-        // the kinds run out, up to the rank's slots (3, 3, 4, 5, 6, 6); the top row is never empty (a plain hide fills it)
-        std::vector<PeltWant> PeltPlan(const std::array<std::int32_t, 9>& a_n, std::int32_t a_rank, bool a_greymantle, bool a_stag)
-        {
-            constexpr std::size_t kLimit[6] = { 3, 3, 4, 5, 6, 6 };
-            const auto            limit = kLimit[std::clamp(a_rank, 0, 5)];
-            std::array<int, 6>    taken{};
-            std::vector<PeltWant> out;
-            std::size_t           centre = 1;
-            for (const auto [has, kind] : { std::pair{ a_greymantle, 0 }, std::pair{ a_stag, 1 } }) {
-                if (has && centre < 6) {
-                    out.push_back({ static_cast<std::uint8_t>(centre), static_cast<std::uint8_t>(kPeltKindUnique + kind) });
-                    taken[centre] = 1;
-                    centre += 3;
-                }
-            }
-            std::vector<std::uint8_t> kinds(9);
-            for (std::size_t i = 0; i < 9; ++i) {
-                kinds[i] = static_cast<std::uint8_t>(i);
-            }
-            std::ranges::stable_sort(kinds, [](std::uint8_t a, std::uint8_t b) { return kPelts[a].points > kPelts[b].points; });
-            std::vector<std::uint8_t> real;
-            for (std::int32_t round = 1; real.size() < limit && round <= 40; ++round) {
-                for (const auto k : kinds) {
-                    if (a_n[k] >= round && real.size() < limit) {
-                        real.push_back(k);
-                    }
-                }
-                if (real.empty()) {
-                    break;
-                }
-            }
-            constexpr std::uint8_t order[6] = { 0, 2, 1, 3, 5, 4 };
-            std::size_t            r = 0, placed = 0;
-            for (const auto sl : order) {
-                if (taken[sl]) {
-                    continue;
-                }
-                if (r < real.size()) {
-                    out.push_back({ sl, real[r++] });
-                } else if (placed < 3 && (sl == 0 || sl == 2 || sl == 1)) {
-                    out.push_back({ sl, static_cast<std::uint8_t>(kPeltKindDecor) });
-                }
-                ++placed;
-            }
-            return out;
-        }
-        void PeltDelete(RE::FormID a_ref)
-        {
-            if (auto* r = Ref(a_ref)) {
-                r->Disable();
-                r->SetDelete(true);
-            }
-        }
-        void PeltTick(RE::PlayerCharacter* a_player)
-        {
-            if (!f.trophyBoard) {
-                return;
-            }
-            // the boards standing near a camp (loaded)
-            std::vector<RE::TESObjectREFR*> boards;
-            const float                     r = Settings::Units(Settings::Get().campRadiusMeters);
-            for (std::int32_t k = 0; k < kKinds; ++k) {
-                if (!g_camps[k].active) {
-                    continue;
-                }
-                for (const auto id : Arrange::FreeRefsWithin(g_camps[k].center, r)) {
-                    auto* ref = Ref(id);
-                    if (ref && !ref->IsDisabled() && !ref->IsDeleted() && ref->GetBaseObject() == f.trophyBoard && std::ranges::find(boards, ref) == boards.end()) {
-                        boards.push_back(ref);
-                    }
-                }
-            }
-            // hides of boards that are gone
-            std::erase_if(g_peltS.refs, [&](const PeltRef& p) {
-                const bool alive = std::ranges::any_of(boards, [&](auto* b) { return b->GetFormID() == p.board; });
-                if (!alive) {
-                    auto* b = Ref(p.board);
-                    if (b && !b->IsDeleted() && !b->IsDisabled()) {
-                        return false;  // the board is there but not in a camp's reach now (unloaded): keep its hides
-                    }
-                    PeltDelete(p.ref);
-                    return true;
-                }
-                return false;
-            });
-            const auto plan = PeltPlan(g_peltS.n, HunterRank(), HunterBit(18), HunterBit(19));
-            for (auto* board : boards) {
-                if (!board->Is3DLoaded() || Dist2D(board->GetPosition(), a_player->GetPosition()) > 6000.0f) {
-                    continue;
-                }
-                const auto  bid = board->GetFormID();
-                const float h = board->GetAngleZ();
-                // slots no longer wanted
-                std::erase_if(g_peltS.refs, [&](const PeltRef& p) {
-                    if (p.board != bid) {
-                        return false;
-                    }
-                    if (std::ranges::none_of(plan, [&](const PeltWant& w) { return w.slot == p.slot && w.kind == p.kind; })) {
-                        PeltDelete(p.ref);
-                        return true;
-                    }
-                    return false;
-                });
-                for (const auto& w : plan) {
-                    const PeltLook& look = w.kind < 9 ? kPeltLooks[w.kind] : w.kind == kPeltKindDecor ? kPeltDecor : kPeltUnique[w.kind - kPeltKindUnique];
-                    const auto      at = Local({ board->GetPositionX(), board->GetPositionY(), board->GetPositionZ() + kPeltSlotZ[w.slot] }, h, kPeltSlotX[w.slot], kPeltFace);
-                    auto            it = std::ranges::find_if(g_peltS.refs, [&](const PeltRef& p) { return p.board == bid && p.slot == w.slot; });
-                    RE::TESObjectREFR* ref = it != g_peltS.refs.end() ? Ref(it->ref) : nullptr;
-                    auto* base = Bound(look.form, kPlugin);
-                    if (ref && ref->GetBaseObject() != base && !ref->IsDeleted()) {
-                        PeltDelete(it->ref);  // a 0.43 save's vanilla hide: swap it for ours
-                        ref = nullptr;
-                    }
-                    if (ref && (ref->IsDeleted() || ref->IsDisabled())) {
-                        ref = nullptr;
-                    }
-                    if (!ref) {
-                        if (it != g_peltS.refs.end()) {
-                            g_peltS.refs.erase(it);
-                        }
-                        if (!base) {
-                            continue;
-                        }
-                        auto placed = a_player->PlaceObjectAtMe(base, false);
-                        if (!placed) {
-                            continue;
-                        }
-                        placed->SetScale(look.scale);
-                        placed->SetPosition(at);
-                        placed->SetAngle({ 0.0f, 0.0f, h });
-                        g_peltS.refs.push_back({ bid, w.slot, w.kind, placed->GetFormID() });
-                        continue;
-                    }
-                    const auto cur = ref->GetPosition();
-                    if (std::abs(cur.x - at.x) + std::abs(cur.y - at.y) + std::abs(cur.z - at.z) > 1.0f || std::abs(ref->GetAngleZ() - h) > 0.01f) {
-                        ref->SetPosition(at);
-                        ref->SetAngle({ 0.0f, 0.0f, h });
-                    }
+            for (const auto id : std::exchange(g_oldHides, {})) {
+                if (auto* r = Ref(id); r && !r->IsDeleted()) {
+                    r->Disable();
+                    r->SetDelete(true);
                 }
             }
         }
         bool HunterAddonOn()
         {
-            return AddonStandingOf(f.trophyBoard) || AddonStandingOf(f.hunterChest) || AddonStandingOf(f.fletch) || AddonStandingOf(f.rack) ||
+            return AddonStandingOf(f.hunterChest) || AddonStandingOf(f.fletch) || AddonStandingOf(f.rack) ||
                    AddonStandingOf(SkyrimBound(0x08E5E1)) || AddonStandingOf(SkyrimBound(0x0D928D));  // Cat's Eye totem (or the old plaque)
         }
         bool WarAddonOn() { return AddonStandingOf(f.dummy) || AddonStandingOf(f.warRack) || g_camps[kWar].active; }
@@ -4722,9 +4458,8 @@ namespace HW::Bundles
                 GroundKeep();       // 0.37.4
                 CampStones(Arrange::FirePitStanding());  // 0.37.4
             }
-            if (static auto s_peltAt = clock::now(); clock::now() - s_peltAt >= 500ms) {
-                s_peltAt = clock::now();
-                PeltTick(player);  // 0.37.2: the hanging pelts
+            if (!g_oldHides.empty()) {
+                OldHidesTick();  // 0.53.0: the retired board's hides
             }
             if (g_camps[kWar].active && at == kWar) {
                 RefreshDisplay();
@@ -4826,7 +4561,12 @@ namespace HW::Bundles
             {
                 if (a_event && a_event->dead && a_event->actorDying) {
                     const auto id = a_event->actorDying->GetFormID();
-                    QueueMain([id] { LedgerOnDeath(Ref(id)); });
+                    const auto killer = a_event->actorKiller ? a_event->actorKiller->GetFormID() : 0;  // 0.53.0: the Ledger's hunts
+                    QueueMain([id, killer] {
+                        auto*      k = killer ? RE::TESForm::LookupByID<RE::Actor>(killer) : nullptr;
+                        const bool byPlayer = k && (k->IsPlayerRef() || k->IsPlayerTeammate());
+                        LedgerOnDeath(Ref(id), byPlayer);
+                    });
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -4864,9 +4604,8 @@ namespace HW::Bundles
                 }
                 if (a_event->newContainer == 0x14 && a_event->oldContainer != 0x14) {
                     const auto base = a_event->baseObj;
-                    const auto cnt = a_event->itemCount;
                     const auto from = a_event->oldContainer;
-                    QueueMain([base, cnt, from] {
+                    QueueMain([base, from] {
                         // 0.9.0: only hides that come off a dead animal count (0.8.0 also counted merchants, chests and
                         // the Hunter's Chest). With Simple Hunting Overhaul the pelt is added from nowhere when you finish
                         // skinning, so a hide from nowhere within 20 s of activating an animal corpse counts as well.
@@ -4881,7 +4620,6 @@ namespace HW::Bundles
                         if (!corpse || !IsHide(base)) {
                             return;
                         }
-                        MaybeExtraHide(base, cnt);
                         LedgerOnSkinned(corpse);
                     });
                 }
@@ -4911,10 +4649,9 @@ namespace HW::Bundles
                         QueueMain([kind] { UseKit(kind); });
                     }
                 } else if (base && f.trophyRack && base == f.trophyRack) {
-                    QueueMain([] { OpenRackMenu(false); });  // 0.52.0 the Trophy Rack (offers, trophies, rewards)
-                } else if (base && f.trophyBoard && base == f.trophyBoard &&
-                           (std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end() || Arrange::IsFree(id))) {  // 0.32.2: a crafted board too
-                    QueueMain([] { OpenBoardMenu(); });  // 0.9.0: Offer pelts / Hunter's Ledger / quest actions
+                    QueueMain([] { UseTotem(); });  // 0.52.0 the Trophy Rack, 0.53.0 the Hunter's Totem (one quest at a time, in order)
+                } else if (base && f.trophyBoard && base == f.trophyBoard) {  // 0.53.0: retired (an older camp may still have one standing)
+                    QueueMain([] { Notify("The Trophy Board is retired: nothing is offered here any more. The Hunter's Totem at your camp holds the Ledger."); });
                 } else if (base && f.fletch && base == f.fletch && (Arrange::IsFree(id) || std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end())) {
                     QueueMain([] { UseFletching(); });
                 } else if (g_hunter.wolfRef && id == g_hunter.wolfRef) {
@@ -5479,19 +5216,7 @@ namespace HW::Bundles
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
         SaveRack(a_intfc);  // 0.52.0 the Trophy Rack ('HWK3')
         SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWY1'; 0.37.2 wrote it as 'HWP1', which the lairs' own record also uses)
-        if (a_intfc->OpenRecord('HWT1', 1)) {  // 0.37.2: pelts offered, by kind, and the hides hanging on the boards
-            for (const auto n : g_peltS.n) {
-                a_intfc->WriteRecordData(n);
-            }
-            const auto cnt = static_cast<std::uint32_t>(g_peltS.refs.size());
-            a_intfc->WriteRecordData(cnt);
-            for (const auto& p : g_peltS.refs) {
-                a_intfc->WriteRecordData(p.board);
-                a_intfc->WriteRecordData(p.slot);
-                a_intfc->WriteRecordData(p.kind);
-                a_intfc->WriteRecordData(p.ref);
-            }
-        }
+        // 0.53.0: no 'HWT1' (the pelts offered and the board's hides); an older one is read once to take its hides down
         if (g_hitch.horse && a_intfc->OpenRecord('HWH1', 1)) {  // 0.37.2: the horse hitched at a post
             a_intfc->WriteRecordData(g_hitch.horse);
             a_intfc->WriteRecordData(g_hitch.post);
@@ -5514,22 +5239,24 @@ namespace HW::Bundles
 
     bool LoadRecord(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version)
     {
-        if (a_type == 'HWT1') {
-            g_peltS = PeltState{};
+        if (a_type == 'HWT1') {  // 0.37.2-0.52.x: pelts offered (dropped) and the retired board's hanging hides (taken down)
+            g_oldHides.clear();
             if (a_version == 1) {
-                for (auto& n : g_peltS.n) {
+                std::int32_t n{};
+                for (int i = 0; i < 9; ++i) {
                     a_intfc->ReadRecordData(n);
                 }
                 std::uint32_t cnt{};
                 a_intfc->ReadRecordData(cnt);
                 for (std::uint32_t i = 0; i < cnt && i < 64; ++i) {
-                    PeltRef p;
-                    a_intfc->ReadRecordData(p.board);
-                    a_intfc->ReadRecordData(p.slot);
-                    a_intfc->ReadRecordData(p.kind);
-                    a_intfc->ReadRecordData(p.ref);
-                    if (a_intfc->ResolveFormID(p.board, p.board) && a_intfc->ResolveFormID(p.ref, p.ref)) {
-                        g_peltS.refs.push_back(p);
+                    RE::FormID   board{}, ref{};
+                    std::uint8_t slot{}, kind{};
+                    a_intfc->ReadRecordData(board);
+                    a_intfc->ReadRecordData(slot);
+                    a_intfc->ReadRecordData(kind);
+                    a_intfc->ReadRecordData(ref);
+                    if (a_intfc->ResolveFormID(ref, ref)) {
+                        g_oldHides.push_back(ref);
                     }
                 }
             }
@@ -5751,7 +5478,7 @@ namespace HW::Bundles
         g_lastHorse = 0;
         g_mountCand = 0;
         g_hm = HorseMods{};
-        g_peltS = PeltState{};
+        g_oldHides.clear();
         g_q = Ledger{};
         g_skinSet.clear();
         g_migrateAlchBundles = false;
@@ -6060,27 +5787,20 @@ namespace HW::Bundles
     }
 
     std::int32_t  DebugHunterRank() { return HunterRank(); }
-    // 0.32.2 debug menu
-    std::int32_t DebugHuntPoints() { return g_hunter.points; }
-    void         DebugSetHuntPoints(std::int32_t a_points)
+    // 0.53.0 debug menu: the Hunter's Totem's height (it replaced the Hunt Points setter). Mounts the first a_level tiers in the
+    // Ledger order and takes the rest down; the quests' own progress is not touched (a rank and visuals test only). Old Hunt
+    // Points are cleared so the rank is the totem's.
+    std::int32_t DebugTotemLevel() { return TotemLevel(); }
+    void         DebugSetTotemLevel(std::int32_t a_level)
     {
-        g_hunter.points = std::max(0, a_points);
+        a_level = std::clamp<std::int32_t>(a_level, 0, kSlotQuestCount);
+        g_q.mounted = static_cast<std::uint16_t>((g_q.mounted & ~((1u << kSlotQuestCount) - 1u)) | ((1u << a_level) - 1u));
+        g_hunter.points = 0;
         g_hunter.learned = true;
         PublishHunter();
-        logger::info("Debug: Hunt Points set to {} (rank {})", g_hunter.points, HunterRank());
-    }
-    void DebugGivePelts(std::int32_t a_each)
-    {
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!player) {
-            return;
-        }
-        for (const auto& p : kPelts) {
-            if (auto* obj = BoundID(p.id)) {
-                player->AddObjectToContainer(obj, nullptr, a_each, nullptr);
-            }
-        }
-        logger::info("Debug: {} of each pelt added", a_each);
+        RackSync();
+        ApplyHunterBuffNow();
+        logger::info("Debug: Hunter's Totem height set to {} (rank {})", TotemLevel(), HunterRank());
     }
     // pack the neutral camp up and set it up again where you stand: the fire, the hides and the bench. 0.36.1: the
     // crafted pieces are forgotten (they came back 3 s after the pitch before) and the pack-up wait is skipped (it

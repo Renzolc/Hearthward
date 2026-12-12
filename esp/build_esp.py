@@ -462,7 +462,7 @@ def bundle_records():
     hunter_conds = [ctda(OWN | 0xC94, 0, 1),                        # HW_Owns_Hunter == 1
                     ctda(OWN | 0xE62, 0, 0)]                         # HW_Learned_Camp == 0 (Field Manual teaches Set up Camp once)
     cobjs = [bundle_recipe(0xE04, 'HW_Recipe_Bundle_Hunter', 0xE00,
-                           [(0x000DB5D2, 4), (0x000800E4, 6), (0x0003AD74, 2), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds),
+                           [(0x000DB5D2, 6), (0x000800E4, 6), (0x0006F993, 4), (0x0005ACE4, 1)], hunter_conds),  # 0.53.0: 2 more leather, no wolf pelts
              bundle_recipe(0xE05, 'HW_Recipe_Bundle_War', 0xE01,
                            [(0x000DB5D2, 6), (0x00034CD6, 6), (0x0005ACE4, 6), (0x0005ACE5, 4), (0x0006F993, 6)], war_conds),
              bundle_recipe(0xE06, 'HW_Recipe_Bundle_Roost', 0xE02,
@@ -476,7 +476,7 @@ def bundle_records():
              acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', (-18, -16, -16, 16, 16, 98), 'Hitch horse'),
              acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Clutter\\DeadAnimals\\FishRack01.nif', (-87, -144, 16, 87, 144, 194), 'Hang Meat'),
-             acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Renzo\\Hearthward\\TrophyBoard.nif', (-116, -34, 0, 116, 34, 214), 'Offer Pelts'),
+             acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Renzo\\Hearthward\\TrophyBoard.nif', (-116, -34, 0, 116, 34, 214), 'Examine'),  # 0.53.0: retired
              acti(0xE67, 'HW_FletchingBench', 'Fletching Bench', 'Clutter\\Common\\CommonTableSquare01.nif', (-42, -42, 0, 42, 42, 44), 'Use'),
              # 0.38.0 garden planters (vanilla meshes by path: the Solitude dirt planter, the Hearthfire greenhouse planter; the DLL
              # shows the planted flora on the dirt and keeps what is planted per planter spot in the co-save, HWN1)
@@ -509,7 +509,7 @@ def bundle_records():
     flags_mark = 0x2 | 0x200 | 0x800
     mgefs.append(record('MGEF', OWN | 0xE77, [sub('EDID', z('HW_SkinnersRest_Mark')), sub('FULL', z("Skinner's Rest")),
                                               sub('DATA', mgef_data(flags_mark, 1, -1, 0, 0)),
-                                              sub('DNAM', z("A hunter's eye for hides. Skinning is faster (with Simple Hunting Overhaul) and you may take an extra pelt."))]))
+                                              sub('DNAM', z("A hunter's eye for hides. Skinning is faster (with Simple Hunting Overhaul)."))]))
     # 0.38.0 the Alchemy totem's mark: a hidden, costless effect added to a potion or poison brewed at a camp alchemy lab while the
     # totem stands there. It makes the camp brew a separate created potion (the engine shares one created form per effect list), so
     # its value can be doubled without touching potions brewed anywhere else (src/Garden.inl). Script archetype, no script: it does nothing.
@@ -565,7 +565,7 @@ def bundle_records():
 #   0xF20 SPEL HW_HunterQuestBuffs (the quest reward effects, each gated on its HW_Reward global)
 #   0xF30-0xF35 GLOB HW_RewardPackBond, HW_RewardGhostStep, HW_RewardStag (1 spared, 2 hunted), HW_RewardCatsEye,
 #               HW_RewardLore, HW_WolfMode
-#   0xF40 MISC HW_GreymantlePelt, 0xF41 MISC HW_WhiteStagPelt, 0xF48 ACTI HW_ClawMarkedTree
+#   (0xF40, 0xF41: the Greymantle and White Stag pelt MISCs, removed in 0.53.0), 0xF48 ACTI HW_ClawMarkedTree
 #   0xF50 NPC_ HW_Greymantle (EncWolf copy), 0xF51 NPC_ HW_WhiteStag (EncElk copy)
 AV_WEAPONSPEED, AV_SNEAK, AV_CARRY, AV_HEALRATE, AV_HEALTH = 85, 15, 32, 155, 24
 PERK_QUICKSHOT = 0x105F19
@@ -717,7 +717,9 @@ def perk_mult_crit(fid, edid, name, desc, mult):
 # 0.52.0 the Trophy Rack and the Ledger rewards (ids beside the hunter block, outside build_menu_records' pool):
 #   0xF09 PERK HW_Perk_SabresBite, 0xF0B SPEL HW_GhostStep, 0xF0C SPEL HW_StagBlessing, 0xF0E SPEL HW_WhiteStagVigor,
 #   0xF0F ACTI HW_TrophyRack. Each reward has its own magic effect (none shares an actor value with another Hearthward effect).
-RACK_BOUNDS = (-148, -67, 0, 148, 29, 364)  # the frame and every slot (tools/art/trophyrack.py)
+# 0.53.0: 0xF0F is the Hunter's Totem (same form and EDID, so standing camps and saves keep it): a carved pole that grows a tier
+# per finished Ledger quest, in a ring of standing stones.
+RACK_BOUNDS = (-73, -54, 0, 74, 77, 380)  # the footing, the stones, every tier and the tallest crown (tools/art/totempole.py)
 
 
 def ledger_rewards():
@@ -726,7 +728,7 @@ def ledger_rewards():
              ability2(0xF0C, 'HW_StagBlessing', "Stag's Blessing", 'Health regenerates 15% faster outdoors.',
                       [(0xF14, 15, 0, [ctda_fn(FN_INTERIOR, 0, 0, 0)])]),
              ability2(0xF0E, 'HW_WhiteStagVigor', "White Stag's Vigor", 'Health +50.', [(0xF12, 50, 0, [])])]
-    actis = [acti(0xF0F, 'HW_TrophyRack', 'Trophy Rack', 'Renzo\\Hearthward\\TrophyRack.nif', RACK_BOUNDS, 'Examine')]
+    actis = [acti(0xF0F, 'HW_TrophyRack', "Hunter's Totem", 'Renzo\\Hearthward\\HuntersTotem.nif', RACK_BOUNDS, 'Examine')]
     return perks, spels, actis
 
 def qust(fid, edid, name, stages, objectives, aliases, hidden=False, globs=()):
@@ -757,53 +759,54 @@ def qust(fid, edid, name, stages, objectives, aliases, hidden=False, globs=()):
     return record('QUST', OWN | fid, subs)
 
 # 0.52.0: the Ledger quests are offered at the Trophy Rack every camp comes with (Accept / Not now) and never start by
-# themselves; the Trophy Board still offers them in older camps. No den, cot or plaque is needed any more. A finished
-# quest's trophy is mounted on the rack, and only then does its reward start. Quest ids and stage numbers are unchanged
-# (saves keep their progress); stage 20 of Orphans of the Pack (the den) is skipped by new games.
+# themselves. No den, cot or plaque is needed any more. A finished quest's trophy is mounted there, and only then does its
+# reward start. 0.53.0: the rack is the Hunter's Totem (same form, 0xF0F). It offers the quests one at a time in this order
+# and grows a tier for each; nothing is handed in (the pelt steps are hunts now, and stage 60 of Beast of the Hunt, the
+# pelt hand-in, is skipped: the DLL moves a save waiting there to 100). Quest ids and stage numbers are unchanged.
 QUESTS = [
     (0xF00, 'HW_Q1_OrphansOfThePack', 'Orphans of the Pack', [
         (10, 'A wolf pup has been watching my camp from the tree line. If I leave food for it, it may learn to trust me.', False),
         (20, 'The pup trusts me now and comes into camp.', False),
         (30, 'The pup comes into camp now. If I sleep at camp with it close by, it should stay.', False),
         (40, 'The pup stayed the night and follows me around camp. It needs feeding while it grows.', False),
-        (50, 'The wolf is fully grown. I should decide at the Trophy Rack where it belongs.', False),
-        (100, "The wolf has a home with me. Its trophy belongs on the Trophy Rack at camp: once it hangs there, the wild wolves of Skyrim will leave me be.", True)],
-     [(10, 'Feed the pup on three different days (<Global=HW_LQ_PupFeeds>/3, at the Trophy Rack)', 0), (20, 'Let the pup come into camp', 0),
+        (50, "The wolf is fully grown. I should decide at the Hunter's Totem where it belongs.", False),
+        (100, "The wolf has a home with me. Its tier belongs on the Hunter's Totem at camp: once it is carved, the wild wolves of Skyrim will leave me be.", True)],
+     [(10, "Feed the pup on three different days (<Global=HW_LQ_PupFeeds>/3, at the Hunter's Totem)", 0), (20, 'Let the pup come into camp', 0),
       (30, 'Sleep at camp with the pup nearby', 0), (40, 'Feed the young wolf on five different days (<Global=HW_LQ_GrowFeeds>/5)', 0),
-      (50, "Decide the wolf's place (Trophy Rack)", 0)], ['Wolf', 'TrophyBoard'], False, ['HW_LQ_PupFeeds', 'HW_LQ_GrowFeeds']),
+      (50, "Decide the wolf's place (Hunter's Totem)", 0)], ['Wolf', 'HuntersTotem'], False, ['HW_LQ_PupFeeds', 'HW_LQ_GrowFeeds']),
     (0xF01, 'HW_Q2_BeastOfTheHunt', 'Beast of the Hunt', [
-        (10, 'A great grey wolf has been killing at the edge of the marches. The rack will tell me more once I bring it the pelts of its kin.', False),
-        (20, 'The pelts tell of a beast the hunters call Greymantle. Its trail starts at a claw-marked stump not far from camp.', False),
+        (10, 'A great grey wolf has been killing at the edge of the marches. If I hunt its kin, their scars should tell me more.', False),
+        (20, 'The wolves I hunted were scarred by a beast the hunters call Greymantle. Its trail starts at a claw-marked stump not far from camp.', False),
         (30, 'Fresh claw marks. The trail leads on to another tree.', False),
         (40, 'Another tree, deeper scratches. One more and I should find its lair.', False),
         (50, 'Greymantle is close. I must kill it.', False),
-        (60, "Greymantle is dead. Its pelt belongs on the Trophy Rack.", False),
-        (100, "Greymantle's pelt is mine. Mounted on the Trophy Rack it teaches me Ghost Step: I move more quietly (Sneak +10).", True)],
-     [(10, 'Offer wolf or ice wolf pelts at the Trophy Rack (<Global=HW_LQ_Wolves>/8)', None), (20, 'Find the first claw-marked tree', 0),
-      (30, 'Find the second claw-marked tree', 1), (40, 'Find the third claw-marked tree', 2), (50, 'Kill Greymantle', 3),
-      (60, "Offer Greymantle's pelt at the Trophy Rack", 4)], ['Tree1', 'Tree2', 'Tree3', 'Greymantle', 'TrophyBoard'], False, ['HW_LQ_Wolves']),
+        (60, "Greymantle is dead. Its head belongs on the Hunter's Totem.", False),
+        (100, "Greymantle is dead. Its head on the Hunter's Totem teaches me Ghost Step: I move more quietly (Sneak +10).", True)],
+     [(10, 'Hunt wolves (<Global=HW_LQ_Wolves>/8)', None), (20, 'Find the first claw-marked tree', 0),
+      (30, 'Find the second claw-marked tree', 1), (40, 'Find the third claw-marked tree', 2), (50, 'Kill Greymantle', 3)],
+     ['Tree1', 'Tree2', 'Tree3', 'Greymantle', 'HuntersTotem'], False, ['HW_LQ_Wolves']),
     (0xF02, 'HW_Q3_WhiteStag', 'The White Stag', [
         (10, 'Hunters speak of a white stag seen at dawn near camp. I should look for it early, between five and eight, in clear weather.', False),
         (20, 'There it is. If I stay hidden, it may lead me somewhere.', False),
         (30, 'The stag has stopped in a quiet glade. Its fate is mine to decide.', False),
         (40, 'I have chosen to hunt the white stag.', False),
-        (100, "I let the white stag go. Once I record it at the Trophy Rack, Stag's Blessing is mine: my wounds close 15% faster outdoors.", True),
-        (110, "The white stag's pelt is mine. Its trophy belongs on the Trophy Rack: mounted there, White Stag's Vigor gives me 50 more health.", True)],
+        (100, "I let the white stag go. Once I record it on the Hunter's Totem, Stag's Blessing is mine: my wounds close 15% faster outdoors.", True),
+        (110, "The white stag is mine. Its skull belongs on the Hunter's Totem: mounted there, White Stag's Vigor gives me 50 more health.", True)],
      [(10, 'Find the white stag near camp at dawn (5-8 am, clear weather)', None), (20, 'Stalk the white stag without being seen', 0),
       (30, "Decide the white stag's fate", 0), (40, 'Hunt the white stag', 0)], ['Stag'], False, []),
     (0xF03, 'HW_Q4_SabreCatPair', 'The Sabre Cat Pair', [
-        (10, 'Hunters say sabre cats run in pairs, and that some mates are white. A sabre cat pelt and a snowy one would make a fine pair on the rack.', False),
-        (20, 'The pair is complete. It belongs on the Trophy Rack.', False),
-        (100, "The sabre-cat pair hangs on the Trophy Rack. Sabre's Bite: my critical hits do 15% more damage.", True)],
-     [(10, 'Offer a Sabre Cat pelt and a Snowy Sabre Cat pelt at the Trophy Rack', None), (20, 'Mount the sabre-cat pair on the Trophy Rack', None)], [], False, []),
+        (10, 'Hunters say sabre cats run in pairs, and that some mates are white. A sabre cat and a snowy one would make a fine pair on the totem.', False),
+        (20, "The pair is complete. Their teeth belong on the Hunter's Totem.", False),
+        (100, "The sabre-cat pair is on the Hunter's Totem. Sabre's Bite: my critical hits do 15% more damage.", True)],
+     [(10, 'Hunt a sabre cat and a snowy sabre cat', None), (20, "Mount the sabre-cat pair on the Hunter's Totem", None)], [], False, []),
     (0xF04, 'HW_Q5_Apprentice', "The Hunter's Apprentice", [
-        (10, 'A young hunter named Elsa has come to my camp and asks to learn the trade.', False),
+        (10, 'A young hunter named Elsa has come to my camp and asks to learn the trade. She wants to see me hunt first.', False),
         (20, 'I took her on. First lesson: skinning. She will watch while I work.', False),
         (30, 'Second lesson: the bow. Archery targets or live game will do, as long as she can watch.', False),
-        (40, 'Last lesson: her first quiver. She needs a strip of jerky and a wolf pelt.', False),
-        (100, "Elsa is a journeyman hunter now, and she would follow me if I asked. Mounted on the Trophy Rack, her quiver brings Lore of the Hunt: more jerky, arrows in the chest, the odd pelt, and better hides while I'm rested.", True)],
-     [(10, 'Take on the apprentice: 3 bear pelts and 4 animals or bow kills (Trophy Rack)', 0), (20, 'Skin animals with the apprentice close by (<Global=HW_LQ_Skins>/3)', 0),
-      (30, 'Land arrows on archery targets or game while she watches (<Global=HW_LQ_Hits>/20)', 0), (40, "Give the apprentice Hunter's Jerky and a wolf pelt (Trophy Rack)", 0)], ['Apprentice'], False, ['HW_LQ_Skins', 'HW_LQ_Hits']),
+        (40, 'Last lesson: her first quiver. She will make it from a wolf she sees me take down.', False),
+        (100, "Elsa is a journeyman hunter now, and she would follow me if I asked. Mounted on the Hunter's Totem, her shield brings Lore of the Hunt: more jerky and arrows in the Hunter's Chest.", True)],
+     [(10, 'Show the apprentice you can hunt: 4 animals', 0), (20, 'Skin animals with the apprentice close by (<Global=HW_LQ_Skins>/3)', 0),
+      (30, 'Land arrows on archery targets or game while she watches (<Global=HW_LQ_Hits>/20)', 0), (40, 'Take down a wolf with the apprentice close by', 0)], ['Apprentice'], False, ['HW_LQ_Skins', 'HW_LQ_Hits']),
 ]
 
 def npc_copy(fid, edid, name, hexsubs, height, acbs_flags, acbs_level, calc_min):
@@ -845,9 +848,8 @@ def hunter_090_records():
     spels = [quest_buffs()]
     globs = [glob(REWARD[k] & 0xFFFFFF, 'HW_Reward' + k if k != 'WolfMode' else 'HW_WolfMode') for k in REWARD]
     globs += [glob(g[e], e) for e in LQ_GLOBS]  # 0.52.0
-    r_perks, r_spels, r_actis = ledger_rewards()  # 0.52.0 the Trophy Rack and the Ledger rewards
-    miscs = [misc(0xF40, 'HW_GreymantlePelt', "Greymantle's Pelt", 'Clutter\\WolfPelts\\WolfPelt.nif', (-23, -60, -6, 23, 80, 5), 250, 2.0),
-             misc(0xF41, 'HW_WhiteStagPelt', 'White Stag Pelt', 'Clutter\\Ingredients\\DeerPelt.nif', (-23, -49, 7, 11, 35, 41), 300, 2.0)]
+    r_perks, r_spels, r_actis = ledger_rewards()  # 0.52.0 the Trophy Rack (0.53.0 the Hunter's Totem) and the Ledger rewards
+    miscs = []  # 0.53.0: Greymantle's Pelt (0xF40) and the White Stag Pelt (0xF41) are gone with the pelt hand-ins
     actis = [acti(0xF48, 'HW_ClawMarkedTree', 'Claw-marked Stump', 'Landscape\\Trees\\TreePineForestStump02A.nif', (-80, -80, -10, 80, 80, 140), 'Examine')]
     # Greymantle: unique, levelled to the player (PC level mult 1.0, min 6), 1.35 scale. White Stag: unique, protected (DLL lifts it on "Hunt").
     npcs = [npc_copy(0xF50, 'HW_Greymantle', 'Greymantle', GREYMANTLE, 1.35, 0x20 | 0x10 | 0x80, 1000, 6),

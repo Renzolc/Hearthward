@@ -240,8 +240,6 @@ namespace HW
                 hunterRankPoints[key.back() - '0'] = std::clamp(static_cast<int>(f), 1, 10000);
             else if (key.size() >= 16 && key.rfind("fhunterskintime", 0) == 0 && key.back() >= '0' && key.back() <= '5')
                 hunterSkinTime[key.back() - '0'] = std::clamp(f, 0.1f, 1.0f);
-            else if (key.size() >= 16 && key.rfind("fhunterextrahide", 0) == 0 && key.back() >= '0' && key.back() <= '5')
-                hunterExtraHide[key.back() - '0'] = std::clamp(f, 0.0f, 1.0f);
             else if (key.size() >= 13 && key.rfind("fhunterbowdmg", 0) == 0 && key.back() >= '1' && key.back() <= '5')
                 hunterBowDmg[key.back() - '0'] = std::clamp(f, 0.0f, 50.0f);
             else if (key.size() >= 14 && key.rfind("fhunterstamina", 0) == 0 && key.back() >= '1' && key.back() <= '5')
@@ -467,17 +465,11 @@ namespace HW
             { "Bundles", "iHunterRank4", fi(hunterRankPoints[4]) },
             { "Bundles", "iHunterRank5", fi(hunterRankPoints[5]) },
             { "Bundles", "fHunterSkinTime0", ff(hunterSkinTime[0]) },
-            { "Bundles", "fHunterExtraHide0", ff(hunterExtraHide[0]) },
             { "Bundles", "fHunterSkinTime1", ff(hunterSkinTime[1]) },
-            { "Bundles", "fHunterExtraHide1", ff(hunterExtraHide[1]) },
             { "Bundles", "fHunterSkinTime2", ff(hunterSkinTime[2]) },
-            { "Bundles", "fHunterExtraHide2", ff(hunterExtraHide[2]) },
             { "Bundles", "fHunterSkinTime3", ff(hunterSkinTime[3]) },
-            { "Bundles", "fHunterExtraHide3", ff(hunterExtraHide[3]) },
             { "Bundles", "fHunterSkinTime4", ff(hunterSkinTime[4]) },
-            { "Bundles", "fHunterExtraHide4", ff(hunterExtraHide[4]) },
             { "Bundles", "fHunterSkinTime5", ff(hunterSkinTime[5]) },
-            { "Bundles", "fHunterExtraHide5", ff(hunterExtraHide[5]) },
             { "Bundles", "fHunterBowDmg1", ff(hunterBowDmg[1]) },
             { "Bundles", "fHunterStamina1", ff(hunterStamina[1]) },
             { "Bundles", "fHunterBowDmg2", ff(hunterBowDmg[2]) },

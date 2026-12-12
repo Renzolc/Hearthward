@@ -84,6 +84,11 @@ namespace HW::Arrange
     bool CampfireTurn(std::uint32_t a_owner, float& a_rad);  // 0.48.0: the moved fire's yaw in the camp's frame (radians); false: its own  // 0.44.0: where you moved the camp's fire (camp frame); false: its own spot
     bool FirePitStanding();  // 0.37.4: the stone fire pit stands round the campfire (the campfire's own round stones are hidden then)
     void        FoundationFit(std::uint32_t a_owner, float& a_flat, float& a_clear);  // 0.37.3: the levelled and the cleared radius its foundation needs (0: none)
+    // 0.53.0: the Hunter's Totem on its own spot round the foundation (src/TotemSlotMath.h), on the ground outside it like the well and
+    // the hitching post; false until the camp's ground is levelled and its foundation is in, or the reference is not loaded
+    bool        SettleTotem(std::uint32_t a_owner, RE::FormID a_ref);
+    void        TotemForget();            // a new pitch: settle it afresh
+    std::string TotemSpotNote();          // where it was last set (camp frame, ground heights), for the log and the test mode
     float       FoundationRadius(std::uint32_t a_owner);  // 0.47.0: the radius of the owner's foundation (its tier; the small dirt pad when none)
     std::size_t ResnapCamp();       // 0.48.0 Camp options / MCM "Re-snap camp": floor pieces onto the surface again
     std::size_t ResetCampLayout();  // MCM: forget where you put the camp's pieces; they go back to their own spots

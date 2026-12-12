@@ -79,9 +79,8 @@ namespace HW::Bundles
     bool          DebugCampLocal(float a_lx, float a_ly, RE::NiPoint3& a_world, float& a_heading);  // camp-local (units) -> world; z = camp ground
     std::string   DebugBuffReport();
     std::int32_t  DebugHunterRank();
-    std::int32_t  DebugHuntPoints();                     // 0.32.2 debug menu
-    void          DebugSetHuntPoints(std::int32_t a_points);
-    void          DebugGivePelts(std::int32_t a_each);
+    std::int32_t  DebugTotemLevel();                     // 0.53.0 debug menu (replaced the Hunt Points setter)
+    void          DebugSetTotemLevel(std::int32_t a_level);  // 0-5: mounts the first tiers in the Ledger order
     bool          DebugResetBasicCamp();                 // pack up the neutral camp and set it up again at the player (fire and kit)
     std::uint32_t DebugHunterMask();
 

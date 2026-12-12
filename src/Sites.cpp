@@ -4117,7 +4117,7 @@ namespace HW::Sites
     std::string CampPointsLine()  // the Status page
     {
         const auto r = std::clamp(g_camp.rank, 0, 5);
-        return std::format("Camp rank {}: {} points{}. Earned by: first {}, sleeping 6+ hours at camp (1 a day), quests that open pieces (5), offering pelts at the Trophy Board and your other ledgers.",
+        return std::format("Camp rank {}: {} points{}. Earned by: first {}, sleeping 6+ hours at camp (1 a day), quests that open pieces (5) and your other ledgers.",
             Roman(r), g_camp.points, r >= 5 ? "" : std::format(" (next rank at {})", kRankPoints[r]), "build of each piece (2)");
     }
     bool CraftHomeAt(const RE::NiPoint3& a_pos, RE::FormID a_ws, CraftHome& a_out)
@@ -4203,7 +4203,6 @@ namespace HW::Sites
         const char* kPlugin = "Hearthward.esp";
         struct Probe { RE::FormID id; const char* plug; const char* name; };
         const Probe probes[] = {
-            { 0xE64, kPlugin, "trophy board" },
             { 0xE14, kPlugin, "drying rack" },
             { 0xE67, kPlugin, "fletching bench" },
             { 0xE1B, kPlugin, "weapon rack" },

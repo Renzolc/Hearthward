@@ -55,9 +55,9 @@ inline constexpr std::array kPieces{
     Piece{ 0x093D3F, "Rug", 3, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // Rug04 (STAT) Clutter\Common\Rug04.nif
     Piece{ 0x0B7E3E, "Long runner", 3, { Cost{ 0x034CD6, 3 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // Rug09 (STAT) Clutter\Common\Rug09.nif
     Piece{ 0x095498, "Round rug", 3, { Cost{ 0x034CD6, 3 } }, {  }, 0 },  // RugRound01 (STAT) Clutter\Common\RugRound01.nif
-    Piece{ 0x05C015, "Fur rug", 3, { Cost{ 0x03AD74, 1 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor01 (STAT) Clutter\Pelts\PeltFloor01.nif
-    Piece{ 0x05C016, "Fur rug, dark", 3, { Cost{ 0x03AD74, 1 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor02 (STAT) Clutter\Pelts\PeltFloor02.nif
-    Piece{ 0x05C017, "Fur rug, large", 3, { Cost{ 0x03AD74, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor03 (STAT) Clutter\Pelts\PeltFloor03.nif
+    Piece{ 0x05C015, "Fur rug", 3, { Cost{ 0x0DB5D2, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor01 (STAT) Clutter\Pelts\PeltFloor01.nif
+    Piece{ 0x05C016, "Fur rug, dark", 3, { Cost{ 0x0DB5D2, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // PeltFloor02 (STAT) Clutter\Pelts\PeltFloor02.nif
+    Piece{ 0x05C017, "Fur rug, large", 3, { Cost{ 0x0DB5D2, 4 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // PeltFloor03 (STAT) Clutter\Pelts\PeltFloor03.nif
     Piece{ 0x05D17C, "Plank floor", 3, { Cost{ 0x06F993, 4 } }, {  }, 0 },  // WRIntFloorMid01 (STAT) Architecture\WhiteRun\WRInteriors\WRIntFloorMid01.nif
     Piece{ 0x0DAE80, "Crate", 4, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // CommonCrate01 (STAT) Clutter\Common\CommonCrate01.nif
     Piece{ 0x02FD82, "Planter", 4, { Cost{ 0x06F993, 2 } }, {  }, 0 },  // HHBigPlanter01 (STAT) Furniture\HighHrothgar\HHBigPlanter01.nif
@@ -101,7 +101,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x060165, "Stormcloak banner", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 }, Cost{ 0x06F993, 1 } }, {  }, 0 },  // CivilWarBanner02 (STAT) Clutter\CivilWar\CivilWarBanner02.nif
     Piece{ 0x1083D7, "Banner post", 16, { Cost{ 0x034CD6, 2 }, Cost{ 0x06F993, 2 } }, {  }, 0 },  // FarmBannerPost01 (STAT) Architecture\Farmhouse\FarmBannerPost01.nif
     Piece{ 0x80000874, "Builder workbench", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_BuilderCamp (FURN, Hearthward.esp) the camp builder workbench
-    Piece{ 0x80000E64, "Trophy board", 0, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_TrophyBoard (ACTI, Hearthward.esp) offer pelts here: Hunt Points and camp rank
+    Piece{ 0x80000E64, "Trophy board", 0, { Cost{ 0x06F993, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_TrophyBoard (ACTI, Hearthward.esp) retired (0.53.0): the Hunter's Totem holds the Ledger
     Piece{ 0x00054623, "Hide lean-to", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // StockadeLeanTo01 (STAT, Skyrim.esm) Clutter\Stockade\StockadeLeanTo01.nif
     Piece{ 0x80000E14, "Drying rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_DryingRack (ACTI, Hearthward.esp) Clutter\DeadAnimals\FishRack01.nif
     Piece{ 0x80000E67, "Fletching bench", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // HW_FletchingBench (ACTI, Hearthward.esp) Clutter\Common\CommonTableSquare01.nif
@@ -109,7 +109,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x000DB894, "Training dummy", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // CombatDummy01 (ACTI, Skyrim.esm) Clutter\PracticeDummy\PracticeDummy01.nif
     Piece{ 0x80000E15, "Blood chalice", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_BloodChalice (ACTI, Hearthward.esp) DLC01\Clutter\DLC01ChaliceBlood.nif
     Piece{ 0x80000E1C, "Hitching post", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_HitchPost (ACTI, Hearthward.esp) Dungeons\Nordic\Clutter\NorHitchPost01.nif
-    Piece{ 0x0008E5E1, "Cat's Eye totem", 4, { Cost{ 0x0DB5D2, 2 }, Cost{ 0x03AD74, 1 } }, {  }, 0 },  // FalmerTotem01 (STAT, Skyrim.esm) Clutter\FalmerTotems\falmertotem.nif
+    Piece{ 0x0008E5E1, "Cat's Eye totem", 4, { Cost{ 0x0DB5D2, 3 } }, {  }, 0 },  // FalmerTotem01 (STAT, Skyrim.esm) Clutter\FalmerTotems\falmertotem.nif
     Piece{ 0x80000E66, "Hunter's chest", 2, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // HW_HunterChest (CONT, Hearthward.esp) Clutter\Containers\Chest01\Chest01.nif
     Piece{ 0x80000E69, "Bow rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_HunterBowRack (CONT, Hearthward.esp) Clutter\WeaponRack\WRSingle01.nif
     Piece{ 0x80000E18, "Caravan trunk", 2, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // HW_CaravanTrunk (CONT, Hearthward.esp) Furniture\Noble\NobleChest01.nif
@@ -165,7 +165,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x400C60C4, "Shrine of Malacath", 19, { Cost{ 0x05AD99, 2 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // WSN_Altar_Daedra_Malacath_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Landscape\Rocks\Cairns\RockCairnEvil04.nif
     Piece{ 0x400C60C5, "Shrine of Sanguine", 19, { Cost{ 0x03133B, 2 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Sanguine_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Hagraven\HagravenBloodbowl01.nif
     Piece{ 0x400FDD3E, "Shrine of Peryite", 19, { Cost{ 0x03AD6C, 1 }, Cost{ 0x034CDD, 2 } }, {  }, 0 },  // WSN_Altar_Daedra_Peryite_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Bones\MammothSkull3.nif
-    Piece{ 0x40107FC5, "Shrine of Hircine", 19, { Cost{ 0x03AD74, 2 }, Cost{ 0x06BC02, 1 } }, {  }, 0 },  // WSN_Altar_Daedra_Hircine_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Statues\ShrineofHircine.nif
+    Piece{ 0x40107FC5, "Shrine of Hircine", 19, { Cost{ 0x0DB5D2, 3 }, Cost{ 0x06BC02, 1 } }, {  }, 0 },  // WSN_Altar_Daedra_Hircine_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Statues\ShrineofHircine.nif
     Piece{ 0x40107FC6, "Shrine of Jyggalag", 19, { Cost{ 0x05ACE5, 3 }, Cost{ 0x05ACE3, 1 } }, {  }, 0 },  // WSN_Altar_Daedra_Jyggalag_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Wintersun\Runspect\statue_fem_warrior.nif
     Piece{ 0x40107FC7, "Shrine of Namira", 19, { Cost{ 0x0AF5FD, 1 }, Cost{ 0x034CDD, 2 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Namira_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Bones\HumanSkullFullStatic.nif
     Piece{ 0x40107FC8, "Shrine of Sheogorath", 19, { Cost{ 0x064B33, 1 }, Cost{ 0x03133C, 1 } }, { Extra{ 0x000D8277, 0 } }, 0 },  // WSN_Altar_Daedra_Sheogorath_Activator (ACTI, Wintersun - Faiths of Skyrim.esp) Clutter\Food\CheeseWheel01B.nif

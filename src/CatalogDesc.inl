@@ -263,7 +263,7 @@
             return "The Builder Workbench. Craft every camp and home piece here, and found a lasting base once your standing is sure."sv;
         }
         if (a_label == "Trophy board"sv) {
-            return "A board for offerings from the hunt. Offer pelts here for Hunt Points and standing. While it stands at your camp, you skin faster, and sleep nearby grants Hunter's Rest for 24 hours."sv;
+            return "Retired in 0.53.0: pelts are no longer offered. The Hunter's Totem at your camp holds the Hunter's Ledger."sv;
         }
         if (a_label == "Missive board"sv) {  // 0.51.0
             return "A Missive Board for your camp (needs Missives). Walk up to it and it posts bounty missives for the hold your camp is in: bandit and Forsworn leaders, beasts, giants, dragons, fugitives, thieves and vampires. Take a missive to take the job. It posts again after a day."sv;

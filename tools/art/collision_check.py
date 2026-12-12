@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Renzo
-"""0.44.4: checks the box collision of every foundation and the Trophy Board
+"""0.44.4: checks the box collision of every foundation and the Trophy Board (0.53.0: and the Hunter's Totem)
  1. against the vanilla stair chain (hhsteps05.nif, extracted from Skyrim - Meshes0.bsa): the same block types in the same order
     (box/transform pairs, list, rigid body, collision object), field by field: rigid body bytes identical but for the shape ref,
     collision object target/flags, list shape properties and filters, box and transform radius equal, rotation orthonormal, w 0;
@@ -88,6 +88,21 @@ def geometry(size, floor, boxes, P):
     if slope >= 45: P.append(f'ramp {slope:.1f} deg')
     return dict(stairs_above=round(worst_hi, 2), stairs_below=round(-worst_lo, 2), ramp_deg=round(slope, 1))
 
+def totem_geometry(boxes, TP, P):
+    """corner points of every box (HB.read: rotation, centre, half extents with radius, material) -> lowest z, highest z, reach"""
+    pts = []
+    for Rm, c, h, _m in boxes:
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    pts.append(c + Rm @ (h * np.array([sx, sy, sz])))
+    pts = np.array(pts)
+    zlo, zhi = pts[:, 2].min(), pts[:, 2].max()
+    if abs(zlo) > 0.05: P.append(f'lowest box at z {zlo:.2f} (must be 0)')
+    if zhi > TP.POLE_COL_TOP + 0.05: P.append(f'collision reaches z {zhi:.1f}, over the cap {TP.POLE_COL_TOP}')
+    return f'{len(boxes)} boxes, z {zlo:.2f}..{zhi:.1f}, x {pts[:, 0].min():.0f}..{pts[:, 0].max():.0f}, y {pts[:, 1].min():.0f}..{pts[:, 1].max():.0f}'
+
+
 if __name__ == '__main__':
     van = nif.parse(sys.argv[1]); d = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', '..', 'assets')
     total = 0
@@ -100,8 +115,18 @@ if __name__ == '__main__':
             total += len(P); print(('FAIL ' if P else 'ok   ') + os.path.basename(p), len(chain_types(n)), 'blocks', g, *P)
     p = os.path.join(d, 'meshes', 'Renzo', 'Hearthward', 'TrophyBoard.nif'); n = nif.parse(p); P = []
     vanilla_compare(n, van, P); total += len(P); print(('FAIL ' if P else 'ok   ') + 'TrophyBoard.nif', len(chain_types(n)), 'blocks', *P)
-    p = os.path.join(d, 'meshes', 'Renzo', 'Hearthward', 'TrophyRack.nif')   # 0.52.0
+    p = os.path.join(d, 'meshes', 'Renzo', 'Hearthward', 'TrophyRack.nif')   # 0.52.0 (gone in 0.53.0)
     if os.path.exists(p):
         n = nif.parse(p); P = []
         vanilla_compare(n, van, P); total += len(P); print(('FAIL ' if P else 'ok   ') + 'TrophyRack.nif', len(chain_types(n)), 'blocks', *P)
+    # 0.53.0 the Hunter's Totem: the hhsteps05 structure, every box above the ground (the lowest at z 0, the footing), the pole's
+    # collision capped at POLE_COL_TOP (so the empty totem has none standing over it), nothing past the footprint
+    p = os.path.join(d, 'meshes', 'Renzo', 'Hearthward', 'HuntersTotem.nif')
+    if os.path.exists(p):
+        import totempole as TP
+        n = nif.parse(p); P = []
+        vanilla_compare(n, van, P)
+        bx = HB.read(n['blocks'], n['b'])
+        info = totem_geometry(bx, TP, P)
+        total += len(P); print(('FAIL ' if P else 'ok   ') + 'HuntersTotem.nif', len(chain_types(n)), 'blocks', info, *P)
     print('collision_check:', total, 'problem(s)'); sys.exit(1 if total else 0)

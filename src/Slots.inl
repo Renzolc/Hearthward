@@ -782,7 +782,8 @@ void CampWarmthTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
 // camp's own lean-to is a camp piece, not a crafted one.
 bool IsRetiredPiece(std::uint16_t a_piece)
 {
-    static constexpr std::string_view kRetired[] = { "Plank floor", "Plank floor, worn", "Wooden platform", "Wooden platform, open", "Stone platform", "Hide lean-to" };
+    static constexpr std::string_view kRetired[] = { "Plank floor", "Plank floor, worn", "Wooden platform", "Wooden platform, open", "Stone platform", "Hide lean-to",
+                                                          "Trophy board" };  // 0.53.0: the pelt offerings are gone (the Hunter's Totem holds the Ledger)
     return IsCat(a_piece) && std::ranges::find(kRetired, std::string_view(Catalog::kPieces[a_piece].label)) != std::end(kRetired);
 }
 clock::time_point g_retiredAt{};
