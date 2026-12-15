@@ -46,6 +46,7 @@ namespace HW::Integrations
         kBetterVampires,
         kSkyBuild,
         kMissives,  // 0.51.0 (appended)
+        kWayshrines,  // 0.53.4 (appended)
         kCount
     };
     constexpr std::size_t kCount = static_cast<std::size_t>(Mod::kCount);

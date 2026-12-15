@@ -289,11 +289,88 @@ namespace HW::Missives
                 return true;
             });
         }
+
+        // 0.53.4 for other mods (generic: no mod is named here). HW_CampMissiveBoards (FLST, Hearthward.esp 0xE1D) lists the standing camp
+        // Missive Boards, kept by the DLL (the list is empty in the plugin and refilled at every load); and the mod event
+        // "Hearthward_RefreshMissiveBoard", sent by a camp board (Form.SendModEvent on the board reference), refreshes that board now:
+        // the hold's free bounty jobs, up to iMissiveBoardMax on it. A mod that fills boards can test a board against the list
+        // (Game.GetFormFromFile(0xE1D, "Hearthward.esp") as FormList, no master) and leave camp boards to Hearthward.
+        constexpr RE::FormID    kCampBoardsList = 0xE1D;  // esp/build_ids.json FLST:HW_CampMissiveBoards
+        std::vector<RE::FormID> g_listed;
+        RE::BGSListForm*        CampList()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, kCampBoardsList, "Hearthward.esp") : nullptr;
+        }
+        void SyncList(bool a_active)
+        {
+            auto* fl = CampList();
+            if (!fl) {
+                return;
+            }
+            std::vector<RE::FormID> now;
+            if (a_active) {
+                for (auto* b : Arrange::BuiltRefs("Missive board")) {
+                    now.push_back(b->GetFormID());
+                }
+            }
+            std::ranges::sort(now);
+            if (now == g_listed && fl->forms.size() == now.size()) {
+                return;
+            }
+            fl->forms.clear();
+            for (const auto id : now) {
+                if (auto* r = RE::TESForm::LookupByID(id)) {
+                    fl->forms.push_back(r);
+                }
+            }
+            g_listed = std::move(now);
+            logger::info("Missives: HW_CampMissiveBoards lists {} camp board(s)", g_listed.size());
+        }
+        void RefreshRequest(RE::FormID a_id)
+        {
+            RE::TESObjectREFR* board = nullptr;
+            for (auto* b : Arrange::BuiltRefs("Missive board")) {
+                if (b->GetFormID() == a_id) {
+                    board = b;
+                }
+            }
+            if (!board) {
+                logger::info("Missives: a refresh was asked for {:08X}, which is not a camp Missive Board", a_id);
+                return;
+            }
+            if (!Active()) {
+                Notify("Missive Board: Missives is switched off in Mod Support.");
+                return;
+            }
+            const auto n = Post(board, true);
+            logger::info("Missives: camp board {:08X} refreshed on request ({} posted)", a_id, n);
+            if (!n) {
+                Notify(std::format("Missive Board: no new bounties ({} on the board, at most {}).", PostedOn(board), std::max(1, Settings::Get().missiveMax)));
+            }
+        }
+        struct ModEventSink final : RE::BSTEventSink<SKSE::ModCallbackEvent>
+        {
+            RE::BSEventNotifyControl ProcessEvent(const SKSE::ModCallbackEvent* a_e, RE::BSTEventSource<SKSE::ModCallbackEvent>*) override
+            {
+                if (a_e && a_e->sender && a_e->eventName == "Hearthward_RefreshMissiveBoard") {
+                    const auto id = a_e->sender->GetFormID();
+                    if (auto* t = SKSE::GetTaskInterface()) {
+                        t->AddTask([id] { RefreshRequest(id); });
+                    }
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+        ModEventSink g_modSink;
     }
 
     void Install()
     {
         Resolve();
+        if (auto* src = SKSE::GetModCallbackEventSource()) {
+            src->AddEventSink(&g_modSink);  // 0.53.4 "Hearthward_RefreshMissiveBoard"
+        }
     }
     RE::TESBoundObject* BoardBase()
     {
@@ -306,6 +383,7 @@ namespace HW::Missives
     void Tick()
     {
         Settle();
+        SyncList(Active());  // 0.53.4 HW_CampMissiveBoards
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player || !Active()) {
             return;
@@ -404,6 +482,10 @@ namespace HW::Missives
     {
         g_lastPost.clear();
         g_pending.clear();
+        g_listed.clear();  // 0.53.4: refilled by the next Tick
+        if (auto* fl = CampList()) {
+            fl->forms.clear();
+        }
         g_lastHold = -1;
         g_last.clear();
     }

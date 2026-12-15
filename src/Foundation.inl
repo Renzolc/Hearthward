@@ -1071,6 +1071,20 @@ std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr)
                 sx = rs.x, sy = rs.y;
                 r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_fr.heading + SlotYaw(rs) });
                 SettleForget(id);
+            } else if (RingSlot::WasOnRing(g.name) && !RingSlot::Find(g.name) && !g_layout.Find(a_owner, so->second.first, 0)) {
+                // 0.53.4 (Renzo: "just things that dont belong on the foundation"): a piece 0.53.3 moved out to the ring goes back to its
+                // own spot (as in 0.53.2), unless it already stands at one of its group's places
+                const auto places = SlotPlaces(g, 0);
+                if (std::ranges::none_of(places, [&](const auto& a_p) { return std::hypot(sx - a_p.first, sy - a_p.second) <= 8.0f; })) {
+                    const auto sp = SlotSpotFor(g, 0, LabelOf(f.piece, f.form), SlotShelterLabel(a_owner));
+                    float      wx = 0.0f, wy = 0.0f;
+                    ToWorld(a_fr.heading, sp.x, sp.y, wx, wy);
+                    logger::info("Ring: {} ({:08X}) leaves the outer ring: from ({:.0f}, {:.0f}) back to its own spot ({:.0f}, {:.0f})", LabelOf(f.piece, f.form), id, sx, sy, sp.x, sp.y);
+                    pos.x = a_fr.center.x + wx, pos.y = a_fr.center.y + wy;
+                    sx = sp.x, sy = sp.y;
+                    r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_fr.heading + SlotYaw(sp) });
+                    SettleForget(id);
+                }
             }
         }
         const float floor = FoundFloorFor(r, pos.x, pos.y, a_fr.center.z);

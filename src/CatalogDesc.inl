@@ -268,6 +268,9 @@
         if (a_label == "Missive board"sv) {  // 0.51.0
             return "A Missive Board for your camp (needs Missives). Walk up to it and it posts bounty missives for the hold your camp is in: bandit and Forsworn leaders, beasts, giants, dragons, fugitives, thieves and vampires. Take a missive to take the job. It posts again after a day."sv;
         }
+        if (a_label == "Camp wayshrine"sv) {  // 0.53.4
+            return "A wayshrine for your camp (needs Wayshrines of the Holds). Use it to travel to any of the nine hold wayshrines for an Attunement Stone, or to receive Blessing of the Traveler (the hold wayshrines' own blessing). From any hold wayshrine, the Hearthward page takes you back to it."sv;
+        }
         if (a_label == "Hide lean-to"sv) {
             return "A hide lean-to. A little shelter; stand under it at camp and it helps keep the cold out (if camp warmth is enabled)."sv;
         }

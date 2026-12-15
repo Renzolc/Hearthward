@@ -918,6 +918,13 @@ namespace HW::Menu
                     ImGui::EndDisabled();
                     ImGui::TextWrapped("%s", Missives::Status().c_str());
                 }
+                if (d.mod == Integrations::Mod::kWayshrines && Integrations::On(d.mod)) {  // 0.53.4 the camp wayshrine
+                    if (ImGui::Button("Travel to your camp wayshrine (stand at a hold wayshrine; uses an Attunement Stone)")) {
+                        if (auto* t = SKSE::GetTaskInterface()) {
+                            t->AddTask([] { Bundles::WayshrineToCamp(); });
+                        }
+                    }
+                }
                 ImGui::PopID();
             }
             SaveButtons();

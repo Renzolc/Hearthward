@@ -77,6 +77,11 @@ namespace HW::Integrations
                 "The camp Missive Board (Camp basics at the Builder Workbench): it posts the hold's Missives bounties (kill and hunt jobs) "
                 "the way a town board posts its jobs.",
                 "The Missive Board recipe is hidden and a built board posts nothing new (jobs already on it stay).", false },
+            // 0.53.4: Wayshrines of the Holds (Nexus 35482), found by its plugin; its hold wayshrines' own teleport spells (src/Wayshrine.inl)
+            { M::kWayshrines, "Wayshrines", "Wayshrines of the Holds", { "Wayshrines of the Holds.esp" },
+                "The camp wayshrine (Camp basics at the Builder Workbench): it travels to the nine hold wayshrines for an Attunement Stone, and "
+                "from any hold wayshrine the Hearthward page takes you back to it.",
+                "The camp wayshrine recipe is hidden and a built one stays quiet.", false },
         } };
 
         std::array<std::string, kCount>       g_found{};    // the file it was found by

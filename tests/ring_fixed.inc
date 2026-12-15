@@ -21,9 +21,16 @@
     { -480.0f, -330.0f, 70.0f },  // decor
     { 480.0f, -330.0f, 70.0f },  // decor
     { -150.0f, 480.0f, 70.0f },  // decor
+    { -560.0f, -160.0f, 110.0f },  // grindstone
+    { 560.0f, -160.0f, 110.0f },  // smithing workbench
+    { 620.0f, 60.0f, 110.0f },  // anvil
     { -260.0f, 560.0f, 110.0f },  // alchemy lab
     { 260.0f, 560.0f, 110.0f },  // arcane enchanter
     { 0.0f, 640.0f, 110.0f },  // arcane altar
+    { -480.0f, 560.0f, 110.0f },  // blood chalice
+    { -640.0f, -420.0f, 110.0f },  // fletching bench
+    { -760.0f, -200.0f, 110.0f },  // bow rack
+    { 700.0f, -420.0f, 110.0f },  // weapon rack
     { 560.0f, 560.0f, 110.0f },  // ward totem
     { 120.0f, 480.0f, 110.0f },  // lair heart
     { 0.0f, -420.0f, 110.0f },  // long bench
@@ -33,3 +40,4 @@
     { 860.0f, 360.0f, 170.0f },  // planters
     { -900.0f, -560.0f, 110.0f },  // route table
     { 700.0f, 615.0f, 110.0f },  // prayer mat
+    { 580.0f, -190.0f, 110.0f },  // missive board

@@ -916,10 +916,11 @@ def main(out):
     kws += bm['KYWD']; globs += bm['GLOB']; toks += bm['MISC']; cobjs += bm['COBJ']; n_books = 1 + len(bm['BOOK'])
     b_cont += bm['CONT']  # 0.48.0 HW_Soil
     stats += bm['STAT']  # 0.44.0 the foundation meshes
+    b_acti += bm['ACTI']  # 0.53.4 the camp wayshrine
     groups = [grup('KYWD', kws), grup('GLOB', globs), grup('MGEF', mgefs), grup('SPEL', spels), grup('MISC', toks), grup('BOOK', [tome()] + bm['BOOK']), grup('LVLI', [tome_list()]), grup('CONT', [cont(), workshop_cont()] + b_cont),
-              grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), cell_group()]
+              grup('LIGH', lights), grup('STAT', stats), grup('ACTI', b_acti), grup('ALCH', b_alch), grup('PERK', h_perk), grup('NPC_', h_npc), grup('FURN', furns), grup('COBJ', cobjs), grup('QUST', h_qust), grup('PACK', br['PACK']), grup('LCTN', br['LCTN']), grup('FLST', bm['FLST']), cell_group()]
     nrec = len(kws) + len(globs) + len(mgefs) + len(spels) + len(toks) + n_books + len(b_cont) + len(lights) + len(stats) + len(b_acti) + len(b_alch) + len(furns) + len(cobjs) + 4 + 2 + len(h_perk) + len(h_npc) + len(h_qust)
-    nrec += len(br['PACK']) + len(br['LCTN']) + base_data_slots()  # 0.21.0: packages, locations, anchor refs
+    nrec += len(br['PACK']) + len(br['LCTN']) + len(bm['FLST']) + base_data_slots()  # 0.21.0: packages, locations, anchor refs
     data = tes4(nrec) + b''.join(groups)
     esl_range_check(data)  # 0.39.0: HEDR 1.70 (SE 1.5.97 and every AE runtime) allows only 0x800-0xFFF in an ESL
     Path(out).write_bytes(data)

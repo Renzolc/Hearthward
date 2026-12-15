@@ -165,6 +165,8 @@ const std::vector<SlotGroup>& SlotGroups()
         { "prayer mat", "in front of the first shrine", { "Prayer mat" }, { { 700, 615 } } },
         // 0.51.0 (appended): the camp Missive Board beside the trophy board, its face to the fire (src/Missives.cpp)
         { "missive board", "beside the trophy board", { "Missive board" }, { { 580, -190 } } },
+        // 0.53.4 (appended): the camp wayshrine, on the outer ring (src/RingSlotMath.h); this spot only where there is no foundation
+        { "wayshrine", "on the camp's outer ring, front left", { "Camp wayshrine" }, { { -620, -420 } } },
     };
     return g;
 }

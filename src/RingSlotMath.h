@@ -36,22 +36,30 @@ namespace HW::RingSlot
         float       half;   // its footprint's radius (for the spacing)
     };
     // in this order: earlier entries keep their angle first
+    // 0.53.4 (Renzo, after the 0.53.3 diagram: "no not everything, just things that dont belong on the foundation: drying rack, wood chopping
+    // block etc."): only the outdoor ground pieces stand on the ring, spaced evenly round it (the totem at 142, the stairs' approach clear).
+    // The anvil, smithing workbench, grindstone, weapon rack, bow rack, fletching bench, Missive board and blood chalice are back on their
+    // own spots, as in 0.53.2.
     inline constexpr Entry kEntries[] = {
-        { "missive board", 214.0f, 80.0f },       // front left, the stairs' other side from the totem: read as you walk up
-        { "chopping block", 236.0f, 70.0f },      // left, with the firewood
-        { "woodpile", 254.0f, 60.0f },
-        { "drying rack", 274.0f, 110.0f },        // the hunter's racks on the left
-        { "tanning rack", 296.0f, 100.0f },
-        { "smelter", 318.0f, 110.0f },            // the forge at the back left
-        { "anvil", 338.0f, 90.0f },
-        { "blood chalice", 358.0f, 100.0f },      // straight behind the camp, on its stone stand (RuinsAltar at 0.6, 169 x 116)
-        { "smithing workbench", 18.0f, 100.0f },  // the forge's benches at the back right
-        { "grindstone", 34.0f, 70.0f },
-        { "training dummy", 122.0f, 60.0f },      // the training gear front right, past the totem
-        { "weapon rack", 104.0f, 70.0f },
-        { "bow rack", 46.0f, 60.0f },
-        { "fletching bench", 60.0f, 80.0f },
+        { "wayshrine", 222.0f, 120.0f },       // front left, across the steps from the totem (RuinsAltar 282 x 194)
+        { "chopping block", 262.0f, 70.0f },   // left, with the firewood
+        { "woodpile", 290.0f, 60.0f },
+        { "drying rack", 326.0f, 110.0f },     // the hunter's racks at the back
+        { "tanning rack", 6.0f, 100.0f },
+        { "smelter", 46.0f, 110.0f },          // the open fire at the back right, off the wooden deck
+        { "training dummy", 92.0f, 60.0f },    // right, before the totem
     };
+    // the groups 0.53.3 put on the ring that are on their own spots again (FoundReseat brings an existing camp's back)
+    inline constexpr const char* kRetired[] = { "missive board", "anvil", "blood chalice", "smithing workbench", "grindstone", "weapon rack", "bow rack", "fletching bench" };
+    inline bool WasOnRing(std::string_view a_group)
+    {
+        for (const auto* g : kRetired) {
+            if (a_group == g) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     inline const Entry* Find(std::string_view a_group)
     {

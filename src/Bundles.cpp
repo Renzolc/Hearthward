@@ -2894,6 +2894,7 @@ namespace HW::Bundles
         }
 
 #include "HunterLedger.inl"
+#include "Wayshrine.inl"  // 0.53.4 the camp wayshrine (Wayshrines of the Holds)
         bool          LoreOn() { return g_q.lore != 0 && (g_q.mounted & (1u << kSlotApprentice)) && Rested(); }  // 0.52.0: once her quiver is mounted
         std::uint16_t QuestStage(std::int32_t a_q) { return g_q.stage[static_cast<std::size_t>(a_q)]; }
 
@@ -4674,6 +4675,10 @@ namespace HW::Bundles
                 if (LedgerOnActivate(a_event->objectActivated.get())) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
+                if (base && Arrange::IsFree(id) && IsCampWayshrine(base)) {
+                    QueueMain([] { UseWayshrine(); });  // 0.53.4 the camp wayshrine
+                    return RE::BSEventNotifyControl::kContinue;
+                }
                 if (const auto kind = KindOfKit(base); kind >= 0) {
                     if (std::ranges::find(g_camps[kind].objects, id) != g_camps[kind].objects.end()) {
                         QueueMain([kind] { UseKit(kind); });
@@ -5670,6 +5675,54 @@ namespace HW::Bundles
         return g_questActCache;
     }
     void QuestAction(const std::string& a_label) { RunQuestAction(a_label); }
+
+    // 0.53.4: from a hold wayshrine of Wayshrines of the Holds to the camp's wayshrine (the Hearthward page), for an Attunement Stone
+    void WayshrineToCamp()
+    {
+        auto* p = RE::PlayerCharacter::GetSingleton();
+        if (!p || !Way::Ready()) {
+            Notify("Wayshrines of the Holds is not active (installed and switched on in Mod Support).");
+            return;
+        }
+        auto* shrine = Way::Get<RE::TESForm>(Way::kShrineActi);
+        bool  atShrine = false;
+        if (auto* tes = RE::TES::GetSingleton(); tes && shrine) {
+            tes->ForEachReferenceInRange(p, Way::kNearShrine, [&](RE::TESObjectREFR* a_r) {
+                if (a_r && a_r->GetBaseObject() == shrine) {
+                    atShrine = true;
+                    return RE::BSContainer::ForEachResult::kStop;
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        if (!atShrine) {
+            Notify("Stand at a hold wayshrine first: the camp wayshrine answers only from the wayshrine network.");
+            return;
+        }
+        const auto refs = Arrange::BuiltRefs("Camp wayshrine");
+        if (refs.empty()) {
+            Notify("You have no camp wayshrine standing.");
+            return;
+        }
+        if (!Way::Pay(p)) {
+            return;
+        }
+        auto* dest = refs.front();
+        const auto a = dest->GetAngle();
+        auto       at = dest->GetPosition();
+        at.x += 180.0f * std::sin(a.z), at.y += 180.0f * std::cos(a.z);  // in front of it (it faces the camp)
+        auto* xm = RE::TESForm::LookupByID<RE::TESBoundObject>(0x00003B);  // XMarker
+        auto  mk = xm ? dest->PlaceObjectAtMe(xm, false) : RE::NiPointer<RE::TESObjectREFR>{};
+        logger::info("Wayshrines: hold wayshrine to the camp wayshrine {:08X}", dest->GetFormID());
+        if (mk) {
+            mk->SetPosition(at);
+            p->MoveTo(mk.get());
+            mk->Disable();
+            mk->SetDelete(true);
+        } else {
+            p->MoveTo(dest);
+        }
+    }
 
     // 0.7.2 debug menu
     std::int32_t DebugCount(std::int32_t a_kind)

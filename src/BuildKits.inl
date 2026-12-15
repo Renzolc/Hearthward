@@ -174,6 +174,9 @@ bool ShrinePieceUnlocked(std::uint16_t a_piece)
     if (std::string_view(Catalog::kPieces[a_piece].label) == "Missive board") {
         return Missives::Active();  // 0.51.0: HW_HasMissives (Missives loaded, switched on, its board found)
     }
+    if (std::string_view(Catalog::kPieces[a_piece].label) == "Camp wayshrine") {  // 0.53.4: HW_HasWayshrines (Wayshrines of the Holds loaded, switched on)
+        return ::HW::Integrations::On(::HW::Integrations::Mod::kWayshrines);
+    }
     auto* base = BaseOf(a_piece, 0);
     const auto d = base ? Shrines::DeityOfBase(base->GetFormID()) : -1;
     return Shrines::ShrinesOn() && d >= 0 && Shrines::ShrineUnlocked(static_cast<std::size_t>(d));
@@ -213,6 +216,7 @@ bool RefundLockedShrine(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::in
     const auto label = LabelOf(a_piece, 0);
     logger::info("Camp crafting: {} x{} crafted while locked (Wintersun off or not unlocked): nothing built, materials given back", label, a_n);
     Notify(label == "Missive board" ? std::format("{} needs Missives (installed and switched on in Mod Support). Your materials are back in your pack.", label)
+           : label == "Camp wayshrine" ? std::format("{} needs Wayshrines of the Holds (installed and switched on in Mod Support). Your materials are back in your pack.", label)
                                     : std::format("{} is locked (it needs Wintersun and a prayer at that shrine). Your materials are back in your pack.", label));
     return true;
 }

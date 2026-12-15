@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Hearthward 0.53.3: builds tests/test_ring_slot.cpp against src/RingSlotMath.h and draws the camp's outer ring, top-down, for each
+# Hearthward 0.53.3 (0.53.4: outdoor pieces only): builds tests/test_ring_slot.cpp against src/RingSlotMath.h and draws the camp's outer ring, top-down, for each
 # foundation size (docs/ring_layout.png). The fixed spots are src/Slots.inl's groups that are not on the ring (radii as
 # src/Foundation.inl TotemPieceR; base structures, the ward bubble and the fire's pieces left out, as in the DLL).
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -47,7 +47,7 @@ def draw(data, fixed, out):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle, Rectangle, Polygon
-    names = {'missive board': 'Missive board', 'chopping block': 'Chopping block', 'woodpile': 'Firewood', 'drying rack': 'Drying rack',
+    names = {'wayshrine': 'Camp wayshrine', 'missive board': 'Missive board', 'chopping block': 'Chopping block', 'woodpile': 'Firewood', 'drying rack': 'Drying rack',
              'tanning rack': 'Tanning rack', 'smelter': 'Smelter', 'anvil': 'Anvil', 'smithing workbench': 'Smithing bench', 'grindstone': 'Grindstone',
              'training dummy': 'Training dummy', 'weapon rack': 'Weapon rack', 'bow rack': 'Bow rack', 'fletching bench': 'Fletching bench'}
     fig, axs = plt.subplots(1, 3, figsize=(33, 11.5))
@@ -78,7 +78,7 @@ def draw(data, fixed, out):
             ax.add_patch(Circle((p['x'], p['y']), p['half'], color=col, alpha=0.85, zorder=4))
             ax.text(p['x'], p['y'], '%s\n%.0f deg' % (names.get(p['g'], p['g']), p['deg']), ha='center', va='center', fontsize=8.5, color='white', zorder=6)
         ax.annotate('back', (0, lim - 80), ha='center', fontsize=9)
-    fig.suptitle('Hearthward 0.53.3 camp outer ring (top-down, stairs at the bottom; angles clockwise from the back)', fontsize=15)
+    fig.suptitle('Hearthward 0.53.4 camp outer ring (outdoor ground pieces only) (top-down, stairs at the bottom; angles clockwise from the back)', fontsize=15)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(out, dpi=110)
 if __name__ == '__main__':

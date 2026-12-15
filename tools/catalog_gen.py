@@ -302,6 +302,10 @@ EXTRA_PIECES.append((0x0BF9D1, 'Skyrim.esm', 'Rug12', 'Prayer mat', 'Shrines', [
 MS_FLAG = 0x20000000
 MS_PLUGIN = 'Missives.esp'
 EXTRA_PIECES.append((0x0012CB, MS_PLUGIN, '_M_MissiveBoard', 'Missive board', 'Camp basics', [(FW, 4), (IR, 1), (LS, 1)], 'CONT', 'Clutter\\Missives\\MissiveBoard.nif'))
+# 0.53.4 (appended): the camp wayshrine (Wayshrines of the Holds support, src/Wayshrine.inl): Hearthward.esp HW_CampWayshrine (ACTI 0xE17, id
+# kept in esp/build_ids.json) on the vanilla RuinsAltar mesh (its own box collision), with Skyrim.esm's blue fire (C06FXfireBlueWithEmbersHeavy) on top
+EXTRA_PIECES.append((0x000E17, 'Hearthward.esp', 'HW_CampWayshrine', 'Camp wayshrine', 'Camp basics', [(FW, 2), (IR, 2), (GL, 1)], 'ACTI', 'Clutter\\Ruins\\Ruins_Altar01.nif',
+                     [(0x0153C8, -4)]))
 
 
 def refresh_ids():

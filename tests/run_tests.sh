@@ -56,3 +56,4 @@ python3 test_esp_0500.py
 python3 test_esp_0510.py
 python3 test_esp_0520.py
 python3 test_esp_0530.py
+python3 test_esp_0534.py

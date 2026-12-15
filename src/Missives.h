@@ -34,6 +34,8 @@
 //    other mods' boards already show are left alone. If a job's board alias or note ended up elsewhere, the board is forced into the
 //    alias and the note is moved into the board (ObjectReference.AddItem, as Missives' own scripts do).
 //  * The hold is the camp's: the location the board stands in, walked up to its hold (Whiterun Hold ... Winterhold, Solstheim).
+// 0.53.4 for any mod that fills Missive Boards: HW_CampMissiveBoards (FormList, Hearthward.esp 0xE1D, filled at run time) lists the
+// camp boards; send "Hearthward_RefreshMissiveBoard" from a camp board (Form.SendModEvent) to have Hearthward refresh it (src/Missives.cpp).
 namespace HW::Missives
 {
     constexpr std::uint32_t kRecord = 'HWM1';
