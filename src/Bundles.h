@@ -63,6 +63,8 @@ namespace HW::Bundles
     std::string CachedStatus();
     bool        ElsaInstalled();  // 0.52.0: Hearthward - Quests.esp is loaded
     std::string CachedHunterLedger();  // 0.52.0: the Hunter's Ledger (quests, counts, rewards); empty when the quests are off
+    std::vector<std::string> CachedQuestActions();  // 0.53.3: the Hunter's Totem quests' actions (the wolf's), for the Quests page
+    void        QuestAction(const std::string& a_label);  // main thread: run one of them
 
     // 0.7.2 debug menu (main thread). a_kind: 0 Hunter, 1 War, 2 Roost, 3 Caravan.
     void         DebugGive(std::int32_t a_kind);   // one bundle into the pack (none if you already carry one)

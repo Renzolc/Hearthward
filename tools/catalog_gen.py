@@ -161,7 +161,8 @@ EXTRA_PIECES = [
     (0x000E67, 'Hearthward.esp', 'HW_FletchingBench', 'Fletching bench', 'Crafting stations I', [(FW, 4), (LE, 2)], 'ACTI', 'Clutter\\Common\\CommonTableSquare01.nif'),
     (0x000E1B, 'Hearthward.esp', 'HW_WarRack', 'Weapon rack', 'Crafting stations I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\WeaponRack\\WRSingle01.nif'),
     (0x0DB894, 'Skyrim.esm', 'CombatDummy01', 'Training dummy', 'Crafting stations I', [(FW, 6), (LE, 2)], 'ACTI', 'Clutter\\PracticeDummy\\PracticeDummy01.nif'),
-    (0x000E15, 'Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif'),
+    (0x000E15, 'Hearthward.esp', 'HW_BloodChalice', 'Blood chalice', 'Crafting stations I', [(FW, 2), (IR, 1)], 'ACTI', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif',
+     [(0x0289DA, 0)]),  # 0.53.3 (Renzo: "blood chalice should go on a stand"): Skyrim.esm RuinsAltar at 0.6 under it (src/Arrange.cpp ChaliceStand)
     (0x000E1C, 'Hearthward.esp', 'HW_HitchPost', 'Hitching post', 'Camp basics', [(FW, 3), (LS, 1)], 'ACTI', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif'),
     (0x08E5E1, 'Skyrim.esm', 'FalmerTotem01', "Cat's Eye totem", 'Decor I', [(LE, 3)], 'STAT', 'Clutter\\FalmerTotems\\falmertotem.nif'),  # 0.37.1: a carved totem standing on the ground, not a floating sabre-cat head
     (0x000E66, 'Hearthward.esp', 'HW_HunterChest', "Hunter's chest", 'Furniture I', [(FW, 4), (IR, 2)], 'CONT', 'Clutter\\Containers\\Chest01\\Chest01.nif'),

@@ -282,6 +282,7 @@ namespace HW::Bundles
 
         std::mutex  g_statusLock;
         std::string g_ledgerCache;  // 0.52.0 the Hunter's Ledger for the Quests page (under g_statusLock)
+        std::vector<std::string> g_questActCache;  // 0.53.3 the wolf's actions for the Quests page (under g_statusLock)
         bool        g_elsaInstalled = false;  // 0.52.0 Hearthward - Quests.esp is loaded (under g_statusLock)
         std::string g_status;
 
@@ -776,6 +777,7 @@ namespace HW::Bundles
         std::uint8_t TotemLevel();
         void         ElsaTopicEnd(RE::FormID a_info, RE::Actor* a_speaker);
         std::string  LedgerText();
+        bool         IsRawMeat(const RE::TESBoundObject* a_obj);  // 0.53.3
         bool         QuestsOn();
         void         SaveRack(SKSE::SerializationInterface* a_intfc);
         void         LoadRack(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version);
@@ -1545,7 +1547,7 @@ namespace HW::Bundles
                 }
                 return;
             }
-            auto inv = player->GetInventory([](RE::TESBoundObject& a_obj) { return f.rawMeat.contains(a_obj.GetFormID()); });
+            auto inv = player->GetInventory([](RE::TESBoundObject& a_obj) { return IsRawMeat(&a_obj); });
             std::int32_t room = s.dryingRackCapacity, taken = 0;
             for (auto& [obj, data] : inv) {
                 if (room <= 0) {
@@ -2709,7 +2711,7 @@ namespace HW::Bundles
                 }
             }
             if (g_upPage.empty()) {
-                Notify(HunterRank() <= 0 ? "Finish Ledger quests at the Hunter's Totem to raise your rank."
+                Notify(HunterRank() <= 0 ? "Finish the Hunter's Totem quests to raise your rank."
                                          : "Nothing left to build at this rank. Each Ledger quest finished at the Hunter's Totem raises it.");
                 return;
             }
@@ -3174,7 +3176,33 @@ namespace HW::Bundles
                 return false;
             }
             auto* kwf = a_obj->As<RE::BGSKeywordForm>();
-            return kwf && kwf->HasKeyword(f.foodRaw) && !f.rawMeat.contains(a_obj->GetFormID());
+            return kwf && kwf->HasKeyword(f.foodRaw) && !IsRawMeat(a_obj);
+        }
+        // 0.53.3 (Renzo: the pup and the drying rack would not take his meat, "You aren't carrying any"): raw meat is the vanilla list and
+        // Survival Mode's, and now any other raw food (VendorItemFoodRaw) whose name says it is meat: a mod's or a DLC's raw meat counts too
+        bool IsRawMeat(const RE::TESBoundObject* a_obj)
+        {
+            if (!a_obj) {
+                return false;
+            }
+            if (f.rawMeat.contains(a_obj->GetFormID())) {
+                return true;
+            }
+            const auto* alch = a_obj->As<RE::AlchemyItem>();
+            const auto* kwf = a_obj->As<RE::BGSKeywordForm>();
+            if (!alch || !alch->IsFood() || !f.foodRaw || !kwf || !kwf->HasKeyword(f.foodRaw)) {
+                return false;
+            }
+            std::string n = alch->GetName();
+            std::ranges::transform(n, n.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            static constexpr std::string_view kMeat[] = { "meat", "venison", "beef", "steak", "haunch", "flank", "leg", "breast", "chop", "loin", "rib",
+                "flesh", "snout", "mutton", "pork", "boar", "goat", "horker", "mammoth", "rabbit", "hare", "pheasant", "chicken", "elk", "deer", "bear", "wolf",
+                "sabre", "skeever", "fox", "horse" };
+            if (n.find("cooked") != std::string::npos || n.find("roast") != std::string::npos || n.find("stew") != std::string::npos ||
+                n.find("jerky") != std::string::npos || n.find("smoked") != std::string::npos) {
+                return false;
+            }
+            return std::ranges::any_of(kMeat, [&](std::string_view w) { return n.find(w) != std::string::npos; });
         }
         std::int32_t FeedCount(RE::PlayerCharacter* a_player)
         {
@@ -4494,8 +4522,10 @@ namespace HW::Bundles
             }
             auto status = StatusText();
             auto ledger = QuestsOn() ? LedgerText() : std::string();
+            auto acts = QuestActionLabels();
             const bool elsa = ElsaBase() != nullptr;
             std::scoped_lock l(g_statusLock);
+            g_questActCache = std::move(acts);
             g_elsaInstalled = elsa;
             g_status = std::move(status);
             g_ledgerCache = std::move(ledger);
@@ -4651,7 +4681,7 @@ namespace HW::Bundles
                 } else if (base && f.trophyRack && base == f.trophyRack) {
                     QueueMain([] { UseTotem(); });  // 0.52.0 the Trophy Rack, 0.53.0 the Hunter's Totem (one quest at a time, in order)
                 } else if (base && f.trophyBoard && base == f.trophyBoard) {  // 0.53.0: retired (an older camp may still have one standing)
-                    QueueMain([] { Notify("The Trophy Board is retired: nothing is offered here any more. The Hunter's Totem at your camp holds the Ledger."); });
+                    QueueMain([] { Notify("The Trophy Board is retired: nothing is offered here any more. The Hunter's Totem at your camp offers its quests."); });
                 } else if (base && f.fletch && base == f.fletch && (Arrange::IsFree(id) || std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end())) {
                     QueueMain([] { UseFletching(); });
                 } else if (g_hunter.wolfRef && id == g_hunter.wolfRef) {
@@ -5634,6 +5664,12 @@ namespace HW::Bundles
         std::scoped_lock l(g_statusLock);
         return g_ledgerCache;
     }
+    std::vector<std::string> CachedQuestActions()
+    {
+        std::scoped_lock l(g_statusLock);
+        return g_questActCache;
+    }
+    void QuestAction(const std::string& a_label) { RunQuestAction(a_label); }
 
     // 0.7.2 debug menu
     std::int32_t DebugCount(std::int32_t a_kind)

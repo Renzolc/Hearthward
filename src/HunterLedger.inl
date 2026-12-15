@@ -193,6 +193,47 @@
             logger::info("Ledger: Q{} ({}) started for the journal: {} (running {})", a_q, q->GetFormEditorID(), started, q->IsRunning());
             return q->IsRunning();
         }
+        // 0.53.3: the objective's state is set on the quest itself as well. Renzo's 0.53.2 save, read from the running game: Orphans of the
+        // Pack (and its unlock quest) running, stage 10 done, but every objective still dormant (state 0): the Papyrus
+        // SetObjectiveDisplayed dispatched after the stage never reached the quest, so the journal had nothing to list and no marker to
+        // point at. The journal lists a running quest's displayed objectives, so they are written here directly (and the quest is
+        // made the active one, so its marker shows); the Papyrus call stays for the HUD line when the VM runs it.
+        bool SetObjectiveNative(RE::TESQuest* a_q, std::uint16_t a_idx, RE::QUEST_OBJECTIVE_STATE a_state)
+        {
+            if (!a_q) {
+                return false;
+            }
+            for (auto* o : a_q->objectives) {
+                if (o && o->index == a_idx) {
+                    const auto was = o->state.get();
+                    if (was != a_state) {
+                        o->state = a_state;
+                        o->initialized = true;
+                        logger::info("Ledger: {} objective {} state {} -> {} (natively)", a_q->GetFormEditorID(), a_idx, static_cast<int>(was), static_cast<int>(a_state));
+                    }
+                    return true;
+                }
+            }
+            logger::warn("Ledger: {} has no objective {}", a_q->GetFormEditorID(), a_idx);
+            return false;
+        }
+        void ShowObjectivesNative(std::int32_t a_q)
+        {
+            auto*      q = QuestOf(a_q);
+            const auto s = g_q.stage[a_q];
+            if (!q || s < 10 || !q->IsRunning()) {
+                return;
+            }
+            for (std::uint16_t i = 10; i < s; i += 10) {
+                if (HasObjective(a_q, i)) {
+                    SetObjectiveNative(q, i, RE::QUEST_OBJECTIVE_STATE::kCompletedDisplayed);
+                }
+            }
+            if (HasObjective(a_q, s)) {
+                SetObjectiveNative(q, s, RE::QUEST_OBJECTIVE_STATE::kDisplayed);
+                q->data.flags.set(RE::QuestFlag::kActive);
+            }
+        }
         void Alias(std::int32_t a_q, std::uint32_t a_alias, RE::TESObjectREFR* a_ref)
         {
             if (auto* q = QuestOf(a_q); q && a_ref && g_q.stage[a_q] >= 10 && EnsureRunning(a_q)) {
@@ -220,6 +261,7 @@
             if (HasObjective(a_q, a_stage)) {
                 Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>(a_stage), true, false);
             }
+            ShowObjectivesNative(a_q);  // 0.53.3
         }
         void PublishLedger()
         {
@@ -273,6 +315,7 @@
                 const bool wasRunning = q->IsRunning();
                 const auto had = q->GetCurrentStageID();
                 if ((wasRunning || q->IsCompleted()) && had >= s) {
+                    ShowObjectivesNative(i);  // 0.53.3: running at its stage but its objectives dormant (Renzo's 0.53.2 save): show them
                     continue;
                 }
                 EnsureRunning(i);
@@ -280,6 +323,7 @@
                 if (HasObjective(i, s)) {
                     Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>(s), true, false);
                 }
+                ShowObjectivesNative(i);  // 0.53.3
                 logger::info("Ledger: journal sync Q{} ({}): running {} -> {}, stage {} -> {}", i, q->GetFormEditorID(), wasRunning, q->IsRunning(), had, s);
             }
         }
@@ -358,7 +402,7 @@
                 a_food = f.jerky;
                 return true;
             }
-            auto inv = a_player->GetInventory([](RE::TESBoundObject& a_obj) { return f.rawMeat.contains(a_obj.GetFormID()); });
+            auto inv = a_player->GetInventory([](RE::TESBoundObject& a_obj) { return IsRawMeat(&a_obj); });
             for (const auto& [obj, data] : inv) {
                 if (data.first > 0) {
                     a_food = obj;
@@ -1905,7 +1949,7 @@
         std::string LedgerText()
         {
             const auto cur = CurrentQuest();
-            std::string out = std::format("Hunter's Ledger. The Hunter's Totem stands {} of 5 tiers tall (Hunter rank {}, {}).", TotemLevel(), HunterRank(), RankTitle(HunterRank()));
+            std::string out = std::format("The Hunter's Totem stands {} of 5 tiers tall (Hunter rank {}, {}).", TotemLevel(), HunterRank(), RankTitle(HunterRank()));
             if (!QuestsOn()) {
                 return out + "\n(Quests are off: bHunterQuests=0.)";
             }
@@ -1962,7 +2006,47 @@
             return QuestsOn() && (((g_q.stage[1] == 10 || g_q.stage[1] == 40) && LiveActor(g_hunter.wolfRef)) || g_q.stage[1] == 50 ||
                                      (g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)));
         }
-        void OpenQuestActions()
+        // 0.53.3: the wolf's actions are buttons on the Hearthward page (SKSE Menu Framework, Quests), not a pop-up at the totem
+        std::vector<std::pair<std::string, std::function<void()>>> QuestActionList()
+        {
+            std::vector<std::pair<std::string, std::function<void()>>> v;
+            if (!QuestsOn()) {
+                return v;
+            }
+            auto add = [&](std::string a_label, std::function<void()> a_fn) { v.emplace_back(std::move(a_label), std::move(a_fn)); };
+            if ((g_q.stage[1] == 10 || g_q.stage[1] == 40) && LiveActor(g_hunter.wolfRef)) {
+                add("Feed the wolf", [] { FeedWolf(); });
+            }
+            if (g_q.stage[1] == 50) {
+                add("Wolf: keep the camp", [] { SettleWolf(false); });
+                if (Settings::Get().wolfFollow) {
+                    add("Wolf: walk with me", [] { SettleWolf(true); });
+                }
+            }
+            if (g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)) {
+                add("Call the wolf", [] { CallWolf(); });
+            }
+            return v;
+        }
+        std::vector<std::string> QuestActionLabels()
+        {
+            std::vector<std::string> v;
+            for (auto& [l, f] : QuestActionList()) {
+                v.push_back(l);
+            }
+            return v;
+        }
+        void RunQuestAction(const std::string& a_label)
+        {
+            for (auto& [l, f] : QuestActionList()) {
+                if (l == a_label) {
+                    logger::info("Ledger: quest action '{}' (Hearthward page)", l);
+                    f();
+                    return;
+                }
+            }
+        }
+        [[maybe_unused]] void OpenQuestActions()
         {
             g_boardActs.clear();
             std::vector<std::string> labels;
@@ -2019,7 +2103,7 @@
             default:
                 break;
             }
-            Notify(std::format("Hunter's Ledger: {} accepted.", kQuestName[a_q]));
+            Notify(std::format("Hunter's Totem: {} accepted.", kQuestName[a_q]));
         }
         void OfferQuest(std::int32_t a_q)
         {
@@ -2028,14 +2112,14 @@
             g_boardActs.push_back([] {});
             ShowButtons(OfferText(a_q), { "Accept", "Not now" });
         }
-        void ShowLedgerPage()
+        [[maybe_unused]] void ShowLedgerPage()
         {
             const auto text = LedgerText();
             g_boardActs.clear();
             g_boardActs.push_back([] {});
             ShowButtons(text, { "Close" });
         }
-        void ShowQuestProgress(std::int32_t a_q)
+        [[maybe_unused]] void ShowQuestProgress(std::int32_t a_q)
         {
             g_boardActs.clear();
             std::vector<std::string> labels;
@@ -2054,10 +2138,12 @@
         //   the current quest is running  -> where it stands (and the wolf's actions, if any);
         //   the current quest is new      -> Accept / Not now;
         //   the totem is complete         -> the Ledger.
+        // 0.53.3 (Renzo: no status pop-up and no Hunter's Ledger at the totem): the totem's only window is the offer (Accept / Not now);
+        // anything else is a line in the corner, and the wolf's actions are on the Hearthward page (SKSE Menu Framework).
         void UseTotem()
         {
             if (!QuestsOn()) {
-                ShowLedgerPage();
+                Notify("The Hunter's Totem: its quests are off (Hearthward.ini).");
                 return;
             }
             auto q = CurrentQuest();
@@ -2072,11 +2158,11 @@
                 return;
             }
             if (q == 0) {
-                ShowLedgerPage();
+                Notify(std::format("The Hunter's Totem stands complete: {} of 5 tiers.", TotemLevel()));
             } else if (g_q.stage[q] == 0) {
                 OfferQuest(q);
             } else {
-                ShowQuestProgress(q);
+                Notify(std::format("{}: {}.{}", kQuestName[q], QuestNow(q), QuestActionList().empty() ? "" : " (Quest actions: Hearthward page, Quests.)"));
             }
         }
 

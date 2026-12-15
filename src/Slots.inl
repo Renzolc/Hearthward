@@ -198,6 +198,7 @@ std::string SlotShelterLabel(std::uint32_t a_owner)
     }
     return {};
 }
+bool RingSpotNow(const SlotGroup& a_g, SlotSpot& a_out);  // 0.53.3 Foundation.inl: a ground piece's spot on the camp's outer ring
 // the spot a group's k-th place has for this label (and this shelter): the group's own, or a 0.36.3 special
 SlotSpot SlotSpotFor(const SlotGroup& a_g, std::size_t a_k, std::string_view a_label, std::string_view a_shelter)
 {
@@ -206,12 +207,18 @@ SlotSpot SlotSpotFor(const SlotGroup& a_g, std::size_t a_k, std::string_view a_l
             return sp.at;
         }
     }
+    if (SlotSpot rs; a_k == 0 && RingSpotNow(a_g, rs)) {
+        return rs;  // 0.53.3: on the outer ring round the camp's foundation
+    }
     return a_g.spots[a_k];
 }
 // every place a built piece of this group's k-th spot may stand: the group's, its specials', and where it stood before 0.36.3
 std::vector<std::pair<float, float>> SlotPlaces(const SlotGroup& a_g, std::size_t a_k)
 {
     std::vector<std::pair<float, float>> v{ { a_g.spots[a_k].x, a_g.spots[a_k].y } };
+    if (SlotSpot rs; a_k == 0 && RingSpotNow(a_g, rs)) {
+        v.emplace_back(rs.x, rs.y);  // 0.53.3
+    }
     for (const auto& sp : SlotSpecials()) {
         if (sp.spot == a_k && std::string_view(sp.group) == a_g.name) {
             v.emplace_back(sp.at.x, sp.at.y);
@@ -543,7 +550,11 @@ bool DeleteHeldPiece()
     }
     std::int32_t contents = 0;
     if (auto* r = Ref(id); r && r->GetBaseObject() && r->GetBaseObject()->Is(RE::FormType::Container)) {
-        contents = EmptyInto(r, RE::PlayerCharacter::GetSingleton());  // what it holds: into your pack (not the site's storage)
+        if (IsMissiveBoardPiece(cur->second.piece)) {  // 0.53.3: the board's notes go with it
+            logger::info("Missives: the camp Missive Board {:08X} was deleted; its {} note(s) went with it", id, DiscardContents(r));
+        } else {
+            contents = EmptyInto(r, RE::PlayerCharacter::GetSingleton());  // what it holds: into your pack (not the site's storage)
+        }
     }
     std::string back;
     if (!SlotRemoveAt(*g, k, id, back)) {

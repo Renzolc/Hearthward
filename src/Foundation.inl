@@ -808,6 +808,11 @@ float TotemPieceR(std::string_view a_group)
     if (a_group == "chopping block" || a_group == "training dummy") return 60.0f;
     return 110.0f;
 }
+// 0.53.3: a base's structures (halls, fence, walls, gate, towers, keep) stand far past any camp ring and are left out of its spacing
+bool BaseStructureGroup(std::string_view a_n)
+{
+    return a_n == "halls" || a_n == "fence" || a_n == "stakes" || a_n == "walls" || a_n == "gate" || a_n == "towers" || a_n == "keep";
+}
 std::vector<TotemSlot::Circle> TotemPieces(bool a_stairs)
 {
     std::vector<TotemSlot::Circle> v;
@@ -816,11 +821,68 @@ std::vector<TotemSlot::Circle> TotemPieces(bool a_stairs)
         if (n == "ward bubble" || n == "cooking" || n == "fire pit" || (a_stairs && (n == "well" || n == "hitching post"))) {
             continue;  // the bubble is over everything; the well and the post go to the stairs' foot (StairPieces) on a raised foundation
         }
+        if (RingSlot::Find(n) || BaseStructureGroup(n)) {
+            continue;  // 0.53.3: the ring's pieces make room for the totem (RingSlot::Layout), not the other way round
+        }
         for (const auto& sp : g.spots) {
             v.push_back({ sp.x, sp.y, TotemPieceR(n) });
         }
     }
     return v;
+}
+// 0.53.3 the outer ring (src/RingSlotMath.h): the current camp's ring, worked out once per foundation size and stair angle
+struct RingCache
+{
+    float                       R{ -1.0f }, stairDeg{ 0.0f };
+    bool                        stairs{ false };
+    std::vector<RingSlot::Pick> picks;
+};
+RingCache g_ring;
+bool      StairFoot(std::uint32_t a_owner, RE::NiPoint3& a_foot, float& a_yaw, float& a_side);
+const std::vector<RingSlot::Pick>* RingLayoutFor(std::uint32_t a_owner)
+{
+    const auto it = g_found.find(a_owner);
+    if (it == g_found.end() || !it->second.up) {
+        return nullptr;
+    }
+    const auto&  s = it->second;
+    const float  R = FM::Radius(s.tier);
+    RE::NiPoint3 foot;
+    float        sy = 0.0f, side = 0.0f;
+    const bool   stairs = StairFoot(a_owner, foot, sy, side);
+    const float  stairDeg = stairs ? std::round(std::fmod((sy - s.heading) * 180.0f / kPi + 720.0f, 360.0f)) : 0.0f;
+    if (g_ring.R == R && g_ring.stairs == stairs && (!stairs || g_ring.stairDeg == stairDeg)) {
+        return &g_ring.picks;
+    }
+    const float sd = stairs ? stairDeg : std::numeric_limits<float>::quiet_NaN();
+    const float ft = Plinth::FootDist(R);
+    auto        fixed = TotemPieces(stairs);
+    const auto  tp = TotemSlot::Choose(R, sd, side, ft, fixed);
+    const float ta = tp.deg * kPi / 180.0f;
+    fixed.push_back({ tp.x + TotemSlot::kFootOff * std::sin(ta), tp.y + TotemSlot::kFootOff * std::cos(ta), TotemSlot::kFootR });
+    g_ring = RingCache{ R, stairDeg, stairs, RingSlot::Layout(R, sd, side, ft, fixed) };
+    std::string line;
+    for (std::size_t i = 0; i < g_ring.picks.size(); ++i) {
+        const auto& p = g_ring.picks[i];
+        line += std::format("{}{} {:.0f} deg {:.0f}{}{}", i ? ", " : "", RingSlot::kEntries[i].group, p.deg, p.d, p.row ? std::format(" (row {})", p.row + 1) : "", p.ok ? "" : " (CROWDED)");
+    }
+    logger::info("Ring: camp ring for radius {:.0f}{}: {}", R, stairs ? std::format(", stairs at {:.0f}", stairDeg) : std::string(", no stairs"), line);
+    return &g_ring.picks;
+}
+bool RingSpotNow(const SlotGroup& a_g, SlotSpot& a_out)
+{
+    const auto* e = RingSlot::Find(a_g.name);
+    const auto* v = e ? RingLayoutFor(CampOwner()) : nullptr;
+    const auto  i = e ? static_cast<std::size_t>(e - RingSlot::kEntries) : 0;
+    if (!v || i >= v->size() || a_g.spots.empty()) {
+        return false;
+    }
+    const auto& p = (*v)[i];
+    const auto& old = a_g.spots[0];
+    a_out.x = p.x, a_out.y = p.y;
+    // facing: as the group's own spot faced the camp (the fire, or its own turn kept relative to its angle round the camp)
+    a_out.yaw = old.yaw == kSlotFace ? kSlotFace : old.yaw + (p.deg - std::atan2(old.x, old.y) * 180.0f / kPi);
+    return true;
 }
 std::unordered_map<RE::FormID, RE::NiPoint3> g_totemSettled;
 std::string                                  g_totemNote;  // the last spot, for the test mode and the report
@@ -883,6 +945,7 @@ bool TotemSettleOne(std::uint32_t a_owner, RE::FormID a_id)
         g_totemSettled[a_id] = at;
         return true;
     }
+    SettleForget(a_id);  // 0.53.3: the set-down pin held its old spot and put it back every time (the jump on uneven ground)
     r->SetPosition(at);
     r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, yaw });
     PinStatic(r);
@@ -994,9 +1057,23 @@ std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr)
         if (!r) {
             continue;
         }
-        auto        pos = r->GetPosition();
+        auto pos = r->GetPosition();
+        float sx = f.spot.x, sy = f.spot.y;
+        // 0.53.3: a ground piece not yet on the camp's outer ring goes to its ring spot (one you set down yourself with the move key
+        // stays where you put it: its layout spot is remembered)
+        if (const auto so = g_slotOf.find(id); so != g_slotOf.end() && so->second.first < SlotGroups().size() && so->second.second == 0) {
+            const auto& g = SlotGroups()[so->second.first];
+            if (SlotSpot rs; RingSpotNow(g, rs) && !g_layout.Find(a_owner, so->second.first, 0) && std::hypot(sx - rs.x, sy - rs.y) > 4.0f) {
+                float wx = 0.0f, wy = 0.0f;
+                ToWorld(a_fr.heading, rs.x, rs.y, wx, wy);
+                logger::info("Ring: {} ({:08X}) moves from ({:.0f}, {:.0f}) to its ring spot ({:.0f}, {:.0f})", LabelOf(f.piece, f.form), id, sx, sy, rs.x, rs.y);
+                pos.x = a_fr.center.x + wx, pos.y = a_fr.center.y + wy;
+                sx = rs.x, sy = rs.y;
+                r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_fr.heading + SlotYaw(rs) });
+                SettleForget(id);
+            }
+        }
         const float floor = FoundFloorFor(r, pos.x, pos.y, a_fr.center.z);
-        const float sx = f.spot.x, sy = f.spot.y;
         pos.z = floor + BottomOffset(r);
         r->SetPosition(pos);
         Sync3D(r);

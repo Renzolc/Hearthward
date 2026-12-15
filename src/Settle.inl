@@ -47,7 +47,7 @@ std::uint32_t        g_settleLogs{ 0 };
 bool SettleSkip(RE::TESObjectREFR* a_r)
 {
     auto* b = a_r ? a_r->GetBaseObject() : nullptr;
-    if (!b || IsWardDome(b) || b->GetFormID() == kFirePitBase) {
+    if (!b || IsWardDome(b) || b->GetFormID() == kFirePitBase || IsChaliceBase(b)) {  // 0.53.3: the chalice stands on its altar (KnownMeshZ), not on a surface the audit finds
         return true;
     }
     const auto a = a_r->GetAngle();
@@ -70,6 +70,12 @@ void SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds
     if (g_settle.size() < 400) {
         g_settle.push_back(SettleE{ id, now + a_delay, now + 10s, {}, a_r->GetPosition(), a_r->GetAngle(), 0, a_floor });
     }
+}
+// 0.53.3: a placer that set a piece somewhere on purpose (the Hunter's Totem's spot, the chalice onto its stand) drops the piece's old
+// set-down pin, or the pin puts it back where it was and the two fight (the totem jumped every 2 s on uneven ground)
+void SettleForget(RE::FormID a_id)
+{
+    std::erase_if(g_settle, [a_id](const SettleE& e) { return e.id == a_id; });
 }
 float GapFix(RE::TESObjectREFR*) { return 0.0f; }  // 0.48.2: nothing learned from collision rays (they over-corrected); kept for the callers
 void PinStatic(RE::TESObjectREFR* a_r)

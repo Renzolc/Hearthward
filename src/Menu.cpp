@@ -823,9 +823,20 @@ namespace HW::Menu
                 ImGui::Separator();
             }
             if (const auto hl = Bundles::CachedHunterLedger(); !hl.empty()) {  // 0.52.0
-                ImGui::SeparatorText("Hunter's Ledger");
+                ImGui::SeparatorText("Hunter's Totem quests");
                 ImGui::TextWrapped("%s", hl.c_str());
-                ImGui::TextDisabled("Quests are offered and trophies mounted at the Trophy Rack, in every camp.");
+                ImGui::TextDisabled("Quests are offered and trophies mounted at the Hunter's Totem, in every camp.");
+                if (const auto acts = Bundles::CachedQuestActions(); !acts.empty()) {  // 0.53.3: were the totem's Quest actions pop-up
+                    ImGui::TextUnformatted("Quest actions:");
+                    for (const auto& a : acts) {
+                        ImGui::SameLine();
+                        if (ImGui::Button(a.c_str())) {
+                            if (auto* tasks = SKSE::GetTaskInterface()) {
+                                tasks->AddTask([a] { Bundles::QuestAction(a); });
+                            }
+                        }
+                    }
+                }
                 if (Bundles::ElsaInstalled()) {  // 0.52.0: Hearthward - Quests.esp
                     ImGui::TextWrapped("Elsa Wolfsong (The Hunter's Apprentice): once her lessons are done she is a follower you can recruit and dismiss by talking to her. "
                                        "She can also be married: wear the Amulet of Mara and ask \"Interested in me, are you?\"; the vanilla courting and Temple of Mara wedding follow. "

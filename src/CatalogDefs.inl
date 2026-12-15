@@ -107,7 +107,7 @@ inline constexpr std::array kPieces{
     Piece{ 0x80000E67, "Fletching bench", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // HW_FletchingBench (ACTI, Hearthward.esp) Clutter\Common\CommonTableSquare01.nif
     Piece{ 0x80000E1B, "Weapon rack", 5, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // HW_WarRack (CONT, Hearthward.esp) Clutter\WeaponRack\WRSingle01.nif
     Piece{ 0x000DB894, "Training dummy", 5, { Cost{ 0x06F993, 6 }, Cost{ 0x0DB5D2, 2 } }, {  }, 0 },  // CombatDummy01 (ACTI, Skyrim.esm) Clutter\PracticeDummy\PracticeDummy01.nif
-    Piece{ 0x80000E15, "Blood chalice", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 1 } }, {  }, 0 },  // HW_BloodChalice (ACTI, Hearthward.esp) DLC01\Clutter\DLC01ChaliceBlood.nif
+    Piece{ 0x80000E15, "Blood chalice", 5, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 1 } }, { Extra{ 0x000289DA, 0 } }, 0 },  // HW_BloodChalice (ACTI, Hearthward.esp) DLC01\Clutter\DLC01ChaliceBlood.nif
     Piece{ 0x80000E1C, "Hitching post", 0, { Cost{ 0x06F993, 3 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // HW_HitchPost (ACTI, Hearthward.esp) Dungeons\Nordic\Clutter\NorHitchPost01.nif
     Piece{ 0x0008E5E1, "Cat's Eye totem", 4, { Cost{ 0x0DB5D2, 3 } }, {  }, 0 },  // FalmerTotem01 (STAT, Skyrim.esm) Clutter\FalmerTotems\falmertotem.nif
     Piece{ 0x80000E66, "Hunter's chest", 2, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 2 } }, {  }, 0 },  // HW_HunterChest (CONT, Hearthward.esp) Clutter\Containers\Chest01\Chest01.nif

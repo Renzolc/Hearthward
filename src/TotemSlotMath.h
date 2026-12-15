@@ -22,7 +22,9 @@ namespace HW::TotemSlot
     constexpr float kHalfX = 76.0f;
     constexpr float kFootR = 80.0f;            // a circle round the footprint, for the overlap check
     constexpr float kFootOff = (kBackY - kFrontY) * 0.5f;  // that circle's centre past the origin, outward
-    constexpr float kWallGap[3] = { 240.0f, 60.0f, 30.0f };  // past the outer wall, by foundation size (the small camp's pieces stand farther out)
+    // 0.53.3 (Renzo: "move the totem here", out in the grass in front of the foundation, beside the steps): a few metres out from the wall
+    // on every size (0.53.0 left the medium and large camps' totem 60 and 30 from the wall, against it)
+    constexpr float kWallGap[3] = { 240.0f, 220.0f, 220.0f };  // past the outer wall, by foundation size
     constexpr float kPreferDeg = 142.0f;       // front right: 38 degrees round from the stairs (yaw 180), on the hitching post's side
     constexpr float kFromStairs = -38.0f;      // the same angle, kept when the stairs had to turn
     constexpr float kMinClear = 30.0f;         // between the footprint and any other piece's circle

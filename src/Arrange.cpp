@@ -21,6 +21,7 @@
 #include "WardMath.h"
 #include "WellMath.h"
 #include "TotemSlotMath.h"  // 0.53.0
+#include "RingSlotMath.h"   // 0.53.3
 #include "PlaceId.h"
 #include "KeyMap.h"
 #include "Sounds.h"
@@ -167,6 +168,27 @@ namespace HW::Arrange
         }
 
         bool IsCat(std::uint16_t a_piece) { return a_piece < Catalog::kPieces.size(); }
+        float FoundFloorFor(RE::TESObjectREFR* a_ref, float a_x, float a_y, float a_groundZ);  // Foundation.inl
+        void  SettleForget(RE::FormID a_id);                                                    // Settle.inl
+        void  PinStatic(RE::TESObjectREFR* a_r);                                                // Settle.inl
+        // 0.53.3 (Renzo, 3:56 PM: "blood chalice should go on a stand"): the camp's blood chalice stands on Skyrim.esm RuinsAltar (the stone
+        // altar the Night Roost already sets it on) at 0.6: the altar's mesh is -50..41 (OBND), so at 0.6 it is 30 below its origin to 24.6
+        // above it, 54.6 tall. The altar is the chalice's extra (placed, moved, turned and taken down with it; an older camp's chalice gets
+        // it on the next scan) and the chalice's support level is 54.6 under its own bottom (KnownMeshZ), so every placer (a build, a
+        // re-seat, the move key) stands the chalice's foot exactly on the altar's top and the altar's foot on the ground.
+        constexpr std::uint32_t kChaliceStand = 0x0289DA;
+        constexpr float         kStandScale = 0.6f, kStandTop = 41.0f * kStandScale, kStandBottom = 50.0f * kStandScale, kChaliceLift = kStandTop + kStandBottom;
+        bool IsChaliceBase(const RE::TESForm* a_base)
+        {
+            static RE::FormID chalice = 0;
+            if (!chalice) {
+                if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                    chalice = ::HW::Integrations::LookupFormID(dh, 0xE15, "Hearthward.esp");
+                }
+            }
+            return chalice && a_base && a_base->GetFormID() == chalice;
+        }
+        bool IsChaliceStand(const Catalog::Extra& a_e) { return a_e.id == kChaliceStand; }
         // ---- 0.29.0: a light piece's light and flame ----
         void RemoveExtras(Free& a_f)
         {
@@ -191,6 +213,11 @@ namespace HW::Arrange
                 auto* bo = a_base->As<RE::TESBoundObject>();
                 a_minZ = -z / std::max(sc, 0.01f);
                 a_maxZ = bo ? std::max(static_cast<float>(bo->boundData.boundMax.z), a_minZ + 1.0f) : a_minZ + 1.0f;
+                return true;
+            }
+            if (IsChaliceBase(a_base)) {  // 0.53.3: on its stand (the chalice mesh is 0..22: DLC01ChaliceBlood.nif, HW_BloodChalice's OBND)
+                a_minZ = -kChaliceLift;
+                a_maxZ = 22.0f;
                 return true;
             }
             if (a_base && a_base->GetFormID() == 0x08278D) {
@@ -267,6 +294,11 @@ namespace HW::Arrange
                 p.z -= z * a_piece->GetScale() / std::max(sc, 0.01f);
                 return p;
             }
+            if (IsChaliceStand(a_e)) {  // 0.53.3: the altar's top (24.6 over its origin) is the chalice's foot (its origin: the mesh starts at 0)
+                auto p = a_piece->GetPosition();
+                p.z -= kStandTop;
+                return p;
+            }
             return ExtraPos(a_piece, a_e.dz);
         }
         // 0.32.1: TESObjectREFR::SetPosition and SetAngle only change the reference's stored position; a piece whose 3D is
@@ -302,7 +334,7 @@ namespace HW::Arrange
             const auto& ex = Catalog::kPieces[a_f.piece].extras;
             for (std::size_t k = 0; k < ex.size(); ++k) {
                 if (auto* r = a_f.extras[k] ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_f.extras[k]) : nullptr) {
-                    if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k])) {  // 0.40.0: a shaped extra (the route table's map) turns with its piece; lights need not
+                    if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k]) || IsChaliceStand(ex[k])) {  // 0.40.0: a shaped extra (the route table's map) turns with its piece; lights need not
                         r->SetAngle(a_piece->GetAngle());
                     }
                     r->SetPosition(ExtraPos(a_piece, ex[k]));
@@ -329,10 +361,30 @@ namespace HW::Arrange
                 auto* base = CatalogForm(ex[k].id);  // 0.40.0: kHW extras (the route table's map)
                 auto  ref = base ? a_piece->PlaceObjectAtMe(base, true) : RE::NiPointer<RE::TESObjectREFR>{};
                 if (ref) {
-                    if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k])) {  // 0.48.1: a shaped extra (the well's skirt) is turned with its piece from the start
+                    if (IsChaliceStand(ex[k])) {
+                        // 0.53.3: an older camp's chalice still stands on the ground (no stand, its foot on the floor): it goes up onto the
+                        // new altar. A chalice placed under 0.53.3 already stands 54.6 up (its support level) and stays where it is.
+                        auto       cp = a_piece->GetPosition();
+                        const auto before = cp;
+                        const float floor = FoundFloorFor(a_piece, cp.x, cp.y, cp.z);
+                        if (std::isfinite(floor) && cp.z - floor < kChaliceLift * 0.5f) {
+                            cp.z = floor + kChaliceLift;
+                            a_piece->SetPosition(cp);
+                            SettleForget(a_piece->GetFormID());
+                            Sync3D(a_piece);
+                        }
+                        ref->SetScale(kStandScale);
+                        logger::info("Arrange: blood chalice {:08X} on its stand {:08X} (chalice foot {:.1f} -> {:.1f}, floor {:.1f}, stand top {:.1f})", a_piece->GetFormID(),
+                            ref->GetFormID(), before.z, cp.z, floor, cp.z);
+                    }
+                    if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k]) || IsChaliceStand(ex[k])) {  // 0.48.1: a shaped extra (the well's skirt) is turned with its piece from the start
                         ref->SetAngle(a_piece->GetAngle());
                     }
                     ref->SetPosition(ExtraPos(a_piece, ex[k]));
+                    if (IsChaliceStand(ex[k])) {
+                        PinStatic(ref.get());
+                        Sync3D(ref.get());
+                    }
                     a_f.extras[k] = ref->GetFormID();
                 }
             }
@@ -380,6 +432,7 @@ namespace HW::Arrange
         void              Release();
         void              SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds a_delay);  // 0.48.0 Settle.inl
         void              SettleTick(clock::time_point a_now);
+        void              SettleForget(RE::FormID a_id);  // 0.53.3 Settle.inl: a placer that moved a piece on purpose drops its old pin
         void              FlushTick(clock::time_point a_now);  // 0.48.1 Settle.inl
         bool              SurfacesReady(clock::time_point a_now);  // 0.48.2 Settle.inl
         float             GapFix(RE::TESObjectREFR* a_r);
@@ -1027,6 +1080,42 @@ namespace HW::Arrange
             return moved;
         }
         RE::TESObjectREFR* StashContentsTo(std::uint16_t a_piece, std::uint32_t a_owner);  // 0.37.3 Storage.inl
+        // 0.53.3 (Renzo, 3:52 PM: "the missives spawned and when i tore down the camp they were all added to my inventory ... they need to
+        // stay isolated in the missive board"): the camp Missive Board's notes belong to the board. Taking the board down (packing the
+        // camp, deleting or replacing it) no longer empties it into your pack: its notes go with it (the board posts fresh ones when it
+        // stands again). A note in your pack is one you took from the board yourself.
+        bool IsMissiveBoardPiece(std::uint16_t a_piece) { return IsCat(a_piece) && std::string_view(Catalog::kPieces[a_piece].label) == "Missive board"; }
+        std::int32_t DiscardContents(RE::TESObjectREFR* a_from)
+        {
+            std::int32_t gone = 0;
+            if (!a_from || !a_from->GetBaseObject() || !a_from->GetBaseObject()->Is(RE::FormType::Container)) {
+                return 0;
+            }
+            auto inv = a_from->GetInventory();
+            for (auto& [obj, data] : inv) {
+                auto& [count, entry] = data;
+                std::int32_t left = count;
+                if (left <= 0) {
+                    continue;
+                }
+                if (entry && entry->extraLists) {
+                    std::vector<RE::ExtraDataList*> lists(entry->extraLists->begin(), entry->extraLists->end());
+                    for (auto* xl : lists) {
+                        const auto n = xl ? std::min(xl->GetCount(), left) : 0;
+                        if (n > 0) {
+                            a_from->RemoveItem(obj, n, RE::ITEM_REMOVE_REASON::kRemove, xl, nullptr);
+                            left -= n;
+                            gone += n;
+                        }
+                    }
+                }
+                if (left > 0) {
+                    a_from->RemoveItem(obj, left, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                    gone += left;
+                }
+            }
+            return gone;
+        }
         void ToStash(RE::FormID a_ref, const Spot* a_spot, bool a_quiet)
         {
             const auto it = g_free.find(a_ref);
@@ -1050,7 +1139,9 @@ namespace HW::Arrange
                 }
                 auto* to = StashContentsTo(st.piece, owner);  // 0.37.3: a storage chest's things stay with the site
                 const bool kept = to && !to->IsPlayerRef();
-                if (const auto n = EmptyInto(r, to); n > 0) {
+                if (IsMissiveBoardPiece(st.piece)) {  // 0.53.3: the board's notes go with the board, never into your pack
+                    logger::info("Missives: the camp Missive Board {:08X} was taken down; its {} note(s) went with it", a_ref, DiscardContents(r));
+                } else if (const auto n = EmptyInto(r, to); n > 0) {
                     logger::info("Storage: {} item(s) from the {} {:08X} into {} {:08X}", n, LabelOf(st.piece, st.form), a_ref, kept ? "site storage" : "your pack", to->GetFormID());
                     if (!a_quiet) {
                         Notify(kept ? std::format("The {}'s {} item{} stay in this site's storage.", LabelOf(st.piece, st.form), n, n == 1 ? "" : "s")
