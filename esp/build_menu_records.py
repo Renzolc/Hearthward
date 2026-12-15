@@ -323,7 +323,7 @@ def records(B):
         tok = get(f'MISC:{key}')
         rec = get(f'COBJ:{key}')
         catname, rank = cats[p['cat']]
-        frec = get(f'COBJ:free:{key}') if catname != 'Shrines' and p['label'] != 'Missive board' else None  # 0.50.0: the shrines have no free twin (0.51.0: nor the Missive Board)
+        frec = get(f'COBJ:free:{key}') if catname != 'Shrines' else None  # 0.50.0: the shrines have no free twin (0.53.2: the Missive Board has one again)
         folder = FOLDER_OF.get(p['label'], 'Storage' if p['type'] == 'CONT' else CAT_FOLDER.get(catname, 'Decor'))  # 0.47.0: the racks are decor
         if p['label'] in TIER_OF:
             folder = TIER_FOLDER[TIER_OF[p['label']]]
@@ -356,9 +356,16 @@ def records(B):
             comps = [(m, n) for m, n in p['cost']]
             r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
             r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
-            r += conds_rank + ([B.ctda(B.OWN | gu, 0, 1)] if p['label'] == 'Missive board' else [B.ctda(B.OWN | G_HAS_WINTERSUN, 0, 1), B.ctda(B.OWN | gu, 0, 1)])
+            if p['label'] == 'Missive board':  # 0.53.2: free crafting covers it like every other camp piece (HW_BuildFree 0 = materials)
+                r += [B.ctda(B.OWN | g_free, 0, 0)] + conds_rank + [B.ctda(B.OWN | gu, 0, 1)]
+            else:
+                r += conds_rank + [B.ctda(B.OWN | G_HAS_WINTERSUN, 0, 1), B.ctda(B.OWN | gu, 0, 1)]
             r += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
             out['COBJ'].append(B.record('COBJ', B.OWN | rec, r))
+            if frec is not None:  # 0.53.2: the Missive Board's free twin (HW_BuildFree 1, no materials), still listed only while HW_HasMissives is 1
+                f = [B.sub('EDID', B.z(f'HW_BuildFree_{key}')), B.ctda(B.OWN | g_free, 0, 1)] + conds_rank + [B.ctda(B.OWN | gu, 0, 1)]
+                f += [B.sub('CNAM', struct.pack('<I', B.OWN | tok)), B.sub('BNAM', struct.pack('<I', B.OWN | B.KYWD_BUILDER)), B.sub('NAM1', struct.pack('<H', 1))]
+                out['COBJ'].append(B.record('COBJ', B.OWN | frec, f))
             unlock_glob[i] = gu
             defs.append((tok, i, name, folder, rank, value, weight))
             continue

@@ -199,6 +199,11 @@ bool RefundLockedShrine(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::in
     if (ShrinePieceUnlocked(a_piece) || a_n <= 0) {
         return false;
     }
+    if (Debug().freeCost) {  // 0.53.2: a free twin (the Missive Board's) cost nothing, so nothing is given back
+        logger::info("Camp crafting: {} x{} crafted for free while locked: nothing built, nothing to give back", LabelOf(a_piece, 0), a_n);
+        Notify(std::format("{} is locked, so nothing was built.", LabelOf(a_piece, 0)));
+        return true;
+    }
     auto* dh = RE::TESDataHandler::GetSingleton();
     for (const auto& c : Catalog::kPieces[a_piece].cost) {
         if (auto* m = dh && c.id && c.n ? AsBound(::HW::Integrations::LookupForm(dh, c.id, "Skyrim.esm")) : nullptr) {

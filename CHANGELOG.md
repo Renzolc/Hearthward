@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.53.2
+Request: "Make the missive board craftable for free when the option for free crafting is available". Hearthward.esp stays one ESL plugin with Skyrim.esm as its only master (1,978 own forms of 2,048: one new recipe); Hearthward - Quests.esp is unchanged.
+- **The Missive Board follows free crafting.** Free crafting (SKSE Menu Framework, Hearthward > Debug: "Free crafting (pieces cost nothing)") sets `HW_BuildFree` to 1, and every camp piece has two recipes: the material one (shown while `HW_BuildFree` is 0) and a free twin with no materials (shown while it is 1). The Missive Board had only its material recipe, so it kept asking for Firewood 4, Iron 1 and Leather Strips 1. It now has the same pair: `HW_Build__M_MissiveBoard` (materials, `HW_BuildFree` == 0) and the new free twin `HW_BuildFree__M_MissiveBoard` (`0xDD8`, no materials, `HW_BuildFree` == 1). Both still need `HW_HasMissives` == 1 (Missives installed and switched on in Mod Support), so the board is listed exactly as before; with free crafting off nothing changes.
+- **Nothing to give back for a free board.** If the board is crafted while Missives is switched off with the menu open, nothing is built as before, and under free crafting no materials are handed back (it cost none).
+
 ## 0.53.1
 Request: "the quests for hearthward for the totem arent going into the quest journal, also the first quest the wolf is not spawning". DLL-only fix; Hearthward.esp and Hearthward - Quests.esp are unchanged (ESL, Skyrim.esm only).
 - **Hunter's Ledger quests show in the journal again.** The quests accepted at the Hunter's Totem were left to start themselves through Papyrus `Quest.SetCurrentStageID`. On a quest that is not running, that call waits in the game's quest start-up queue, and in a large load order the queue backs up (dozens of Creation Club start-up quests were waiting in it): the call stayed suspended, the quest never ran, and nothing reached the journal. Every Ledger quest is now started natively (`TESQuest::Start`, at once) before its stage is set, so the stage's log entry, the objective and the live counts appear when you accept it.
