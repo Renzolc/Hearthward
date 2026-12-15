@@ -20,6 +20,8 @@
 #include "Arrange.h"
 #include "BaseTypes.h"
 #include <cstdint>
+#include <string>
+#include <vector>
 // 0.7.0 camp bundles: non-magic items crafted at any tanning rack. Drop one to set up its camp in front of
 // you; the camp kit (a sack by the entrance) packs it back into the bundle. No barrier, no power.
 
@@ -65,6 +67,15 @@ namespace HW::Bundles
     std::string CachedHunterLedger();  // 0.52.0: the Hunter's Ledger (quests, counts, rewards); empty when the quests are off
     std::vector<std::string> CachedQuestActions();  // 0.53.3: the Hunter's Totem quests' actions (the wolf's), for the Quests page
     void        QuestAction(const std::string& a_label);  // main thread: run one of them
+    struct PitchedCamp  // 0.53.5 a pitched camp, for the Hearthward page's remote break-down
+    {
+        std::int32_t kind{ -1 };
+        std::string  name;    // the camp ("Hunter's Camp", "basic camp")
+        std::string  where;   // its location and hold, as last seen there
+        float        meters{ -1.0f };  // from you (-1: another worldspace or an interior)
+    };
+    std::vector<PitchedCamp> PitchedCamps();             // any thread
+    void                  RemoteBreakDown(std::int32_t a_kind);  // main thread: the same break-down as by hand, from anywhere
     void        WayshrineToCamp();  // 0.53.4 main thread: from a hold wayshrine (Wayshrines of the Holds) to the camp wayshrine
 
     // 0.7.2 debug menu (main thread). a_kind: 0 Hunter, 1 War, 2 Roost, 3 Caravan.

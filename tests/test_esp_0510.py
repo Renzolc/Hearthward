@@ -35,21 +35,10 @@ glob = {e: f for e, (t, f, _) in recs.items() if t == 'GLOB'}
 has = glob['HW_HasMissives']
 assert struct.unpack('<f', dict(recs['HW_HasMissives'][2])[b'FLTV'])[0] == 0.0
 board = [(e, ss) for e, (t, f, ss) in recs.items() if t == 'COBJ' and any(st == b'CTDA' and struct.unpack_from('<I', sd, 12)[0] == has for st, sd in ss)]
-# 0.53.2: two recipes, the material one (HW_BuildFree == 0) and its free twin (HW_BuildFree == 1, no materials), both gated on HW_HasMissives
-assert sorted(e for e, _ in board) == ['HW_BuildFree__M_MissiveBoard', 'HW_Build__M_MissiveBoard'], [e for e, _ in board]
-bd = dict(board)
-free_glob = recs['HW_BuildFree'][1]
-for name, want_free in (('HW_Build__M_MissiveBoard', 0.0), ('HW_BuildFree__M_MissiveBoard', 1.0)):
-    seen = set()
-    for st, sd in bd[name]:
-        if st == b'CTDA' and struct.unpack_from('<I', sd, 12)[0] in (has, free_glob):
-            g = struct.unpack_from('<I', sd, 12)[0]
-            assert sd[0] >> 5 == 0 and struct.unpack_from('<f', sd, 4)[0] == (1.0 if g == has else want_free), (name, g)
-            seen.add(g)
-    assert seen == {has, free_glob}, (name, seen)
-assert not any(st == b'CNTO' for st, _ in bd['HW_BuildFree__M_MissiveBoard'])
-ss = bd['HW_Build__M_MissiveBoard']
-assert 1 <= sum(1 for st, _ in ss if st == b'CNTO') <= 4
+# 0.53.5: the camp Missive Board is placed with the camp (src/Slots.inl EnsureCampBoard): no recipe lists it any more (0.53.2 had
+# the material one and its free twin)
+assert board == [], [e for e, _ in board]
+assert 'EnsureCampBoard' in (R / 'src' / 'Slots.inl').read_text()
 cats = json.loads((R / 'assets/SKSE/Plugins/CraftingCategories/Hearthward.json').read_text())['categories']
 assert 'Quest' in json.dumps(cats), 'Quest folder'
 src = lambda n: (R / 'src' / n).read_text()

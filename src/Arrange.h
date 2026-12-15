@@ -33,7 +33,7 @@ namespace HW::Arrange
     constexpr std::uint32_t kRecord = 'HWA1';
     constexpr std::uint32_t kDebugRecord = 'HWD1';  // 0.32.2: the debug menu's camp options, per save
     constexpr std::uint32_t kFoundRecord = 'HWF1';  // 0.37.0: camp foundations, saved layouts, the bench's ward colour
-    constexpr std::uint32_t kFoundVersion = 4;  // 0.48.0: the moved fire's turn and the spit's turn on it
+    constexpr std::uint32_t kFoundVersion = 5;  // 0.48.0: the moved fire's turn and the spit's turn on it; 5 (0.53.5): the totem's plinth and dressing
     // (was 3)  // 0.43.0: the plinth (top, levelled, cleared refs, mowed discs); 0.44.0: where you moved each camp's fire
     constexpr std::uint32_t kStorageRecord = 'HWQ1';  // 0.37.3: each site's holding container, an open crafting loan (0.37.4: was 'HWB1', which is the blessings record)
     constexpr std::uint32_t kStorageVersion = 1;
@@ -77,6 +77,8 @@ namespace HW::Arrange
     // 0.44.0: before the clearing: the name of what keeps the camp's foundation from standing here (a building, a door, a quest
     // object, a cliff over the centre, someone standing there); empty when the spot is free
     std::string FoundationClearAt(std::uint32_t a_owner, const RE::NiPoint3& a_center, float a_heading, RE::FormID a_ws);
+    std::vector<std::pair<RE::FormID, bool>> OwnedRefs(std::uint32_t a_owner);  // 0.53.5 remote break-down: the camp's refs (true: a storage chest)
+    std::size_t OwnerGoneUnloaded(std::uint32_t a_owner);  // 0.53.5: built pieces not in memory into the stash
     void        FoundationPacked(std::uint32_t a_owner);   // Bundles: a camp was packed up (its foundation goes; the tier is kept)
     bool        FoundationTopAt(float a_x, float a_y, float& a_z);  // the top of a standing raised foundation under (x, y)
     std::int32_t TakeFromCampStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, std::int32_t a_n);  // 0.46.0 (Supplies.inl)

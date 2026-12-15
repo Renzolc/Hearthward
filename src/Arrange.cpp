@@ -1831,6 +1831,52 @@ namespace HW::Arrange
         logger::info("Arrange: {} packed camp piece(s) forgotten (reset camp to basic)", n);
         return n;
     }
+    // 0.53.5 remote break-down (Bundles::RemoteBreakDown): every reference this owner's camp holds (built pieces and their lights and
+    // flames, the foundation's parts); true for a storage container (its contents go to your pack if it is taken down later)
+    std::vector<std::pair<RE::FormID, bool>> OwnedRefs(std::uint32_t a_owner)
+    {
+        std::vector<std::pair<RE::FormID, bool>> v;
+        for (const auto& [id, f] : g_free) {
+            if (!f.placed || f.spot.owner != a_owner) {
+                continue;
+            }
+            auto*      b = BaseOf(f.piece, f.form);
+            const bool chest = b && b->Is(RE::FormType::Container) && !IsMissiveBoardPiece(f.piece);  // the board's notes go with it
+            v.emplace_back(id, chest);
+            for (const auto e : f.extras) {
+                if (e) {
+                    v.emplace_back(e, false);
+                }
+            }
+        }
+        if (const auto it = g_found.find(a_owner); it != g_found.end()) {
+            for (const auto id : it->second.parts) {
+                v.emplace_back(id, false);
+            }
+            for (const auto id : it->second.dress) {
+                v.emplace_back(id, false);
+            }
+        }
+        return v;
+    }
+    // built pieces of this owner whose references are not in memory (their cell unloaded): into the stash with their spots, as
+    // OwnerGone does for the ones it can see (it needs their position)
+    std::size_t OwnerGoneUnloaded(std::uint32_t a_owner)
+    {
+        std::vector<std::pair<RE::FormID, Spot>> go;
+        for (const auto& [id, f] : g_free) {
+            if (f.placed && f.spot.owner == a_owner && !Ref(id)) {
+                go.emplace_back(id, f.spot);
+            }
+        }
+        for (const auto& [id, sp] : go) {
+            ToStash(id, &sp, true);
+        }
+        if (!go.empty()) {
+            logger::info("Arrange: {} built piece(s) of an unloaded camp stashed with their spots (remote break-down)", go.size());
+        }
+        return go.size();
+    }
     void OwnerGone(const RE::NiPoint3& a_center, float a_radius, std::uint32_t a_newOwner)
     {
         std::vector<std::pair<RE::FormID, Spot>> go;

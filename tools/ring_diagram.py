@@ -68,7 +68,18 @@ def draw(data, fixed, out):
         for (x, y, r), lab in zip(d['stairPieces'], ('Well', 'Hitching post')):
             ax.add_patch(Circle((x, y), r, color='#7fa7c9', alpha=0.8, zorder=3)); ax.text(x, y, lab, ha='center', va='center', fontsize=7, zorder=6)
         tx, ty, tdeg = d['totem'][:3]
-        ax.add_patch(Circle((tx, ty), 80, color='#b5462e', zorder=4)); ax.text(tx, ty - 120, "Hunter's Totem\n%.0f deg, %.1f m" % (tdeg, math.hypot(tx, ty) / 70), ha='center', va='top', fontsize=10, weight='bold', zorder=6)
+        # 0.53.5: the totem on its stone plinth at the north edge (plinth 175 x 120; the skulls left, the candles and their glow right)
+        ax.add_patch(Rectangle((tx - 87, ty - 60), 175, 120, color='#8c8c84', ec='#4a4a44', lw=1.5, zorder=4))
+        ax.add_patch(Circle((tx, ty), 40, color='#b5462e', zorder=5))
+        for dx, dy, c in ((-116, -14, '#e8dcc0'), (-104, 32, '#e8dcc0'), (112, -16, '#f2c14e'), (104, 24, '#f2c14e')):
+            ax.add_patch(Circle((tx + dx, ty + dy), 16, color=c, ec='#555', lw=0.8, zorder=5))
+        ax.add_patch(Circle((tx + 110, ty - 4), 70, color='#ffcf66', alpha=0.18, zorder=3))
+        ax.annotate('', xy=(tx, ty - 130), xytext=(tx, ty - 45), arrowprops=dict(arrowstyle='->', color='#b5462e', lw=2), zorder=6)
+        ax.text(tx, ty + 75, "Hunter's Totem on its plinth\nnorth edge, %.0f deg, faces the centre" % tdeg, ha='center', va='bottom', fontsize=9.5, weight='bold', zorder=6)
+        bx, by, bdeg = d['board']
+        ax.add_patch(Rectangle((bx - 15, by - 96), 30, 192, color='#6b4a2b', zorder=4))
+        ax.annotate('', xy=(bx + 130, by), xytext=(bx + 20, by), arrowprops=dict(arrowstyle='->', color='#6b4a2b', lw=2), zorder=6)
+        ax.text(bx + 30, by - 120, "Missive Board\nwest edge, %.0f deg,\nfaces the centre" % bdeg, ha='left', va='top', fontsize=9, weight='bold', zorder=6)
         for x, y, r, n in fixed:
             if math.hypot(x, y) - r > Rr + 4 and math.hypot(x, y) < lim:
                 ax.add_patch(Circle((x, y), r, color='#bbbbbb', alpha=0.5, zorder=2))
@@ -78,7 +89,7 @@ def draw(data, fixed, out):
             ax.add_patch(Circle((p['x'], p['y']), p['half'], color=col, alpha=0.85, zorder=4))
             ax.text(p['x'], p['y'], '%s\n%.0f deg' % (names.get(p['g'], p['g']), p['deg']), ha='center', va='center', fontsize=8.5, color='white', zorder=6)
         ax.annotate('back', (0, lim - 80), ha='center', fontsize=9)
-    fig.suptitle('Hearthward 0.53.4 camp outer ring (outdoor ground pieces only) (top-down, stairs at the bottom; angles clockwise from the back)', fontsize=15)
+    fig.suptitle('Hearthward 0.53.5 camp: outer ring (outdoor ground pieces), the totem on the north edge, the Missive Board on the west edge (top-down, stairs at the bottom = 180; angles clockwise from the back = north = 0)', fontsize=15)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(out, dpi=110)
 if __name__ == '__main__':

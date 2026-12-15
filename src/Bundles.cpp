@@ -1133,7 +1133,7 @@ namespace HW::Bundles
                 }
             }
             // 0.42.0: indoors the pieces are persistent: an interior cell that resets while you are away would otherwise take them
-            auto ref = player->PlaceObjectAtMe(base, indoors);
+            auto ref = player->PlaceObjectAtMe(base, indoors || it.role == Layouts::Role::kChest);  // 0.53.5: a chest stays in memory (remote break-down returns its contents)
             if (!ref) {
                 return 0;
             }
@@ -4434,6 +4434,94 @@ namespace HW::Bundles
             return nullptr;
         }
 
+        // ---- 0.53.5 remote break-down (Renzo: "add the option to break down hearthward camp from a distance") ----
+        // The Hearthward page's "Break down camp (remote)" runs PackUp, the same path as breaking camp by hand. A camp far away may have
+        // its cell unloaded: its outdoor pieces are temporary references the game has unloaded with the cell, so they cannot be found,
+        // disabled or emptied now. Those ids are queued here (co-save 'HWU5') and taken down the moment their cell loads again (the
+        // check runs every 2 s in Slow): a chest's contents go to your pack first, anything else (the Missive Board's notes
+        // included) goes with the piece. The camp itself counts as gone at once: its kit is back in your pack and you can pitch again.
+        struct Doomed
+        {
+            RE::FormID   id{ 0 };
+            std::uint8_t mode{ 0 };  // 0 take down; 2 a chest: its contents to your pack first
+        };
+        std::vector<Doomed>                  g_doomed;
+        std::array<RE::FormID, kKinds>       g_campLoc{};  // the location each camp stands in (seen while you were there)
+        std::mutex                           g_campListLock;
+        std::vector<PitchedCamp>             g_campList;   // what the Hearthward page lists (rebuilt every 2 s)
+        std::string LocationLabel(RE::FormID a_loc)
+        {
+            auto* loc = a_loc ? RE::TESForm::LookupByID<RE::BGSLocation>(a_loc) : nullptr;
+            if (!loc) {
+                return {};
+            }
+            std::string s = loc->GetName() ? loc->GetName() : "";
+            for (auto* p = loc->parentLoc; p; p = p->parentLoc) {
+                if (p->HasKeywordString("LocTypeHold") && p->GetName() && *p->GetName() && s.find(p->GetName()) == std::string::npos) {
+                    s += s.empty() ? std::string(p->GetName()) : std::format(", {}", p->GetName());
+                    break;
+                }
+            }
+            return s;
+        }
+        void DoomedTick()
+        {
+            if (g_doomed.empty()) {
+                return;
+            }
+            auto*        player = RE::PlayerCharacter::GetSingleton();
+            std::int32_t items = 0, done = 0;
+            std::erase_if(g_doomed, [&](const Doomed& a_d) {
+                auto* r = Ref(a_d.id);
+                if (!r) {
+                    return false;  // its cell is still unloaded
+                }
+                if (!r->IsDeleted()) {
+                    if (a_d.mode == 2 && player && r->GetBaseObject() && r->GetBaseObject()->Is(RE::FormType::Container)) {
+                        items += MoveAllItems(r, player);
+                    }
+                    r->Disable();
+                    r->SetDelete(true);
+                }
+                ++done;
+                return true;
+            });
+            if (done) {
+                logger::info("Remote break-down: {} queued piece(s) taken down as their cell loaded ({} item(s) to your pack); {} still waiting", done, items, g_doomed.size());
+                if (items > 0) {
+                    Notify(std::format("You take {} item{} back from the camp chest you broke down from afar.", items, items == 1 ? "" : "s"));
+                }
+            }
+        }
+        void CampListTick(RE::PlayerCharacter* a_player)
+        {
+            std::vector<PitchedCamp> v;
+            const auto            ws = a_player && a_player->GetWorldspace() ? a_player->GetWorldspace()->GetFormID() : 0;
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                const auto& c = g_camps[k];
+                if (!c.active) {
+                    continue;
+                }
+                PitchedCamp ci;
+                ci.kind = k;
+                ci.name = kDefs[k].name;
+                const bool same = a_player && c.worldspace == ws && (ws || a_player->GetParentCell());
+                const float dist = same ? Dist2D(a_player->GetPosition(), c.center) : -1.0f;
+                if (same && dist < 4000.0f && a_player->GetCurrentLocation()) {
+                    g_campLoc[k] = a_player->GetCurrentLocation()->GetFormID();
+                }
+                ci.where = LocationLabel(g_campLoc[k]);
+                if (ci.where.empty()) {
+                    auto* w = c.worldspace ? RE::TESForm::LookupByID<RE::TESWorldSpace>(c.worldspace) : nullptr;
+                    ci.where = w && w->GetName() && *w->GetName() ? w->GetName() : (c.worldspace ? "somewhere in the wilds" : "an interior");
+                }
+                ci.meters = dist >= 0.0f ? dist / Settings::kUnitsPerMeter : -1.0f;
+                v.push_back(std::move(ci));
+            }
+            std::lock_guard lk(g_campListLock);
+            g_campList = std::move(v);
+        }
+
         void Slow()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -4451,6 +4539,8 @@ namespace HW::Bundles
                 }
                 return true;
             });
+            DoomedTick();  // 0.53.5
+            CampListTick(player);
             if (!gp.pending.empty()) {
                 auto later = Ground::RestoreFlora(gp.pending, true);
                 if (later.size() != gp.pending.size()) {
@@ -5250,6 +5340,17 @@ namespace HW::Bundles
         }
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
         SaveRack(a_intfc);  // 0.52.0 the Trophy Rack ('HWK3')
+        if ((!g_doomed.empty() || std::ranges::any_of(g_campLoc, [](RE::FormID a_l) { return a_l != 0; })) && a_intfc->OpenRecord('HWU5', 1)) {  // 0.53.5 remote break-down
+            const auto nd = static_cast<std::uint32_t>(g_doomed.size());
+            a_intfc->WriteRecordData(nd);
+            for (const auto& dm : g_doomed) {
+                a_intfc->WriteRecordData(dm.id);
+                a_intfc->WriteRecordData(dm.mode);
+            }
+            for (const auto l : g_campLoc) {
+                a_intfc->WriteRecordData(l);
+            }
+        }
         SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWY1'; 0.37.2 wrote it as 'HWP1', which the lairs' own record also uses)
         // 0.53.0: no 'HWT1' (the pelts offered and the board's hides); an older one is read once to take its hides down
         if (g_hitch.horse && a_intfc->OpenRecord('HWH1', 1)) {  // 0.37.2: the horse hitched at a post
@@ -5330,6 +5431,30 @@ namespace HW::Bundles
                 a_intfc->ReadRecordData(ex);
                 g_bedRest.spell = sp;
                 g_bedRest.expires = ex;
+            }
+            return true;
+        }
+        if (a_type == 'HWU5') {  // 0.53.5
+            g_doomed.clear();
+            g_campLoc.fill(0);
+            if (a_version == 1) {
+                std::uint32_t nd = 0;
+                a_intfc->ReadRecordData(nd);
+                for (std::uint32_t i = 0; i < nd && i < 100000; ++i) {
+                    Doomed dm;
+                    a_intfc->ReadRecordData(dm.id);
+                    a_intfc->ReadRecordData(dm.mode);
+                    if (RE::FormID nid = 0; a_intfc->ResolveFormID(dm.id, nid)) {
+                        dm.id = nid;
+                        g_doomed.push_back(dm);
+                    }
+                }
+                for (auto& l : g_campLoc) {
+                    RE::FormID v = 0, nv = 0;
+                    a_intfc->ReadRecordData(v);
+                    l = v && a_intfc->ResolveFormID(v, nv) ? nv : 0;
+                }
+                logger::info("Co-save: HWU5 {} piece(s) waiting to be taken down (remote break-down)", g_doomed.size());
             }
             return true;
         }
@@ -5512,6 +5637,8 @@ namespace HW::Bundles
         g_hitch = HitchState{};
         g_lastHorse = 0;
         g_mountCand = 0;
+        g_doomed.clear();  // 0.53.5
+        g_campLoc.fill(0);
         g_hm = HorseMods{};
         g_oldHides.clear();
         g_q = Ledger{};
@@ -6144,6 +6271,56 @@ namespace HW::Bundles
         g_noReturn = true;
         PackUp(a_kind, true);
         g_noReturn = false;
+    }
+    // ---- 0.53.5 remote break-down (the Hearthward page; see Doomed above) ----
+    std::vector<PitchedCamp> PitchedCamps()
+    {
+        std::lock_guard lk(g_campListLock);
+        return g_campList;
+    }
+    void RemoteBreakDown(std::int32_t a_kind)
+    {
+        if (a_kind < 0 || a_kind >= kKinds || !g_camps[a_kind].active) {
+            Notify("That camp is not standing any more.");
+            return;
+        }
+        auto&       c = g_camps[a_kind];
+        const auto& d = kDefs[a_kind];
+        // every reference the break-down takes down: the camp's pieces, the built pieces at it (and their lights), the foundation
+        std::vector<Doomed> watch;
+        for (std::size_t k = 0; k < c.objects.size(); ++k) {
+            const bool chest = k < c.items.size() && c.items[k] < d.count && d.pieces[c.items[k]].it.role == Layouts::Role::kChest;
+            watch.push_back({ c.objects[k], static_cast<std::uint8_t>(chest ? 2 : 0) });
+        }
+        std::vector<std::uint32_t> owners{ Arrange::OwnerId('C', std::to_string(a_kind)) };
+        if (a_kind == kNeutral) {
+            owners.push_back(Arrange::OwnerId('C', "4"));
+        }
+        std::size_t stashedFar = 0;
+        for (const auto o : owners) {
+            for (const auto& [id, chest] : Arrange::OwnedRefs(o)) {
+                watch.push_back({ id, static_cast<std::uint8_t>(chest ? 2 : 0) });
+            }
+            stashedFar += Arrange::OwnerGoneUnloaded(o);  // built pieces not in memory: into the stash now (OwnerGone needs their position)
+        }
+        const auto where = LocationLabel(g_campLoc[a_kind]);
+        logger::info("Remote break-down: {} at {} ({:.0f}, {:.0f}); {} reference(s) to take down, {} built piece(s) stashed unloaded", d.name, where.empty() ? "?" : where,
+            c.center.x, c.center.y, watch.size(), stashedFar);
+        PackUp(a_kind);  // the same break-down as by hand: the kit, the chest, the built pieces, the pup and the quests, the ground
+        std::size_t queued = 0;
+        for (const auto& w : watch) {
+            auto* r = Ref(w.id);
+            if (!r && w.id && std::ranges::none_of(g_doomed, [&](const Doomed& a_d) { return a_d.id == w.id; })) {
+                g_doomed.push_back(w);
+                ++queued;
+            }
+        }
+        g_campLoc[a_kind] = 0;
+        if (queued) {
+            logger::info("Remote break-down: {} piece(s) are in an unloaded cell; queued to be taken down when it loads ({} waiting in all)", queued, g_doomed.size());
+            Notify(std::format("{} broken down from afar. {} piece{} out there vanish{} as soon as that place loads again.", d.name, queued, queued == 1 ? "" : "s", queued == 1 ? "es" : ""));
+        }
+        CampListTick(RE::PlayerCharacter::GetSingleton());
     }
     // ---- 0.29.0 camp to base ----
     bool RetireCamp(std::int32_t a_kind, std::int32_t& a_items)

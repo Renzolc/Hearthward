@@ -123,4 +123,44 @@ namespace HW::TotemSlot
         }
         return z;
     }
+    // 0.53.5 (Renzo, 5:32 PM: the totem "at the north end of the camp foundation facing towards it", the Missive Board "on the left
+    // side facing the camp"): both stand on the foundation itself, at its edge. North is straight across from the stairs (the stairs
+    // run out at 180 in the camp frame, so north is 0 and west, on your left as you face the totem from the centre, is 270); when the
+    // stairs had to turn, north turns with them so the totem still faces you as you come up the steps.
+    // The totem stands on a stone plinth (Skyrim.esm RuinsAltar at 0.62: 175 x 120, 56 high) dressed with a horned deer skull, a deer
+    // skull, two clusters of glazed candles and a candle's glow (Foundation.inl kTotemDress); the group is 274 wide.
+    constexpr float kPlinthHalfY = 97.0f * 0.62f;  // 60.1: the plinth's reach toward the edge
+    constexpr float kEdgeGap = 8.0f;               // between the plinth's back and the floor's edge
+    constexpr float kDressR = 145.0f;              // a circle round the whole group, kept clear of the other pieces
+    constexpr float kBoardEdgeIn = 40.0f;          // the board's origin in from the floor's edge
+    constexpr float kBoardR = 90.0f;
+    inline float NorthDeg(float a_stairDeg) { return std::isfinite(a_stairDeg) ? std::fmod(a_stairDeg + 180.0f + 720.0f, 360.0f) : 0.0f; }
+    inline float WestDeg(float a_stairDeg) { return std::fmod(NorthDeg(a_stairDeg) + 270.0f, 360.0f); }
+    // a_floorR: the foundation floor's radius (Plinth::InnerRadius)
+    inline Pick EdgeTotem(float a_floorR, float a_stairDeg)
+    {
+        const float deg = NorthDeg(a_stairDeg), a = deg * kPi / 180.0f, d = a_floorR - kPlinthHalfY - kEdgeGap;
+        return { true, deg, d * std::sin(a), d * std::cos(a), 0.0f };
+    }
+    inline Pick EdgeBoard(float a_floorR, float a_stairDeg)
+    {
+        const float deg = WestDeg(a_stairDeg), a = deg * kPi / 180.0f, d = a_floorR - kBoardEdgeIn;
+        return { true, deg, d * std::sin(a), d * std::cos(a), 0.0f };
+    }
+    // another piece's spot (camp frame, its circle a_r) pushed straight out of the totem's and the board's circles
+    inline bool PushClear(float& a_x, float& a_y, float a_r, const std::vector<Circle>& a_keep)
+    {
+        bool moved = false;
+        for (int pass = 0; pass < 3; ++pass) {
+            for (const auto& c : a_keep) {
+                const float dx = a_x - c.x, dy = a_y - c.y, dd = std::hypot(dx, dy), need = c.r + a_r;
+                if (dd < need) {
+                    const float ux = dd > 0.5f ? dx / dd : -c.x / std::max(1.0f, std::hypot(c.x, c.y)), uy = dd > 0.5f ? dy / dd : -c.y / std::max(1.0f, std::hypot(c.x, c.y));
+                    a_x = c.x + ux * need, a_y = c.y + uy * need;
+                    moved = true;
+                }
+            }
+        }
+        return moved;
+    }
 }

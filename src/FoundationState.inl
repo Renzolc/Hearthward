@@ -35,6 +35,7 @@ struct FoundState
     std::vector<RE::FormID> cleared;             // refs it disabled on its stair sides (enabled again when it goes)
     std::uint64_t           grassStroke{ 0 };    // the SkyBuild grass stroke that mows its stair sides
     std::vector<std::array<float, 3>> grass;     // the mowed discs (world x, y, radius)
+    std::vector<RE::FormID> dress;               // 0.53.5 the Hunter's Totem's stone plinth and its dressing (Skyrim.esm statics; co-save HWF1 v5)
 };
 std::unordered_map<std::uint32_t, FoundState>                        g_found;   // by owner (the camp)
 std::vector<RE::FormID>                                              g_foundPending;  // 0.43.0: cleared refs to enable again once their cell is loaded

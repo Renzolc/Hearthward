@@ -241,6 +241,43 @@ namespace HW::Menu
                 }
             }
             Help("Sets every piece of the camp you stand at that stands on the floor onto the surface under it again (raised and leaning pieces keep their height). Pieces you set down are snapped by themselves; this is for a camp that was already floating.");
+            // 0.53.5 (Renzo: "add the option to break down hearthward camp from a distance")
+            ImGui::SeparatorText("Break down camp (remote)");
+            {
+                static std::int32_t s_confirm = -1;
+                const auto          camps = Bundles::PitchedCamps();
+                if (camps.empty()) {
+                    ImGui::TextDisabled("No camp is pitched.");
+                    s_confirm = -1;
+                }
+                for (const auto& ci : camps) {
+                    ImGui::PushID(ci.kind);
+                    const auto dist = ci.meters < 0.0f ? std::string("far away") : ci.meters >= 1000.0f ? std::format("{:.1f} km away", ci.meters / 1000.0f) : std::format("{:.0f} m away", ci.meters);
+                    const auto label = std::format("{}: {} ({})", ci.name, ci.where, dist);
+                    if (s_confirm == ci.kind) {
+                        ImGui::TextColored(ImGui::ImVec4(1.0f, 0.6f, 0.4f, 1.0f), "Break down the %s at %s from here?", ci.name.c_str(), ci.where.c_str());
+                        if (ImGui::Button("Yes, break it down")) {
+                            const auto kind = ci.kind;
+                            s_confirm = -1;
+                            if (auto* tasks = SKSE::GetTaskInterface()) {
+                                tasks->AddTask([kind] { Bundles::RemoteBreakDown(kind); });
+                            }
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::Button("No")) {
+                            s_confirm = -1;
+                        }
+                    } else {
+                        ImGui::TextUnformatted(label.c_str());
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton("Break down camp (remote)")) {
+                            s_confirm = ci.kind;
+                        }
+                    }
+                    ImGui::PopID();
+                }
+            }
+            Help("Breaks down a pitched camp wherever you are, exactly as breaking camp there would: its kit, the camp chest and your built pieces come back to you (the built pieces stand again when you pitch), the Missive Board's notes go with the board, and the wolf pup and the Hunter's Totem quests are handled as on a normal break-down. If that place is not loaded, its pieces vanish the next time it loads.");
             // 0.40.0
             ImGui::SeparatorText("Alchemy totem");
             Check("Alchemy totem", s.alchemyTotem, "Potions and poisons you brew at a camp's alchemy lab while an Alchemy totem stands at that camp gain gold value and Alchemy experience. Default: on.");

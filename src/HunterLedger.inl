@@ -193,51 +193,177 @@
             logger::info("Ledger: Q{} ({}) started for the journal: {} (running {})", a_q, q->GetFormEditorID(), started, q->IsRunning());
             return q->IsRunning();
         }
-        // 0.53.3: the objective's state is set on the quest itself as well. Renzo's 0.53.2 save, read from the running game: Orphans of the
-        // Pack (and its unlock quest) running, stage 10 done, but every objective still dormant (state 0): the Papyrus
-        // SetObjectiveDisplayed dispatched after the stage never reached the quest, so the journal had nothing to list and no marker to
-        // point at. The journal lists a running quest's displayed objectives, so they are written here directly (and the quest is
-        // made the active one, so its marker shows); the Papyrus call stays for the HUD line when the VM runs it.
-        bool SetObjectiveNative(RE::TESQuest* a_q, std::uint16_t a_idx, RE::QUEST_OBJECTIVE_STATE a_state)
+        // 0.53.5 (Renzo, Dec 15 5:31 PM: "Orphans of the Pack accepted" but no journal entry, nothing tracked, no marker on the pup).
+        // The journal, the HUD's objective lines and the compass marker list the objectives the PLAYER holds (PlayerCharacter
+        // objectives, filled by the engine when Quest.SetObjectiveDisplayed runs), not the objective's own state. 0.53.3 wrote that
+        // state (dormant -> displayed) straight onto the quest right after dispatching SetObjectiveDisplayed, so when the Papyrus call ran
+        // the objective already read "displayed" and the call did nothing: the player never got the objective, so no journal entry and
+        // no marker. Before that (0.53.2) the stage and the objective were dispatched as separate calls; SetCurrentStageID waits for its
+        // stage, so SetObjectiveDisplayed could run before the quest had settled and was dropped the same way.
+        // Now: no native state writes. The calls run in order, each after the previous one returned: SetCurrentStageID, then
+        // SetObjectiveCompleted for the earlier objectives, SetObjectiveDisplayed(current, force), then SetActive (tracked). Whether the
+        // player then holds the objective is checked and logged ("Ledger: ... in the journal").
+        class QuestStepDone : public RE::BSScript::IStackCallbackFunctor
         {
-            if (!a_q) {
+        public:
+            QuestStepDone(std::shared_ptr<std::atomic<bool>> a_fired, std::function<void()> a_next) : m_fired(std::move(a_fired)), m_next(std::move(a_next)) {}
+            void operator()(RE::BSScript::Variable) override
+            {
+                if (!m_fired->exchange(true) && m_next) {
+                    auto fn = m_next;
+                    QueueMain([fn] { fn(); });
+                }
+            }
+            bool CanSave() const override { return false; }
+            void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+
+        private:
+            std::shared_ptr<std::atomic<bool>> m_fired;
+            std::function<void()>              m_next;
+        };
+        // a Quest native through the VM; a_next runs on the main thread once it has returned (or after 4 s, logged, if it never does)
+        template <class... Args>
+        bool NativeThen(RE::TESQuest* a_q, const char* a_fn, std::function<void()> a_next, Args... a_args)
+        {
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            const auto handle = a_q && policy ? policy->GetHandleForObject(a_q->GetFormType(), a_q) : 0;
+            RE::BSTSmartPointer<RE::BSScript::Object> obj;
+            if (handle && !vm->FindBoundObject(handle, "Quest", obj)) {
+                if (vm->CreateObject("Quest", obj) && obj) {
+                    vm->BindObject(obj, handle, false);
+                }
+            }
+            if (!obj) {
+                logger::warn("Ledger: Quest.{} on {:08X}: no VM object", a_fn, a_q ? a_q->GetFormID() : 0);
+                if (a_next) {
+                    a_next();
+                }
                 return false;
             }
-            for (auto* o : a_q->objectives) {
-                if (o && o->index == a_idx) {
-                    const auto was = o->state.get();
-                    if (was != a_state) {
-                        o->state = a_state;
-                        o->initialized = true;
-                        logger::info("Ledger: {} objective {} state {} -> {} (natively)", a_q->GetFormEditorID(), a_idx, static_cast<int>(was), static_cast<int>(a_state));
-                    }
+            auto fired = std::make_shared<std::atomic<bool>>(false);
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new QuestStepDone(fired, a_next));
+            auto*      args = RE::MakeFunctionArguments(std::forward<Args>(a_args)...);
+            const bool ok = vm->DispatchMethodCall(obj, a_fn, args, cb);
+            const std::string what = std::format("{}.{}", a_q->GetFormEditorID(), a_fn);
+            if (!ok) {
+                logger::warn("Ledger: {} was not dispatched", what);
+                if (!fired->exchange(true) && a_next) {
+                    a_next();
+                }
+                return false;
+            }
+            std::thread([fired, a_next, what] {
+                std::this_thread::sleep_for(4000ms);
+                if (!fired->exchange(true)) {
+                    QueueMain([a_next, what] {
+                        logger::warn("Ledger: {} had not returned after 4 s; going on", what);
+                        if (a_next) {
+                            a_next();
+                        }
+                    });
+                }
+            }).detach();
+            return true;
+        }
+        // the player holds this objective (what the journal, the HUD and the compass show)
+        bool InJournal(RE::TESQuest* a_q, std::uint16_t a_idx)
+        {
+            auto* p = RE::PlayerCharacter::GetSingleton();
+            if (!p || !a_q) {
+                return false;
+            }
+            for (const auto& o : p->GetPlayerRuntimeData().objectives) {
+                if (o.Objective && o.Objective->ownerQuest == a_q && o.Objective->index == a_idx) {
                     return true;
                 }
             }
-            logger::warn("Ledger: {} has no objective {}", a_q->GetFormEditorID(), a_idx);
             return false;
         }
-        void ShowObjectivesNative(std::int32_t a_q)
+        void RefillAliases(std::int32_t a_q);
+        void WhenRunning(std::int32_t a_q, std::function<void()> a_fn, int a_tries)
+        {
+            auto* q = QuestOf(a_q);
+            if (!q || q->IsRunning() || a_tries <= 0) {
+                if (q && !q->IsRunning()) {
+                    logger::warn("Ledger: Q{} ({}) still not running after 10 s; showing it anyway", a_q, q->GetFormEditorID());
+                }
+                a_fn();
+                return;
+            }
+            std::thread([a_q, a_fn, a_tries] {
+                std::this_thread::sleep_for(250ms);
+                QueueMain([a_q, a_fn, a_tries] { WhenRunning(a_q, a_fn, a_tries - 1); });
+            }).detach();
+        }
+        void JournalShow(std::int32_t a_q, const char* a_why)
         {
             auto*      q = QuestOf(a_q);
             const auto s = g_q.stage[a_q];
-            if (!q || s < 10 || !q->IsRunning()) {
+            if (!q || s < 10) {
                 return;
             }
-            for (std::uint16_t i = 10; i < s; i += 10) {
-                if (HasObjective(a_q, i)) {
-                    SetObjectiveNative(q, i, RE::QUEST_OBJECTIVE_STATE::kCompletedDisplayed);
+            if ((q->IsCompleted() || q->IsStopped()) && s < 100) {
+                logger::info("Ledger: Q{} ({}) was {} at stage {}; reset to run again", a_q, q->GetFormEditorID(), q->IsCompleted() ? "completed" : "stopped", q->GetCurrentStageID());
+                q->Reset();
+            }
+            for (auto* o : q->objectives) {  // undo 0.53.3's direct writes, or SetObjectiveDisplayed sees "already displayed" and does nothing
+                if (o && o->state.get() != RE::QUEST_OBJECTIVE_STATE::kDormant && !InJournal(q, o->index)) {
+                    o->state = RE::QUEST_OBJECTIVE_STATE::kDormant;
                 }
             }
-            if (HasObjective(a_q, s)) {
-                SetObjectiveNative(q, s, RE::QUEST_OBJECTIVE_STATE::kDisplayed);
-                q->data.flags.set(RE::QuestFlag::kActive);
-            }
+            EnsureRunning(a_q);
+            RefillAliases(a_q);
+            logger::info("Ledger: Q{} ({}) to the journal ({}): stage {} -> {}", a_q, q->GetFormEditorID(), a_why, q->GetCurrentStageID(), s);
+            auto objectives = [a_q, s] {
+                auto* q = QuestOf(a_q);
+                if (!q) {
+                    return;
+                }
+                for (std::uint16_t i = 10; i < s; i += 10) {
+                    if (HasObjective(a_q, i)) {
+                        Native(q, "Quest", "SetObjectiveCompleted", static_cast<std::int32_t>(i), true);
+                    }
+                }
+                if (!HasObjective(a_q, s)) {
+                    return;
+                }
+                NativeThen(q, "SetObjectiveDisplayed", [a_q, s] {
+                    auto* q = QuestOf(a_q);
+                    if (!q) {
+                        return;
+                    }
+                    NativeThen(q, "SetActive", [a_q, s] {
+                        auto* q = QuestOf(a_q);
+                        logger::info("Ledger: Q{} ({}) objective {} in the journal: {}; running {}, stage {}, tracked {}", a_q, q ? q->GetFormEditorID() : "?", s,
+                            q && InJournal(q, s), q && q->IsRunning(), q ? q->GetCurrentStageID() : 0, q && q->IsActive());
+                    }, true);
+                }, static_cast<std::int32_t>(s), true, true);
+            };
+            // Start() can leave the quest starting for a moment (aliases filling); objectives shown before it runs are dropped
+            WhenRunning(a_q, [a_q, s, objectives] {
+                auto* q = QuestOf(a_q);
+                if (q && q->GetCurrentStageID() < s) {
+                    NativeThen(q, "SetCurrentStageID", objectives, static_cast<std::int32_t>(s));
+                } else {
+                    objectives();
+                }
+            }, 40);
         }
         void Alias(std::int32_t a_q, std::uint32_t a_alias, RE::TESObjectREFR* a_ref)
         {
             if (auto* q = QuestOf(a_q); q && a_ref && g_q.stage[a_q] >= 10 && EnsureRunning(a_q)) {
                 q->ForceRefIntoAlias(a_alias, a_ref);
+            }
+        }
+        void RefillAliases(std::int32_t a_q)  // 0.53.5: a quest reset or restarted gets its marker target back
+        {
+            if (a_q == 1 && g_hunter.wolfRef) {
+                if (auto* w = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef); w && !w->IsDeleted()) {
+                    if (auto* q = QuestOf(1); q && q->IsRunning()) {
+                        q->ForceRefIntoAlias(0, w);
+                    }
+                }
             }
         }
         void Advance(std::int32_t a_q, std::uint16_t a_stage)
@@ -248,20 +374,12 @@
             }
             g_q.stage[a_q] = a_stage;
             logger::info("Ledger: Q{} stage {} -> {}", a_q, prev, a_stage);
-            auto* q = QuestOf(a_q);
-            if (!q) {
+            if (!QuestOf(a_q)) {
                 logger::warn("Ledger: Q{} has no quest record (Hearthward.esp 0x{:03X}); the journal cannot show it", a_q, kQuest0 + a_q - 1);
                 return;
             }
             EnsureRunning(a_q);  // 0.53.1: start it here, never through SetCurrentStageID (see EnsureRunning)
-            Native(q, "Quest", "SetCurrentStageID", static_cast<std::int32_t>(a_stage));
-            if (HasObjective(a_q, prev)) {
-                Native(q, "Quest", "SetObjectiveCompleted", static_cast<std::int32_t>(prev), true);
-            }
-            if (HasObjective(a_q, a_stage)) {
-                Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>(a_stage), true, false);
-            }
-            ShowObjectivesNative(a_q);  // 0.53.3
+            JournalShow(a_q, "advance");  // 0.53.5
         }
         void PublishLedger()
         {
@@ -309,22 +427,16 @@
             for (std::int32_t i = 1; i <= 5; ++i) {
                 const auto s = g_q.stage[i];
                 auto*      q = QuestOf(i);
-                if (s < 10 || !q) {
+                if (s < 10 || s >= 100 || !q) {
                     continue;
                 }
-                const bool wasRunning = q->IsRunning();
-                const auto had = q->GetCurrentStageID();
-                if ((wasRunning || q->IsCompleted()) && had >= s) {
-                    ShowObjectivesNative(i);  // 0.53.3: running at its stage but its objectives dormant (Renzo's 0.53.2 save): show them
+                // 0.53.5: accepted but not in the journal (not running, behind its stage, or the player does not hold its objective): shown again
+                if (q->IsRunning() && q->GetCurrentStageID() >= s && (!HasObjective(i, s) || InJournal(q, s))) {
                     continue;
                 }
-                EnsureRunning(i);
-                Native(q, "Quest", "SetCurrentStageID", static_cast<std::int32_t>(s));
-                if (HasObjective(i, s)) {
-                    Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>(s), true, false);
-                }
-                ShowObjectivesNative(i);  // 0.53.3
-                logger::info("Ledger: journal sync Q{} ({}): running {} -> {}, stage {} -> {}", i, q->GetFormEditorID(), wasRunning, q->IsRunning(), had, s);
+                logger::info("Ledger: journal sync Q{} ({}): running {}, stage {} of {}, objective held {}", i, q->GetFormEditorID(), q->IsRunning(), q->GetCurrentStageID(), s,
+                    InJournal(q, s));
+                JournalShow(i, "load repair");
             }
         }
 

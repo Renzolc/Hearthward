@@ -201,18 +201,24 @@ std::string SlotShelterLabel(std::uint32_t a_owner)
     return {};
 }
 bool RingSpotNow(const SlotGroup& a_g, SlotSpot& a_out);  // 0.53.3 Foundation.inl: a ground piece's spot on the camp's outer ring
+bool EdgePush(const SlotGroup& a_g, float& a_x, float& a_y);  // 0.53.5 Foundation.inl: out of the totem's and the board's edge places
 // the spot a group's k-th place has for this label (and this shelter): the group's own, or a 0.36.3 special
 SlotSpot SlotSpotFor(const SlotGroup& a_g, std::size_t a_k, std::string_view a_label, std::string_view a_shelter)
 {
+    SlotSpot out = a_g.spots[a_k];
+    bool     found = false;
     for (const auto& sp : SlotSpecials()) {
         if (sp.spot == a_k && std::string_view(sp.group) == a_g.name && (!sp.label || a_label == sp.label) && (!sp.shelter || a_shelter == sp.shelter)) {
-            return sp.at;
+            out = sp.at;
+            found = true;
+            break;
         }
     }
-    if (SlotSpot rs; a_k == 0 && RingSpotNow(a_g, rs)) {
-        return rs;  // 0.53.3: on the outer ring round the camp's foundation
+    if (SlotSpot rs; !found && a_k == 0 && RingSpotNow(a_g, rs)) {
+        return rs;  // 0.53.3: on the outer ring round the camp's foundation (0.53.5: the Missive Board on the west edge)
     }
-    return a_g.spots[a_k];
+    EdgePush(a_g, out.x, out.y);  // 0.53.5: the totem's and the board's places are kept clear; the other piece moves
+    return out;
 }
 // every place a built piece of this group's k-th spot may stand: the group's, its specials', and where it stood before 0.36.3
 std::vector<std::pair<float, float>> SlotPlaces(const SlotGroup& a_g, std::size_t a_k)
@@ -491,6 +497,36 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     logger::info("Camp crafting: {} built in {} spot {} of {} ({:08X}){}", label, g->name, k + 1, g->spots.size(), r->GetFormID(),
         swapped.empty() ? "" : std::format(", replacing the {}", swapped));
     return true;
+}
+
+// 0.53.5 (Renzo: the Missive Board placed with the camp, "on the left side facing the camp"): while Missives is on, a pitched camp gets
+// its board on the foundation's west edge by itself (the recipe is retired). One already standing, or packed with the camp, is kept.
+std::size_t EnsureCampBoard(std::uint32_t a_owner)
+{
+    if (!Missives::Active()) {
+        return 0;
+    }
+    std::uint16_t board = kFormPiece;
+    for (std::uint16_t i = 0; i < Catalog::kPieces.size(); ++i) {
+        if (IsMissiveBoardPiece(i)) {
+            board = i;
+            break;
+        }
+    }
+    if (board == kFormPiece) {
+        return 0;
+    }
+    for (const auto& [id, f] : g_free) {
+        if (f.piece == board && f.placed && f.spot.owner == a_owner && Ref(id)) {
+            return 0;
+        }
+    }
+    if (std::ranges::any_of(g_stash, [&](const Stashed& s) { return s.piece == board && s.hasSpot && s.spot.owner == a_owner; })) {
+        return 0;  // it comes back with the camp's other pieces
+    }
+    const bool ok = SlotBuild(board, false);
+    logger::info("Missives: the camp Missive Board {} on the foundation's west edge", ok ? "placed by itself" : "could not be placed");
+    return ok ? 1 : 0;
 }
 
 // 0.36.3 take a piece down: the "Take down: <group>" recipe at the bench removes what stands in that group's last filled spot (the
@@ -924,6 +960,7 @@ void SlotsTick(RE::PlayerCharacter* a_p)
         if (up && SlotHome(a_p, h, fr)) {
             g_slotRelayoutAt = {};
             StorageMergeExtras(h.owner);  // 0.47.0 (GGMA-196 #13)
+            EnsureCampBoard(h.owner);  // 0.53.5
             if (const auto n = SlotRelayout(h.owner, fr); n > 0) {
                 logger::info("Camp crafting: {} built piece(s) set in the layout's spots", n);
                 Notify(std::format("Your camp is tidied: {} piece{} set in the layout's spots.", n, n == 1 ? "" : "s"));

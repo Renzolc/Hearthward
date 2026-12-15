@@ -96,6 +96,13 @@ void FoundRemoveParts(FoundState& a_s)
         }
     }
     a_s.parts.clear();
+    for (const auto id : a_s.dress) {  // 0.53.5 the totem's plinth and dressing go with the foundation
+        if (auto* r = Ref(id)) {
+            r->Disable();
+            r->SetDelete(true);
+        }
+    }
+    a_s.dress.clear();
     FoundRestoreGround(a_s);
 }
 
@@ -856,10 +863,7 @@ const std::vector<RingSlot::Pick>* RingLayoutFor(std::uint32_t a_owner)
     }
     const float sd = stairs ? stairDeg : std::numeric_limits<float>::quiet_NaN();
     const float ft = Plinth::FootDist(R);
-    auto        fixed = TotemPieces(stairs);
-    const auto  tp = TotemSlot::Choose(R, sd, side, ft, fixed);
-    const float ta = tp.deg * kPi / 180.0f;
-    fixed.push_back({ tp.x + TotemSlot::kFootOff * std::sin(ta), tp.y + TotemSlot::kFootOff * std::cos(ta), TotemSlot::kFootR });
+    auto        fixed = TotemPieces(stairs);  // 0.53.5: the totem stands on the foundation's north edge now, off the ring (its 142 slot is free)
     g_ring = RingCache{ R, stairDeg, stairs, RingSlot::Layout(R, sd, side, ft, fixed) };
     std::string line;
     for (std::size_t i = 0; i < g_ring.picks.size(); ++i) {
@@ -871,6 +875,19 @@ const std::vector<RingSlot::Pick>* RingLayoutFor(std::uint32_t a_owner)
 }
 bool RingSpotNow(const SlotGroup& a_g, SlotSpot& a_out)
 {
+    if (std::string_view(a_g.name) == "missive board") {  // 0.53.5: on the foundation's west edge, facing the camp
+        const auto it = g_found.find(CampOwner());
+        if (it == g_found.end() || !it->second.up) {
+            return false;
+        }
+        RE::NiPoint3 foot;
+        float        sy = 0.0f, side = 0.0f;
+        const bool   stairs = StairFoot(CampOwner(), foot, sy, side);
+        const float  sd = stairs ? std::fmod((sy - it->second.heading) * 180.0f / kPi + 720.0f, 360.0f) : std::numeric_limits<float>::quiet_NaN();
+        const auto   b = TotemSlot::EdgeBoard(Plinth::InnerRadius(FM::Radius(it->second.tier)), sd);
+        a_out.x = b.x, a_out.y = b.y, a_out.yaw = kSlotFace;
+        return true;
+    }
     const auto* e = RingSlot::Find(a_g.name);
     const auto* v = e ? RingLayoutFor(CampOwner()) : nullptr;
     const auto  i = e ? static_cast<std::size_t>(e - RingSlot::kEntries) : 0;
@@ -884,9 +901,126 @@ bool RingSpotNow(const SlotGroup& a_g, SlotSpot& a_out)
     a_out.yaw = old.yaw == kSlotFace ? kSlotFace : old.yaw + (p.deg - std::atan2(old.x, old.y) * 180.0f / kPi);
     return true;
 }
+// 0.53.5 the edge pieces (src/TotemSlotMath.h EdgeTotem, EdgeBoard): the current camp's frame for them
+struct EdgeFrame
+{
+    bool  ok{ false };
+    float floorR{ 0.0f }, stairDeg{ 0.0f };
+};
+EdgeFrame EdgeFrameOf(std::uint32_t a_owner)
+{
+    EdgeFrame  e;
+    const auto it = g_found.find(a_owner);
+    if (it == g_found.end() || !it->second.up) {
+        return e;
+    }
+    RE::NiPoint3 foot;
+    float        sy = 0.0f, side = 0.0f;
+    const bool   stairs = StairFoot(a_owner, foot, sy, side);
+    e.ok = true;
+    e.floorR = Plinth::InnerRadius(FM::Radius(it->second.tier));
+    e.stairDeg = stairs ? std::fmod((sy - it->second.heading) * 180.0f / kPi + 720.0f, 360.0f) : std::numeric_limits<float>::quiet_NaN();
+    return e;
+}
+std::vector<TotemSlot::Circle> EdgeKeep(const EdgeFrame& a_e)
+{
+    std::vector<TotemSlot::Circle> v;
+    if (!a_e.ok) {
+        return v;
+    }
+    const auto t = TotemSlot::EdgeTotem(a_e.floorR, a_e.stairDeg);
+    v.push_back({ t.x, t.y, TotemSlot::kDressR });
+    if (Missives::Active()) {
+        const auto b = TotemSlot::EdgeBoard(a_e.floorR, a_e.stairDeg);
+        v.push_back({ b.x, b.y, TotemSlot::kBoardR });
+    }
+    return v;
+}
+// another crafted piece's spot pushed out of the totem's and the board's places (shift the other piece, never those two)
+bool EdgePush(const SlotGroup& a_g, float& a_x, float& a_y)
+{
+    const std::string_view n = a_g.name;
+    if (n == "missive board" || n == "ward bubble" || n == "fire pit" || n == "cooking" || RingSlot::Find(n) || BaseStructureGroup(n)) {
+        return false;
+    }
+    const auto e = EdgeFrameOf(CampOwner());
+    return e.ok && TotemSlot::PushClear(a_x, a_y, TotemPieceR(n), EdgeKeep(e));
+}
+// ---- 0.53.5 the totem's stone base, dressed (Renzo: "also add a stone base for the totem and make it prettier") ----
+// Vanilla Skyrim.esm pieces only, placed as a group with the totem and kept as parts of the camp's foundation (they go when it
+// goes: packing up, a re-pitch, a remote break-down). Totem frame: +y toward the foundation's edge, the totem's front (-y) to the
+// camp centre; z over the floor. Nothing here is a Hearthward form.
+struct TotemDressPiece
+{
+    RE::FormID  id;
+    float       x, y, z, yawDeg, scale;
+    const char* what;
+};
+constexpr float           kTPlinthScale = 0.62f;
+constexpr float           kTPlinthLift = 50.0f * kTPlinthScale;               // RuinsAltar OBND z -50..41: its bottom on the floor
+constexpr float           kTPlinthTop = kTPlinthLift + 41.0f * kTPlinthScale;  // 56.4: the totem's stones stand on its top
+constexpr TotemDressPiece kTotemDress[] = {
+    { 0x0289DA, 0.0f, 0.0f, kTPlinthLift, 0.0f, kTPlinthScale, "RuinsAltar (the plinth, 175 x 120 x 56)" },
+    { 0x073CC2, -116.0f, -14.0f, -2.0f, 90.0f, 1.0f, "BoneDeerSkullHornedStatic (left of the plinth, toward the camp)" },
+    { 0x073CD8, -104.0f, 32.0f, -2.0f, 200.0f, 1.0f, "BoneDeerSkullStatic (left, behind it)" },
+    { 0x0C842B, 112.0f, -16.0f, 0.0f, 0.0f, 1.0f, "GlazedCandlesStatic02 (right of the plinth)" },
+    { 0x0C841C, 104.0f, 24.0f, 0.0f, 30.0f, 1.0f, "GlazedCandlesStatic (right, behind them)" },
+    { 0x05C677, 110.0f, -4.0f, 34.0f, 0.0f, 1.0f, "DefaultCandleLight01_NoMove (the candles' warm glow)" },
+};
+std::size_t TotemDressSync(std::uint32_t a_owner, const RE::NiPoint3& a_at, float a_floorZ, float a_yaw)
+{
+    const auto it = g_found.find(a_owner);
+    auto*      dh = RE::TESDataHandler::GetSingleton();
+    auto*      p = RE::PlayerCharacter::GetSingleton();
+    if (it == g_found.end() || !dh || !p) {
+        return 0;
+    }
+    auto&       s = it->second;
+    std::size_t moved = 0;
+    for (const auto& d : kTotemDress) {
+        auto* base = AsBound(::HW::Integrations::LookupForm(dh, d.id, "Skyrim.esm"sv));
+        if (!base) {
+            continue;
+        }
+        RE::TESObjectREFR* r = nullptr;
+        for (const auto id : s.dress) {
+            if (auto* q = Ref(id); q && !q->IsDeleted() && q->GetBaseObject() == base) {
+                r = q;
+                break;
+            }
+        }
+        float wx = 0.0f, wy = 0.0f;
+        ToWorld(a_yaw, d.x, d.y, wx, wy);
+        const RE::NiPoint3 want{ a_at.x + wx, a_at.y + wy, a_floorZ + d.z };
+        const float        yaw = a_yaw + d.yawDeg * kPi / 180.0f;
+        if (!r) {
+            auto ref = p->PlaceObjectAtMe(base, true);
+            r = ref.get();
+            if (!r) {
+                continue;
+            }
+            s.dress.push_back(r->GetFormID());
+            if (d.scale != 1.0f) {
+                r->SetScale(d.scale);
+            }
+            logger::info("Foundation: Hunter's Totem dressing {:08X}: {}", r->GetFormID(), d.what);
+        }
+        const auto pos = r->GetPosition();
+        if (pos.GetDistance(want) > 1.0f || std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) > 0.01f) {
+            r->SetPosition(want);
+            r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, yaw });
+            if (base->GetFormType() != RE::FormType::Light) {
+                PinStatic(r);
+            }
+            Sync3D(r);
+            ++moved;
+        }
+    }
+    return moved;
+}
 std::unordered_map<RE::FormID, RE::NiPoint3> g_totemSettled;
 std::string                                  g_totemNote;  // the last spot, for the test mode and the report
-bool TotemTarget(std::uint32_t a_owner, RE::TESObjectREFR* a_r, RE::NiPoint3& a_at, float& a_yaw, TotemSlot::Pick& a_pick)
+bool TotemTarget(std::uint32_t a_owner, RE::TESObjectREFR* a_r, RE::NiPoint3& a_at, float& a_yaw, TotemSlot::Pick& a_pick, float& a_floor)
 {
     const auto it = g_found.find(a_owner);
     if (!a_r || it == g_found.end()) {
@@ -898,30 +1032,37 @@ bool TotemTarget(std::uint32_t a_owner, RE::TESObjectREFR* a_r, RE::NiPoint3& a_
     float        sy = 0.0f, side = 0.0f;
     const bool   stairs = StairFoot(a_owner, foot, sy, side);
     const float  stairDeg = stairs ? std::fmod((sy - s.heading) * 180.0f / kPi + 720.0f, 360.0f) : std::numeric_limits<float>::quiet_NaN();
-    a_pick = TotemSlot::Choose(R, stairDeg, side, Plinth::FootDist(R), TotemPieces(stairs));
+    // 0.53.5: on the foundation's north edge (straight across from the stairs), facing the camp centre, on its stone plinth
+    a_pick = TotemSlot::EdgeTotem(Plinth::InnerRadius(R), stairDeg);
     float wx = 0.0f, wy = 0.0f;
     ToWorld(s.heading, a_pick.x, a_pick.y, wx, wy);
     a_at = { s.center.x + wx, s.center.y + wy, s.center.z };
     a_yaw = s.heading + a_pick.deg * kPi / 180.0f;
-    // the ground: the footing's lowest and highest (17 rays over r 32), then each of the six stones (src/TotemSlotMath.h BaseZ)
-    float land = 0.0f, hit = 0.0f, lo = std::numeric_limits<float>::quiet_NaN();
-    const float hi = StairGroundZ(a_r, a_at.x, a_at.y, a_yaw, 32.0f, s.center.z, land, hit, true, &lo);
-    float stoneLo = std::numeric_limits<float>::infinity();
-    for (const float deg : { 66.0f, 108.0f, 146.0f, 214.0f, 252.0f, 294.0f }) {  // tools/art/totempole.py STONE_ANG on the 64 x 38 ellipse
-        const float a = deg * kPi / 180.0f;
-        float       ox = 0.0f, oy = 0.0f;
-        ToWorld(a_yaw, 64.0f * std::sin(a), -38.0f * std::cos(a), ox, oy);
-        float l2 = 0.0f, h2 = 0.0f, lo2 = std::numeric_limits<float>::quiet_NaN();
-        StairGroundZ(a_r, a_at.x + ox, a_at.y + oy, a_yaw, 14.0f, s.center.z, l2, h2, true, &lo2);
-        if (std::isfinite(lo2)) {
-            stoneLo = std::min(stoneLo, lo2);
+    // the floor under the plinth: the foundation's top (worked out, not cast: the plinth's own collision would answer), else the
+    // ground (a dirt foundation): the lowest of the plinth's corners and middle, so it never hangs over a dip
+    const char* on = "the foundation's floor";
+    float       floor = 0.0f;
+    if (!FoundTopAt(a_at.x, a_at.y, floor)) {
+        on = "the ground";
+        floor = std::numeric_limits<float>::infinity();
+        for (const auto& [lx, ly] : { std::pair{ 0.0f, 0.0f }, std::pair{ -80.0f, -55.0f }, std::pair{ 80.0f, -55.0f }, std::pair{ -80.0f, 55.0f }, std::pair{ 80.0f, 55.0f } }) {
+            float ox = 0.0f, oy = 0.0f;
+            ToWorld(a_yaw, lx, ly, ox, oy);
+            float l2 = 0.0f, h2 = 0.0f, lo2 = std::numeric_limits<float>::quiet_NaN();
+            StairGroundZ(a_r, a_at.x + ox, a_at.y + oy, a_yaw, 10.0f, s.center.z, l2, h2, true, &lo2);
+            if (std::isfinite(lo2)) {
+                floor = std::min(floor, lo2);
+            }
+        }
+        if (!std::isfinite(floor)) {
+            return false;
         }
     }
-    const float ground = TotemSlot::BaseZ(lo, hi, std::isfinite(stoneLo) ? stoneLo : std::numeric_limits<float>::quiet_NaN());
-    a_at.z = ground + BottomOffset(a_r);
-    g_totemNote = std::format("camp frame ({:.0f}, {:.0f}) at {:.0f} degrees, {:.0f} from the centre ({} foundation, radius {:.0f}{}), clearance {:.0f}{}; ground: footing {:.1f}..{:.1f}, stones' lowest {:.1f}, set on {:.1f}",
-        a_pick.x, a_pick.y, a_pick.deg, std::hypot(a_pick.x, a_pick.y), s.plinth ? "raised" : "flat", R, stairs ? std::format(", stairs at {:.0f}", stairDeg) : std::string(),
-        a_pick.clear, a_pick.ok ? "" : " (NO spot with 30 clear: the most open one)", lo, hi, stoneLo, ground);
+    a_floor = floor;
+    a_at.z = floor + kTPlinthTop + BottomOffset(a_r);
+    g_totemNote = std::format("camp frame ({:.0f}, {:.0f}) at {:.0f} degrees (north: {}), {:.0f} from the centre ({} foundation, radius {:.0f}, floor radius {:.0f}{}); plinth on {} at {:.1f}, totem on the plinth's top at {:.1f}",
+        a_pick.x, a_pick.y, a_pick.deg, stairs ? "across from the stairs" : "the camp's own 0", std::hypot(a_pick.x, a_pick.y), s.plinth ? "raised" : "flat", R, Plinth::InnerRadius(R),
+        stairs ? std::format(", stairs at {:.0f}", stairDeg) : std::string(), on, floor, floor + kTPlinthTop);
     return std::isfinite(a_at.z);
 }
 bool TotemSettleOne(std::uint32_t a_owner, RE::FormID a_id)
@@ -931,15 +1072,16 @@ bool TotemSettleOne(std::uint32_t a_owner, RE::FormID a_id)
         return false;
     }
     RE::NiPoint3    at;
-    float           yaw = 0.0f;
+    float           yaw = 0.0f, floor = 0.0f;
     TotemSlot::Pick pk;
-    if (!TotemTarget(a_owner, r, at, yaw, pk)) {
+    if (!TotemTarget(a_owner, r, at, yaw, pk, floor)) {
         return false;
     }
-    if (const auto st = g_totemSettled.find(a_id); st != g_totemSettled.end() && std::hypot(st->second.x - at.x, st->second.y - at.y) < 2.0f &&
-                                                   st->second.z >= at.z && st->second.z - at.z < 3.0f) {
-        at.z = st->second.z;  // as the well: a later reading a little lower keeps the settled height
+    if (const auto st = g_totemSettled.find(a_id); st != g_totemSettled.end() && std::hypot(st->second.x - at.x, st->second.y - at.y) < 2.0f && std::abs(st->second.z - at.z) < 60.0f) {
+        floor += st->second.z - at.z;  // settled once on this spot: a later reading (a ray on the plinth's own top) keeps that height
+        at.z = st->second.z;
     }
+    const auto dressed = TotemDressSync(a_owner, at, floor, yaw);
     const auto p = r->GetPosition();
     if (std::hypot(p.x - at.x, p.y - at.y) < 6.0f && std::abs(p.z - at.z) < 1.0f && std::abs(std::remainder(r->GetAngle().z - yaw, 2.0f * kPi)) < 0.02f) {
         g_totemSettled[a_id] = at;
@@ -952,7 +1094,7 @@ bool TotemSettleOne(std::uint32_t a_owner, RE::FormID a_id)
     Sync3D(r);
     Changed(r, &p);
     g_totemSettled[a_id] = at;
-    logger::info("Foundation: Hunter's Totem ({:08X}) set outside the foundation: {} (it was {:.0f} away)", a_id, g_totemNote, p.GetDistance(at));
+    logger::info("Foundation: Hunter's Totem ({:08X}) set on the foundation's north edge: {} (it was {:.0f} away; {} dressing piece(s) placed)", a_id, g_totemNote, p.GetDistance(at), dressed);
     return true;
 }
 
@@ -1085,6 +1227,18 @@ std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr)
                     r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_fr.heading + SlotYaw(sp) });
                     SettleForget(id);
                 }
+            }
+        }
+        if (const auto so = g_slotOf.find(id); so != g_slotOf.end() && so->second.first < SlotGroups().size()) {
+            // 0.53.5: a piece standing where the totem or the Missive Board now stands (the foundation's north and west edges) steps aside
+            float px = sx, py = sy;
+            if (EdgePush(SlotGroups()[so->second.first], px, py)) {
+                float wx = 0.0f, wy = 0.0f;
+                ToWorld(a_fr.heading, px, py, wx, wy);
+                logger::info("Edge: {} ({:08X}) steps aside for the totem / Missive Board: from ({:.0f}, {:.0f}) to ({:.0f}, {:.0f})", LabelOf(f.piece, f.form), id, sx, sy, px, py);
+                pos.x = a_fr.center.x + wx, pos.y = a_fr.center.y + wy;
+                sx = px, sy = py;
+                SettleForget(id);
             }
         }
         const float floor = FoundFloorFor(r, pos.x, pos.y, a_fr.center.z);
@@ -1630,6 +1784,7 @@ std::size_t ResetLayoutImpl()
             ++moved;
         }
         moved += static_cast<std::size_t>(std::max(0, ResetWithin(fr.center, 1200.0f)));
+        moved += EnsureCampBoard(owner);  // 0.53.5: the Missive Board on the west edge (Missives on)
     }
     logger::info("Layout: reset ({} remembered spot(s) forgotten, {} piece(s) back in their spots)", n, moved);
     return n + moved;
@@ -1946,6 +2101,14 @@ void FoundSave(SKSE::SerializationInterface* a_intfc)
     for (const auto& [owner, a] : g_spitTurn) {
         a_intfc->WriteRecordData(owner), a_intfc->WriteRecordData(a);
     }
+    a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_found.size()));  // v5 (0.53.5): the totem's plinth and dressing
+    for (const auto& [owner, s] : g_found) {
+        a_intfc->WriteRecordData(owner);
+        a_intfc->WriteRecordData(static_cast<std::uint32_t>(s.dress.size()));
+        for (const auto id : s.dress) {
+            a_intfc->WriteRecordData(id);
+        }
+    }
     logger::info("Co-save: HWF1 v{}: {} foundation(s), {} remembered spot(s), {} built piece spot(s), ward colour {}", kFoundVersion, g_found.size(), g_layout.spots.size(),
         g_slotOf.size(), g_wardColour);
 }
@@ -2087,6 +2250,23 @@ bool FoundLoad(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
                 a_intfc->ReadRecordData(owner), a_intfc->ReadRecordData(a);
                 if (std::isfinite(a)) {
                     (*m)[owner] = std::remainder(a, 2.0f * kPi);
+                }
+            }
+        }
+    }
+    if (a_version >= 5) {
+        std::uint32_t nf = 0;
+        a_intfc->ReadRecordData(nf);
+        for (std::uint32_t k = 0; k < nf && k < 4096; ++k) {
+            std::uint32_t owner = 0, nd = 0;
+            a_intfc->ReadRecordData(owner), a_intfc->ReadRecordData(nd);
+            for (std::uint32_t j = 0; j < nd; ++j) {
+                RE::FormID id = 0, now = 0;
+                a_intfc->ReadRecordData(id);
+                if (j < 64 && a_intfc->ResolveFormID(id, now) && now) {
+                    if (const auto it = g_found.find(owner); it != g_found.end()) {
+                        it->second.dress.push_back(now);
+                    }
                 }
             }
         }
