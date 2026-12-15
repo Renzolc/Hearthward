@@ -175,9 +175,27 @@
             static constexpr std::uint16_t kObj[6][7] = { {}, { 10, 20, 30, 40, 50 }, { 10, 20, 30, 40, 50, 60 }, { 10, 20, 30, 40 }, { 10, 20 }, { 10, 20, 30, 40 } };
             return a_idx > 0 && std::ranges::find(kObj[a_q], a_idx) != std::end(kObj[a_q]);
         }
+        // 0.53.1: a Ledger quest is started natively (TESQuest::Start, at once, on the main thread) before its stage is set.
+        // Up to 0.53.0 the quest was left to start by itself from Papyrus Quest.SetCurrentStageID. On a stopped quest that call
+        // waits in the game's quest start-up queue, and in a big load order that queue backs up (dozens of Creation Club start-up
+        // quests were waiting in the same place), so the call sat suspended and the quest never ran: no journal entry, no
+        // objective, no counts, and the wolf's alias (its compass marker) was never filled because the quest was not running.
+        bool EnsureRunning(std::int32_t a_q)
+        {
+            auto* q = QuestOf(a_q);
+            if (!q) {
+                return false;
+            }
+            if (q->IsRunning()) {
+                return true;
+            }
+            const bool started = q->Start();
+            logger::info("Ledger: Q{} ({}) started for the journal: {} (running {})", a_q, q->GetFormEditorID(), started, q->IsRunning());
+            return q->IsRunning();
+        }
         void Alias(std::int32_t a_q, std::uint32_t a_alias, RE::TESObjectREFR* a_ref)
         {
-            if (auto* q = QuestOf(a_q); q && a_ref && q->IsRunning()) {
+            if (auto* q = QuestOf(a_q); q && a_ref && g_q.stage[a_q] >= 10 && EnsureRunning(a_q)) {
                 q->ForceRefIntoAlias(a_alias, a_ref);
             }
         }
@@ -191,8 +209,10 @@
             logger::info("Ledger: Q{} stage {} -> {}", a_q, prev, a_stage);
             auto* q = QuestOf(a_q);
             if (!q) {
+                logger::warn("Ledger: Q{} has no quest record (Hearthward.esp 0x{:03X}); the journal cannot show it", a_q, kQuest0 + a_q - 1);
                 return;
             }
+            EnsureRunning(a_q);  // 0.53.1: start it here, never through SetCurrentStageID (see EnsureRunning)
             Native(q, "Quest", "SetCurrentStageID", static_cast<std::int32_t>(a_stage));
             if (HasObjective(a_q, prev)) {
                 Native(q, "Quest", "SetObjectiveCompleted", static_cast<std::int32_t>(prev), true);
@@ -234,6 +254,34 @@
             ShowCount(1, kLQPup, g_q.pupFeeds, 10, false), ShowCount(1, kLQGrow, g_q.growFeeds, 40, false);
             ShowCount(2, kLQWolves, std::min(g_q.q2Wolves, 8), 10, false);
             ShowCount(5, kLQSkins, g_q.skins, 20, false), ShowCount(5, kLQHits, std::min(g_q.hits, 20), 30, false);
+        }
+
+        // 0.53.1: once per game load, bring the journal up to the progress the co-save holds (a quest accepted under 0.53.0 never
+        // started, so it is missing from the journal): accepted quests are started, set to their stage, and the current
+        // objective is shown again. Quests that were never accepted are left alone (they only start from the Hunter's Totem).
+        void JournalSync()
+        {
+            if (!QuestsOn()) {
+                return;
+            }
+            for (std::int32_t i = 1; i <= 5; ++i) {
+                const auto s = g_q.stage[i];
+                auto*      q = QuestOf(i);
+                if (s < 10 || !q) {
+                    continue;
+                }
+                const bool wasRunning = q->IsRunning();
+                const auto had = q->GetCurrentStageID();
+                if ((wasRunning || q->IsCompleted()) && had >= s) {
+                    continue;
+                }
+                EnsureRunning(i);
+                Native(q, "Quest", "SetCurrentStageID", static_cast<std::int32_t>(s));
+                if (HasObjective(i, s)) {
+                    Native(q, "Quest", "SetObjectiveDisplayed", static_cast<std::int32_t>(s), true, false);
+                }
+                logger::info("Ledger: journal sync Q{} ({}): running {} -> {}, stage {} -> {}", i, q->GetFormEditorID(), wasRunning, q->IsRunning(), had, s);
+            }
         }
 
         // ---- placement helpers ----
@@ -321,7 +369,7 @@
         }
 
         // ---- Q1 Orphans of the Pack ----
-        float PupDistance() { return (g_q.pupFeeds <= 0 ? 50.0f : g_q.pupFeeds == 1 ? 25.0f : 10.0f) * kUnitsPerM; }
+        float PupDistance() { return (g_q.pupFeeds <= 0 ? 25.0f : g_q.pupFeeds == 1 ? 15.0f : 8.0f) * kUnitsPerM; }  // 0.53.1: was 50/25/10 m
         float WolfScale()
         {
             const auto s = g_q.stage[1];
@@ -371,6 +419,10 @@
             Calm(w);
             g_hunter.wolfStage = g_q.stage[1] >= 100 ? 4 : g_q.stage[1] >= 40 ? 3 : g_q.stage[1] >= 20 ? 2 : 1;
             Alias(1, 0, w);
+            const auto wp = w->GetPosition();
+            auto*      q1 = QuestOf(1);
+            logger::info("Ledger: quest wolf {:08X} at ({:.0f},{:.0f},{:.0f}), {:.0f} from the camp centre, {:.0f} from you; stage {}, scale {:.2f}, quest running {}",
+                w->GetFormID(), wp.x, wp.y, wp.z, Dist2D(wp, c.center), Dist2D(wp, player->GetPosition()), g_q.stage[1], WolfScale(), q1 && q1->IsRunning());
         }
         void FeedWolf()
         {
@@ -1748,6 +1800,7 @@
                     PublishLedger();
                 }
                 g_hunter.mask &= ~(1u << BundleLayouts::kUpBoard);
+                JournalSync();  // 0.53.1
                 PublishCounts();
                 if (g_q.lore) {
                     ElsaFollowerReady(LiveActor(g_q.apprentice));
@@ -1952,6 +2005,9 @@
             case 1:
                 ShowCount(1, kLQPup, 0, 10);
                 PlaceQuestWolf();
+                if (LiveActor(g_hunter.wolfRef)) {
+                    Notify("A wolf pup watches the camp from the tree line (it has a quest marker).");
+                }
                 break;
             case 2:
                 ShowCount(2, kLQWolves, std::min(g_q.q2Wolves, 8), 10);
