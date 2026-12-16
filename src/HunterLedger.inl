@@ -41,6 +41,7 @@
         constexpr RE::FormID kIronArrow = 0x01397D, kHunterNordF = 0x0BFB48, kAnimalKw = 0x013798, kPlayerFaction = 0x000DB1;
         constexpr std::int8_t kTrophyGreymantle = 18, kTrophyStag = 19;
         // 0.52.0 the Trophy Rack and the Ledger rewards (esp/build_esp.py ledger_rewards(); count globals in esp/build_ids.json)
+        constexpr RE::FormID kFriendOfWildSpell = 0x9F9;  // 0.53.8 HW_FriendOfTheWild (ability)
         constexpr RE::FormID kRackBase = 0xF0F, kSabresBitePerk = 0xF09, kGhostStepSpell = 0xF0B, kStagBlessingSpell = 0xF0C, kStagVigorSpell = 0xF0E;
         constexpr RE::FormID kLQPup = 0xDA8, kLQGrow = 0xDBA, kLQWolves = 0xDD1, kLQSkins = 0xDD4, kLQHits = 0xDD5;
         constexpr RE::FormID kWolfFaction = 0x03E691;
@@ -521,6 +522,8 @@
         // stay mortal), is not hostile itself (Aggression 0 Unaggressive, Confidence 0 Cowardly, out of the wolf, predator and bandit
         // factions, in the player's, the followers' and the friend factions), and whatever has it as a combat target is called off.
         // Applied at every placement and every Ledger tick, so a save from before it is covered on load. All vanilla Skyrim.esm forms.
+        void KeepWolfNearCamp(RE::Actor* a_wolf);
+        inline std::atomic<RE::FormID> g_campWolfId{ 0 };  // 0.53.8: the camp wolf, for the flee hook
         constexpr RE::FormID kPredatorFaction = 0x02E893, kBanditFaction = 0x01BCC0, kBanditFriendFaction = 0x044EF6, kPredatorFriendFaction = 0x0D263E,
                              kCreatureFriendFaction = 0x0D25A6, kPlayerFollowerFaction = 0x084D1B;
         void GuardPup(RE::Actor* a_pup, bool a_scan)
@@ -528,6 +531,7 @@
             if (!a_pup || a_pup->IsDeleted() || a_pup->IsDead(false)) {
                 return;
             }
+            g_campWolfId = a_pup->GetFormID();
             auto& rt = a_pup->GetActorRuntimeData();
             if (!rt.boolFlags.all(RE::Actor::BOOL_FLAGS::kEssential) || !rt.boolFlags.all(RE::Actor::BOOL_FLAGS::kProtected)) {
                 rt.boolFlags.set(RE::Actor::BOOL_FLAGS::kEssential, RE::Actor::BOOL_FLAGS::kProtected);
@@ -553,11 +557,15 @@
                 logger::info("Pup: {:08X} joined {} friend faction(s), left {} wolf/predator/bandit faction(s)", a_pup->GetFormID(), added, removed);
             }
             auto* av = a_pup->AsActorValueOwner();
-            if (av->GetActorValue(RE::ActorValue::kAggression) != 0.0f || av->GetActorValue(RE::ActorValue::kConfidence) != 0.0f) {
+            // 0.53.8 (Renzo, Dec 16, 10:08 AM: "the wolf keeps running away from the camp, keep him near"): 0.53.6 made it Cowardly
+            // (Confidence 0), and a cowardly actor runs from whatever threatens it. Average confidence (2): it stays, and Aggression 0
+            // still keeps it from attacking.
+            if (av->GetActorValue(RE::ActorValue::kAggression) != 0.0f || av->GetActorValue(RE::ActorValue::kConfidence) != 2.0f) {
                 av->SetActorValue(RE::ActorValue::kAggression, 0.0f);  // Unaggressive
-                av->SetActorValue(RE::ActorValue::kConfidence, 0.0f);  // Cowardly: it backs off, never attacks
-                logger::info("Pup: {:08X} aggression 0 (unaggressive), confidence 0 (cowardly)", a_pup->GetFormID());
+                av->SetActorValue(RE::ActorValue::kConfidence, 2.0f);  // Average: does not flee
+                logger::info("Pup: {:08X} aggression 0 (unaggressive), confidence 2 (average, does not flee)", a_pup->GetFormID());
             }
+            KeepWolfNearCamp(a_pup);
             if (!a_scan) {
                 if (a_pup->IsInCombat()) {
                     a_pup->StopCombat();
@@ -625,6 +633,43 @@
 
         // ---- Q1 Orphans of the Pack ----
         float PupDistance() { return (g_q.pupFeeds <= 0 ? 25.0f : g_q.pupFeeds == 1 ? 15.0f : 8.0f) * kUnitsPerM; }  // 0.53.1: was 50/25/10 m
+        // 0.53.8: a camp wolf that is not walking with you stays near its spot at the camp (the den, or the tree line while it is still
+        // wary). If it strays past the leash radius it is put back there; the camp is the anchor, not the player, even when you are away.
+        constexpr float kWolfLeash = 900.0f;  // ~13 m
+        void KeepWolfNearCamp(RE::Actor* a_wolf)
+        {
+            auto& c = g_camps[LKind()];
+            if (!a_wolf || g_hunter.wolfFollow || !c.active || g_q.stage[1] < 10 || !a_wolf->Is3DLoaded()) {
+                return;
+            }
+            RE::NiPoint3 home;
+            if (g_q.stage[1] < 20) {  // still wary: its tree-line spot
+                const float a = c.heading + std::numbers::pi_v<float> * 0.5f;
+                home = Toward(c.center, a + 0.4f * static_cast<float>(g_q.pupFeeds), PupDistance());
+                if (!GroundAt(home.x, home.y, c.groundZ, home.z)) {
+                    home.z = c.groundZ;
+                }
+            } else {
+                home = CampPoint(-120.0f, 200.0f);
+            }
+            const auto p = a_wolf->GetPosition();
+            if (a_wolf->GetParentCell() && a_wolf->GetParentCell()->IsInteriorCell() && c.center.GetDistance(p) > 20000.0f) {
+                return;  // somewhere else entirely (an interior): left alone
+            }
+            const float d = Dist2D(p, home);
+            if (d <= kWolfLeash) {
+                return;
+            }
+            if (a_wolf->IsInCombat()) {
+                a_wolf->StopCombat();
+            }
+            a_wolf->SetPosition(home, true);
+            a_wolf->EvaluatePackage(true, true);
+            static int logged = 0;
+            if (logged++ < 20) {
+                logger::info("Camp wolf: {:08X} was {:.0f} from its spot at the camp; brought back", a_wolf->GetFormID(), d);
+            }
+        }
         float WolfScale()
         {
             const auto s = g_q.stage[1];
@@ -1936,10 +1981,44 @@
             inline std::unordered_set<RE::FormID> g_races;
             constexpr auto  kScareFor = 60s;
             constexpr float kScareNear = 3000.0f;
+            // 0.53.8: replacer mods (Deer Reworked and the like) give animals races of their own, so besides the vanilla races a race
+            // whose name is a passive animal's counts too (mudcrabs, skeevers, wolves, bears, sabre cats and other predators do not)
+            inline bool PreyName(const char* a_n)
+            {
+                if (!a_n || !*a_n) {
+                    return false;
+                }
+                std::string n(a_n);
+                std::ranges::transform(n, n.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                for (const auto* bad : { "mudcrab", "skeever", "wolf", "bear", "sabre", "troll", "spider", "chaurus", "spriggan", "dragon", "giant", "mammoth", "slaughterfish", "hagraven", "frostbite" }) {
+                    if (n.find(bad) != std::string::npos) {
+                        return false;
+                    }
+                }
+                for (const auto* ok : { "deer", "elk", "fox", "rabbit", "hare", "goat", "horker", "cow", "chicken" }) {
+                    if (n.find(ok) != std::string::npos) {
+                        return true;
+                    }
+                }
+                return false;
+            }
             inline bool IsPrey(RE::Actor* a_a)
             {
                 auto* race = a_a ? a_a->GetRace() : nullptr;
-                return race && g_races.contains(race->GetFormID());
+                if (!race) {
+                    return false;
+                }
+                if (g_races.contains(race->GetFormID())) {
+                    return true;
+                }
+                const auto  id = race->GetFormID();
+                static std::unordered_map<RE::FormID, bool> cache;
+                if (const auto it = cache.find(id); it != cache.end()) {
+                    return it->second;
+                }
+                const bool ok = PreyName(race->GetFullName()) || PreyName(race->GetFormEditorID());
+                cache[id] = ok;
+                return ok;
             }
             inline bool Scared(RE::Actor* a_a)
             {
@@ -1952,6 +2031,49 @@
                     }
                 }
                 return false;
+            }
+            // 0.53.8: passive animals mostly flee through their flee / avoid packages, not InitiateFlee (today's log never shows the
+            // hook dropping a flee). Once a second, an animal near you that is fleeing or running an avoid/flee package aimed at you
+            // or a follower is calmed (its package re-evaluated) unless it was scared by an attack.
+            inline void CalmPass()
+            {
+                if (!g_on) {
+                    return;
+                }
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                auto* pl = RE::ProcessLists::GetSingleton();
+                if (!player || !pl) {
+                    return;
+                }
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (!a || a == player || a->IsDead(false) || !a->Is3DLoaded() || !IsPrey(a) || a->IsHostileToActor(player)) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    if (Dist2D(a->GetPosition(), player->GetPosition()) > 4000.0f) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    auto* proc = a->GetActorRuntimeData().currentProcess;
+                    bool  fleeing = proc && proc->middleHigh && proc->middleHigh->isFleeing;
+                    if (!fleeing && proc) {
+                        if (auto* pk = proc->currentPackage.package) {
+                            const auto ty = pk->packData.packType.get();
+                            if (ty == RE::PACKAGE_TYPE::kFlee || ty == RE::PACKAGE_TYPE::kFleeNotCombat || ty == RE::PACKAGE_TYPE::kAvoidPlayer) {
+                                auto  tgt = proc->currentPackage.target.get();
+                                auto* ta = tgt ? tgt->As<RE::Actor>() : nullptr;
+                                fleeing = tgt && (tgt.get() == player || (ta && ta->IsPlayerTeammate()));
+                            }
+                        }
+                    }
+                    if (!fleeing || Scared(a)) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    a->EvaluatePackage(true, true);
+                    static int logged = 0;
+                    if (logged++ < 20) {
+                        logger::info("Orphans of the Pack: {:08X} ({}) was fleeing from you; calmed", a->GetFormID(), a->GetDisplayFullName());
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
             }
             inline void OnHit(RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_cause)
             {
@@ -1976,6 +2098,13 @@
                 static void Thunk(RE::Actor* a_this, RE::TESObjectREFR* a_fleeRef, bool a_runOnce, bool a_knows, bool a_combatMode, RE::TESObjectCELL* a_cell,
                     RE::TESObjectREFR* a_ref, float a_from, float a_to)
                 {
+                    if (a_this && g_campWolfId && a_this->GetFormID() == g_campWolfId && !g_hunter.wolfFollow) {  // 0.53.8: the camp wolf stays
+                        static std::atomic<int> logged{ 0 };
+                        if (logged.fetch_add(1) < 12) {
+                            logger::info("Camp wolf: {:08X} did not flee", a_this->GetFormID());
+                        }
+                        return;
+                    }
                     if (g_on && a_this && a_fleeRef && IsPrey(a_this)) {
                         auto* player = RE::PlayerCharacter::GetSingleton();
                         auto* f = a_fleeRef->As<RE::Actor>();
@@ -2072,6 +2201,7 @@
                     a_player->RemoveSpell(sp);
                 }
             };
+            spell(kFriendOfWildSpell, !un && g_q.packBond && Mounted(kSlotOrphans));  // 0.53.8: Friend of the Wild, shown in Active Effects
             spell(kGhostStepSpell, !un && g_q.ghostStep && Mounted(kSlotBeast));
             spell(kStagBlessingSpell, !un && g_q.stagReward == 1 && Mounted(kSlotWhiteStag));
             spell(kStagVigorSpell, !un && g_q.stagReward == 2 && Mounted(kSlotWhiteStag));
@@ -2205,6 +2335,13 @@
                 if (clock::now() - s_pupAt >= 1s) {
                     s_pupAt = clock::now();
                     GuardPup(RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef), true);
+                }
+            }
+            {
+                static auto s_calmAt = clock::now();
+                if (clock::now() - s_calmAt >= 1s) {  // 0.53.8
+                    s_calmAt = clock::now();
+                    PreyCalm::CalmPass();
                 }
             }
             SyncCatsEyePower(a_player);

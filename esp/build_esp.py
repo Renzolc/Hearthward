@@ -667,6 +667,10 @@ def hunter_mgefs():
                                            sub('DATA', as_constant_self(DETECT_DATA)), sub('DNAM', z('You sense nearby animals through walls and brush.')),
                                            animal]))
     parse_vmad(NIGHTEYE_VMAD)
+    # 0.53.8: the Orphans of the Pack reward, shown in Active Effects (a script-archetype effect with no script: it only shows its name)
+    mg.append(record('MGEF', OWN | 0x9F8, [sub('EDID', z('HW_PackBond_Calm')), sub('FULL', z('Friend of the Wild')),
+                                           sub('DATA', mgef_data(0x2 | 0x200 | 0x800 | 0x1000, 1, -1, 0, 0)),
+                                           sub('DNAM', z('Gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) do not run from you unless you attack one.'))]))
     mg.append(record('MGEF', OWN | 0xF15, [sub('EDID', z('HW_CatsEye_NightEye')), sub('VMAD', NIGHTEYE_VMAD), sub('FULL', z("Cat's Eye")),
                                            sub('KSIZ', struct.pack('<I', 1)), sub('KWDA', struct.pack('<I', 0x000AD7C6)),
                                            sub('DATA', as_constant_self(NIGHTEYE_DATA)), sub('DNAM', z("Fallback if Predator Vision is not loaded: you can see in the dark while rested."))]))
@@ -727,7 +731,9 @@ def ledger_rewards():
     spels = [ability2(0xF0B, 'HW_GhostStep', 'Ghost Step', 'Sneak +10.', [(0xF13, 10, 0, [])]),
              ability2(0xF0C, 'HW_StagBlessing', "Stag's Blessing", 'Health regenerates 15% faster outdoors.',
                       [(0xF14, 15, 0, [ctda_fn(FN_INTERIOR, 0, 0, 0)])]),
-             ability2(0xF0E, 'HW_WhiteStagVigor', "White Stag's Vigor", 'Health +50.', [(0xF12, 50, 0, [])])]
+             ability2(0xF0E, 'HW_WhiteStagVigor', "White Stag's Vigor", 'Health +50.', [(0xF12, 50, 0, [])]),
+             ability2(0x9F9, 'HW_FriendOfTheWild', 'Friend of the Wild',
+                      'Gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) do not run from you unless you attack one.', [(0x9F8, 0, 0, [])])]
     actis = [acti(0xF0F, 'HW_TrophyRack', "Hunter's Totem", 'Renzo\\Hearthward\\HuntersTotem.nif', RACK_BOUNDS, 'Examine')]
     return perks, spels, actis
 

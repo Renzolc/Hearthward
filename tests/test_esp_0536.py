@@ -28,7 +28,7 @@ assert 'g_rayIgnore' in fo and 'g_rayIgnore' in src('Arrange.cpp') and 'std::abs
 bc = src('Bundles.cpp')
 assert 'void GuardPup(RE::Actor* a_pup, bool a_scan)' in hl and 'BOOL_FLAGS::kEssential, RE::Actor::BOOL_FLAGS::kProtected' in hl
 assert 'GuardPup(w, false);' in hl and 'GuardPup(RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef), true)' in hl and 'GuardPup(wolf, false);' in bc
-assert 'ActorValue::kConfidence, 0.0f' in hl and 'ActorValue::kAggression, 0.0f' in hl and '"RemoveFromFaction", fa' in hl and 'for (const auto id : { kWolfFaction, kPredatorFaction, kBanditFaction })' in hl
+assert 'ActorValue::kConfidence, 2.0f' in hl and 'ActorValue::kAggression, 0.0f' in hl and '"RemoveFromFaction", fa' in hl and 'for (const auto id : { kWolfFaction, kPredatorFaction, kBanditFaction })' in hl
 for f in ('kPredatorFaction = 0x02E893', 'kBanditFaction = 0x01BCC0', 'kWolfFaction', 'kPlayerFaction'):
     assert f in hl
 assert 'currentCombatTarget == self' in hl and 'a->StopCombat()' in hl
