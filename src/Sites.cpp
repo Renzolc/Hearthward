@@ -4146,6 +4146,120 @@ namespace HW::Sites
         logger::info("DEBUG: Hearthward Road step {} ({}) marked done", k, RoadTitle(k));
         return std::format("DEBUG: marked \"{}\" done. {}", RoadTitle(k), NextStepText());
     }
+    // 0.53.13 debug quest stage stepper: The Hearthward Road, Home defense and the site ledgers' quests (main thread)
+    std::vector<::HW::DebugQuestRow> DebugQuestRows()
+    {
+        std::vector<::HW::DebugQuestRow> v;
+        {
+            ::HW::DebugQuestRow r;
+            r.key = "road";
+            r.name = "The Hearthward Road (hidden quest, follows what you own)";
+            auto*      q = Own<RE::TESQuest>(C2B() ? BD::kCampQuest : BD::kMainQuest);
+            const auto k = ChainStep();
+            r.stage = std::format("step {} of {} (journal stage {}{})", std::min(k + 1, RoadLen()), RoadLen(), q ? static_cast<int>(q->GetCurrentStageID()) : -1,
+                Linear() ? "" : ", linear progression off");
+            r.ask = RoadNow();
+            if (k < RoadLen()) {
+                r.next = "mark the step done (the debug road tracker, this save only); the quest stage follows within 2 s. It has no rewards of its own and places nothing";
+            }
+            v.push_back(std::move(r));
+        }
+        {
+            ::HW::DebugQuestRow r;
+            r.key = "raid";
+            r.name = "Home defense";
+            r.stage = std::format("stage {} (phase {})", g_hr.stage, g_hr.phase);
+            if (g_hr.phase == 1) {
+                r.ask = std::format("get home before {} arrive ({:.1f} h left)", HR::kKind[g_hr.kind].label, std::max(0.0f, g_hr.warnUntil - HoursNow()));
+                r.next = "the raiders arrive now -> stage 20 (HRSpawn: the household is protected, the first wave is placed)";
+            } else if (g_hr.phase == 2) {
+                r.ask = std::format("drive the raiders off ({} left, {} in a second wave)", g_hr.raiders.size(), g_hr.wave2);
+                r.next = "the raid is won -> stage 100 (raiders killed, HRWon: the reward and the household released)";
+            } else {
+                r.ask = g_hr.stage == 150 ? "repair the wrecked pieces at your workbench" : "no raid now (raids start on their own)";
+            }
+            v.push_back(std::move(r));
+        }
+        if (On()) {
+            for (std::size_t i = 0; i < std::size(kSites); ++i) {
+                const auto& d = kSites[i];
+                for (std::int32_t qi = 0; qi < static_cast<std::int32_t>(d.quests.size()); ++qi) {
+                    const auto st = g_s[i].stage[qi];
+                    if (st < 10 || st >= 100) {
+                        continue;  // only the running ones (they open at their site)
+                    }
+                    ::HW::DebugQuestRow r;
+                    r.key = std::format("site:{}:{}", i, qi);
+                    r.name = std::format("{}: {}", d.title, d.quests[qi].name);
+                    auto* q = QuestOf(d, qi);
+                    r.stage = std::format("stage {} (journal {})", st, q ? static_cast<int>(q->GetCurrentStageID()) : -1);
+                    const auto* cs = CurStep(i, qi);
+                    r.ask = cs ? std::format("{} ({}/{})", cs->objective, g_s[i].count[qi], cs->n) : std::string("?");
+                    const bool last = StepIdx(i, qi) + 1 >= static_cast<std::int32_t>(d.quests[qi].steps.size());
+                    r.next = last ? "last step done -> stage 100 (Complete: rewards, companion or visitor)" : "step done -> next step (NextStep: its objective, trail or actors start)";
+                    v.push_back(std::move(r));
+                }
+            }
+        }
+        return v;
+    }
+    std::string DebugQuestStep(const std::string& a_key, std::int32_t a_alt)
+    {
+        (void)a_alt;
+        std::string line;
+        if (a_key == "road") {
+            const auto k = ChainStep();
+            line = DebugAdvanceRoad();
+            line = std::format("DEBUG stage: The Hearthward Road: step {} -> {}: {}", k + 1, std::min(ChainStep() + 1, RoadLen()), line);
+        } else if (a_key == "raid") {
+            HomeAt h;
+            const auto old = g_hr.stage;
+            if (g_hr.phase == 0) {
+                return "Home defense: no raid is running (they start on their own)";
+            }
+            if (!HomeFrame(g_hr.homeKind, g_hr.inst, h)) {
+                return "Home defense: the home is gone";
+            }
+            if (g_hr.phase == 1) {
+                HRSpawn(h);
+                line = std::format("DEBUG stage: Home defense: stage {} -> {}: HRSpawn at {} ({} raiders, {} in a second wave)", old, g_hr.stage, h.name, g_hr.raiders.size(), g_hr.wave2);
+            } else {
+                std::size_t n = 0;
+                for (auto id : g_hr.raiders) {
+                    if (auto* a = LiveActor(id)) {
+                        ++n;
+                        if (a->Is3DLoaded()) {
+                            a->KillImmediate();
+                        } else {
+                            Unplace(id);
+                        }
+                    }
+                }
+                g_hr.wave2 = 0;
+                HRWon(h);
+                line = std::format("DEBUG stage: Home defense: stage {} -> {}: {} raider(s) killed, HRWon at {}", old, g_hr.stage, n, h.name);
+            }
+        } else if (a_key.starts_with("site:")) {
+            std::size_t i = 0;
+            std::int32_t qi = 0;
+            if (std::sscanf(a_key.c_str(), "site:%zu:%d", &i, &qi) != 2 || i >= std::size(kSites) || qi < 0 || qi >= static_cast<std::int32_t>(kSites[i].quests.size())) {
+                return "no such site quest";
+            }
+            const auto old = g_s[i].stage[qi];
+            if (old < 10 || old >= 100) {
+                return "that site quest is not running";
+            }
+            if (const auto* cs = CurStep(i, qi)) {
+                g_s[i].count[qi] = std::max(g_s[i].count[qi], cs->n);
+            }
+            NextStep(i, qi);
+            line = std::format("DEBUG stage: {}: {}: stage {} -> {}: {}", kSites[i].title, kSites[i].quests[qi].name, old, g_s[i].stage[qi], g_s[i].stage[qi] >= 100 ? "Complete (rewards)" : "NextStep");
+        } else {
+            return "unknown quest";
+        }
+        logger::info("{}", line);
+        return line;
+    }
     void OpenLedger()
     {
         OpenCampLedger();

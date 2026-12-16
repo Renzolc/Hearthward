@@ -6067,6 +6067,9 @@ namespace HW::Bundles
     // Ledger order and takes the rest down; the quests' own progress is not touched (a rank and visuals test only). Old Hunt
     // Points are cleared so the rank is the totem's.
     std::int32_t DebugTotemLevel() { return TotemLevel(); }
+    // 0.53.13 debug quest stage stepper (main thread)
+    std::vector<::HW::DebugQuestRow> DebugQuestRows() { return DebugStageRows(); }
+    std::string                      DebugQuestStep(std::int32_t a_q, std::int32_t a_alt) { return DebugStageStep(a_q, a_alt); }
     void         DebugSetTotemLevel(std::int32_t a_level)
     {
         a_level = std::clamp<std::int32_t>(a_level, 0, kSlotQuestCount);

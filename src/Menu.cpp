@@ -688,6 +688,50 @@ namespace HW::Menu
             }
         }
 
+        // 0.53.13: the quest stage stepper's rows, read on the main thread (every 0.5 s while the section is drawn, at once after a step)
+        namespace DbgQ
+        {
+            std::mutex                       g_lock;
+            std::vector<::HW::DebugQuestRow> g_rows;
+            std::atomic<long long>           g_at{ 0 };
+            std::atomic<bool>                g_queued{ false };
+            void Refresh()
+            {
+                const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                if (now - g_at.load() < 500 || g_queued.exchange(true)) {
+                    return;
+                }
+                auto* tasks = SKSE::GetTaskInterface();
+                if (!tasks) {
+                    g_queued = false;
+                    return;
+                }
+                tasks->AddTask([] {
+                    std::vector<::HW::DebugQuestRow> rows;
+                    if (RE::PlayerCharacter::GetSingleton()) {
+                        rows = Bundles::DebugQuestRows();
+                        auto more = Sites::DebugQuestRows();
+                        rows.insert(rows.end(), std::make_move_iterator(more.begin()), std::make_move_iterator(more.end()));
+                    }
+                    {
+                        std::scoped_lock l(g_lock);
+                        g_rows.swap(rows);
+                    }
+                    g_at = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                    g_queued = false;
+                });
+            }
+            // main thread: one stage of one quest
+            std::string Step(const std::string& a_key, std::int32_t a_alt)
+            {
+                g_at = 0;
+                if (a_key.size() == 3 && a_key.starts_with("hl")) {
+                    return Bundles::DebugQuestStep(a_key[2] - '0', a_alt);
+                }
+                return Sites::DebugQuestStep(a_key, a_alt);
+            }
+        }
+
         void __stdcall RenderDebug()
         {
             ImGui::TextWrapped("DEBUG tools for the current camp-to-base progression. Off by default. The camp rank, free-crafting and road-step overrides are kept with this save only (co-save HWD1).");
@@ -792,6 +836,43 @@ namespace HW::Menu
                     Dbg::Run([] { Dbg::SetLast(Sites::DebugAdvanceRoad()); });
                 }
                 Help("Marks the current step of The Hearthward Road done, this save only. It does not place pieces or found a base; it only advances the road tracker.");
+            }
+            ImGui::SeparatorText("Quest stages (step by step)");
+            {
+                ImGui::TextWrapped("Check the mod quest by quest. \"Complete this stage\" finishes only the quest's current stage, with the same effects as finishing it in play (journal, objectives, actors placed, the wolf's growth and companion swap, rewards, totem tiers), and stops at the next stage. Each press is logged (Hearthward.log, \"DEBUG stage\"). Progress is this save's.");
+                DbgQ::Refresh();
+                std::vector<::HW::DebugQuestRow> rows;
+                {
+                    std::scoped_lock l(DbgQ::g_lock);
+                    rows = DbgQ::g_rows;
+                }
+                if (rows.empty()) {
+                    ImGui::TextDisabled("Reading the quests...");
+                }
+                for (std::size_t i = 0; i < rows.size(); ++i) {
+                    const auto& r = rows[i];
+                    ImGui::PushID(static_cast<int>(3200 + i));
+                    ImGui::Text("%s", r.name.c_str());
+                    ImGui::TextDisabled("  %s", r.stage.c_str());
+                    ImGui::TextWrapped("  Asks: %s", r.ask.c_str());
+                    if (!r.next.empty()) {
+                        if (ImGui::Button("Complete this stage")) {
+                            Dbg::Run([key = r.key] { Dbg::SetLast(DbgQ::Step(key, 0)); });
+                        }
+                        Help(("Runs: " + r.next).c_str());
+                        for (std::size_t a = 0; a < r.alts.size(); ++a) {
+                            ImGui::SameLine();
+                            ImGui::PushID(static_cast<int>(a + 1));
+                            if (ImGui::Button(r.alts[a].c_str())) {
+                                Dbg::Run([key = r.key, alt = static_cast<std::int32_t>(a + 1)] { Dbg::SetLast(DbgQ::Step(key, alt)); });
+                            }
+                            ImGui::PopID();
+                        }
+                    } else {
+                        ImGui::TextDisabled("  Nothing to complete now.");
+                    }
+                    ImGui::PopID();
+                }
             }
             ImGui::SeparatorText("Hunter's Totem (rank)");
             {

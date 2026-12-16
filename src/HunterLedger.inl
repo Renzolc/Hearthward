@@ -931,6 +931,17 @@
             logger::info("Ledger: quest wolf {:08X} at ({:.0f},{:.0f},{:.0f}), {:.0f} from the camp centre, {:.0f} from you; stage {}, scale {:.2f}, quest running {}",
                 w->GetFormID(), wp.x, wp.y, wp.z, Dist2D(wp, c.center), Dist2D(wp, player->GetPosition()), g_q.stage[1], WolfScale(), q1 && q1->IsRunning());
         }
+        // 0.53.13: each stage completion is a named function, so the debug stage stepper runs exactly what play runs
+        void PupTrustWon()
+        {
+            Notify("The pup creeps into camp and eats from your hand. Sleep at camp with it close by.");
+            Advance(1, 30);  // 0.52.0: no wolf den needed (stage 20 is skipped)
+        }
+        void WolfGrown()
+        {
+            Notify("The wolf is fully grown.");
+            Advance(1, 50);
+        }
         void FeedWolf()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -956,8 +967,7 @@
                 ++g_q.pupFeeds;
                 ShowCount(1, kLQPup, std::min(g_q.pupFeeds, 3), 10);
                 if (g_q.pupFeeds >= 3) {
-                    Notify("The pup creeps into camp and eats from your hand. Sleep at camp with it close by.");
-                    Advance(1, 30);  // 0.52.0: no wolf den needed (stage 20 is skipped)
+                    PupTrustWon();
                 } else {
                     Notify(std::format("You leave {} for the pup. It comes a little closer ({}/3 days).", food->GetName(), g_q.pupFeeds));
                 }
@@ -965,8 +975,7 @@
                 ++g_q.growFeeds;
                 ShowCount(1, kLQGrow, std::min(g_q.growFeeds, 5), 40);
                 if (g_q.growFeeds >= 5) {
-                    Notify("The wolf is fully grown.");
-                    Advance(1, 50);
+                    WolfGrown();
                 } else {
                     Notify(std::format("The young wolf eats and grows ({}/5 days).", g_q.growFeeds));
                 }
@@ -1159,6 +1168,45 @@
                 a_stag->SetPosition(np, true);
             }
         }
+        // the white stag appears at the first of these distances (m) from you that has ground under it (0.53.13: shared with the debug stepper)
+        bool PlaceStagNear(RE::PlayerCharacter* a_player, std::initializer_list<float> a_meters)
+        {
+            for (const float m : a_meters) {
+                auto p = Toward(a_player->GetPosition(), RandAngle(), m * kUnitsPerM);
+                if (GroundAt(p.x, p.y, a_player->GetPositionZ(), p.z)) {
+                    if (auto* r = PlaceAt(Own<RE::TESBoundObject>(kWhiteStag), p, true)) {
+                        g_q.stag = r->GetFormID();
+                        g_q.stagDay = DayNow();
+                        g_q.stalk = 0.0f;
+                        if (auto* a = r->As<RE::Actor>()) {
+                            Calm(a);
+                        }
+                        Alias(3, 0, r);
+                        Notify("At the edge of sight, something white moves between the trees.");
+                        return true;
+                    }
+                    return false;
+                }
+            }
+            return false;
+        }
+        void StagStalked()
+        {
+            Notify("The stag stops in a quiet glade.");
+            Advance(3, 30);
+        }
+        void StagSpared()
+        {
+            g_q.stagReward = 1;
+            StagLeaves("The white stag bounds into the trees. Record it on the Hunter's Totem for Stag's Blessing.");
+            Advance(3, 100);
+            PublishLedger();
+        }
+        void StagHuntChosen()
+        {
+            Notify("You raise your bow.");
+            Advance(3, 40);
+        }
         void OnStagChoice(std::uint8_t a_button);
         void StagUpkeep(RE::PlayerCharacter* a_player)
         {
@@ -1177,22 +1225,7 @@
                     a_player->GetParentCell()->IsInteriorCell()) {
                     return;
                 }
-                for (const float m : { 150.0f, 120.0f, 100.0f, 80.0f }) {
-                    auto p = Toward(a_player->GetPosition(), RandAngle(), m * kUnitsPerM);
-                    if (GroundAt(p.x, p.y, a_player->GetPositionZ(), p.z)) {
-                        if (auto* r = PlaceAt(Own<RE::TESBoundObject>(kWhiteStag), p, true)) {
-                            g_q.stag = r->GetFormID();
-                            g_q.stagDay = DayNow();
-                            g_q.stalk = 0.0f;
-                            if (auto* a = r->As<RE::Actor>()) {
-                                Calm(a);
-                            }
-                            Alias(3, 0, r);
-                            Notify("At the edge of sight, something white moves between the trees.");
-                        }
-                        break;
-                    }
-                }
+                PlaceStagNear(a_player, { 150.0f, 120.0f, 100.0f, 80.0f });
                 return;
             }
             const float d = Dist2D(a_player->GetPosition(), stag->GetPosition());
@@ -1219,8 +1252,7 @@
                             Notify("The stag moves on, unhurried. Follow it.");
                         }
                         if (g_q.stalk >= 60.0f) {
-                            Notify("The stag stops in a quiet glade.");
-                            Advance(3, 30);
+                            StagStalked();
                         }
                     }
                 }
@@ -1236,17 +1268,9 @@
         void OnStagChoice(std::uint8_t a_button)
         {
             if (a_button == 0) {
-                QueueMain([] {
-                    g_q.stagReward = 1;
-                    StagLeaves("The white stag bounds into the trees. Record it on the Hunter's Totem for Stag's Blessing.");
-                    Advance(3, 100);
-                    PublishLedger();
-                });
+                QueueMain([] { StagSpared(); });
             } else if (a_button == 1) {
-                QueueMain([] {
-                    Notify("You raise your bow.");
-                    Advance(3, 40);
-                });
+                QueueMain([] { StagHuntChosen(); });
             }
         }
 
@@ -1391,6 +1415,57 @@
         bool Offerable(std::int32_t a_q);     // the next quest in the order, not started (defined with the Hunter's Totem)
         void StartApprenticeLessons();        // Q5 stage 10 -> 20 (4 animals hunted)
         void FinishApprentice();              // Q5 stage 40 -> 100 (a wolf taken down with her watching)
+        // 0.53.13: the stage completions the event handlers below run (and the debug stage stepper)
+        void PupNightDone()
+        {
+            Notify("The pup slept by the den all night. It pads after you as you wake.");
+            Advance(1, 40);
+        }
+        void BeastSlain()
+        {
+            g_q.ghostStep = 1;
+            g_hunter.mask |= (1u << kTrophyGreymantle);  // an old Hunter's Camp's trophy wall
+            Advance(2, 100);
+            PublishLedger();
+            Notify("Greymantle is dead. Use the Hunter's Totem at camp to mount its head and learn Ghost Step.");
+            for (auto& t : g_q.trees) {
+                Unplace(t);
+            }
+        }
+        void StagSlain()
+        {
+            g_q.stagReward = 2;
+            g_hunter.mask |= (1u << kTrophyStag);
+            Advance(3, 110);
+            PublishLedger();
+            Notify("The white stag is yours. Use the Hunter's Totem at camp to mount its skull for White Stag's Vigor.");
+        }
+        void WolvesHunted()
+        {
+            PlanBeastTrail();
+            Advance(2, 20);
+            PlaceTree(0);
+            Notify("Eight wolves, every one of them scarred by something bigger. Greymantle's trail starts at a claw-marked stump near camp.");
+        }
+        void SabrePairDone()
+        {
+            Advance(4, 20);
+            Notify("The sabre-cat pair is complete. Use the Hunter's Totem at camp to mount their teeth.");
+        }
+        void SkinLessonDone()
+        {
+            Advance(5, 30);
+            ElsaSay(2);
+            Notify("\"I think I've got it.\" Next lesson: the bow. Archery targets or live game, with her watching.");
+            PlaceApprentice();
+        }
+        void RangeLessonDone()
+        {
+            Shadow(false);
+            ElsaSay(3);
+            Advance(5, 40);
+            Notify("\"Good grouping.\" Last lesson: take down a wolf with her close by. She'll make her first quiver from it.");
+        }
         void LedgerCheck()
         {
             if (!QuestsOn()) {
@@ -1427,8 +1502,7 @@
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (g_q.stage[1] == 30 && a_slept >= 6.0f) {
                 if (auto* w = LiveActor(g_hunter.wolfRef); w && player && Dist2D(w->GetPosition(), player->GetPosition()) < 30.0f * kUnitsPerM) {
-                    Notify("The pup slept by the den all night. It pads after you as you wake.");
-                    Advance(1, 40);
+                    PupNightDone();
                 }
             }
             LedgerCheck();
@@ -1441,22 +1515,11 @@
             }
             const auto id = a_dead->GetFormID();
             if (id == g_q.beast && g_q.stage[2] == 50) {  // 0.53.0: no pelt to hand in; the head goes up on the totem
-                g_q.ghostStep = 1;
-                g_hunter.mask |= (1u << kTrophyGreymantle);  // an old Hunter's Camp's trophy wall
-                Advance(2, 100);
-                PublishLedger();
-                Notify("Greymantle is dead. Use the Hunter's Totem at camp to mount its head and learn Ghost Step.");
-                for (auto& t : g_q.trees) {
-                    Unplace(t);
-                }
+                BeastSlain();
                 return;
             }
             if (id == g_q.stag && g_q.stage[3] >= 20 && g_q.stage[3] < 100) {
-                g_q.stagReward = 2;
-                g_hunter.mask |= (1u << kTrophyStag);
-                Advance(3, 110);
-                PublishLedger();
-                Notify("The white stag is yours. Use the Hunter's Totem at camp to mount its skull for White Stag's Vigor.");
+                StagSlain();
                 return;
             }
             auto* a = a_dead->As<RE::Actor>();
@@ -1469,10 +1532,7 @@
                 ++g_q.q2Wolves;
                 ShowCount(2, kLQWolves, std::min(g_q.q2Wolves, 8), 10);
                 if (g_q.q2Wolves >= 8) {
-                    PlanBeastTrail();
-                    Advance(2, 20);
-                    PlaceTree(0);
-                    Notify("Eight wolves, every one of them scarred by something bigger. Greymantle's trail starts at a claw-marked stump near camp.");
+                    WolvesHunted();
                 } else {
                     Notify(std::format("Beast of the Hunt: {}/8 wolves.", g_q.q2Wolves));
                 }
@@ -1483,8 +1543,7 @@
                 if (!got) {
                     got = 1;
                     if (g_q.q4Sabre && g_q.q4Snowy) {
-                        Advance(4, 20);
-                        Notify("The sabre-cat pair is complete. Use the Hunter's Totem at camp to mount their teeth.");
+                        SabrePairDone();
                     } else {
                         Notify(snowy ? "A snowy sabre cat. Now its tawny mate: a sabre cat." : "A sabre cat. Now its white mate: a snowy sabre cat.");
                     }
@@ -1524,10 +1583,7 @@
             ++g_q.skins;
             ShowCount(5, kLQSkins, std::min(g_q.skins, 3), 20);
             if (g_q.skins >= 3) {
-                Advance(5, 30);
-                ElsaSay(2);
-                Notify("\"I think I've got it.\" Next lesson: the bow. Archery targets or live game, with her watching.");
-                PlaceApprentice();
+                SkinLessonDone();
             } else {
                 Notify(std::format("Your apprentice watches closely ({}/3).", g_q.skins));
             }
@@ -1545,10 +1601,7 @@
             ++g_q.hits;
             ShowCount(5, kLQHits, std::min(g_q.hits, 20), 30);
             if (g_q.hits >= 20) {
-                Shadow(false);
-                ElsaSay(3);
-                Advance(5, 40);
-                Notify("\"Good grouping.\" Last lesson: take down a wolf with her close by. She'll make her first quiver from it.");
+                RangeLessonDone();
             } else if (g_q.hits % 5 == 0) {
                 Notify(std::format("Range practice: {}/20 hits.", g_q.hits));
             }
@@ -3019,6 +3072,285 @@
             } else {
                 Notify(std::format("{}: {}.{}", kQuestName[q], QuestNow(q), QuestActionList().empty() ? "" : " (Quest actions: Hearthward page, Quests.)"));
             }
+        }
+
+        // ---- 0.53.13 debug: the quest stage stepper (Hearthward page > Advanced and Debug, behind "Enable debug tools") ----
+        // One press completes the current stage of one quest and stops at the next one. It runs the same function play runs when
+        // that stage is finished (journal stage and objectives, spawned actors, the wolf's growth and the companion swap, rewards,
+        // the totem's tiers); only the counted part of the stage (food eaten, kills, skins, hits) is filled in instead of played.
+        // A quest whose trophy is earned but not up yet has "mount it on the Hunter's Totem" as its next step (Mount(), as the totem
+        // does). Nothing here runs unless the button is pressed; play is unchanged.
+        void DebugKillOrRemove(RE::FormID a_id)
+        {
+            auto* a = LiveActor(a_id);
+            if (!a) {
+                return;
+            }
+            if (a->Is3DLoaded()) {
+                a->KillImmediate();  // a body to loot, as in play (the death handler sees the stage already done and does nothing)
+            } else {
+                RE::FormID id = a_id;
+                Unplace(id);
+            }
+        }
+        std::string DebugStageNext(std::int32_t a_q, std::vector<std::string>* a_alts)
+        {
+            const auto s = g_q.stage[a_q];
+            const auto slot = static_cast<std::uint8_t>(a_q - 1);
+            if (s == 0) {
+                return Offerable(a_q) ? "accept it (as Accept at the Hunter's Totem: stage 10, its first actors placed)" : "";
+            }
+            if (s >= 100 || (a_q == 2 && s == 60)) {
+                if (a_q == 2 && s == 60) {
+                    return "";  // an old save's hand-in stage: the totem tick finishes it by itself
+                }
+                return Mounted(slot) ? "" : std::format("mount its tier on the Hunter's Totem (reward: {})", RewardText(slot));
+            }
+            switch (a_q) {
+            case 1:
+                switch (s) {
+                case 10: return "pup fed 3/3 days -> stage 30 (it comes into camp, to the den)";
+                case 20: return "the old wolf-den step -> stage 30";
+                case 30: return "a night at camp with the pup -> stage 40";
+                case 40: return "fed 5/5 days -> stage 50 (full size)";
+                case 50:
+                    if (a_alts) {
+                        a_alts->push_back("Wolf: walk with me");
+                    }
+                    return "Wolf: keep the camp -> stage 100 (companion wolf swapped in, Friend of the Wild earned)";
+                default: return "";
+                }
+            case 2:
+                switch (s) {
+                case 10: return "8/8 wolves -> stage 20 (trail planned, first claw-marked stump placed)";
+                case 20: return "first stump found -> stage 30 (second stump placed)";
+                case 30: return "second stump found -> stage 40 (third stump placed)";
+                case 40: return "third stump found -> stage 50 (Greymantle placed at its lair)";
+                case 50: return "Greymantle killed -> stage 100 (Ghost Step earned, stumps removed)";
+                default: return "";
+                }
+            case 3:
+                switch (s) {
+                case 10: return "the stag is found -> stage 20 (it is placed about 35 m from you if it is not out)";
+                case 20: return "stalked 60/60 s -> stage 30";
+                case 30:
+                    if (a_alts) {
+                        a_alts->push_back("Hunt it (stage 40)");
+                    }
+                    return "Spare it -> stage 100 (Stag's Blessing earned)";
+                case 40: return "the stag killed -> stage 110 (White Stag's Vigor earned)";
+                default: return "";
+                }
+            case 4:
+                switch (s) {
+                case 10: return "a sabre cat and a snowy sabre cat hunted -> stage 20";
+                case 20: return "mount the pair on the Hunter's Totem -> stage 100 (Sabre's Bite)";
+                default: return "";
+                }
+            case 5:
+                switch (s) {
+                case 10: return "4/4 animals hunted -> stage 20 (Elsa follows you to watch)";
+                case 20: return "3/3 animals skinned with her close -> stage 30";
+                case 30: return "20/20 arrows on target -> stage 40";
+                case 40: return "a wolf taken down with her close -> stage 100 (she can be recruited, Lore of the Hunt earned)";
+                default: return "";
+                }
+            default:
+                return "";
+            }
+        }
+        std::string DebugStageAsk(std::int32_t a_q)
+        {
+            const auto s = g_q.stage[a_q];
+            if (s == 0) {
+                const auto cur = CurrentQuest();
+                return a_q == cur ? std::string("not accepted: offered at the Hunter's Totem") :
+                                    std::format("not offered yet: the totem offers {} first", cur > 0 ? kQuestName[cur] : "nothing");
+            }
+            if (a_q == 2 && s == 60) {
+                return "an old save's Greymantle hand-in (the totem finishes it)";
+            }
+            return QuestNow(a_q);
+        }
+        std::string DebugStageStep(std::int32_t a_q, std::int32_t a_alt)
+        {
+            if (a_q < 1 || a_q > 5) {
+                return "no such Hunter's Ledger quest";
+            }
+            if (!QuestsOn()) {
+                return "The Hunter's Ledger quests are off (Hearthward.ini bHunterQuests=0)";
+            }
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return "no player yet";
+            }
+            const auto  old = g_q.stage[a_q];
+            const auto  slot = static_cast<std::uint8_t>(a_q - 1);
+            const auto  oldTotem = TotemLevel();
+            std::string fx;
+            auto        exterior = [&] { return player->GetParentCell() && !player->GetParentCell()->IsInteriorCell() && player->GetWorldspace(); };
+            auto        wolfFx = [&] {
+                auto* w = LiveActor(g_hunter.wolfRef);
+                return w ? std::format("wolf {:08X} '{}' scale {:.2f}{}", w->GetFormID(), w->GetDisplayFullName(), WolfScale(), IsWolfMate(w) ? ", companion record" : "") :
+                           std::string(g_camps[LKind()].active ? "no wolf placed" : "no wolf placed (the camp is not set up: it comes at the next set-up)");
+            };
+            if (old == 0) {
+                if (!Offerable(a_q)) {
+                    return std::format("{} is not offered yet (the totem offers {} first)", kQuestName[a_q], CurrentQuest() > 0 ? kQuestName[CurrentQuest()] : "nothing");
+                }
+                Accept(a_q);
+                fx = "accepted (Accept: journal stage 10, first objective)";
+                if (a_q == 1) {
+                    fx += "; " + wolfFx();
+                } else if (a_q == 5) {
+                    fx += LiveActor(g_q.apprentice) ? std::format("; Elsa {:08X} placed at camp", g_q.apprentice) : std::string("; Elsa not placed (the camp is not set up)");
+                }
+            } else if (old >= 100 || (a_q == 4 && old == 20)) {
+                if (Mounted(slot)) {
+                    return std::format("{} is done and already on the Hunter's Totem: nothing left to complete", kQuestName[a_q]);
+                }
+                Mount(slot);  // as the totem does: the tier, the reward, the rack (and The Sabre Cat Pair's stage 100)
+                fx = std::format("mounted on the Hunter's Totem (height {} -> {}), reward applied: {}", oldTotem, TotemLevel(), RewardText(slot));
+            } else {
+                switch (a_q) {
+                case 1:
+                    if (old == 10) {
+                        g_q.pupFeeds = std::max(g_q.pupFeeds, 3);
+                        g_q.lastFeedDay = DayNow();
+                        ShowCount(1, kLQPup, 3, 10);
+                        PupTrustWon();
+                        PlaceQuestWolf();
+                        fx = "pup fed 3/3 (no food taken), PupTrustWon, wolf moved to the den; " + wolfFx();
+                    } else if (old == 20) {
+                        Advance(1, 30);
+                        PlaceQuestWolf();
+                        fx = "old den step closed (LedgerCheck); " + wolfFx();
+                    } else if (old == 30) {
+                        PupNightDone();
+                        fx = "PupNightDone (the night at camp); " + wolfFx();
+                    } else if (old == 40) {
+                        g_q.growFeeds = std::max(g_q.growFeeds, 5);
+                        g_q.lastFeedDay = DayNow();
+                        ShowCount(1, kLQGrow, 5, 40);
+                        WolfGrown();
+                        PlaceQuestWolf();
+                        fx = "fed 5/5 (no food taken), WolfGrown, full size; " + wolfFx();
+                    } else if (old == 50) {
+                        SettleWolf(a_alt == 1);
+                        fx = std::format("SettleWolf({}): Orphans of the Pack earned; {}", a_alt == 1 ? "walk with me" : "keep the camp", wolfFx());
+                    }
+                    break;
+                case 2:
+                    if (old == 10) {
+                        if (!exterior()) {
+                            return "Beast of the Hunt: stand outdoors first (the trail is planned in the world you are in)";
+                        }
+                        g_q.q2Wolves = std::max(g_q.q2Wolves, 8);
+                        ShowCount(2, kLQWolves, 8, 10);
+                        WolvesHunted();
+                        fx = std::format("8/8 wolves, WolvesHunted: trail planned, stump 1 placed {:.0f} m away", Dist2D(player->GetPosition(), g_q.q2Pos[0]) / kUnitsPerM);
+                    } else if (old >= 20 && old <= 40) {
+                        auto* ws = player->GetWorldspace();
+                        if (!ws || ws->GetFormID() != g_q.q2World) {
+                            return "Beast of the Hunt: the trail is in another world space; go back there first (as in play)";
+                        }
+                        const auto i = static_cast<std::int32_t>((old - 20) / 10);
+                        FoundTree(i);
+                        fx = i < 2 ? std::format("FoundTree({}): stump {} placed", i, i + 2) :
+                                     std::format("FoundTree(2): Greymantle {} at its lair", LiveActor(g_q.beast) ? std::format("{:08X} placed", g_q.beast) : std::string("NOT placed"));
+                    } else if (old == 50) {
+                        const auto beast = g_q.beast;
+                        BeastSlain();
+                        DebugKillOrRemove(beast);
+                        fx = "BeastSlain (Ghost Step earned, stumps removed), Greymantle killed";
+                    }
+                    break;
+                case 3:
+                    if (old == 10) {
+                        if (!LiveActor(g_q.stag)) {
+                            if (!exterior()) {
+                                return "The White Stag: stand outdoors first (the stag is placed near you)";
+                            }
+                            PlaceStagNear(player, { 35.0f, 30.0f, 25.0f, 20.0f });
+                        }
+                        Advance(3, 20);
+                        fx = LiveActor(g_q.stag) ? std::format("stag {:08X} out, {:.0f} m away (outside 5-8 am it slips away again, as in play)", g_q.stag,
+                                                       Dist2D(player->GetPosition(), LiveActor(g_q.stag)->GetPosition()) / kUnitsPerM) :
+                                                   std::string("stag NOT placed (no ground found)");
+                    } else if (old == 20) {
+                        g_q.stalk = 60.0f;
+                        StagStalked();
+                        fx = "stalked 60/60, StagStalked";
+                    } else if (old == 30) {
+                        if (a_alt == 1) {
+                            StagHuntChosen();
+                            fx = "StagHuntChosen (Hunt it)";
+                        } else {
+                            StagSpared();
+                            fx = "StagSpared (Spare it): Stag's Blessing earned, the stag leaves";
+                        }
+                    } else if (old == 40) {
+                        const auto stag = g_q.stag;
+                        StagSlain();
+                        DebugKillOrRemove(stag);
+                        fx = "StagSlain: White Stag's Vigor earned, the stag killed";
+                    }
+                    break;
+                case 4:
+                    if (old == 10) {
+                        g_q.q4Sabre = 1;
+                        g_q.q4Snowy = 1;
+                        SabrePairDone();
+                        fx = "both cats counted, SabrePairDone";
+                    }
+                    break;
+                case 5:
+                    if (old == 10) {
+                        g_q.appKills = std::max(g_q.appKills, 4);
+                        StartApprenticeLessons();
+                        fx = "4/4 animals, StartApprenticeLessons (Elsa shadows you, her line)";
+                    } else if (old == 20) {
+                        g_q.skins = std::max(g_q.skins, 3);
+                        ShowCount(5, kLQSkins, 3, 20);
+                        SkinLessonDone();
+                        fx = "3/3 skins, SkinLessonDone";
+                    } else if (old == 30) {
+                        g_q.hits = std::max(g_q.hits, 20);
+                        ShowCount(5, kLQHits, 20, 30);
+                        RangeLessonDone();
+                        fx = "20/20 hits, RangeLessonDone";
+                    } else if (old == 40) {
+                        FinishApprentice();
+                        fx = "FinishApprentice: Elsa can be recruited, Lore of the Hunt earned";
+                    }
+                    break;
+                default:
+                    break;
+                }
+            }
+            if (fx.empty()) {
+                return std::format("{}: stage {} has nothing to complete here", kQuestName[a_q], old);
+            }
+            auto*      q = QuestOf(a_q);
+            const auto line = std::format("DEBUG stage: {}: stage {} -> {} (journal {}): {}", kQuestName[a_q], old, g_q.stage[a_q], q ? q->GetCurrentStageID() : 0, fx);
+            logger::info("{}", line);
+            return line;
+        }
+        std::vector<::HW::DebugQuestRow> DebugStageRows()
+        {
+            std::vector<::HW::DebugQuestRow> v;
+            for (std::int32_t i = 1; i <= 5; ++i) {
+                ::HW::DebugQuestRow r;
+                r.key = std::format("hl{}", i);
+                r.name = std::format("Hunter's Ledger {}: {}", i, kQuestName[i]);
+                auto* q = QuestOf(i);
+                r.stage = std::format("stage {} (journal {}{}){}", g_q.stage[i], q ? static_cast<int>(q->GetCurrentStageID()) : -1, q && q->IsRunning() ? ", running" : "",
+                    Mounted(static_cast<std::uint8_t>(i - 1)) ? ", on the totem" : "");
+                r.ask = QuestsOn() ? DebugStageAsk(i) : std::string("quests are off (bHunterQuests=0)");
+                r.next = QuestsOn() ? DebugStageNext(i, &r.alts) : std::string();
+                v.push_back(std::move(r));
+            }
+            return v;
         }
 
         // ---- co-save (HWK2) ----

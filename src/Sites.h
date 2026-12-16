@@ -18,6 +18,7 @@
 
 #pragma once
 #include "Arrange.h"
+#include "DebugQuests.h"
 #include <cstdint>
 // 0.10.0 Site Ledgers: the Hunter's Camp treatment (board, ranks, upgrades, quests, rested buffs, companion) for
 // the lairs and the other camps. Data in src/SiteDefs.inl; design in docs/plans/site-ledgers.md.
@@ -159,6 +160,8 @@ namespace HW::Sites
     std::int32_t CampRankNow();  // 0.32.2: the camp rank the building menu uses (the debug override included)
     std::string  RoadNow();           // 0.33.1: the current Hearthward Road step (debug menu)
     std::string  DebugAdvanceRoad();  // 0.33.1: mark the current road step done (this save only)
+    std::vector<::HW::DebugQuestRow> DebugQuestRows();                                         // 0.53.13: road, home defense, running site-ledger quests
+    std::string                      DebugQuestStep(const std::string& a_key, std::int32_t a_alt);  // 0.53.13: complete that quest's current stage
     std::vector<TestLine> TestCatalog();  // 0.28.0: catalog forms and materials resolve, rank gates in range
     std::vector<TestLine> TestLairHearts();
     std::vector<TestLine> TestSlots();       // 0.36.0: every catalog piece has a spot; a crafted piece builds into it, a variant swaps; the bedroll

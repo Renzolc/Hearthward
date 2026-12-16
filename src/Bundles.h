@@ -19,6 +19,7 @@
 #pragma once
 #include "Arrange.h"
 #include "BaseTypes.h"
+#include "DebugQuests.h"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -98,6 +99,8 @@ namespace HW::Bundles
     std::int32_t  DebugHunterRank();
     std::int32_t  DebugTotemLevel();                     // 0.53.0 debug menu (replaced the Hunt Points setter)
     void          DebugSetTotemLevel(std::int32_t a_level);  // 0-5: mounts the first tiers in the Ledger order
+    std::vector<::HW::DebugQuestRow> DebugQuestRows();                               // 0.53.13: the Hunter's Ledger quests, stage by stage
+    std::string                      DebugQuestStep(std::int32_t a_q, std::int32_t a_alt);  // 0.53.13: complete quest a_q's current stage (alt: a branch)
     bool          DebugResetBasicCamp();                 // pack up the neutral camp and set it up again at the player (fire and kit)
     std::uint32_t DebugHunterMask();
 

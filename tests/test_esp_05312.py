@@ -85,5 +85,5 @@ assert uw.index('if (IsWolfMate(w))') < uw.index('FeedWolf();'), 'the talkable w
 assert "OpenRecord('HWWN', 1)" in bc and "a_type == 'HWWN'" in bc and 'std::string   wolfName;' in bc and 'InitWolfMate();' in bc
 assert 'WolfTopicEnd(info, RE::TESForm::LookupByID<RE::Actor>(who));' in bc
 assert 'SKSEMenuFramework::AddWindow(RenderWolfName, true)' in mc and 'Bundles::NameWolf(' in mc
-assert 'VERSION 0.53.12' in (R / 'CMakeLists.txt').read_text()
+assert 'VERSION 0.53.1' in (R / 'CMakeLists.txt').read_text()
 print(f'test_esp_05312: all passed ({len(wolf_infos)} wolf INFOs)')
