@@ -57,7 +57,8 @@ vanilla = json.loads((R / 'esp' / 'quests_vanilla.json').read_text())
 assert {int(k, 16) for k in vanilla} == {f for f in dials if f < 0x01000000}
 n_clone = 0
 for k, e in vanilla.items():
-    kids = [r for r in infos if r[5] == int(k, 16)]
+    is_elsa = lambda r: any(tt == b'CTDA' and struct.unpack_from('<H', d, 8)[0] == 72 and struct.unpack_from('<I', d, 12)[0] == ELSA for tt, d in r[4])
+    kids = [r for r in infos if r[5] == int(k, 16) and is_elsa(r)]  # 0.53.12: the camp wolf's INFOs share some of these topics
     assert len(kids) == len(e['infos']), k
     for kid, t in zip(sorted(kids, key=lambda r: r[1]), e['infos']):
         n_clone += 1
@@ -82,7 +83,8 @@ for i, r in enumerate(sorted(lesson, key=lambda r: r[1])):  # line n is chosen b
 # every voiced INFO has its .fuz
 vdir = R / 'assets' / 'Sound' / 'Voice' / 'Hearthward - Quests.esp' / 'HW_ElsaVoice'
 fuz = sorted(p.name for p in vdir.glob('*.fuz')); assert len(fuz) == 50, len(fuz)
-voiced = [r for r in infos if any(tt == b'NAM1' for tt, _ in r[4])]
+# 0.53.12: the camp wolf's lines play a vanilla wolf sound (TRDT sound) instead of a voice file
+voiced = [r for r in infos if any(tt == b'NAM1' for tt, _ in r[4]) and all(struct.unpack_from('<I', d, 16)[0] == 0 for tt, d in r[4] if tt == b'TRDT')]
 assert len(voiced) == 50
 for r in voiced:
     assert any(re.fullmatch(r'.*_%08x_1\.fuz' % (r[1] & 0xFFF | 0), n, re.I) or n.lower().endswith('_%08x_1.fuz' % (r[1] & 0xFFFFFF)) for n in fuz), hex(r[1])

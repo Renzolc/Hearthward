@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Bundles.h"
+#include "Menu.h"  // 0.53.12 the naming window for the camp wolf
 #include "Arrange.h"
 #include "Sounds.h"
 #include <set>
@@ -212,6 +213,7 @@ namespace HW::Bundles
             float         retiredPackedAt{ 0.0f };  // 0.36.2: the pack-up wait is gone; the co-save still carries this float
             bool          learned{ false };
             bool          extraSuppress{ false };
+            std::string   wolfName;  // 0.53.12: the name you gave the camp wolf (co-save 'HWWN'); empty = "Camp Wolf"
         };
         HunterState g_hunter;
 
@@ -286,6 +288,8 @@ namespace HW::Bundles
         std::string g_ledgerCache;  // 0.52.0 the Hunter's Ledger for the Quests page (under g_statusLock)
         std::vector<std::string> g_questActCache;  // 0.53.3 the wolf's actions for the Quests page (under g_statusLock)
         bool        g_elsaInstalled = false;  // 0.52.0 Hearthward - Quests.esp is loaded (under g_statusLock)
+        bool        g_wolfNameable = false;   // 0.53.12 the camp wolf is your companion and can be named (under g_statusLock)
+        std::string g_wolfNameCache;          // 0.53.12 its name (under g_statusLock)
         std::string g_status;
 
         struct Forms
@@ -776,6 +780,10 @@ namespace HW::Bundles
         void         LedgerTick(RE::PlayerCharacter* a_player);
         void         GuardPup(RE::Actor* a_pup, bool a_scan);  // 0.53.6 (HunterLedger.inl)
         RE::TESNPC*  CampWolfBase();                             // 0.53.11 (HunterLedger.inl): HW_CampWolf, else EncWolf
+        bool         IsWolfMate(RE::Actor* a_wolf);              // 0.53.12 (HunterLedger.inl): the talkable companion wolf (Hearthward - Quests.esp)
+        void         WolfTopicEnd(RE::FormID a_info, RE::Actor* a_speaker);  // 0.53.12
+        bool         WolfNameable();                             // 0.53.12
+        void         ApplyWolfName(std::string a_name);          // 0.53.12 (main thread)
         void         UseTotem();         // 0.53.0 the Hunter's Totem
         void         OpenQuestActions();
         std::uint8_t TotemLevel();
@@ -2877,6 +2885,9 @@ namespace HW::Bundles
                 g_hunter.wolfRef = 0;
                 return;
             }
+            if (IsWolfMate(w)) {
+                return;  // 0.53.12: the companion wolf is talked to (Follow me, trade, wait, dismiss, a name); its dialogue opens by itself
+            }
             if (const auto s = QuestStage(1); s == 10 || s == 40) {  // 0.9.0 Orphans of the Pack (if the game lets you activate it)
                 FeedWolf();
                 return;
@@ -4620,7 +4631,11 @@ namespace HW::Bundles
             auto ledger = QuestsOn() ? LedgerText() : std::string();
             auto acts = QuestActionLabels();
             const bool elsa = ElsaBase() != nullptr;
+            const bool wolfNameable = WolfNameable();
+            std::string wolfName = g_hunter.wolfName;
             std::scoped_lock l(g_statusLock);
+            g_wolfNameable = wolfNameable;  // 0.53.12
+            g_wolfNameCache = std::move(wolfName);
             g_questActCache = std::move(acts);
             g_elsaInstalled = elsa;
             g_status = std::move(status);
@@ -4666,7 +4681,10 @@ namespace HW::Bundles
                 }
                 const auto info = a_event->topicInfoFormID;
                 const auto who = a_event->speakerRef->GetFormID();
-                QueueMain([info, who] { ElsaTopicEnd(info, RE::TESForm::LookupByID<RE::Actor>(who)); });
+                QueueMain([info, who] {
+                    ElsaTopicEnd(info, RE::TESForm::LookupByID<RE::Actor>(who));
+                    WolfTopicEnd(info, RE::TESForm::LookupByID<RE::Actor>(who));  // 0.53.12 the camp wolf's follower lines
+                });
                 return RE::BSEventNotifyControl::kContinue;
             }
             // 0.47.0 (GGMA-187): the player casts Predator Vision's thermal power: checked that it did something (HunterLedger.inl)
@@ -5100,6 +5118,7 @@ namespace HW::Bundles
         f.gold = RE::TESForm::LookupByID<RE::TESBoundObject>(kGold);
         f.animalHideKw = RE::TESForm::LookupByID<RE::BGSKeyword>(kHideKw);
         f.encWolf = RE::TESForm::LookupByID<RE::TESNPC>(kEncWolf);
+        InitWolfMate();  // 0.53.12 the companion wolf's race wears the wolf skins
         f.archeryTarget = RE::TESForm::LookupByID<RE::TESBoundObject>(kArcheryTarget);
         logger::info("Bundles 0.8.0: Set up Camp {}/{}, board {}, chest {}, fletch {}, bow rack {}, rank buffs {}/{}, wolf base {}, target {}",
             f.setupPower != nullptr, f.setupEffect != nullptr, f.trophyBoard != nullptr, f.hunterChest != nullptr, f.fletch != nullptr,
@@ -5360,6 +5379,11 @@ namespace HW::Bundles
         }
         SaveCatsEye(a_intfc);  // 0.37.2: the totem was built ('HWY1'; 0.37.2 wrote it as 'HWP1', which the lairs' own record also uses)
         // 0.53.0: no 'HWT1' (the pelts offered and the board's hides); an older one is read once to take its hides down
+        if (!g_hunter.wolfName.empty() && a_intfc->OpenRecord('HWWN', 1)) {  // 0.53.12 the camp wolf's name
+            const auto n = static_cast<std::uint32_t>(g_hunter.wolfName.size());
+            a_intfc->WriteRecordData(n);
+            a_intfc->WriteRecordData(g_hunter.wolfName.data(), n);
+        }
         if (g_hitch.horse && a_intfc->OpenRecord('HWH1', 1)) {  // 0.37.2: the horse hitched at a post
             a_intfc->WriteRecordData(g_hitch.horse);
             a_intfc->WriteRecordData(g_hitch.post);
@@ -5462,6 +5486,17 @@ namespace HW::Bundles
                     l = v && a_intfc->ResolveFormID(v, nv) ? nv : 0;
                 }
                 logger::info("Co-save: HWU5 {} piece(s) waiting to be taken down (remote break-down)", g_doomed.size());
+            }
+            return true;
+        }
+        if (a_type == 'HWWN') {  // 0.53.12 the camp wolf's name
+            std::uint32_t n = 0;
+            a_intfc->ReadRecordData(n);
+            if (a_version == 1 && n > 0 && n <= 256) {
+                std::string name(n, '\0');
+                a_intfc->ReadRecordData(name.data(), n);
+                g_hunter.wolfName = std::move(name);
+                logger::info("Co-save: HWWN the camp wolf is called '{}'", g_hunter.wolfName);
             }
             return true;
         }
@@ -5639,6 +5674,7 @@ namespace HW::Bundles
         // Globals revert with the save; just forget our copy.
         gp = Persist{};
         g_hunter = HunterState{};
+        g_wolfNamePending = false;  // 0.53.12
         g_catsEye = CatsEyeState{};
         g_bedRest = BedRestState{};
         g_hitch = HitchState{};
@@ -5809,6 +5845,23 @@ namespace HW::Bundles
         return g_questActCache;
     }
     void QuestAction(const std::string& a_label) { RunQuestAction(a_label); }
+    // 0.53.12 the camp wolf's name (the naming window and the Hearthward page; applied on the main thread)
+    bool CachedWolfNameable()
+    {
+        std::scoped_lock l(g_statusLock);
+        return g_wolfNameable;
+    }
+    std::string CachedWolfName()
+    {
+        std::scoped_lock l(g_statusLock);
+        return g_wolfNameCache;
+    }
+    void NameWolf(std::string a_name)
+    {
+        if (auto* tasks = SKSE::GetTaskInterface()) {
+            tasks->AddTask([n = std::move(a_name)] { ApplyWolfName(n); });
+        }
+    }
 
     // 0.53.4: from a hold wayshrine of Wayshrines of the Holds to the camp's wayshrine (the Hearthward page), for an Attunement Stone
     void WayshrineToCamp()

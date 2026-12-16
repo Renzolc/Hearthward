@@ -545,16 +545,100 @@
             }
             return f.encWolf;
         }
+        // 0.53.12 (Renzo, Dec 16, 2:32 PM: "the camp wolf turns into an actual follower, with follow me lines, trade lines, and dismiss lines",
+        // "you also get an option to name him"): once Orphans of the Pack is done the grown wolf is HW_CampWolfCompanion ("Hearthward -
+        // Quests.esp" 0x901): HW_CampWolf on HW_CampWolfRace, a WolfRace copy that can be talked to (vanilla DogCompanionRace is the same kind
+        // of copy of DogRace). Its lines are clones of the vanilla dog-companion INFOs (dismiss, trade, follow, wait, "I need you to do
+        // something"), and "Follow me. I need your help." calls DialogueFollowerScript.SetAnimal, so it takes the vanilla animal follower slot:
+        // follower frameworks see it, and Elsa or another follower can still come along. "I'm going to give you a name." opens a naming window
+        // (SKSE Menu Framework); the name is saved in the co-save ('HWWN') and put back whenever Hearthward places or names the wolf. The pup
+        // stays HW_CampWolf: it cannot be talked to and is fed by activating it, as before. Without Hearthward - Quests.esp the companion is
+        // the 0.53.7 one (activate it, or the Hearthward page, to have it walk with you or stay).
+        constexpr RE::FormID kWolfMateRace = 0x900, kWolfMateNPC = 0x901, kWolfInfoRecruit = 0x910, kWolfInfoRefuse = 0x911, kWolfInfoDismiss = 0x912,
+                             kWolfInfoFollow = 0x914, kWolfInfoWait = 0x915, kWolfInfoName = 0x917;
+        constexpr RE::FormID kDialogueFollowerQuest = 0x0750BA;  // DialogueFollower (DialogueFollowerScript: SetAnimal, DismissAnimal)
+        inline clock::time_point g_wolfMateCallAt{};          // our last SetAnimal / DismissAnimal: the faction sync waits a few seconds after it
+        inline clock::time_point g_wolfHomeAt{};              // a dismissed wolf away from the camp goes home (disabled; back at its den when you are)
+        inline bool              g_wolfNamePending = false;   // the naming line was said: the window opens once the dialogue has closed
+        RE::TESForm* QuestsForm(RE::FormID a_local)
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? ::HW::Integrations::LookupForm(dh, a_local, kQuestsPlugin) : nullptr;
+        }
+        RE::TESNPC* WolfMateBase()
+        {
+            auto* f2 = QuestsForm(kWolfMateNPC);
+            return f2 ? f2->As<RE::TESNPC>() : nullptr;
+        }
+        bool        WolfMateStage() { return g_q.stage[1] >= 100 && WolfMateBase() != nullptr; }
+        RE::TESNPC* WantedWolfBase() { return WolfMateStage() ? WolfMateBase() : CampWolfBase(); }  // the pup and the grown wolf before the reward: HW_CampWolf
+        bool        IsWolfMate(RE::Actor* a_wolf) { return a_wolf && WolfMateBase() && a_wolf->GetActorBase() == WolfMateBase(); }
+        bool        InFollowerFaction(RE::Actor* a_actor)
+        {
+            auto* cf = RE::TESForm::LookupByID<RE::TESFaction>(kCurrentFollowerFaction);
+            return a_actor && cf && a_actor->IsInFaction(cf) && a_actor->GetFactionRank(cf, false) >= 0;
+        }
+        std::string WolfDisplayName()
+        {
+            if (g_q.stage[1] < 50) {
+                return "Wolf Pup";
+            }
+            return g_hunter.wolfName.empty() ? std::string("Camp Wolf") : g_hunter.wolfName;
+        }
+        bool CallFollowerScript(const char* a_fn, RE::Actor* a_arg)
+        {
+            auto*      q = RE::TESForm::LookupByID<RE::TESQuest>(kDialogueFollowerQuest);
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto*      policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            const auto handle = q && policy ? policy->GetHandleForObject(q->GetFormType(), q) : 0;
+            if (!handle) {
+                return false;
+            }
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            auto* args = a_arg ? RE::MakeFunctionArguments(static_cast<RE::TESObjectREFR*>(a_arg)) : RE::MakeFunctionArguments();
+            return vm->DispatchMethodCall(handle, "DialogueFollowerScript"sv, a_fn, args, cb);
+        }
+        void WolfJoin(RE::Actor* a_wolf)
+        {
+            if (!a_wolf) {
+                return;
+            }
+            g_hunter.wolfFollow = 1;
+            g_wolfMateCallAt = clock::now();
+            g_wolfHomeAt = {};
+            if (a_wolf->IsDisabled()) {
+                a_wolf->Enable(false);
+            }
+            if (CallFollowerScript("SetAnimal", a_wolf)) {
+                logger::info("Camp wolf: {:08X} follows you (DialogueFollowerScript.SetAnimal, the animal follower slot)", a_wolf->GetFormID());
+            } else {
+                a_wolf->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+                logger::warn("Camp wolf: DialogueFollowerScript.SetAnimal could not be called; {:08X} walks with you as a teammate only", a_wolf->GetFormID());
+            }
+        }
+        void WolfLeave(RE::Actor* a_wolf)
+        {
+            g_hunter.wolfFollow = 0;
+            g_wolfMateCallAt = clock::now();
+            g_wolfHomeAt = clock::now() + 8s;
+            if (!a_wolf) {
+                return;
+            }
+            if (InFollowerFaction(a_wolf) && CallFollowerScript("DismissAnimal", nullptr)) {
+                logger::info("Camp wolf: {:08X} dismissed (DialogueFollowerScript.DismissAnimal)", a_wolf->GetFormID());
+            }
+            a_wolf->GetActorRuntimeData().boolBits.reset(RE::Actor::BOOL_BITS::kPlayerTeammate);
+        }
         bool IsCampWolfBase(RE::Actor* a_wolf)
         {
-            auto* base = CampWolfBase();
+            auto* base = WantedWolfBase();  // 0.53.12: the companion record once the reward is earned
             return !base || base == f.encWolf || (a_wolf && a_wolf->GetActorBase() == base);
         }
         // An older save's camp wolf (placed from EncWolf, with its aggro radius) is replaced, where it stands, by a HW_CampWolf reference.
         RE::Actor* SwapToCampWolf(RE::Actor* a_old)
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
-            auto* base = CampWolfBase();
+            auto* base = WantedWolfBase();
             if (!a_old || !player || IsCampWolfBase(a_old) || !a_old->Is3DLoaded()) {
                 return a_old;
             }
@@ -568,10 +652,12 @@
             const std::string name = a_old->GetDisplayFullName() ? a_old->GetDisplayFullName() : "";
             w->SetPosition(a_old->GetPosition(), true);
             w->SetScale(a_old->GetScale());
-            if (!name.empty()) {
+            if (g_q.stage[1] >= 10) {
+                w->SetDisplayName(WolfDisplayName(), true);  // 0.53.12: its name, if you gave it one
+            } else if (!name.empty()) {
                 w->SetDisplayName(name, true);
             }
-            if (mate) {
+            if (mate && !IsWolfMate(w)) {
                 w->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
             }
             a_old->StopCombat();
@@ -582,7 +668,11 @@
             if (g_q.stage[1] >= 10) {
                 Alias(1, 0, w);
             }
-            logger::info("Camp wolf: {:08X} (EncWolf, aggro radius on) replaced by {:08X} (HW_CampWolf: no aggro radius, essential)", oldId, w->GetFormID());
+            logger::info("Camp wolf: {:08X} replaced by {:08X} ({})", oldId, w->GetFormID(),
+                IsWolfMate(w) ? "HW_CampWolfCompanion: the companion you can talk to" : "HW_CampWolf: no aggro radius, essential");
+            if (IsWolfMate(w) && g_hunter.wolfFollow) {
+                WolfJoin(w);  // 0.53.12: a wolf that was walking with you is now a real follower
+            }
             return w;
         }
         bool FightsUs(RE::Actor* a_wolf, RE::Actor* a_target)
@@ -638,7 +728,7 @@
                     ++removed;
                 }
             }
-            if (g_hunter.wolfFollow && g_q.stage[1] >= 100 && !a_pup->IsPlayerTeammate()) {  // 0.53.7: a following companion stays a teammate
+            if (g_hunter.wolfFollow && g_q.stage[1] >= 100 && !a_pup->IsPlayerTeammate() && !IsWolfMate(a_pup)) {  // 0.53.7 (0.53.12: a talkable wolf is the follower alias's)
                 a_pup->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
             }
             if (added || removed) {
@@ -831,7 +921,7 @@
             }
             w->Enable(false);
             w->SetScale(WolfScale());
-            w->SetDisplayName(g_q.stage[1] >= 50 ? "Camp Wolf" : "Wolf Pup", true);
+            w->SetDisplayName(WolfDisplayName(), true);  // 0.53.12: the name you gave it, else Camp Wolf (Wolf Pup while young)
             Calm(w);
             GuardPup(w, false);
             g_hunter.wolfStage = g_q.stage[1] >= 100 ? 4 : g_q.stage[1] >= 40 ? 3 : g_q.stage[1] >= 20 ? 2 : 1;
@@ -886,6 +976,19 @@
         // 0.53.7: the companion toggle after the quest (the Hearthward page and the wolf's actions)
         void SetWolfFollow(bool a_follow)
         {
+            if (auto* mw = LiveActor(g_hunter.wolfRef); mw && IsWolfMate(mw)) {  // 0.53.12: the real follower
+                if (a_follow) {
+                    WolfJoin(mw);
+                    if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && !mw->Is3DLoaded()) {
+                        mw->MoveTo(pl);  // from the Hearthward page while he is far away: he comes to you
+                    }
+                } else {
+                    WolfLeave(mw);
+                }
+                PublishLedger();
+                Notify(a_follow ? "The wolf walks with you." : "The wolf heads back to camp.");
+                return;
+            }
             g_hunter.wolfFollow = a_follow ? 1 : 0;
             if (auto* w = LiveActor(g_hunter.wolfRef)) {
                 if (a_follow) {
@@ -910,10 +1013,19 @@
             }
             g_q.packBond = 1;  // 0.52.0: "Orphans of the Pack earned" (Pack Bond's stats are gone; the camp wolf stays)
             Advance(1, 100);
-            PlaceQuestWolf();
+            PlaceQuestWolf();  // 0.53.12: now the companion record (HW_CampWolfCompanion), when Hearthward - Quests.esp is installed
+            if (auto* mw = LiveActor(g_hunter.wolfRef); mw && IsWolfMate(mw)) {
+                if (a_follow && !InFollowerFaction(mw) && clock::now() - g_wolfMateCallAt > 2s) {  // not already joined by the swap
+                    WolfJoin(mw);
+                } else if (!a_follow) {
+                    g_hunter.wolfFollow = 0;
+                }
+            }
             PublishLedger();
             Notify(std::string(g_hunter.wolfFollow ? "The wolf walks with you." : "The wolf keeps the camp.") +
-                   " Use the Hunter's Totem to carve its tier: then the gentle animals of Skyrim will not run from you, and the wolf can walk with you as your companion.");
+                   (WolfMateBase() ? " It is your companion now: talk to it to have it follow you, wait, carry things or go back to camp, and to give it a name."
+                                   : " It can walk with you as your companion.") +
+                   " Use the Hunter's Totem to carve its tier: then the gentle animals of Skyrim will not run from you.");
         }
         // 0.52.0: Pack Bond (+50 Health, +0.25 attack damage on the camp wolf while you were rested) is retired. A save that has it
         // applied right now takes it back once; the wolf itself stays.
@@ -2437,6 +2549,147 @@
             ApplyRewards(a_player);
             RackSync();
         }
+        // 0.53.12: the companion wolf's upkeep, once a second: its follower state follows the vanilla CurrentFollowerFaction (a follower
+        // framework or the vanilla 3-day wait can dismiss it too), a wolf dismissed away from the camp goes home (disabled until you are back
+        // at the camp, then it is at its den), its name stays on it, and the naming window opens once the dialogue that asked for it closed.
+        void WolfMateTick(RE::PlayerCharacter* a_player)
+        {
+            if (g_wolfNamePending) {
+                auto* ui = RE::UI::GetSingleton();
+                if (ui && !ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
+                    g_wolfNamePending = false;
+                    if (!::HW::Menu::OpenWolfName(g_hunter.wolfName)) {
+                        Notify("Naming your wolf needs SKSE Menu Framework.");
+                    }
+                }
+            }
+            auto* w = LiveActor(g_hunter.wolfRef);
+            if (!w || !IsWolfMate(w)) {
+                return;
+            }
+            const bool inParty = InFollowerFaction(w);
+            if (clock::now() - g_wolfMateCallAt > 5s && inParty != (g_hunter.wolfFollow != 0)) {
+                g_hunter.wolfFollow = inParty ? 1 : 0;
+                logger::info("Camp wolf: {:08X} {} (CurrentFollowerFaction)", w->GetFormID(), inParty ? "follows you" : "was dismissed");
+                if (!inParty) {
+                    w->GetActorRuntimeData().boolBits.reset(RE::Actor::BOOL_BITS::kPlayerTeammate);
+                    g_wolfHomeAt = clock::now() + 8s;
+                }
+                PublishLedger();
+            }
+            if (const auto want = WolfDisplayName(); !w->GetDisplayFullName() || want != w->GetDisplayFullName()) {
+                w->SetDisplayName(want, true);
+            }
+            if (g_hunter.wolfFollow) {
+                g_wolfHomeAt = {};
+                return;
+            }
+            if (g_wolfHomeAt != clock::time_point{} && clock::now() >= g_wolfHomeAt && !w->IsInCombat()) {
+                g_wolfHomeAt = {};
+                if (!w->IsDisabled() && !PlayerAtCamp(a_player, 1500.0f)) {
+                    w->Disable();
+                    logger::info("Camp wolf: {:08X} dismissed away from the camp: it goes home (back at its den when you are at the camp)", w->GetFormID());
+                }
+            }
+            if (w->IsDisabled() && g_camps[LKind()].active && PlayerAtCamp(a_player)) {
+                w->MoveTo(a_player);
+                w->SetPosition(CampPoint(-120.0f, 200.0f), true);
+                w->Enable(false);
+                logger::info("Camp wolf: {:08X} is back at its den", w->GetFormID());
+            }
+        }
+        void WolfTopicEnd(RE::FormID a_info, RE::Actor* a_speaker)
+        {
+            if (!a_speaker || !IsWolfMate(a_speaker)) {
+                return;
+            }
+            auto id = [](RE::FormID a_local) {
+                auto* f2 = QuestsForm(a_local);
+                return f2 ? f2->GetFormID() : 0;
+            };
+            if (a_info == id(kWolfInfoRecruit)) {
+                if (a_speaker->GetFormID() != g_hunter.wolfRef) {
+                    logger::warn("Camp wolf: {:08X} answered Follow me but the camp wolf is {:08X}", a_speaker->GetFormID(), g_hunter.wolfRef);
+                }
+                WolfJoin(a_speaker);
+                PublishLedger();
+            } else if (a_info == id(kWolfInfoDismiss)) {  // the vanilla fragment (DismissAnimal) did the rest
+                g_hunter.wolfFollow = 0;
+                g_wolfMateCallAt = clock::now();
+                g_wolfHomeAt = clock::now() + 8s;
+                a_speaker->GetActorRuntimeData().boolBits.reset(RE::Actor::BOOL_BITS::kPlayerTeammate);
+                logger::info("Camp wolf: {:08X} dismissed by talking to it", a_speaker->GetFormID());
+                PublishLedger();
+            } else if (a_info == id(kWolfInfoName)) {
+                g_wolfNamePending = true;
+                logger::info("Camp wolf: naming asked for");
+            } else if (a_info == id(kWolfInfoWait) || a_info == id(kWolfInfoFollow) || a_info == id(kWolfInfoRefuse)) {
+                logger::info("Camp wolf: line {:08X}", a_info);
+            }
+        }
+        void ApplyWolfName(std::string a_name)
+        {
+            std::string n;
+            for (const char ch : a_name) {
+                const auto u = static_cast<unsigned char>(ch);
+                if (u >= 0x20 && u != 0x7F) {
+                    n.push_back(ch);
+                }
+            }
+            const auto b = n.find_first_not_of(' ');
+            n = b == std::string::npos ? std::string() : n.substr(b, n.find_last_not_of(' ') - b + 1);
+            if (n.size() > 32) {  // cut on a UTF-8 character boundary
+                n.resize(32);
+                while (!n.empty() && (static_cast<unsigned char>(n.back()) & 0xC0) == 0x80) {
+                    n.pop_back();
+                }
+                if (!n.empty() && (static_cast<unsigned char>(n.back()) & 0xC0) == 0xC0) {
+                    n.pop_back();
+                }
+            }
+            g_hunter.wolfName = n;
+            if (auto* w = LiveActor(g_hunter.wolfRef); w && g_q.stage[1] >= 50) {
+                w->SetDisplayName(WolfDisplayName(), true);
+            }
+            logger::info("Camp wolf: named '{}'", n);
+            Notify(n.empty() ? std::string("Your wolf is the Camp Wolf again.") : std::format("Your wolf is called {} now.", n));
+        }
+        bool WolfNameable() { return WolfMateStage() && LiveActor(g_hunter.wolfRef) != nullptr; }
+        // 0.53.12: HW_CampWolfRace wears what WolfRace wears: it is added at load to every armor addon made for wolves (the skins), and takes
+        // the loaded WolfRace's skeleton and behavior paths, so the companion looks and moves as your wolves do (wolf replacers included).
+        void InitWolfMate()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* rf = QuestsForm(kWolfMateRace);
+            auto* mine = rf ? rf->As<RE::TESRace>() : nullptr;
+            auto* wolf = RE::TESForm::LookupByID<RE::TESRace>(kWolfRace);
+            if (!dh || !mine || !wolf) {
+                logger::info("Camp wolf: no HW_CampWolfRace (Hearthward - Quests.esp not loaded): the companion wolf walks with you as in 0.53.7");
+                return;
+            }
+            int n = 0;
+            for (auto* aa : dh->GetFormArray<RE::TESObjectARMA>()) {
+                if (!aa) {
+                    continue;
+                }
+                auto&      add = aa->additionalRaces;
+                const bool forWolf = aa->race == wolf || std::ranges::find(add, wolf) != add.end();
+                if (forWolf && aa->race != mine && std::ranges::find(add, mine) == add.end()) {
+                    add.push_back(mine);
+                    ++n;
+                }
+            }
+            for (std::size_t i = 0; i < RE::SEXES::kTotal; ++i) {
+                if (const char* m = wolf->skeletonModels[i].GetModel(); m && *m) {
+                    mine->skeletonModels[i].SetModel(m);
+                }
+                if (const char* m = wolf->behaviorGraphs[i].GetModel(); m && *m) {
+                    mine->behaviorGraphs[i].SetModel(m);
+                }
+            }
+            logger::info("Camp wolf: HW_CampWolfRace {:08X} added to {} wolf armor addon(s); skeleton {}", mine->GetFormID(), n,
+                mine->skeletonModels[0].GetModel() ? mine->skeletonModels[0].GetModel() : "");
+        }
         void LedgerTick(RE::PlayerCharacter* a_player)
         {
             if (auto* perk = Own<RE::BGSPerk>(kSneakBowPerk); perk && g_hunter.learned && !Settings::Get().prepareUninstall && !a_player->HasPerk(perk)) {
@@ -2451,7 +2704,11 @@
                 if (clock::now() - s_pupAt >= 1s) {
                     s_pupAt = clock::now();
                     GuardPup(RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef), true);
+                    WolfMateTick(a_player);  // 0.53.12
                 }
+            }
+            if (g_wolfNamePending && !g_hunter.wolfRef) {
+                g_wolfNamePending = false;
             }
             {
                 static auto s_calmAt = clock::now();

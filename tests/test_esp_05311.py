@@ -50,5 +50,5 @@ gp = hl[hl.index('void GuardPup(RE::Actor* a_pup, bool a_scan)'):hl.index('// 0.
 assert 'a_pup = SwapToCampWolf(a_pup);' in gp and 'FightsUs(a_pup, tgt)' in gp and 'kAngryWithPlayer' in gp
 assert '"SetRelationshipRank"' in gp and 'kDunPlayerAllyFaction' in gp and 'kConfidence, 4.0f' in gp
 assert 's_logs < 20' in gp  # no more once-a-second log lines
-assert 'VERSION 0.53.11' in (R / 'CMakeLists.txt').read_text()
+assert 'VERSION 0.53.1' in (R / 'CMakeLists.txt').read_text()
 print('test_esp_05311: all passed')

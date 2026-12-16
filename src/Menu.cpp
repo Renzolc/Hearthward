@@ -813,6 +813,35 @@ namespace HW::Menu
             }
         }
 
+        // 0.53.12: "Name your wolf", opened by the camp wolf's "I'm going to give you a name." line (and the Hearthward page's button)
+        MENU_WINDOW              s_wolfWin = nullptr;
+        std::array<char, 33>     s_wolfBuf{};
+        void __stdcall RenderWolfName()
+        {
+            auto* io = ImGui::GetIO();
+            const float sw = io ? io->DisplaySize.x : 1280.0f;
+            const float sh = io ? io->DisplaySize.y : 720.0f;
+            ImGui::SetNextWindowPos(ImGui::ImVec2{ sw * 0.5f, sh * 0.4f }, ImGui::ImGuiCond_Appearing, ImGui::ImVec2{ 0.5f, 0.5f });
+            if (ImGui::Begin("Name your wolf##HearthwardWolfName", nullptr, ImGui::ImGuiWindowFlags_NoCollapse | ImGui::ImGuiWindowFlags_AlwaysAutoResize | ImGui::ImGuiWindowFlags_NoSavedSettings)) {
+                ImGui::TextUnformatted("The wolf looks up at you. What will you call him?");
+                if (ImGui::IsWindowAppearing()) {
+                    ImGui::SetKeyboardFocusHere();
+                }
+                ImGui::SetNextItemWidth(320.0f);
+                const bool enter = ImGui::InputText("##wolfname", s_wolfBuf.data(), s_wolfBuf.size(), ImGui::ImGuiInputTextFlags_EnterReturnsTrue);
+                if (ImGui::Button("Name him") || enter) {
+                    Bundles::NameWolf(s_wolfBuf.data());
+                    s_wolfWin->IsOpen = false;
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel")) {
+                    s_wolfWin->IsOpen = false;
+                }
+                ImGui::TextDisabled("Leave it empty to call him Camp Wolf again.");
+            }
+            ImGui::End();
+        }
+
         // 0.17.0 #8: every site's ledger on one page (a main-thread snapshot from Sites, refreshed each second)
         void __stdcall RenderLedgers()
         {
@@ -872,6 +901,22 @@ namespace HW::Menu
                                 tasks->AddTask([a] { Bundles::QuestAction(a); });
                             }
                         }
+                    }
+                }
+                if (Bundles::CachedWolfNameable()) {  // 0.53.12 the camp wolf, your companion
+                    static std::array<char, 33> wolfName{};
+                    static std::string          shown;
+                    if (const auto cur = Bundles::CachedWolfName(); cur != shown) {
+                        shown = cur;
+                        std::snprintf(wolfName.data(), wolfName.size(), "%s", cur.c_str());
+                    }
+                    ImGui::TextWrapped("Your wolf (Orphans of the Pack) is a follower: talk to him to have him follow you, wait, carry things (trade) or go back to camp. "
+                                       "He takes the animal companion slot, so a follower can come along too.");
+                    ImGui::SetNextItemWidth(220.0f);
+                    ImGui::InputText("##wolfname", wolfName.data(), wolfName.size());
+                    ImGui::SameLine();
+                    if (ImGui::Button("Name the wolf")) {
+                        Bundles::NameWolf(wolfName.data());
                     }
                 }
                 if (Bundles::ElsaInstalled()) {  // 0.52.0: Hearthward - Quests.esp
@@ -1119,6 +1164,16 @@ namespace HW::Menu
         }
 
 
+    bool OpenWolfName(const std::string& a_current)
+    {
+        if (!s_wolfWin) {
+            return false;
+        }
+        std::snprintf(s_wolfBuf.data(), s_wolfBuf.size(), "%s", a_current.c_str());
+        s_wolfWin->IsOpen = true;
+        return true;
+    }
+
     void Register()
     {
         if (!SKSEMenuFramework::IsInstalled()) {
@@ -1136,6 +1191,7 @@ namespace HW::Menu
         SKSEMenuFramework::AddSectionItem("Advanced and Debug", RenderAdvanced);
         static auto* s_craftDesc = SKSEMenuFramework::AddHudElement(&RenderCraftDesc);
         (void)s_craftDesc;
+        s_wolfWin = SKSEMenuFramework::AddWindow(RenderWolfName, true);  // 0.53.12 (closed until the wolf is asked to take a name)
         logger::info("Registered the SKSE Menu Framework section 'Hearthward' (Camp and Building, Ward and Defense, Rest and Buffs, Lairs, Camp Styles, Mod Support, Status, Advanced and Debug)");
     }
 }

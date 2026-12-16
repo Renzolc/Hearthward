@@ -66,6 +66,9 @@ namespace HW::Bundles
     bool        ElsaInstalled();  // 0.52.0: Hearthward - Quests.esp is loaded
     std::string CachedHunterLedger();  // 0.52.0: the Hunter's Ledger (quests, counts, rewards); empty when the quests are off
     std::vector<std::string> CachedQuestActions();  // 0.53.3: the Hunter's Totem quests' actions (the wolf's), for the Quests page
+    bool        CachedWolfNameable();          // 0.53.12: the camp wolf is your companion (Orphans of the Pack done, Hearthward - Quests.esp)
+    std::string CachedWolfName();              // 0.53.12: the name you gave it ("" = Camp Wolf)
+    void        NameWolf(std::string a_name);  // 0.53.12: from any thread; "" gives back "Camp Wolf"
     void        QuestAction(const std::string& a_label);  // main thread: run one of them
     struct PitchedCamp  // 0.53.5 a pitched camp, for the Hearthward page's remote break-down
     {

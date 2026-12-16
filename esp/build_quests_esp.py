@@ -16,6 +16,19 @@ voice list, so the vanilla INFOs never answer for her. Her access to the followe
 her to PotentialFollowerFaction and PotentialMarriageFaction (rank Ally) once The Hunter's Apprentice is complete; the vanilla INFOs
 require the Amulet of Mara worn for the courting reaction, exactly as vanilla.
 
+0.53.12 the camp wolf as a real follower (once Orphans of the Pack is done):
+  0x900 RACE HW_CampWolfRace      a copy of vanilla WolfRace with Allow PC Dialogue on and Can't Open Doors off (vanilla DogCompanionRace
+                                  is the same kind of talkable copy of DogRace); the DLL adds it to every wolf armor addon at load, so it
+                                  looks as your wolf meshes do
+  0x901 NPC_ HW_CampWolfCompanion the grown camp wolf once it is your companion (HW_CampWolf, Hearthward.esp 0xC4F, with this race:
+                                  essential, unaggressive, never flees); the pup stays HW_CampWolf (not talkable, fed by activating it)
+  0x902 QUST HW_CampWolfDialogue (start game enabled)   0x903 DLBR HW_CampWolfNameBranch (top level)
+  0x904 DIAL HW_CampWolfName      "I'm going to give you a name." (the DLL opens the naming window)   0x905 DIAL HW_CampWolfHello (HELO)
+  0x910...  the wolf's INFOs: recruit / refused (DialogueFavorGenericFollowBranchTopic; no fragment: the DLL calls
+            DialogueFollowerScript.SetAnimal), then clones of the vanilla DogCompanionRace INFOs (dismiss, trade, follow, wait, favor; same
+            fragments, so DismissAnimal and the rest run as for a vanilla dog) whose race condition becomes "the speaker is
+            HW_CampWolfCompanion", then naming and the hellos. A wolf has no voice: each line plays a vanilla wolf sound (TRDT sound).
+
 Voice files: Sound/Voice/Hearthward - Quests.esp/HW_ElsaVoice/<stem>_<FormID>_1.fuz (tools/elsa_voice_jobs.py lists every line).
 usage: build_quests_esp.py out.esp [--jobs jobs.json]"""
 import json, struct, sys
@@ -32,6 +45,29 @@ ELSA = OWN | NPC
 FLST_VOICE = (0x0CCD78, 0x0D23AC)  # VoicesMarriageNeutral, VoicesFollowerNeutral
 F_CURRENT_FOLLOWER, F_POTENTIAL_FOLLOWER = 0x05C84E, 0x05C84D
 AV_WAITING = 95
+# 0.53.12 the camp wolf companion
+W_RACE, W_NPC, W_QUST, W_BRANCH, W_NAME, W_HELLO = 0x900, 0x901, 0x902, 0x903, 0x904, 0x905
+W_INFO_RECRUIT, W_INFO_REFUSE, W_INFO_CLONE, W_INFO_NAME, W_INFO_HELLO = 0x910, 0x911, 0x912, 0x917, 0x918
+WOLF = OWN | W_NPC
+WOLF_RACE_VANILLA, DOG_COMPANION_RACE, CR_DOG_VOICE = 0x01320A, 0x0F1AC4, 0x01F180
+F_PLAYER_ANIMAL_COUNT = 0x05C84A  # GLOB PlayerAnimalCount
+SND_BARK, SND_BREATHE = 0x10F685, 0x0E6532  # NPCWolfBark, NPCWolfBreathe (vanilla SNDR)
+# vanilla DogCompanionRace INFO -> the wolf's line (emotion, value, sound); FormIDs 0x912.. in this order
+WOLF_CLONES = [
+    ('05C827', "(The wolf whines softly, then lopes off toward camp.)", 4, 25, SND_BREATHE),          # dismiss
+    ('02CCC5', "(The wolf sits still while you look through what it carries.)", 0, 50, SND_BREATHE),  # trade
+    ('02CD25', "(The wolf's ears prick up and it bounds after you.)", 5, 50, SND_BARK),               # follow (after waiting)
+    ('05C83C', "(The wolf sits down and watches you, waiting.)", 0, 50, SND_BREATHE),                 # wait here
+    ('02708F', "(The wolf watches you closely, waiting for your command.)", 0, 50, SND_BREATHE),      # I need you to do something
+]
+WOLF_RECRUIT = ("(The wolf springs up and pads to your side, tail high.)", 5, 60, SND_BARK)
+WOLF_REFUSE = ("(The wolf looks at your other animal companion and settles back down.)", 0, 40, SND_BREATHE)
+WOLF_NAME = ("(The wolf tilts its head, listening.)", 0, 50, SND_BREATHE)
+WOLF_HELLO = [  # following and waiting / following / not following
+    ("(The wolf stays where you left it, ears up.)", 0, 50, SND_BREATHE),
+    ("(The wolf nudges your hand, ready to go.)", 5, 50, SND_BREATHE),
+    ("(The wolf lifts its head, and its tail thumps the ground.)", 5, 50, SND_BREATHE),
+]
 
 def stem(q, t):  # the voice file stem rule (validated on every vanilla voice file)
     if len(q) + len(t) > 25:
@@ -55,6 +91,42 @@ def dial(fid, edid, subtype, data, n_info, full=None):
     s = [sub('EDID', z(edid))] + ([sub('FULL', z(full))] if full else []) + [sub('PNAM', struct.pack('<f', 100.0)), sub('QNAM', struct.pack('<I', OWN | QUST_)),
          sub('DATA', data), sub('SNAM', subtype.encode()), sub('TIFC', struct.pack('<I', n_info))]
     return record('DIAL', OWN | fid, s)
+
+def wolf_trdt(emo, val, snd):  # no voice file: a vanilla wolf sound plays for the line; no emotion animation (a creature)
+    return sub('TRDT', struct.pack('<IIIB3sIB3s', emo, val, 0, 1, b'\0\0\0', snd, 0, b'\0\0\0'))
+
+def wolf_info(fid, line, conds, flags=0):
+    text, emo, val, snd = line
+    return record('INFO', OWN | fid, [sub('ENAM', struct.pack('<HH', flags, 0)), sub('CNAM', b'\0'), wolf_trdt(emo, val, snd), sub('NAM1', z(text)),
+                                       sub('NAM2', b'\0'), sub('NAM3', b'\0')] + conds)
+
+def wolf_race():
+    """HW_CampWolfRace: vanilla WolfRace (esp/wolfrace_vanilla.json, Skyrim.esm as shipped) with our EDID/FULL, no DESC text, Allow PC
+    Dialogue (0x200000) on and Can't Open Doors (0x100000) off, exactly the two flags that tell DogCompanionRace from DogRace."""
+    src = json.loads((HERE / 'wolfrace_vanilla.json').read_text())['subs']
+    out = []
+    for t, h in src:
+        d = bytes.fromhex(h)
+        if t == 'EDID': d = z('HW_CampWolfRace')
+        elif t == 'FULL': d = z('Wolf')
+        elif t == 'DESC': d = b'\0'
+        elif t == 'DATA':
+            b = bytearray(d); fl = struct.unpack_from('<I', b, 32)[0]
+            struct.pack_into('<I', b, 32, (fl | 0x200000) & ~0x100000); d = bytes(b)
+        out.append(sub(t, d))
+    return record('RACE', OWN | W_RACE, out)
+
+def wolf_npc():
+    """HW_CampWolfCompanion: Hearthward.esp's HW_CampWolf (esp/build_esp.py camp_wolf_subs) on HW_CampWolfRace, plus CurrentFollowerFaction
+    (rank -1, as vanilla followers) and PotentialFollowerFaction."""
+    out, last_snam = [], -1
+    for t, h in B.camp_wolf_subs():
+        if t == 'RNAM': h = struct.pack('<I', OWN | W_RACE).hex()
+        out.append((t, h))
+        if t == 'SNAM': last_snam = len(out)
+    out[last_snam:last_snam] = [('SNAM', struct.pack('<IB3x', F_CURRENT_FOLLOWER, 0xFF).hex()), ('SNAM', struct.pack('<IB3x', F_POTENTIAL_FOLLOWER, 0).hex())]
+    rec = B.npc_copy(W_NPC, 'HW_CampWolfCompanion', 'Camp Wolf', out, 1.0, 0x02 | 0x10 | 0x20, 2, 0)
+    return rec
 
 def npc(head_parts=(0x040228, 0x0E4DA1, 0x0EAA75, 0x0EC1B2)):
     """head_parts: eyes, brows, hair, marks; FormIDs as numbered in the plugin that holds the record."""
@@ -88,6 +160,8 @@ def build(jobs_out=None):
     lines = dict(D.FOLLOW); lines.update(D.MARRIAGE)
     used = set()
     dials = []
+    wolf_tmpl = {did: {i['fid']: i for i in e['infos']} for did, e in json.loads((HERE / 'quests_vanilla_wolf.json').read_text()).items()}
+    wolf_used = set()
     for did, e in sorted(van.items(), key=lambda kv: int(kv[0], 16)):
         recs = []
         for fid_hex, tmpl in ((i['fid'], i) for i in e['infos']):
@@ -111,9 +185,32 @@ def build(jobs_out=None):
             recs.append(record('INFO', OWN | fid, subs))
             if tmpl['has_resp']:
                 voice(e['quest'], e['edid'], fid, lines[fid_hex][0], lines[fid_hex][1], lines[fid_hex][2])
+        # 0.53.12 the camp wolf's INFOs under the same vanilla topic
+        if did == '0B0EE6':  # "Follow me. I need your help.": recruit (the DLL calls SetAnimal), or refused while another animal follows
+            base = [cond(72, WOLF, 0, 1), cond(71, F_CURRENT_FOLLOWER, 0, 0)]
+            recs.append(wolf_info(W_INFO_RECRUIT, WOLF_RECRUIT, base + [cond(74, F_PLAYER_ANIMAL_COUNT, 0, 0)]))
+            recs.append(wolf_info(W_INFO_REFUSE, WOLF_REFUSE, base + [cond(74, F_PLAYER_ANIMAL_COUNT, 1, 0)]))
+        for k, (vfid, text, emo, val, snd) in enumerate(WOLF_CLONES):
+            if vfid not in wolf_tmpl.get(did, {}):
+                continue
+            tmpl = wolf_tmpl[did][vfid]
+            subs, ci = [], -1
+            for t, h in tmpl['subs']:
+                d = bytes.fromhex(h)
+                if t == 'CTDA':
+                    ci += 1
+                    if ci == tmpl['voice_idx']:  # GetIsRace DogCompanionRace / GetIsVoiceType CrDogVoice -> the speaker is the camp wolf
+                        d = struct.pack('<B3sfHHIIIIi', d[0], b'\0\0\0', 1.0, 72, 0, WOLF, 0, 0, 0, -1)
+                elif t == 'TRDT':
+                    subs.append(wolf_trdt(emo, val, snd)); subs.append(sub('NAM1', z(text)))
+                    continue
+                subs.append(sub(t, d))
+            recs.append(record('INFO', OWN | (W_INFO_CLONE + k), subs))
+            wolf_used.add(vfid)
         dials.append((int(did, 16), record('DIAL', int(did, 16), [sub(t, bytes.fromhex(h)) for t, h in e['dial']]), recs))
     unused = set(lines) - used
     assert not unused, f'Elsa lines for INFOs that are not cloned: {sorted(unused)}'
+    assert wolf_used == {c[0] for c in WOLF_CLONES}, f'wolf clones missing: {sorted({c[0] for c in WOLF_CLONES} - wolf_used)}'
     # --- her own topics
     nxt[0] = 0x840
     own = []
@@ -132,6 +229,22 @@ def build(jobs_out=None):
     add(HIT, 'HW_ElsaDialogue', 'HW_ElsaHit', 'HIT_', bytes.fromhex('00031700'), D.HIT, lambda k: [])
     add(LESSON, 'HW_ElsaDialogue', 'HW_ElsaLesson', 'CUST', bytes.fromhex('00000000'), [D.LESSON[i] for i in (1, 2, 3, 4)],
         lambda k: [cond(74, OWN | GLOB_, 0, k + 1)])
+    # --- 0.53.12 the wolf's own topics (quest HW_CampWolfDialogue)
+    wq = OWN | W_QUST
+    name_dial = record('DIAL', OWN | W_NAME, [sub('EDID', z('HW_CampWolfName')), sub('FULL', z("I'm going to give you a name.")), sub('PNAM', struct.pack('<f', 100.0)),
+                       sub('BNAM', struct.pack('<I', OWN | W_BRANCH)), sub('QNAM', struct.pack('<I', wq)), sub('DATA', b'\0\0\0\0'), sub('SNAM', b'CUST'),
+                       sub('TIFC', struct.pack('<I', 1))])
+    name_info = wolf_info(W_INFO_NAME, WOLF_NAME, [cond(72, WOLF, 0, 1)], flags=0x0001)  # goodbye: the dialogue closes, the naming window opens
+    hello_dial = record('DIAL', OWN | W_HELLO, [sub('EDID', z('HW_CampWolfHello')), sub('PNAM', struct.pack('<f', 100.0)), sub('QNAM', struct.pack('<I', wq)),
+                        sub('DATA', bytes.fromhex('00074900')), sub('SNAM', b'HELO'), sub('TIFC', struct.pack('<I', len(WOLF_HELLO)))])
+    hconds = [[cond(14, AV_WAITING, 0, 1), cf(1)], [cf(1)], [cf(0)]]
+    hello_infos = [wolf_info(W_INFO_HELLO + k, line, [cond(72, WOLF, 0, 1)] + hconds[k]) for k, line in enumerate(WOLF_HELLO)]
+    own.append((OWN | W_NAME, name_dial, [name_info]))
+    own.append((OWN | W_HELLO, hello_dial, hello_infos))
+    branch = record('DLBR', OWN | W_BRANCH, [sub('EDID', z('HW_CampWolfNameBranch')), sub('QNAM', struct.pack('<I', wq)), sub('TNAM', struct.pack('<I', 0)),
+                    sub('DNAM', struct.pack('<I', 1)), sub('SNAM', struct.pack('<I', OWN | W_NAME))])
+    wquest = record('QUST', wq, [sub('EDID', z('HW_CampWolfDialogue')), sub('DNAM', struct.pack('<HBBII', 0x0011, 100, 0xFF, 0, 0)), sub('NEXT', b''),
+                                 sub('ANAM', struct.pack('<I', 0))])
     # --- non-dialogue records
     vtyp = record('VTYP', OWN | VTYP_, [sub('EDID', z('HW_ElsaVoice')), sub('DNAM', b'\x02')])  # female, no default dialogue
     otft = record('OTFT', OWN | OTFT_, [sub('EDID', z('HW_ElsaOutfit')), sub('INAM', b''.join(struct.pack('<I', f) for f in (0x10594B, 0x013910, 0x013912)))])
@@ -142,10 +255,11 @@ def build(jobs_out=None):
     dgroup = []
     for fid, drec, irecs in sorted(dials + own, key=lambda x: (x[0] >> 24, x[0] & 0xFFFFFF)):
         dgroup += [drec, grup(fid, irecs, 7)]
-    n_rec = 1 + 1 + 1 + 1 + 1 + sum(1 + len(i) for _, _, i in dials + own)
-    groups = [grup('NPC_', [npc()]), grup('VTYP', [vtyp]), grup('OTFT', [otft]), grup('GLOB', [glob]), grup('QUST', [qst]), grup('DIAL', dgroup)]
+    n_rec = 1 + 1 + 1 + 1 + 1 + sum(1 + len(i) for _, _, i in dials + own) + 4  # + RACE, wolf NPC_, wolf QUST, DLBR
+    groups = [grup('GLOB', [glob]), grup('RACE', [wolf_race()]), grup('NPC_', [npc(), wolf_npc()]), grup('VTYP', [vtyp]), grup('OTFT', [otft]),
+              grup('QUST', [qst, wquest]), grup('DLBR', [branch]), grup('DIAL', dgroup)]
     hdr = record('TES4', 0, [sub('HEDR', struct.pack('<fiI', 1.70, n_rec, 0x900)), sub('CNAM', z('Renzo')),
-                             sub('SNAM', z("Hearthward: Elsa Wolfsong, the Hunter's Apprentice (follower and wife).")), sub('MAST', z('Skyrim.esm')),
+                             sub('SNAM', z("Hearthward: Elsa Wolfsong, the Hunter's Apprentice (follower and wife), and the camp wolf as a follower you can name.")), sub('MAST', z('Skyrim.esm')),
                              sub('DATA', b'\0' * 8)], flags=0x200)
     data = hdr + b''.join(groups)
     B.esl_range_check(data)
