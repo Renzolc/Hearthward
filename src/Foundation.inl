@@ -1951,8 +1951,111 @@ void FoundRefit(std::uint32_t a_owner)
     FoundFitWards();
 }
 clock::time_point g_foundCheckAt{};
+// 0.53.14: when the camp goes up (pitched, pitched again, or loaded standing) the player can end up inside the raised
+// foundation: the dirt foundation or any other. The camp is laid in front of you, past the stairs' foot, but it is moved up to
+// 750 units for steep ground or 550 for something in the way, and indoors it can go at your own feet; a save loaded while you
+// stand in the camp puts the foundation's collision back around you. FoundLiftActors only runs when the parts are spawned, only
+// within the wall + 40, and lifts whoever stands there onto the top even when they are already on the stairs.
+// This check runs every frame while a camp stands (SlotsTick): only someone whose feet are below the surface they should stand
+// on is moved, straight up onto that surface (the floor inside the drum, the stair ramp on the stairs, the ground or a static
+// round it within the levelled disk and its ramp), a few units above it. Someone already on or above a surface is never moved,
+// and neither is anyone outside the camp's ground.
+void FoundFreeEmbedded(RE::PlayerCharacter* a_p)
+{
+    if (!a_p || a_p->IsDead() || !Bundles::CampStanding(4)) {
+        return;
+    }
+    // only while the camp's surfaces are settling and for 20 s after: a pitch, a re-pitch, a load, a foundation laid again
+    const auto now = clock::now();
+    const auto lately = [&](clock::time_point a_t) { return a_t != clock::time_point{} && now - a_t < 20s; };
+    if (!lately(g_foundSpawnedAt) && !(lately(g_surf.since) && g_surf.stage == 3) && g_surf.stage != 1 && g_surf.stage != 2) {
+        return;
+    }
+    if (SkyBuild::Terrain::Busy()) {
+        return;  // the ground is being reshaped: look once it is done
+    }
+    const auto it = g_found.find(CampOwner());
+    if (it == g_found.end() || !it->second.up) {
+        return;
+    }
+    const auto& s = it->second;
+    if (s.ws && s.ws != PlaceOf(a_p).id) {
+        return;  // another worldspace or cell
+    }
+    RE::Actor* who = a_p;
+    RE::NiPointer<RE::Actor> mount;
+    if (a_p->IsOnMount() && a_p->GetMount(mount) && mount) {
+        who = mount.get();  // the horse carries you
+    }
+    const auto  pos = who->GetPosition();
+    const float dx = pos.x - s.center.x, dy = pos.y - s.center.y, d = std::hypot(dx, dy);
+    const float R = FM::Radius(s.tier), Ro = Plinth::OuterRadius(R);
+    const float reach = s.plinth ? R + Plinth::kLevelMargin + Settings::Get().bundleRampUnits : R + 40.0f;
+    if (d > reach + 24.0f) {
+        return;
+    }
+    const float     kUnder = s.plinth ? 10.0f : 2.0f;  // feet this far under the surface: inside it, not standing on it
+    constexpr float kAbove = 4.0f;   // set down this far over the surface
+    const float     topZ = s.center.z + (s.plinth ? s.top : FM::kTopLift);
+    float       surface = std::numeric_limits<float>::quiet_NaN();
+    const char* where = "";
+    if (!s.plinth) {
+        if (d <= R && pos.z < topZ - 2.0f && pos.z > topZ - 200.0f) {
+            surface = topZ, where = "its floor";  // indoors: the floor lies kTopLift over the cave floor
+        }
+    } else if (d <= Ro) {
+        if (pos.z > topZ - Plinth::Depth(R)) {
+            surface = topZ, where = "its floor";
+        }
+    } else {
+        // on the stairs? (the mesh's own turn: its stairs run along its +y)
+        float stairYaw = 0.0f;
+        bool  haveYaw = false;
+        if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+            const auto mesh = ::HW::Integrations::LookupFormID(dh, FoundMeshOf(s.tier), "Hearthward.esp");
+            for (const auto id : s.parts) {
+                auto* r = Ref(id);
+                if (mesh && r && r->GetBaseObject() && r->GetBaseObject()->GetFormID() == mesh) {
+                    stairYaw = r->GetAngle().z, haveYaw = true;
+                    break;
+                }
+            }
+        }
+        bool onStairs = false;
+        if (haveYaw) {
+            const float sn = std::sin(stairYaw), cs = std::cos(stairYaw);
+            const float ly = dx * sn + dy * cs, lx = dx * cs - dy * sn;
+            const float hw = Plinth::StairHalfW(R);
+            if (std::abs(lx) <= hw + 8.0f && ly > Ro && ly <= Plinth::FootDist(R) + 8.0f) {
+                onStairs = true;
+                const float yL = Ro + Plinth::kLanding;
+                const float y0r = yL - 7.0f * Plinth::kStepRun / Plinth::kStepRise;  // where the collision ramp starts (RAMP_DROP 7)
+                const float yEnd = Plinth::FootDist(R);
+                const float t = std::clamp((ly - y0r) / std::max(yEnd - y0r, 1.0f), 0.0f, 1.0f);
+                surface = topZ - t * (Plinth::kStairDrop + 7.0f);
+                where = "its stairs";
+            }
+        }
+        if (!onStairs && d <= reach && s.leveled) {
+            // the ground round the foundation (and its stair cheeks): the highest land or static there
+            const float from = std::max(pos.z, topZ) + 160.0f;
+            const auto  hits = Ground::CastDown(RE::NiPoint3{ pos.x, pos.y, from }, from - (pos.z - 300.0f), 4);
+            if (!hits.empty()) {
+                surface = hits.front().z, where = "the ground round it";
+            }
+        }
+    }
+    if (!std::isfinite(surface) || pos.z >= surface - kUnder) {
+        return;
+    }
+    const float was = pos.z;
+    who->SetPosition(RE::NiPoint3{ pos.x, pos.y, surface + kAbove }, true);
+    logger::info("Foundation: {} was inside {} ({:.0f} from the centre, feet {:.0f} under it); set on top at {:.0f}",
+        who == a_p ? "you" : "your mount", where, d, surface - was, surface + kAbove);
+}
 void FoundTick(bool a_campUp, clock::time_point a_now)
 {
+    FoundFreeEmbedded(RE::PlayerCharacter::GetSingleton());  // 0.53.14: every frame (before the 3 s gate)
     if (a_now < g_foundCheckAt) {
         return;
     }
