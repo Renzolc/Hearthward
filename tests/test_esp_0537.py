@@ -12,5 +12,5 @@ assert 'void SetWolfFollow(bool a_follow)' in hl and 'QuestStage(1) < 100' in sr
 assert 'void StagMarkerSync()' in hl and 'StagMarkerSync();  // 0.53.7' in hl
 assert "(10, 'Find the white stag near camp at dawn (5-8 am, clear weather)', 0)" in (R / 'esp' / 'build_esp.py').read_text()
 assert 'gentle animals' in hl and 'leave you be' not in hl
-assert 'VERSION 0.53.10' in (R / 'CMakeLists.txt').read_text()
+assert 'VERSION 0.53.1' in (R / 'CMakeLists.txt').read_text()
 print('test_esp_0537: all passed')

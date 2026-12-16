@@ -518,33 +518,121 @@
             }
         }
         // 0.53.6 (Renzo, 7:10 and 7:20 PM: "make the pup essential also dont make anything hostile towards it", "make it so the pup isnt hostile"):
-        // the camp wolf (pup and grown) is essential and protected on its reference (the shared EncWolf record is left alone: wild wolves
-        // stay mortal), is not hostile itself (Aggression 0 Unaggressive, Confidence 0 Cowardly, out of the wolf, predator and bandit
-        // factions, in the player's, the followers' and the friend factions), and whatever has it as a combat target is called off.
-        // Applied at every placement and every Ledger tick, so a save from before it is covered on load. All vanilla Skyrim.esm forms.
+        // the camp wolf (pup and grown) is essential and protected, is not hostile itself, and whatever has it as a combat target is called off.
+        // 0.53.11 (Renzo, Dec 16, 2:25 PM: "the wolf pup is attacking me again"): the cause was the EncWolf record itself. Its AI data has
+        // Aggro Radius Behavior on (warn/attack 2000, attack 1500): an actor with it attacks any Neutral or Enemy that comes inside the attack
+        // radius whatever its Aggression, and Aggression is already 0 on EncWolf, so 0.53.6's "Aggression 0" changed nothing. Only Cowardly
+        // (0.53.6, Confidence 0: cowardly actors never fight) kept it from attacking, and 0.53.8 went back to Average so it would stop running
+        // off. Aggro radius is a base-record setting, not an actor value, so a reference edit cannot turn it off. The camp wolf now has its own
+        // record, HW_CampWolf (Hearthward.esp 0xC4F, an EncWolf copy): no aggro radius, Aggression 0, Confidence Foolhardy (never flees),
+        // Helps Allies, essential, in PlayerFaction / DunPlayerAllyFaction (Ally of the player) / CreatureFriendFaction / PredatorFriendFaction,
+        // in no wolf, predator or creature faction. A camp wolf from an older save (an EncWolf reference) is swapped for one at load.
         void KeepWolfNearCamp(RE::Actor* a_wolf);
         inline std::atomic<RE::FormID> g_campWolfId{ 0 };  // 0.53.8: the camp wolf, for the flee hook
         constexpr RE::FormID kPredatorFaction = 0x02E893, kBanditFaction = 0x01BCC0, kBanditFriendFaction = 0x044EF6, kPredatorFriendFaction = 0x0D263E,
-                             kCreatureFriendFaction = 0x0D25A6, kPlayerFollowerFaction = 0x084D1B;
+                             kCreatureFriendFaction = 0x0D25A6, kPlayerFollowerFaction = 0x084D1B, kCreatureFaction = 0x000013,
+                             kSprigganPredatorFaction = 0x03E093, kDunPlayerAllyFaction = 0x05A1A4, kCurrentFollowerFaction = 0x05C84E;
+        constexpr RE::FormID kCampWolf = 0xC4F;  // 0.53.11: HW_CampWolf (esp/build_esp.py camp_wolf_subs)
+        RE::TESNPC* CampWolfBase()
+        {
+            static bool warned = false;
+            if (auto* n = Own<RE::TESNPC>(kCampWolf)) {
+                return n;
+            }
+            if (!warned) {
+                warned = true;
+                logger::warn("Camp wolf: HW_CampWolf (Hearthward.esp 0xC4F) not found; the camp wolf falls back to EncWolf");
+            }
+            return f.encWolf;
+        }
+        bool IsCampWolfBase(RE::Actor* a_wolf)
+        {
+            auto* base = CampWolfBase();
+            return !base || base == f.encWolf || (a_wolf && a_wolf->GetActorBase() == base);
+        }
+        // An older save's camp wolf (placed from EncWolf, with its aggro radius) is replaced, where it stands, by a HW_CampWolf reference.
+        RE::Actor* SwapToCampWolf(RE::Actor* a_old)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* base = CampWolfBase();
+            if (!a_old || !player || IsCampWolfBase(a_old) || !a_old->Is3DLoaded()) {
+                return a_old;
+            }
+            auto ref = player->PlaceObjectAtMe(base, true);
+            auto* w = ref ? ref->As<RE::Actor>() : nullptr;
+            if (!w) {
+                return a_old;
+            }
+            const auto oldId = a_old->GetFormID();
+            const bool mate = a_old->IsPlayerTeammate();
+            const std::string name = a_old->GetDisplayFullName() ? a_old->GetDisplayFullName() : "";
+            w->SetPosition(a_old->GetPosition(), true);
+            w->SetScale(a_old->GetScale());
+            if (!name.empty()) {
+                w->SetDisplayName(name, true);
+            }
+            if (mate) {
+                w->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+            }
+            a_old->StopCombat();
+            RE::FormID oid = oldId;
+            Unplace(oid);
+            g_hunter.wolfRef = w->GetFormID();
+            g_campWolfId = w->GetFormID();
+            if (g_q.stage[1] >= 10) {
+                Alias(1, 0, w);
+            }
+            logger::info("Camp wolf: {:08X} (EncWolf, aggro radius on) replaced by {:08X} (HW_CampWolf: no aggro radius, essential)", oldId, w->GetFormID());
+            return w;
+        }
+        bool FightsUs(RE::Actor* a_wolf, RE::Actor* a_target)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!a_target) {
+                return false;
+            }
+            if (a_target == player || a_target->IsPlayerTeammate()) {
+                return true;
+            }
+            if (auto* cf = RE::TESForm::LookupByID<RE::TESFaction>(kCurrentFollowerFaction); cf && a_target->IsInFaction(cf)) {
+                return true;
+            }
+            return false;
+        }
         void GuardPup(RE::Actor* a_pup, bool a_scan)
         {
             if (!a_pup || a_pup->IsDeleted() || a_pup->IsDead(false)) {
                 return;
             }
+            if (!IsCampWolfBase(a_pup)) {
+                a_pup = SwapToCampWolf(a_pup);  // 0.53.11 (an EncWolf reference from an older save)
+            }
             g_campWolfId = a_pup->GetFormID();
+            static int s_logs = 0;  // 0.53.11: these lines printed every second in 0.53.10; now the first 20 of each run
+            const bool log = s_logs < 20;
             auto& rt = a_pup->GetActorRuntimeData();
             if (!rt.boolFlags.all(RE::Actor::BOOL_FLAGS::kEssential) || !rt.boolFlags.all(RE::Actor::BOOL_FLAGS::kProtected)) {
                 rt.boolFlags.set(RE::Actor::BOOL_FLAGS::kEssential, RE::Actor::BOOL_FLAGS::kProtected);
-                logger::info("Pup: {:08X} is essential and protected", a_pup->GetFormID());
+                if (log) {
+                    ++s_logs;
+                    logger::info("Pup: {:08X} is essential and protected (the flags were off; base {})", a_pup->GetFormID(), IsCampWolfBase(a_pup) ? "HW_CampWolf" : "EncWolf");
+                }
+            }
+            if (rt.boolFlags.any(RE::Actor::BOOL_FLAGS::kAngryWithPlayer, RE::Actor::BOOL_FLAGS::kAttackOnSight)) {
+                rt.boolFlags.reset(RE::Actor::BOOL_FLAGS::kAngryWithPlayer, RE::Actor::BOOL_FLAGS::kAttackOnSight);
+                if (log) {
+                    ++s_logs;
+                    logger::info("Pup: {:08X} was angry with you / attack-on-sight; cleared", a_pup->GetFormID());
+                }
             }
             int added = 0, removed = 0;
-            for (const auto id : { kPlayerFaction, kPlayerFollowerFaction, kCreatureFriendFaction, kPredatorFriendFaction, kBanditFriendFaction }) {
+            for (const auto id : { kPlayerFaction, kDunPlayerAllyFaction, kCreatureFriendFaction, kPredatorFriendFaction }) {
                 if (auto* fa = RE::TESForm::LookupByID<RE::TESFaction>(id); fa && !a_pup->IsInFaction(fa)) {
                     a_pup->AddToFaction(fa, 0);
                     ++added;
                 }
             }
-            for (const auto id : { kWolfFaction, kPredatorFaction, kBanditFaction }) {
+            for (const auto id : { kWolfFaction, kPredatorFaction, kBanditFaction, kCreatureFaction, kSprigganPredatorFaction }) {
                 if (auto* fa = RE::TESForm::LookupByID<RE::TESFaction>(id); fa && a_pup->IsInFaction(fa)) {
                     Native(a_pup, "Actor", "RemoveFromFaction", fa);
                     ++removed;
@@ -554,41 +642,56 @@
                 a_pup->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
             }
             if (added || removed) {
-                logger::info("Pup: {:08X} joined {} friend faction(s), left {} wolf/predator/bandit faction(s)", a_pup->GetFormID(), added, removed);
+                logger::info("Pup: {:08X} joined {} friend/ally faction(s), left {} wolf/predator/creature/bandit faction(s)", a_pup->GetFormID(), added, removed);
+            }
+            {
+                static RE::FormID s_ranked = 0;  // once per reference and run: the player is its Ally (relationship rank 3)
+                if (s_ranked != a_pup->GetFormID()) {
+                    s_ranked = a_pup->GetFormID();
+                    Native(a_pup, "Actor", "SetRelationshipRank", static_cast<RE::Actor*>(RE::PlayerCharacter::GetSingleton()), static_cast<std::int32_t>(3));
+                }
             }
             auto* av = a_pup->AsActorValueOwner();
-            // 0.53.8 (Renzo, Dec 16, 10:08 AM: "the wolf keeps running away from the camp, keep him near"): 0.53.6 made it Cowardly
-            // (Confidence 0), and a cowardly actor runs from whatever threatens it. Average confidence (2): it stays, and Aggression 0
-            // still keeps it from attacking.
-            if (av->GetActorValue(RE::ActorValue::kAggression) != 0.0f || av->GetActorValue(RE::ActorValue::kConfidence) != 2.0f) {
+            // 0.53.8 (Renzo, Dec 16, 10:08 AM: "the wolf keeps running away from the camp, keep him near"): not Cowardly. 0.53.11: Foolhardy (4,
+            // never flees), as on HW_CampWolf; with no aggro radius and Aggression 0 it never starts a fight. A Calm or Frenzy effect on it
+            // changes these for a while; they are put back once a second.
+            if (av->GetActorValue(RE::ActorValue::kAggression) != 0.0f || av->GetActorValue(RE::ActorValue::kConfidence) != 4.0f) {
                 av->SetActorValue(RE::ActorValue::kAggression, 0.0f);  // Unaggressive
-                av->SetActorValue(RE::ActorValue::kConfidence, 2.0f);  // Average: does not flee
-                logger::info("Pup: {:08X} aggression 0 (unaggressive), confidence 2 (average, does not flee)", a_pup->GetFormID());
+                av->SetActorValue(RE::ActorValue::kConfidence, 4.0f);  // Foolhardy: never flees
+                if (log) {
+                    ++s_logs;
+                    logger::info("Pup: {:08X} aggression 0 (unaggressive), confidence 4 (foolhardy, never flees)", a_pup->GetFormID());
+                }
             }
             KeepWolfNearCamp(a_pup);
-            if (!a_scan) {
-                if (a_pup->IsInCombat()) {
-                    a_pup->StopCombat();
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto  tgtPtr = rt.currentCombatTarget.get();
+            auto* tgt = tgtPtr.get();
+            // a fight with a wild animal or a bandit is left alone (it defends itself and you); one with you or a follower is stopped
+            if (a_pup->IsInCombat() && (FightsUs(a_pup, tgt) || (player && a_pup->IsHostileToActor(player)))) {
+                a_pup->StopCombat();
+                static int s_fights = 0;
+                if (s_fights++ < 20 || s_fights % 60 == 0) {
+                    logger::info("Pup: {:08X} was in combat with {} {:08X} ({} time(s) this run); stopped", a_pup->GetFormID(), tgt ? tgt->GetDisplayFullName() : "nobody",
+                        tgt ? tgt->GetFormID() : 0, s_fights);
                 }
+            }
+            if (!a_scan) {
                 return;
             }
             const auto self = a_pup->GetHandle();
             int        called = 0;
             if (auto* pl = RE::ProcessLists::GetSingleton()) {
                 pl->ForEachHighActor([&](RE::Actor* a) {
-                    if (a && a != a_pup && !a->IsDead(false) && a->GetActorRuntimeData().currentCombatTarget == self) {
-                        a->StopCombat();
+                    if (a && a != a_pup && !a->IsDead(false) && a->GetActorRuntimeData().currentCombatTarget == self && FightsUs(a_pup, a)) {
+                        a->StopCombat();  // a follower after the camp wolf
                         ++called;
                     }
                     return RE::BSContainer::ForEachResult::kContinue;
                 });
             }
-            if (a_pup->IsInCombat() || a_pup->IsHostileToActor(RE::PlayerCharacter::GetSingleton())) {
-                a_pup->StopCombat();
-                logger::info("Pup: {:08X} was in combat; stopped", a_pup->GetFormID());
-            }
             if (called) {
-                logger::info("Pup: {} actor(s) called off the pup", called);
+                logger::info("Pup: {} of your follower(s) called off the pup", called);
             }
         }
         // 0.52.0: the Ledger runs at the Hunter's Camp if one stands (older saves), else at your camp (every site's basic camp)
@@ -685,10 +788,23 @@
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto& c = g_camps[LKind()];
-            if (!player || !c.active || !f.encWolf || g_q.stage[1] < 10) {
+            if (!player || !c.active || !CampWolfBase() || g_q.stage[1] < 10) {
                 return;
             }
             auto* w = LiveActor(g_hunter.wolfRef);
+            if (w && !IsCampWolfBase(w)) {  // 0.53.11: an EncWolf camp wolf from an older save
+                const auto follow = g_hunter.wolfFollow;
+                auto* nw = SwapToCampWolf(w);
+                if (nw == w) {  // not loaded: placed fresh below
+                    RE::FormID oid = g_hunter.wolfRef;
+                    Unplace(oid);
+                    g_hunter.wolfRef = 0;
+                    w = nullptr;
+                } else {
+                    w = nw;
+                }
+                g_hunter.wolfFollow = follow;
+            }
             RE::NiPoint3 pos;
             if (g_q.stage[1] < 20) {  // still wary: at the tree line, closer every day it is fed
                 const float a = c.heading + std::numbers::pi_v<float> * 0.5f;  // behind the camp
@@ -700,7 +816,7 @@
                 pos = CampPoint(-120.0f, 200.0f);  // the den
             }
             if (!w) {
-                auto ref = player->PlaceObjectAtMe(f.encWolf, true);
+                auto ref = player->PlaceObjectAtMe(CampWolfBase(), true);  // 0.53.11: HW_CampWolf, not EncWolf
                 w = ref ? ref->As<RE::Actor>() : nullptr;
                 if (!w) {
                     return;

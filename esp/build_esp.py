@@ -32,7 +32,8 @@ File-local IDs (index 01 = this plugin):
                     persistent), LCTN HW_BaseLocation1-3 0xC06-0xC08 (LocTypePlayerHouse), PACK sleep/eat/sandbox near
                     each anchor 0xC09-0xC11, QUST HW_Residents 0xC12 (30 aliases), GLOB HW_Base* 0xC13-0xC19, MISC
                     tokens 0xC1A-0xC1E and COBJ 0xC1F-0xC23 (Hall, Wings, double/child/follower bed). 0xC24-0xC3F free.
-  0xC40-0xC4F       0.18.0 planned features (esp/sites_data.PF_BLOCK): 0xC40 SPEL HW_TrophyWall (+ MGEF 0xC41; one shared
+  0xC4F       NPC_  HW_CampWolf (0.53.11): the camp wolf, an EncWolf copy without its aggro radius (hunter_090_records)
+  0xC40-0xC4E       0.18.0 planned features (esp/sites_data.PF_BLOCK): 0xC40 SPEL HW_TrophyWall (+ MGEF 0xC41; one shared
                     rested spell, the DLL sets its magnitude), 0xC42-0xC48 QUST HW_<Site>Q6_*: the follow-up ledger entries
   (0.33.0) the building menu's keywords, GLOBs, kit MISCs and recipes take ids from the free pool: esp/build_menu_records.py,
               allocation kept in esp/build_ids.json.
@@ -845,6 +846,30 @@ ENCELK = [('EDID', ''), ('OBND', 'daff75ff000026008b00b300'), ('ACBS', '48000000
 
 GREYMANTLE = [x for x in ENCWOLF if x != ('SNAM', '91e6030000000000')]  # 0.52.0: not in WolfFaction (0x03E691): it stays hostile
 
+# 0.53.11: HW_CampWolf (0xC4F), the Orphans of the Pack camp wolf (pup and grown) and the Night Wolf site pet. An EncWolf copy (same race,
+# look, sounds, stats) with: Aggro Radius Behavior OFF (EncWolf's is on, warn/attack 2000, attack 1500: an actor with it attacks any Neutral
+# or Enemy inside the attack radius whatever its Aggression, which is how the 0.53.8+ pup came to attack the player), Aggression 0,
+# Confidence 4 Foolhardy (never flees), Assistance 1 Helps Allies; essential (ACBS 0x02), unique, not respawning; factions PlayerFaction,
+# DunPlayerAllyFaction (Ally of PlayerFaction), CreatureFriendFaction and PredatorFriendFaction instead of Creature/Predator/
+# SprigganPredator/Wolf.
+CAMPWOLF_ID = 0xC4F
+CAMPWOLF_FACTIONS = (0x000DB1, 0x05A1A4, 0x0D25A6, 0x0D263E)
+def camp_wolf_subs():
+    out, done = [], False
+    for tag, data in ENCWOLF:
+        if tag == 'SNAM':
+            if not done:
+                out += [('SNAM', struct.pack('<IB3x', fa, 0).hex()) for fa in CAMPWOLF_FACTIONS]
+                done = True
+            continue
+        if tag == 'AIDT':
+            b = bytearray(bytes.fromhex(data))
+            b[0], b[1], b[5], b[6] = 0, 4, 1, 0  # aggression, confidence, assistance, aggro radius behavior
+            struct.pack_into('<III', b, 8, 0, 0, 0)  # warn, warn/attack, attack radii
+            data = b.hex()
+        out.append((tag, data))
+    return out
+
 
 def hunter_090_records():
     g = lq_glob_ids()
@@ -859,7 +884,8 @@ def hunter_090_records():
     actis = [acti(0xF48, 'HW_ClawMarkedTree', 'Claw-marked Stump', 'Landscape\\Trees\\TreePineForestStump02A.nif', (-80, -80, -10, 80, 80, 140), 'Examine')]
     # Greymantle: unique, levelled to the player (PC level mult 1.0, min 6), 1.35 scale. White Stag: unique, protected (DLL lifts it on "Hunt").
     npcs = [npc_copy(0xF50, 'HW_Greymantle', 'Greymantle', GREYMANTLE, 1.35, 0x20 | 0x10 | 0x80, 1000, 6),
-            npc_copy(0xF51, 'HW_WhiteStag', 'White Stag', ENCELK, 1.1, 0x20 | 0x10 | 0x800, 4, 0)]
+            npc_copy(0xF51, 'HW_WhiteStag', 'White Stag', ENCELK, 1.1, 0x20 | 0x10 | 0x800, 4, 0),
+            npc_copy(CAMPWOLF_ID, 'HW_CampWolf', 'Camp Wolf', camp_wolf_subs(), 1.0, 0x02 | 0x10 | 0x20, 2, 0)]  # 0.53.11
     return qs, perks + r_perks, mgefs, spels + r_spels, globs, miscs, actis + r_actis, npcs
 
 def esl_range_check(data):

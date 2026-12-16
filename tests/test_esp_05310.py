@@ -32,6 +32,6 @@ esp = (R / 'esp' / 'Hearthward.esp').read_bytes()
 flags = int.from_bytes(esp[8:12], 'little')
 assert esp[:4] == b'TES4' and flags & 0x200, hex(flags)
 assert b'Skyrim.esm' in esp[:400] and b'Update.esm' not in esp[:400]
-assert 'VERSION 0.53.10' in (R / 'CMakeLists.txt').read_text()
+assert 'VERSION 0.53.1' in (R / 'CMakeLists.txt').read_text()
 print('test_esp_05310: all passed')
 

@@ -73,7 +73,7 @@ inline constexpr PetKind kPets[kTypes] = {
     { {}, nullptr, 1.0f, nullptr },
     { {}, nullptr, 1.0f, nullptr },
     { {}, nullptr, 1.0f, nullptr },
-    { { "Skyrim.esm", 0x023ABE }, "Night Wolf", 0.9f, "The night wolf pads over and leans against your leg." },                  // EncWolf (NPC_)
+    { { "Hearthward.esp", 0xC4F }, "Night Wolf", 0.9f, "The night wolf pads over and leans against your leg." },                // 0.53.11: HW_CampWolf (EncWolf copy without its aggro radius)
     { {}, nullptr, 1.0f, nullptr },
     { { "Skyrim.esm", 0x0829B3 }, "Sanctuary Fox", 1.0f, "The fox circles your feet, tail high." },                             // EncFox (NPC_)
     { { "Skyrim.esm", 0x04359C }, "Bastion Goat", 1.0f, "The goat bleats and butts your hand, looking for a treat." },           // EncGoatDomestic (NPC_)

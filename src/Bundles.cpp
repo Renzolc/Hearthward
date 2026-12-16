@@ -775,6 +775,7 @@ namespace HW::Bundles
         bool         LedgerOnActivate(RE::TESObjectREFR* a_ref);
         void         LedgerTick(RE::PlayerCharacter* a_player);
         void         GuardPup(RE::Actor* a_pup, bool a_scan);  // 0.53.6 (HunterLedger.inl)
+        RE::TESNPC*  CampWolfBase();                             // 0.53.11 (HunterLedger.inl): HW_CampWolf, else EncWolf
         void         UseTotem();         // 0.53.0 the Hunter's Totem
         void         OpenQuestActions();
         std::uint8_t TotemLevel();
@@ -2841,7 +2842,7 @@ namespace HW::Bundles
             auto& c = g_camps[kHunter];
             auto pos = Local(c.center, c.heading, -120.0f, 200.0f);
             pos.z = c.groundZ + 4.0f;
-            auto ref = player->PlaceObjectAtMe(f.encWolf, false);
+            auto ref = player->PlaceObjectAtMe(CampWolfBase(), false);  // 0.53.11: HW_CampWolf (no aggro radius), not EncWolf
             auto* wolf = ref ? ref->As<RE::Actor>() : nullptr;
             if (!wolf) {
                 Notify("The wolf would not come.");

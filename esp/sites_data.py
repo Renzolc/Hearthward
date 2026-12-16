@@ -1509,7 +1509,7 @@ def check():
             errs.append(f"{key} {f['name']}: follow-up rewards are points, items or provisions")
     if set(FOLLOWUP) != set(ENABLED) or set(RAIDS) != set(ENABLED) or set(DREAMS) != set(ENABLED) or set(TROPHY_AT) != set(ENABLED):
         errs.append('0.18.0 tables must cover every enabled site')
-    if PF_BLOCK['followup_quest'] + len(ENABLED) > 0xC50:
+    if PF_BLOCK['followup_quest'] + len(ENABLED) > 0xC4F:  # 0.53.11: 0xC4F is HW_CampWolf (build_esp.py)
         errs.append('planned-features block overflow')
     sb = SEASON_BLOCK  # 0.18.1
     if len(SEASONS) != 4 or sb['spell'] + 4 > sb['mgef'] or sb['mgef'] + 4 > sb['site_here'] or len(SEASON_MONTHS) != 12:
