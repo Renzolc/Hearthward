@@ -20,6 +20,8 @@
 #include "Arrange.h"
 #include "Sounds.h"
 #include <set>
+#include <atomic>
+#include <mutex>
 #include <cstdlib>
 #include "BundleLayouts.h"
 #include <map>
@@ -2882,7 +2884,7 @@ namespace HW::Bundles
                 OpenQuestActions();  // keep the camp / walk with me
                 return;
             }
-            if (!Settings::Get().wolfFollow) {
+            if (!Settings::Get().wolfFollow && QuestStage(1) < 100) {  // 0.53.7: once Orphans of the Pack is done the wolf is your companion and follows when asked
                 Notify("The wolf rests by its den.");
                 return;
             }
@@ -5182,6 +5184,8 @@ namespace HW::Bundles
             }
         }
     }
+
+    void InstallPreyCalm() { PreyCalmInstall(); }  // 0.53.7 (HunterLedger.inl, anonymous namespace)
 
     void OnGameReady()
     {

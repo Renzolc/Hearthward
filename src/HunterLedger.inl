@@ -356,8 +356,40 @@
                 q->ForceRefIntoAlias(a_alias, a_ref);
             }
         }
+        std::vector<RE::TESObjectREFR*> RackRefs();
+        // 0.53.7 (Renzo, 7:35 PM: "add a quest marker for the white stag"): the White Stag's "Stag" alias (0) holds the stag while it is out,
+        // else the camp's Hunter's Totem (the spawn area: it comes at dawn 80-150 m from camp). Every objective of the quest points at it.
+        void StagMarkerSync()
+        {
+            const auto s = g_q.stage[3];
+            auto*      q = QuestOf(3);
+            if (!q || !QuestsOn() || s < 10 || s >= 100 || !q->IsRunning()) {
+                return;
+            }
+            RE::TESObjectREFR* want = nullptr;
+            if (auto* stag = LiveActor(g_q.stag); stag && !stag->IsDeleted() && !stag->IsDisabled()) {
+                want = stag;
+            } else {
+                const auto racks = RackRefs();
+                want = racks.empty() ? nullptr : racks.front();
+            }
+            RE::TESObjectREFR* have = nullptr;
+            {
+                RE::BSReadLockGuard l(q->aliasAccessLock);
+                if (const auto it = q->refAliasMap.find(0); it != q->refAliasMap.end()) {
+                    have = it->second.get().get();
+                }
+            }
+            if (want && have != want) {
+                q->ForceRefIntoAlias(0, want);
+                logger::info("Ledger: White Stag marker -> {:08X} ({})", want->GetFormID(), want == Ref(g_q.stag) ? "the stag" : "the camp's Hunter's Totem");
+            }
+        }
         void RefillAliases(std::int32_t a_q)  // 0.53.5: a quest reset or restarted gets its marker target back
         {
+            if (a_q == 3) {
+                StagMarkerSync();  // 0.53.7
+            }
             if (a_q == 1 && g_hunter.wolfRef) {
                 if (auto* w = RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef); w && !w->IsDeleted()) {
                     if (auto* q = QuestOf(1); q && q->IsRunning()) {
@@ -513,6 +545,9 @@
                     Native(a_pup, "Actor", "RemoveFromFaction", fa);
                     ++removed;
                 }
+            }
+            if (g_hunter.wolfFollow && g_q.stage[1] >= 100 && !a_pup->IsPlayerTeammate()) {  // 0.53.7: a following companion stays a teammate
+                a_pup->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
             }
             if (added || removed) {
                 logger::info("Pup: {:08X} joined {} friend faction(s), left {} wolf/predator/bandit faction(s)", a_pup->GetFormID(), added, removed);
@@ -687,9 +722,24 @@
             }
             PlaceQuestWolf();
         }
+        // 0.53.7: the companion toggle after the quest (the Hearthward page and the wolf's actions)
+        void SetWolfFollow(bool a_follow)
+        {
+            g_hunter.wolfFollow = a_follow ? 1 : 0;
+            if (auto* w = LiveActor(g_hunter.wolfRef)) {
+                if (a_follow) {
+                    w->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+                } else {
+                    w->GetActorRuntimeData().boolBits.reset(RE::Actor::BOOL_BITS::kPlayerTeammate);
+                }
+                GuardPup(w, false);
+            }
+            logger::info("Ledger: the camp wolf {}", a_follow ? "walks with you" : "stays at camp");
+            Notify(a_follow ? "The wolf walks with you." : "The wolf stays at camp.");
+        }
         void SettleWolf(bool a_follow)
         {
-            g_hunter.wolfFollow = (a_follow && Settings::Get().wolfFollow) ? 1 : 0;
+            g_hunter.wolfFollow = a_follow ? 1 : 0;  // 0.53.7: the grown wolf can always walk with you (part of the reward)
             if (auto* w = LiveActor(g_hunter.wolfRef)) {
                 if (g_hunter.wolfFollow) {
                     w->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
@@ -702,7 +752,7 @@
             PlaceQuestWolf();
             PublishLedger();
             Notify(std::string(g_hunter.wolfFollow ? "The wolf walks with you." : "The wolf keeps the camp.") +
-                   " Use the Hunter's Totem to carve its tier: then the wild wolves of Skyrim will leave you be.");
+                   " Use the Hunter's Totem to carve its tier: then the gentle animals of Skyrim will not run from you, and the wolf can walk with you as your companion.");
         }
         // 0.52.0: Pack Bond (+50 Health, +0.25 attack damage on the camp wolf while you were rested) is retired. A save that has it
         // applied right now takes it back once; the wolf itself stays.
@@ -839,6 +889,7 @@
         void OnStagChoice(std::uint8_t a_button);
         void StagUpkeep(RE::PlayerCharacter* a_player)
         {
+            StagMarkerSync();  // 0.53.7: keeps the marker on the stag, or on the camp while it is away (also repairs an existing save)
             const auto s = g_q.stage[3];
             if (s < 10 || s >= 100) {
                 return;
@@ -1818,7 +1869,7 @@
         const char* RewardText(std::uint8_t a_slot)
         {
             switch (a_slot) {
-            case kSlotOrphans:    return "Orphans of the Pack: wild wolves leave you be (Greymantle, werewolves and quest wolves do not; a wolf you attack fights back)";
+            case kSlotOrphans:    return "Orphans of the Pack: gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) do not run from you, unless you attack one; the wolf pup stays as your companion and can walk with you";
             case kSlotBeast:      return "Ghost Step: Sneak +10";
             case kSlotWhiteStag:  return g_q.stagReward == 1 ? "Stag's Blessing: health regenerates 15% faster outdoors" : "White Stag's Vigor: Health +50";
             case kSlotSabreCat:   return "Sabre's Bite: critical hits do 15% more damage";
@@ -1871,6 +1922,106 @@
                 }
             }
         }
+        // 0.53.7 (Renzo, 7:31 PM: "change it so that non hostile animals such as foxes, deer, rabbits, do not run from you automatically"):
+        // Orphans of the Pack, once its tier is on the Hunter's Totem: passive wildlife (deer, elk, foxes, hares, goats, horkers, cows,
+        // chickens; not mudcrabs, skeevers or predators) no longer flees from you on sight. Actor::InitiateFlee is hooked on the Character
+        // vtable: a flee from the player (or a follower) by such an animal is dropped unless the player hit that animal or another passive
+        // animal within 3000 units in the last 60 seconds. Nothing is written to any animal record; they never turn hostile.
+        namespace PreyCalm
+        {
+            inline std::atomic<bool>          g_on{ false };
+            inline std::mutex                 g_mu;
+            struct Scare { RE::FormID id; RE::NiPoint3 pos; std::chrono::steady_clock::time_point at; };
+            inline std::vector<Scare>         g_scares;
+            inline std::unordered_set<RE::FormID> g_races;
+            constexpr auto  kScareFor = 60s;
+            constexpr float kScareNear = 3000.0f;
+            inline bool IsPrey(RE::Actor* a_a)
+            {
+                auto* race = a_a ? a_a->GetRace() : nullptr;
+                return race && g_races.contains(race->GetFormID());
+            }
+            inline bool Scared(RE::Actor* a_a)
+            {
+                const auto now = std::chrono::steady_clock::now();
+                std::lock_guard l(g_mu);
+                std::erase_if(g_scares, [&](const Scare& s) { return now - s.at > kScareFor; });
+                for (const auto& s : g_scares) {
+                    if (s.id == a_a->GetFormID() || s.pos.GetDistance(a_a->GetPosition()) < kScareNear) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            inline void OnHit(RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_cause)
+            {
+                if (!g_on || !a_target || !a_cause) {
+                    return;
+                }
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                auto* c = a_cause->As<RE::Actor>();
+                if (!player || !(a_cause == player || (c && c->IsPlayerTeammate()))) {
+                    return;
+                }
+                auto* t = a_target->As<RE::Actor>();
+                if (!t || !IsPrey(t)) {
+                    return;
+                }
+                std::lock_guard l(g_mu);
+                std::erase_if(g_scares, [&](const Scare& s) { return s.id == t->GetFormID(); });
+                g_scares.push_back({ t->GetFormID(), t->GetPosition(), std::chrono::steady_clock::now() });
+            }
+            struct FleeHook
+            {
+                static void Thunk(RE::Actor* a_this, RE::TESObjectREFR* a_fleeRef, bool a_runOnce, bool a_knows, bool a_combatMode, RE::TESObjectCELL* a_cell,
+                    RE::TESObjectREFR* a_ref, float a_from, float a_to)
+                {
+                    if (g_on && a_this && a_fleeRef && IsPrey(a_this)) {
+                        auto* player = RE::PlayerCharacter::GetSingleton();
+                        auto* f = a_fleeRef->As<RE::Actor>();
+                        const bool fromYou = a_fleeRef == player || (f && f->IsPlayerTeammate());
+                        if (fromYou && !a_this->IsHostileToActor(player) && !Scared(a_this)) {
+                            static std::atomic<int> logged{ 0 };
+                            if (logged.fetch_add(1) < 12) {
+                                logger::info("Orphans of the Pack: {:08X} ({}) did not flee from you", a_this->GetFormID(), a_this->GetDisplayFullName());
+                            }
+                            return;
+                        }
+                    }
+                    func(a_this, a_fleeRef, a_runOnce, a_knows, a_combatMode, a_cell, a_ref, a_from, a_to);
+                }
+                static inline REL::Relocation<decltype(Thunk)> func;
+            };
+            struct HitSink final : RE::BSTEventSink<RE::TESHitEvent>
+            {
+                RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_e, RE::BSTEventSource<RE::TESHitEvent>*) override
+                {
+                    if (a_e) {
+                        OnHit(a_e->target.get(), a_e->cause.get());
+                    }
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+            };
+            inline HitSink g_hitSink;
+            inline void Install()
+            {
+                auto* dh = RE::TESDataHandler::GetSingleton();
+                for (const auto id : { 0x0CF89Bu, 0x0131EDu, 0x109C7Cu, 0x06DC99u, 0x0131FAu, 0x06FC4Au, 0x0131FCu, 0x04E785u, 0x0A919Du }) {  // Deer, Elk, Fox, Hare, Goat, GoatDomestic, Horker, Cow, Chicken
+                    if (dh) {
+                        if (const auto r = ::HW::Integrations::LookupFormID(dh, id, "Skyrim.esm")) {
+                            g_races.insert(r);
+                        }
+                    }
+                }
+                REL::Relocation<std::uintptr_t> vt{ RE::VTABLE_Character[0] };
+                FleeHook::func = vt.write_vfunc(0xDD, FleeHook::Thunk);
+                if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
+                    holder->AddEventSink<RE::TESHitEvent>(&g_hitSink);
+                }
+                logger::info("Orphans of the Pack: calm wildlife hook installed ({} prey races)", g_races.size());
+            }
+        }
+        void PreyCalmInstall() { PreyCalm::Install(); }
         // Orphans of the Pack: PlayerFaction and WolfFaction are friends (the vanilla Faction natives, saved with the game and set
         // again after every load). Greymantle is not in WolfFaction (esp); werewolves have their own faction; a wolf a quest holds in
         // an alias is taken out of WolfFaction while it is loaded, so it stays what its quest made it.
@@ -1932,15 +2083,23 @@
                     a_player->RemovePerk(perk);
                 }
             }
-            const bool truce = !un && g_q.packBond && Mounted(kSlotOrphans);
-            if (truce != (g_q.orphansSet != 0) || (truce && !g_q.orphansSession)) {
-                SetWolfTruce(truce);
-                g_q.orphansSet = truce ? 1 : 0;
-                g_q.orphansSession = true;
+            // 0.53.7: the wild-wolf truce is replaced by the calm wildlife reward. A save that has the truce on (orphansSet, and the
+            // PlayerFaction / WolfFaction friendship saved with the game) has it taken back once: neutral both ways, as vanilla.
+            if (g_q.orphansSet) {
+                SetWolfTruce(false);
+                g_q.orphansSet = 0;
+                // quest wolves the truce took out of WolfFaction go back into it
+                if (auto* wf = RE::TESForm::LookupByID<RE::TESFaction>(kWolfFaction); wf && !g_q.questWolves.empty()) {
+                    for (const auto id : g_q.questWolves) {
+                        if (auto* w = RE::TESForm::LookupByID<RE::Actor>(id); w && !w->IsInFaction(wf)) {
+                            w->AddToFaction(wf, 0);
+                        }
+                    }
+                    g_q.questWolves.clear();
+                }
+                logger::info("Ledger: the wild-wolf truce is retired; PlayerFaction / WolfFaction are neutral again");
             }
-            if (truce) {
-                QuestWolvesHostile(a_player);
-            }
+            PreyCalm::g_on = !un && g_q.packBond && Mounted(kSlotOrphans);
         }
         void Mount(std::uint8_t a_slot)
         {
@@ -2203,9 +2362,10 @@
             }
             if (g_q.stage[1] == 50) {
                 add("Wolf: keep the camp", [] { SettleWolf(false); });
-                if (Settings::Get().wolfFollow) {
-                    add("Wolf: walk with me", [] { SettleWolf(true); });
-                }
+                add("Wolf: walk with me", [] { SettleWolf(true); });  // 0.53.7
+            }
+            if (g_q.stage[1] >= 100 && LiveActor(g_hunter.wolfRef)) {  // 0.53.7 the companion: follow or stay, any time
+                add(g_hunter.wolfFollow ? "Wolf: stay at camp" : "Wolf: walk with me", [] { SetWolfFollow(!g_hunter.wolfFollow); });
             }
             if (g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)) {
                 add("Call the wolf", [] { CallWolf(); });
@@ -2243,9 +2403,10 @@
             }
             if (g_q.stage[1] == 50) {
                 add("Wolf: keep the camp", [] { SettleWolf(false); });
-                if (Settings::Get().wolfFollow) {
-                    add("Wolf: walk with me", [] { SettleWolf(true); });
-                }
+                add("Wolf: walk with me", [] { SettleWolf(true); });  // 0.53.7
+            }
+            if (g_q.stage[1] >= 100 && LiveActor(g_hunter.wolfRef)) {  // 0.53.7 the companion: follow or stay, any time
+                add(g_hunter.wolfFollow ? "Wolf: stay at camp" : "Wolf: walk with me", [] { SetWolfFollow(!g_hunter.wolfFollow); });
             }
             if (labels.size() < 5 && g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)) {
                 add("Call the wolf", [] { CallWolf(); });
@@ -2256,7 +2417,7 @@
         std::string OfferText(std::int32_t a_q)
         {
             static constexpr const char* k[6] = { "",
-                "Orphans of the Pack\n\nA wolf pup watches the camp from the tree line. Win its trust with food over three days, see it through a night at camp, then raise it.\n\nReward, once its tier is on the Hunter's Totem: wild wolves leave you be.",
+                "Orphans of the Pack\n\nA wolf pup watches the camp from the tree line. Win its trust with food over three days, see it through a night at camp, then raise it.\n\nReward, once its tier is on the Hunter's Totem: gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) no longer run from you, unless you attack one, and the wolf pup stays as your companion and can walk with you.",
                 "Beast of the Hunt\n\nSomething big is killing at the edge of the marches. Hunt 8 wolves and their scars will show you where its trail starts.\n\nReward, once Greymantle's head is on the Hunter's Totem: Ghost Step, Sneak +10.",
                 "The White Stag\n\nA white stag is seen near camp at dawn, in clear weather. Stalk it unseen and decide its fate.\n\nSpare it: Stag's Blessing, health regenerates 15% faster outdoors. Hunt it: its skull on the totem and White Stag's Vigor, Health +50.",
                 "The Sabre Cat Pair\n\nSabre cats run in pairs, and some mates are white. Hunt a sabre cat and a snowy sabre cat, then mount their teeth on the totem.\n\nReward: Sabre's Bite, critical hits do 15% more damage.",

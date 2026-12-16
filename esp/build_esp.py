@@ -770,7 +770,7 @@ QUESTS = [
         (30, 'The pup comes into camp now. If I sleep at camp with it close by, it should stay.', False),
         (40, 'The pup stayed the night and follows me around camp. It needs feeding while it grows.', False),
         (50, "The wolf is fully grown. I should decide at the Hunter's Totem where it belongs.", False),
-        (100, "The wolf has a home with me. Its tier belongs on the Hunter's Totem at camp: once it is carved, the wild wolves of Skyrim will leave me be.", True)],
+        (100, "The wolf has a home with me. Its tier belongs on the Hunter's Totem at camp: once it is carved, the gentle animals of Skyrim will not run from me, and the wolf will walk with me as my companion.", True)],
      [(10, "Feed the pup on three different days (<Global=HW_LQ_PupFeeds>/3, at the Hunter's Totem)", 0), (20, 'Let the pup come into camp', 0),
       (30, 'Sleep at camp with the pup nearby', 0), (40, 'Feed the young wolf on five different days (<Global=HW_LQ_GrowFeeds>/5)', 0),
       (50, "Decide the wolf's place (Hunter's Totem)", 0)], ['Wolf', 'HuntersTotem'], False, ['HW_LQ_PupFeeds', 'HW_LQ_GrowFeeds']),
@@ -792,7 +792,7 @@ QUESTS = [
         (40, 'I have chosen to hunt the white stag.', False),
         (100, "I let the white stag go. Once I record it on the Hunter's Totem, Stag's Blessing is mine: my wounds close 15% faster outdoors.", True),
         (110, "The white stag is mine. Its skull belongs on the Hunter's Totem: mounted there, White Stag's Vigor gives me 50 more health.", True)],
-     [(10, 'Find the white stag near camp at dawn (5-8 am, clear weather)', None), (20, 'Stalk the white stag without being seen', 0),
+     [(10, 'Find the white stag near camp at dawn (5-8 am, clear weather)', 0),  # 0.53.7: marker on the stag, or on the camp while it is not out (20, 'Stalk the white stag without being seen', 0),
       (30, "Decide the white stag's fate", 0), (40, 'Hunt the white stag', 0)], ['Stag'], False, []),
     (0xF03, 'HW_Q4_SabreCatPair', 'The Sabre Cat Pair', [
         (10, 'Hunters say sabre cats run in pairs, and that some mates are white. A sabre cat and a snowy one would make a fine pair on the totem.', False),

@@ -144,6 +144,7 @@ namespace HW::Bundles
     std::vector<HuntUp>     HunterUpgrades();
     bool                    BuildHunterUpgrade(std::int32_t a_bit, std::string& a_msg);  // takes materials and kills; true when built now
     std::vector<RE::FormID> HunterUpgradeForms(std::int32_t a_bit);                      // base forms of its layout pieces
+    void                    InstallPreyCalm();  // 0.53.7 Orphans of the Pack: passive wildlife no longer flees from you (HunterLedger.inl)
     void                    GrantHunterRest();  // the Hunter's rested buff (slept at your camp with Hunter pieces placed)
     bool                    AtYourCamp(RE::PlayerCharacter* a_player);  // 0.33.1: standing camp or a founded base
     bool                    AddonStanding(RE::TESBoundObject* a_base);  // a built add-on of this form stands at a camp or base

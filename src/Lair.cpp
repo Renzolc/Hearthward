@@ -2140,6 +2140,7 @@ namespace HW::Lair
         ::HW::Integrations::LogState();  // 0.50.0: which supported mods are here, which are switched off
         Shrines::Install();
         Missives::Install();  // 0.51.0
+        Bundles::InstallPreyCalm();  // 0.53.7
         g_m0Spell = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, kM0Spell, kPlugin);
         g_defs.clear();
         for (const auto& L : Layouts::kLairs) {
