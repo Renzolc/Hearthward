@@ -772,6 +772,7 @@ namespace HW::Bundles
         void         LedgerOnSkinned(RE::FormID a_corpse);
         bool         LedgerOnActivate(RE::TESObjectREFR* a_ref);
         void         LedgerTick(RE::PlayerCharacter* a_player);
+        void         GuardPup(RE::Actor* a_pup, bool a_scan);  // 0.53.6 (HunterLedger.inl)
         void         UseTotem();         // 0.53.0 the Hunter's Totem
         void         OpenQuestActions();
         std::uint8_t TotemLevel();
@@ -2860,6 +2861,7 @@ namespace HW::Bundles
                 wolf->StopCombat();
             }
             g_hunter.wolfRef = wolf->GetFormID();
+            GuardPup(wolf, false);  // 0.53.6
             g_hunter.wolfStage = a_pup ? 1 : 4;
             g_hunter.wolfFollow = 0;
             Notify(a_pup ? "A wolf pup stays by the den." : (Settings::Get().wolfFollow ? "A wolf companion stays by the den. Activate it to follow." : "A wolf rests by the den."));

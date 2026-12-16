@@ -490,6 +490,7 @@ namespace HW::Arrange
 
         // Havok ray straight down, skipping the piece itself (as the 0.26.0 snap pass does); a_ground (0.36.3) also looks past every
         // other camp piece (built or laid by the layout), so a bedroll under the lean-to stands on the ground, not on its logs
+        std::unordered_set<RE::FormID> g_rayIgnore;  // 0.53.6: refs a floor ray looks past (the totem's plinth and its dressing)
         bool RayDown(RE::TESObjectREFR* a_skip, RE::TESObjectCELL* a_cell, const RE::NiPoint3& a_from, float a_len, float& a_hitZ, bool a_ground = false)
         {
             auto* world = a_cell ? a_cell->GetbhkWorld() : nullptr;
@@ -513,7 +514,8 @@ namespace HW::Arrange
                 const float z = from.z - (from.z - (a_from.z - a_len)) * pick.rayOutput.hitFraction;
                 auto*       hitRef = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
                 const bool campPiece = a_ground && hitRef && (g_free.contains(hitRef->GetFormID()) || g_reg.contains(hitRef->GetFormID()));
-                if ((!a_skip || hitRef != a_skip) && !campPiece) {
+                const bool ignored = hitRef && g_rayIgnore.contains(hitRef->GetFormID());
+                if ((!a_skip || hitRef != a_skip) && !campPiece && !ignored) {
                     a_hitZ = z;
                     return true;
                 }

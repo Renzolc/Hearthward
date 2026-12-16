@@ -20,7 +20,7 @@ int main()
         // makes room for the totem (its 142 slot is free)
         const auto  tp = TotemSlot::EdgeTotem(Plinth::InnerRadius(R), 180.0f);
         const auto  bp = TotemSlot::EdgeBoard(Plinth::InnerRadius(R), 180.0f);
-        if (tp.deg != 0.0f || bp.deg != 270.0f || std::hypot(tp.x, tp.y) + TotemSlot::kPlinthHalfY > Plinth::InnerRadius(R) || std::abs(bp.y) > 0.5f || bp.x >= 0.0f) {
+        if (tp.deg != 0.0f || bp.deg != 270.0f || std::hypot(TotemSlot::kPlinthHalfX, std::hypot(tp.x, tp.y) + TotemSlot::kPlinthHalfY) > Plinth::InnerRadius(R) - TotemSlot::kEdgeMargin + 0.5f || std::hypot(TotemSlot::kBoardHalfLen, std::hypot(bp.x, bp.y) + TotemSlot::kBoardBack) > Plinth::InnerRadius(R) - TotemSlot::kEdgeMargin + 0.5f || std::abs(bp.y) > 0.5f || bp.x >= 0.0f) {
             ++fails;
         }
         auto        fixed = kFixed;

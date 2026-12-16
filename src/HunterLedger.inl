@@ -484,6 +484,70 @@
                 a_actor->StopCombat();
             }
         }
+        // 0.53.6 (Renzo, 7:10 and 7:20 PM: "make the pup essential also dont make anything hostile towards it", "make it so the pup isnt hostile"):
+        // the camp wolf (pup and grown) is essential and protected on its reference (the shared EncWolf record is left alone: wild wolves
+        // stay mortal), is not hostile itself (Aggression 0 Unaggressive, Confidence 0 Cowardly, out of the wolf, predator and bandit
+        // factions, in the player's, the followers' and the friend factions), and whatever has it as a combat target is called off.
+        // Applied at every placement and every Ledger tick, so a save from before it is covered on load. All vanilla Skyrim.esm forms.
+        constexpr RE::FormID kPredatorFaction = 0x02E893, kBanditFaction = 0x01BCC0, kBanditFriendFaction = 0x044EF6, kPredatorFriendFaction = 0x0D263E,
+                             kCreatureFriendFaction = 0x0D25A6, kPlayerFollowerFaction = 0x084D1B;
+        void GuardPup(RE::Actor* a_pup, bool a_scan)
+        {
+            if (!a_pup || a_pup->IsDeleted() || a_pup->IsDead(false)) {
+                return;
+            }
+            auto& rt = a_pup->GetActorRuntimeData();
+            if (!rt.boolFlags.all(RE::Actor::BOOL_FLAGS::kEssential) || !rt.boolFlags.all(RE::Actor::BOOL_FLAGS::kProtected)) {
+                rt.boolFlags.set(RE::Actor::BOOL_FLAGS::kEssential, RE::Actor::BOOL_FLAGS::kProtected);
+                logger::info("Pup: {:08X} is essential and protected", a_pup->GetFormID());
+            }
+            int added = 0, removed = 0;
+            for (const auto id : { kPlayerFaction, kPlayerFollowerFaction, kCreatureFriendFaction, kPredatorFriendFaction, kBanditFriendFaction }) {
+                if (auto* fa = RE::TESForm::LookupByID<RE::TESFaction>(id); fa && !a_pup->IsInFaction(fa)) {
+                    a_pup->AddToFaction(fa, 0);
+                    ++added;
+                }
+            }
+            for (const auto id : { kWolfFaction, kPredatorFaction, kBanditFaction }) {
+                if (auto* fa = RE::TESForm::LookupByID<RE::TESFaction>(id); fa && a_pup->IsInFaction(fa)) {
+                    Native(a_pup, "Actor", "RemoveFromFaction", fa);
+                    ++removed;
+                }
+            }
+            if (added || removed) {
+                logger::info("Pup: {:08X} joined {} friend faction(s), left {} wolf/predator/bandit faction(s)", a_pup->GetFormID(), added, removed);
+            }
+            auto* av = a_pup->AsActorValueOwner();
+            if (av->GetActorValue(RE::ActorValue::kAggression) != 0.0f || av->GetActorValue(RE::ActorValue::kConfidence) != 0.0f) {
+                av->SetActorValue(RE::ActorValue::kAggression, 0.0f);  // Unaggressive
+                av->SetActorValue(RE::ActorValue::kConfidence, 0.0f);  // Cowardly: it backs off, never attacks
+                logger::info("Pup: {:08X} aggression 0 (unaggressive), confidence 0 (cowardly)", a_pup->GetFormID());
+            }
+            if (!a_scan) {
+                if (a_pup->IsInCombat()) {
+                    a_pup->StopCombat();
+                }
+                return;
+            }
+            const auto self = a_pup->GetHandle();
+            int        called = 0;
+            if (auto* pl = RE::ProcessLists::GetSingleton()) {
+                pl->ForEachHighActor([&](RE::Actor* a) {
+                    if (a && a != a_pup && !a->IsDead(false) && a->GetActorRuntimeData().currentCombatTarget == self) {
+                        a->StopCombat();
+                        ++called;
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+            if (a_pup->IsInCombat() || a_pup->IsHostileToActor(RE::PlayerCharacter::GetSingleton())) {
+                a_pup->StopCombat();
+                logger::info("Pup: {:08X} was in combat; stopped", a_pup->GetFormID());
+            }
+            if (called) {
+                logger::info("Pup: {} actor(s) called off the pup", called);
+            }
+        }
         // 0.52.0: the Ledger runs at the Hunter's Camp if one stands (older saves), else at your camp (every site's basic camp)
         std::int32_t LKind() { return g_camps[kHunter].active ? kHunter : kNeutral; }
         RE::NiPoint3 CampPoint(float a_x, float a_y)
@@ -573,6 +637,7 @@
             w->SetScale(WolfScale());
             w->SetDisplayName(g_q.stage[1] >= 50 ? "Camp Wolf" : "Wolf Pup", true);
             Calm(w);
+            GuardPup(w, false);
             g_hunter.wolfStage = g_q.stage[1] >= 100 ? 4 : g_q.stage[1] >= 40 ? 3 : g_q.stage[1] >= 20 ? 2 : 1;
             Alias(1, 0, w);
             const auto wp = w->GetPosition();
@@ -1976,6 +2041,13 @@
                 a_player->RemoveSpell(qb);  // 0.52.0: retired (the rewards are permanent once mounted on the Trophy Rack)
             }
             RackTick(a_player);
+            if (g_hunter.wolfRef) {
+                static auto s_pupAt = clock::now();
+                if (clock::now() - s_pupAt >= 1s) {
+                    s_pupAt = clock::now();
+                    GuardPup(RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef), true);
+                }
+            }
             SyncCatsEyePower(a_player);
             PackBondUpkeep();
             if (!QuestsOn()) {
