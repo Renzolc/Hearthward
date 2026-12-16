@@ -33,6 +33,9 @@
 //    fugitives, thieves and vampires), so Missives' own quest puts its note into the camp board, exactly as a town board fills. Jobs
 //    other mods' boards already show are left alone. If a job's board alias or note ended up elsewhere, the board is forced into the
 //    alias and the note is moved into the board (ObjectReference.AddItem, as Missives' own scripts do).
+//    0.53.6: a camp board fills to iMissiveBoardMax (4) every time (no per-job chance); when the hold's jobs are all out on a town board
+//    and not yet taken, the camp board takes over the ones still waiting (its alias, the note moved in); an empty board is tried again
+//    every 30 s you stand at it. The hold is the board's location, else where you stand, else the last hold seen: never the nearest town.
 //  * The hold is the camp's: the location the board stands in, walked up to its hold (Whiterun Hold ... Winterhold, Solstheim).
 // 0.53.4 for any mod that fills Missive Boards: HW_CampMissiveBoards (FormList, Hearthward.esp 0xE1D, filled at run time) lists the
 // camp boards; send "Hearthward_RefreshMissiveBoard" from a camp board (Form.SendModEvent) to have Hearthward refresh it (src/Missives.cpp).

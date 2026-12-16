@@ -48,6 +48,7 @@ namespace HW::Missives
         RE::TESBoundObject*                           g_board{ nullptr };
         std::array<RE::FormID, std::size(kHolds)>     g_holdLoc{};
         bool                                          g_resolved{ false };
+        std::unordered_map<RE::FormID, std::chrono::steady_clock::time_point> g_tried;  // 0.53.6 last attempt (not saved)
         std::unordered_map<RE::FormID, float>         g_lastPost;  // camp board ref -> game day it last posted (co-save)
         std::int32_t                                  g_lastHold{ -1 };  // the hold the player was last seen in (a board in no location)
         struct Pending { RE::TESQuest* quest; std::uint32_t boardAlias, missiveAlias; RE::FormID board; std::chrono::steady_clock::time_point at; };
@@ -218,7 +219,14 @@ namespace HW::Missives
             auto*       cal = RE::Calendar::GetSingleton();
             const float day = cal ? cal->GetDaysPassed() : 0.0f;
             g_lastPost[a_board->GetFormID()] = day;
+            // 0.53.6: the hold is the camp's own: the board's location, else where you stand (a board is only posted to when you are at it),
+            // else the last hold seen; never the nearest town
             std::int32_t hold = HoldOfLocation(a_board->GetCurrentLocation());
+            if (hold < 0) {
+                if (auto* pl = RE::PlayerCharacter::GetSingleton()) {
+                    hold = HoldOfLocation(pl->GetCurrentLocation());
+                }
+            }
             if (hold < 0) {
                 hold = g_lastHold;
             }
@@ -227,25 +235,35 @@ namespace HW::Missives
                 Notify("Missive Board: this camp is in no hold Missives posts jobs for.");
                 return 0;
             }
-            std::vector<const Bounty*> free;
+            std::vector<const Bounty*> free, taken;  // not running; running and still on a board (stage 0) elsewhere
+            std::size_t                inHold = 0, running = 0, blocked = 0, underway = 0;
             for (const auto& b : g_bounties) {
+                if (b.hold != hold) {
+                    continue;
+                }
+                ++inHold;
                 auto* file = b.quest->GetFile(0);
-                if (b.hold == hold && !(file && ::HW::Integrations::Blocked(file->GetFilename())) && !b.quest->IsRunning() && !b.quest->IsStarting()) {
+                if (file && ::HW::Integrations::Blocked(file->GetFilename())) {
+                    ++blocked;
+                } else if (!b.quest->IsRunning() && !b.quest->IsStarting()) {
                     free.push_back(&b);
+                } else if (b.quest->IsRunning() && b.quest->GetCurrentStageID() == 0 && AliasRef(b.quest, b.boardAlias) != a_board) {
+                    ++running;
+                    taken.push_back(&b);
+                } else {
+                    ++underway;  // started by you, or starting
                 }
             }
             std::ranges::shuffle(free, g_rng);
             std::size_t       have = PostedOn(a_board), started = 0;
             const std::size_t max = static_cast<std::size_t>(std::max(1, s.missiveMax));
-            std::uniform_int_distribution<int> pct(0, 99);
             std::string names;
             for (const auto* b : free) {
                 if (have >= max) {
                     break;
                 }
-                if (!a_force && pct(g_rng) >= s.missiveChance) {
-                    continue;
-                }
+                // 0.53.6 (Renzo, 7:23 PM: the board "generates 4 bounties"): it fills to its maximum (4) every time; the old chance per job
+                // (iMissiveBountyChance) left a board with none, one or two
                 if (b->quest->Start()) {
                     ++have;
                     ++started;
@@ -255,10 +273,33 @@ namespace HW::Missives
                     logger::info("Missives: {} did not start", b->quest->GetFormEditorID());
                 }
             }
-            g_last = std::format("{}: {} new bount{} posted ({} on the board, {} free job(s) in the hold).", kHolds[hold].name, started,
-                started == 1 ? "y" : "ies", have, free.size());
-            logger::info("Missives: camp board {:08X} in {}: posted {} ({}); {} on the board, {} free bounty job(s) in the hold", a_board->GetFormID(),
-                kHolds[hold].name, started, names, have, free.size());
+            // when the hold's jobs are already out (a town board started them and nobody took them yet), the camp board takes the ones still
+            // on a board: its alias is the camp board and the note moves in (the same AddItem the pending check uses)
+            std::size_t adopted = 0;
+            std::ranges::shuffle(taken, g_rng);
+            for (const auto* b : taken) {
+                if (have >= max) {
+                    break;
+                }
+                auto* note = AliasRef(b->quest, b->missiveAlias);
+                if (!note) {
+                    continue;
+                }
+                b->quest->ForceRefIntoAlias(b->boardAlias, a_board);
+                const bool ok = AddRefToBoard(a_board, note);
+                logger::info("Missives: {} was on another board; set to the camp board {:08X}, note {:08X} moved in ({})", b->quest->GetFormEditorID(),
+                    a_board->GetFormID(), note->GetFormID(), ok ? "AddItem dispatched" : "failed");
+                if (ok) {
+                    ++have;
+                    ++adopted;
+                    names += std::format("{}{} (taken over)", names.empty() ? "" : ", ", b->kind);
+                }
+            }
+            started += adopted;
+            g_last = std::format("{}: {} bount{} on the board ({} new, {} taken over; the hold has {} job(s): {} free, {} out elsewhere, {} under way, {} blocked).", kHolds[hold].name, have,
+                have == 1 ? "y" : "ies", started - adopted, adopted, inHold, free.size(), running, underway, blocked);
+            logger::info("Missives: camp board {:08X} in {}: posted {} ({}); {} on the board of at most {}; the hold has {} job(s): {} free, {} out on another board, {} under way, {} blocked",
+                a_board->GetFormID(), kHolds[hold].name, started, names, have, max, inHold, free.size(), running, underway, blocked);
             if (started) {
                 Notify(std::format("Missive Board: {} new bount{} posted for {}.", started, started == 1 ? "y" : "ies", kHolds[hold].name));
             }
@@ -400,7 +441,13 @@ namespace HW::Missives
                 continue;
             }
             const auto it = g_lastPost.find(b->GetFormID());
-            if (it == g_lastPost.end() || day - it->second >= Settings::Get().missiveRefreshDays) {
+            // 0.53.6: a camp board with nothing on it is tried again every 30 seconds you stand at it (the first fill, and a board whose jobs
+            // were all out when it was first tried); a stocked one refreshes on its game-day schedule
+            const auto now = std::chrono::steady_clock::now();
+            auto&      tried = g_tried[b->GetFormID()];
+            const bool empty = PostedOn(b) == 0;
+            if (it == g_lastPost.end() || day - it->second >= Settings::Get().missiveRefreshDays || (empty && now - tried >= std::chrono::seconds(30))) {
+                tried = now;
                 Post(b, false);
             }
         }
@@ -482,6 +529,7 @@ namespace HW::Missives
     {
         g_lastPost.clear();
         g_pending.clear();
+        g_tried.clear();
         g_listed.clear();  // 0.53.4: refilled by the next Tick
         if (auto* fl = CampList()) {
             fl->forms.clear();

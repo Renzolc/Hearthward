@@ -33,4 +33,10 @@ for f in ('kPredatorFaction = 0x02E893', 'kBanditFaction = 0x01BCC0', 'kWolfFact
     assert f in hl
 assert 'currentCombatTarget == self' in hl and 'a->StopCombat()' in hl
 assert 'set(RE::Actor::BOOL_FLAGS::kEssential' in hl and 'encWolf->actorData' not in hl  # the shared base record is not touched
+# the Missive Board (0.53.6): fills to the maximum, hold from the camp, takes over waiting jobs, retries when empty, no mod add-on named
+mc = src('Missives.cpp')
+assert 'pct(g_rng) >= s.missiveChance' not in mc and 'HoldOfLocation(pl->GetCurrentLocation())' in mc
+assert 'ForceRefIntoAlias(b->boardAlias, a_board)' in mc and 'AddRefToBoard(a_board, note)' in mc and 'g_tried' in mc and 'std::chrono::seconds(30)' in mc
+assert 'Addons' not in mc and 'Addons' not in src('Missives.h') and 'Missives 2026' not in mc
+assert 'int   missiveMax{ 4 }' in src('Settings.h')
 print('test_esp_0536: all passed')
