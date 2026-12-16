@@ -542,7 +542,11 @@ def records(B):
                                                      B.sub('DATA', struct.pack('<Bf', 0, 0.0))])]
     # 0.53.4 the camp wayshrine (Wayshrines of the Holds support, src/Wayshrine.inl): its activator on the vanilla RuinsAltar mesh (vanilla
     # box collision). Its blessing is the Wayshrines mod's own Blessing of the Traveler, looked up at run time (no spell of Hearthward's).
-    out['ACTI'] = [B.acti(get('ACTI:HW_CampWayshrine'), 'HW_CampWayshrine', 'Camp Wayshrine', 'Clutter\\Ruins\\Ruins_Altar01.nif', (-141, -97, -50, 141, 97, 41), 'Use')]
+    # 0.53.9: on the vanilla NocturnalBasin mesh (Clutter\Statues\NocturnalBasin.nif, Skyrim.esm STAT 0xFFF4F), the square pedestal with a
+    # round bowl that Wayshrines of the Holds puts under each of its hold wayshrines' blue flame. The mesh sits off its origin (x -24.8..34.3,
+    # y 64.3..117.7, z 0..58.3); the DLL moves its 3D and collision so that the pedestal's centre is on the reference (Arrange.cpp
+    # CentreWayshrine), so the bounds are the centred ones.
+    out['ACTI'] = [B.acti(get('ACTI:HW_CampWayshrine'), 'HW_CampWayshrine', 'Camp Wayshrine', 'Clutter\\Statues\\NocturnalBasin.nif', (-30, -27, 0, 30, 27, 58), 'Use')]
     # 0.53.4 HW_CampMissiveBoards (FLST): the standing camp Missive Boards, refilled by the DLL at every load and change (src/Missives.cpp; empty
     # in the plugin). Any mod can test a board against it (Game.GetFormFromFile(0xE1D, "Hearthward.esp")); see src/Missives.h
     out['FLST'] = [B.record('FLST', B.OWN | get('FLST:HW_CampMissiveBoards'), [B.sub('EDID', B.z('HW_CampMissiveBoards'))])]

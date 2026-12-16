@@ -9,5 +9,5 @@ assert 'a_this->GetFormID() == g_campWolfId && !g_hunter.wolfFollow' in hl
 assert 'kFriendOfWildSpell = 0x9F9' in hl and 'spell(kFriendOfWildSpell, !un && g_q.packBond && Mounted(kSlotOrphans));' in hl
 assert 'void CalmPass()' in hl and 'PreyCalm::CalmPass();' in hl and 'PreyName(' in hl
 assert b'HW_FriendOfTheWild' in (R / 'esp' / 'Hearthward.esp').read_bytes()
-assert 'VERSION 0.53.8' in (R / 'CMakeLists.txt').read_text()
+assert 'VERSION 0.53.9' in (R / 'CMakeLists.txt').read_text()
 print('test_esp_0538: all passed')

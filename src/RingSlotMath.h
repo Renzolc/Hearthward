@@ -41,7 +41,7 @@ namespace HW::RingSlot
     // The anvil, smithing workbench, grindstone, weapon rack, bow rack, fletching bench, Missive board and blood chalice are back on their
     // own spots, as in 0.53.2.
     inline constexpr Entry kEntries[] = {
-        { "wayshrine", 222.0f, 120.0f },       // front left, across the steps from the totem (RuinsAltar 282 x 194)
+        { "wayshrine", 222.0f, 120.0f },       // front left, across the steps from the totem (0.53.4 RuinsAltar 282 x 194; since 0.53.9 NocturnalBasin, about 59 x 53)
         { "chopping block", 262.0f, 70.0f },   // left, with the firewood
         { "woodpile", 290.0f, 60.0f },
         { "drying rack", 326.0f, 110.0f },     // the hunter's racks at the back

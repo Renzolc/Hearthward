@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Hearthward VERSION 0.53.8 LANGUAGES C CXX)
+project(Hearthward VERSION 0.53.9 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

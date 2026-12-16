@@ -19,7 +19,7 @@
 
 // 0.53.4 Wayshrines support (GGMA-229; Renzo: a camp wayshrine that travels through the Wayshrines of the Holds network). Wayshrines of the
 // Holds (Nexus 35482) is found at run time (Integrations::Mod::kWayshrines, [Integrations] bModWayshrines); nothing of it is a master.
-//  * The camp wayshrine (HW_CampWayshrine, a Hearthward activator on the vanilla RuinsAltar mesh and collision, with a blue flame) is crafted
+//  * The camp wayshrine (HW_CampWayshrine, a Hearthward activator, since 0.53.9 on the vanilla NocturnalBasin mesh and collision (the pedestal and bowl of the hold wayshrines), with a blue flame) is crafted
 //    at the Builder Workbench (Camp basics) while HW_HasWayshrines is 1; it stands on the camp's outer ring (src/RingSlotMath.h).
 //  * Using it: travel to any of the nine hold wayshrines. Hearthward casts that wayshrine's own teleport spell from the mod (its own
 //    markers, its own arrival), and it costs what a hold wayshrine costs: you need an Attunement Stone or the Attunement Module, and one

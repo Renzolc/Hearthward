@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.53.9
+Request (Renzo, Dec 16, 10:18 AM), with a screenshot: "this is what the camp wayshine should look like". Hearthward.esp stays one ESL plugin with Skyrim.esm as its only master (1,987 own forms); one record changed (the camp wayshrine's model).
+- **What the wayshrine in the screenshot is.** The "Wayshrine" you activate there is the Wayshrines of the Holds activator AC_WRWayshrineActivator (Wayshrines of the Holds.esp 0x00AB2F), and that record has no model of its own. The mod's archives hold no wayshrine mesh either. The pedestal in the picture is a separate vanilla static standing at each hold wayshrine: Skyrim.esm NocturnalBasin (STAT 0x0FFF4F, Clutter\Statues\NocturnalBasin.nif), a square carved pedestal with a round bowl. Its origin is about 91 units off the pedestal's centre, so it is placed about 91 units to the side. The blue flame is the vanilla C06FXfireBlueWithEmbersHeavy (0x0153C8) at about 0.52, in the bowl, and the light selected in the console (dunMiddenMagicalLight, 0x0DDF68, or LightSpellLightStatic) is only the glow above it.
+- **Change.** The camp wayshrine (HW_CampWayshrine, Hearthward.esp 0xE17) now uses that same vanilla mesh and its collision instead of RuinsAltar. Because the mesh is off its origin, the DLL moves the loaded model's parts, and its collision, so the pedestal's centre stands on the reference. The reference itself does not move, so the outer-ring spot, the footprint and placement stay as they were. The blue flame is now at 0.52 and sits at the bowl's rim, as at the hold wayshrines.
+- **Existing camps.** The model is on the base record, so a camp wayshrine already built shows the new pedestal on the next load, and its flame is resized the next time the camp is checked. Travel and Blessing of the Traveler are unchanged, and so is the way it is used.
+- No assets of Wayshrines of the Holds are copied; the mesh is vanilla.
+
 ## 0.53.8
 Request (Renzo, Dec 16, 10:08 AM): "the wolf keeps running away from the camp, keep him near". Also (10:11 AM): "also the perk for having animals not be afraid of me isnt showing up in my abilities menu and does not appear to be working". Hearthward.esp gains two forms (1,987 of 2,048 own forms, still ESL, Skyrim.esm the only master).
 - **Cause.** 0.53.6 made the camp wolf Cowardly (Confidence 0) so that it would never attack. A cowardly actor runs from whatever threatens it, and today's log shows the wolf in combat and being taken out of it every second from 15:02 on ("Pup: ... was in combat; stopped", 359 times), so it kept fleeing.

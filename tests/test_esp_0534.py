@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.53.4: the camp wayshrine (Wayshrines of the Holds support, no master): HW_CampWayshrine (ACTI 0xE17, vanilla RuinsAltar mesh), its two
+"""0.53.4: the camp wayshrine (Wayshrines of the Holds support, no master): HW_CampWayshrine (ACTI 0xE17, vanilla RuinsAltar mesh; 0.53.9: NocturnalBasin mesh), its two
 recipes gated on HW_HasWayshrines (material + free twin), no spell of Hearthward's (the mod's own Blessing of the Traveler is used);
 HW_CampMissiveBoards (FLST 0xE1D) and the generic refresh event; the outer ring holds only the outdoor ground pieces; nothing in Hearthward
 names another mod's compatibility patch."""
@@ -37,7 +37,7 @@ assert len([m for m in masters]) == 1 and masters == ['Skyrim.esm'], masters
 ids = json.loads((R / 'esp' / 'build_ids.json').read_text())
 assert ids['ACTI:HW_CampWayshrine'] == 0xE17 and ids['FLST:HW_CampMissiveBoards'] == 0xE1D, 'ids moved'
 t, fid, ss = recs['HW_CampWayshrine']
-assert t == 'ACTI' and fid & 0xFFF == 0xE17 and dict(ss)[b'MODL'].rstrip(b'\0') == b'Clutter\\Ruins\\Ruins_Altar01.nif'
+assert t == 'ACTI' and fid & 0xFFF == 0xE17 and dict(ss)[b'MODL'].rstrip(b'\0') == b'Clutter\\Statues\\NocturnalBasin.nif'
 assert recs['HW_CampMissiveBoards'][0] == 'FLST' and recs['HW_CampMissiveBoards'][1] & 0xFFF == 0xE1D
 glob = {e: f for e, (t, f, _) in recs.items() if t == 'GLOB'}
 g = glob['HW_HasWayshrines']

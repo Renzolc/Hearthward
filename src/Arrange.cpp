@@ -342,6 +342,76 @@ namespace HW::Arrange
                 }
             }
         }
+        // 0.53.9: the camp wayshrine uses the vanilla NocturnalBasin mesh, the square pedestal with a round bowl under the blue flame of
+        // the Wayshrines of the Holds wayshrines. That mesh is drawn off its origin (its centre is about (4.75, 91) in its own x/y), so its
+        // 3D and its collision are moved here so the pedestal's centre stands on the reference: the outer-ring spot, the footprint and the
+        // flame stay where the piece is. The children carry the offset, so it holds when the root is moved or turned. The collision body
+        // is kept from following the root (kSyncOnUpdate off) and put at the shifted place every tick. Nothing is written to the save: the
+        // 3D is rebuilt from the mesh whenever the reference loads, and this runs again.
+        constexpr float kBasinCX = 4.75f, kBasinCY = 91.0f, kWayshrineFlameScale = 0.52f;
+        bool IsCampWayshrineBase(const RE::TESForm* a_base)
+        {
+            static RE::FormID id = 0;
+            if (!id) {
+                if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                    id = ::HW::Integrations::LookupFormID(dh, 0xE17, "Hearthward.esp");
+                }
+            }
+            return id && a_base && a_base->GetFormID() == id;
+        }
+        void CentreWayshrine(RE::TESObjectREFR* a_ref)
+        {
+            if (!a_ref || !IsCampWayshrineBase(a_ref->GetBaseObject())) {
+                return;
+            }
+            auto* root = a_ref->Get3D();
+            auto* node = root ? root->AsNode() : nullptr;
+            if (!node) {
+                return;
+            }
+            const RE::NiPoint3 off{ -kBasinCX, -kBasinCY, 0.0f };
+            bool changed = false;
+            for (auto& child : node->GetChildren()) {
+                if (child && child->local.translate.GetDistance(off) > 0.5f) {
+                    child->local.translate = off;
+                    changed = true;
+                }
+            }
+            if (changed) {
+                RE::NiUpdateData ud{};
+                node->Update(ud);
+            }
+            const auto* co = node->collisionObject ? node->collisionObject->AsBhkNiCollisionObject() : nullptr;
+            auto*       body = co && co->body ? co->body->AsBhkRigidBody() : nullptr;
+            auto*       rb = body ? body->GetRigidBody() : nullptr;
+            if (!rb) {
+                return;
+            }
+            const auto  shift = node->world.rotate * (off * node->world.scale);
+            const auto  want = node->world.translate + shift;
+            const float sc = RE::bhkWorld::GetWorldScale();
+            RE::hkVector4 cur;
+            body->GetPosition(cur);
+            float f[4];
+            std::memcpy(f, &cur.quad, sizeof f);
+            const RE::NiPoint3 have{ f[0] / sc, f[1] / sc, f[2] / sc };
+            using Flag = RE::bhkNiCollisionObject::Flag;
+            auto* mco = const_cast<RE::bhkNiCollisionObject*>(co);
+            if (mco->flags.all(Flag::kSyncOnUpdate)) {
+                mco->flags.reset(Flag::kSyncOnUpdate);
+            }
+            if (have.GetDistance(want) > 1.0f) {
+                RE::hkVector4 pos(want.x * sc, want.y * sc, want.z * sc, 0.0f);
+                body->SetPosition(pos);
+                if (!changed) {
+                    changed = true;
+                }
+                static int logged = 0;
+                if (logged++ < 3) {
+                    logger::info("Arrange: camp wayshrine {:08X} centred on its spot (collision {:.0f},{:.0f} -> {:.0f},{:.0f})", a_ref->GetFormID(), have.x, have.y, want.x, want.y);
+                }
+            }
+        }
         // places what is missing (a 0.28.0 lantern gets its light the first time it is seen)
         void EnsureExtras(Free& a_f, RE::TESObjectREFR* a_piece)
         {
@@ -381,6 +451,9 @@ namespace HW::Arrange
                         ref->SetAngle(a_piece->GetAngle());
                     }
                     ref->SetPosition(ExtraPos(a_piece, ex[k]));
+                    if (IsCampWayshrineBase(a_piece->GetBaseObject()) && ex[k].id == 0x000153C8) {  // 0.53.9: the hold wayshrines' flame size
+                        ref->SetScale(kWayshrineFlameScale);
+                    }
                     if (IsChaliceStand(ex[k])) {
                         PinStatic(ref.get());
                         Sync3D(ref.get());
@@ -694,6 +767,17 @@ namespace HW::Arrange
                 } else {
                     if (r && r->Is3DLoaded() && it->first != g_held.ref) {
                         EnsureExtras(it->second, r);
+                        CentreWayshrine(r);  // 0.53.9
+                        if (IsCampWayshrineBase(r->GetBaseObject())) {  // 0.53.9: an older camp's flame takes the hold wayshrines' size
+                            const auto& ex = Catalog::kPieces[it->second.piece].extras;
+                            for (std::size_t k = 0; k < ex.size() && IsCat(it->second.piece); ++k) {
+                                if (auto* fr = ex[k].id == 0x000153C8 && it->second.extras[k] ? RE::TESForm::LookupByID<RE::TESObjectREFR>(it->second.extras[k]) : nullptr;
+                                    fr && std::abs(fr->GetScale() - kWayshrineFlameScale) > 0.01f) {
+                                    fr->SetScale(kWayshrineFlameScale);
+                                    Sync3D(fr);
+                                }
+                            }
+                        }
                     }
                     ++it;
                 }
@@ -1512,6 +1596,11 @@ namespace HW::Arrange
         if (now >= g_scanAt) {
             g_scanAt = now + 500ms;
             Scan();
+        }
+        for (const auto& [wid, wf] : g_free) {  // 0.53.9: the wayshrine's collision stays centred (it is not synced to its root any more)
+            if (auto* wr = RE::TESForm::LookupByID<RE::TESObjectREFR>(wid); wr && wr->Is3DLoaded() && IsCampWayshrineBase(wr->GetBaseObject())) {
+                CentreWayshrine(wr);
+            }
         }
         KitTick(a_player);    // crafted kit tokens become pieces in their spots
         SlotsTick(a_player);  // 0.36.0: redeploy after a pitch, old saves' stashed pieces, the retired workbench storage
