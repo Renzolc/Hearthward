@@ -14,5 +14,5 @@ assert 'kSyncOnUpdate' in a and 'kWayshrineFlameScale = 0.52f' in a
 assert a.count('CentreWayshrine(') >= 3
 c = (R / 'src' / 'CatalogDefs.inl').read_text()
 assert 'NocturnalBasin.nif (0.53.9)' in c
-assert 'VERSION 0.53.9' in (R / 'CMakeLists.txt').read_text()
+assert 'VERSION 0.53.10' in (R / 'CMakeLists.txt').read_text()
 print('test_esp_0539: all passed')

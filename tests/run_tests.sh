@@ -40,6 +40,8 @@ CXXFLAGS=${HW_CXXFLAGS:-}   # e.g. -stdlib=libc++ -I<llvm>/include/c++/v1 -L<llv
 /tmp/hw_test_well_math
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_totem_slot test_totem_slot.cpp
 /tmp/hw_test_totem_slot
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_totem_dais test_totem_dais.cpp
+/tmp/hw_test_totem_dais
 # 0.53.3 the camp's outer ring (src/RingSlotMath.h; tools/ring_diagram.py writes ring_fixed.inc from src/Slots.inl first)
 CXX="$CXX" python3 ../tools/ring_diagram.py > /dev/null
 python3 ../tools/check_records.py
@@ -57,3 +59,9 @@ python3 test_esp_0510.py
 python3 test_esp_0520.py
 python3 test_esp_0530.py
 python3 test_esp_0534.py
+python3 test_esp_0535.py
+python3 test_esp_0536.py
+python3 test_esp_0537.py
+python3 test_esp_0538.py
+python3 test_esp_0539.py
+python3 test_esp_05310.py

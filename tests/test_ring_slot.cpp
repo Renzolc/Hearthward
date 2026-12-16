@@ -16,14 +16,22 @@ int main()
     for (int sz = 0; sz < 3; ++sz) {
         const float R = std::array<float, 3>{ 435.0f, 696.0f, 1044.0f }[sz];
         const float side = Plinth::StairHalfW(R) + Plinth::kCheekW, foot = Plinth::FootDist(R);
-        // 0.53.5: the totem on the foundation's north edge and the Missive Board on its west edge (stairs at 180); the ring no longer
-        // makes room for the totem (its 142 slot is free)
-        const auto  tp = TotemSlot::EdgeTotem(Plinth::InnerRadius(R), 180.0f);
+        // 0.53.5: the Missive Board on the foundation's west edge (stairs at 180). 0.53.10: the totem on the GROUND just north of the
+        // foundation (0.53.5-0.53.9 had it on the floor's north edge): its dais fully outside the wall, kNorthGap past it, and the ring
+        // makes room for it again
+        const auto  tp = TotemSlot::NorthTotem(R, 180.0f);
         const auto  bp = TotemSlot::EdgeBoard(Plinth::InnerRadius(R), 180.0f);
-        if (tp.deg != 0.0f || bp.deg != 270.0f || std::hypot(TotemSlot::kPlinthHalfX, std::hypot(tp.x, tp.y) + TotemSlot::kPlinthHalfY) > Plinth::InnerRadius(R) - TotemSlot::kEdgeMargin + 0.5f || std::hypot(TotemSlot::kBoardHalfLen, std::hypot(bp.x, bp.y) + TotemSlot::kBoardBack) > Plinth::InnerRadius(R) - TotemSlot::kEdgeMargin + 0.5f || std::abs(bp.y) > 0.5f || bp.x >= 0.0f) {
+        const float tin = std::hypot(tp.x, tp.y) - TotemSlot::kDaisR;  // the dais' nearest point to the camp centre
+        if (tp.deg != 0.0f || std::abs(tp.x) > 0.01f || tin < Plinth::OuterRadius(R) + TotemSlot::kNorthGap - 0.01f || tin > Plinth::OuterRadius(R) + 24.0f ||
+            bp.deg != 270.0f || std::hypot(TotemSlot::kBoardHalfLen, std::hypot(bp.x, bp.y) + TotemSlot::kBoardBack) > Plinth::InnerRadius(R) - TotemSlot::kEdgeMargin + 0.5f || std::abs(bp.y) > 0.5f || bp.x >= 0.0f) {
+            ++fails;
+        }
+        // the stairs (yaw 180) run the other way: the dais stands straight behind the camp from them
+        if (tp.y < Plinth::OuterRadius(R) + TotemSlot::kNorthGap) {
             ++fails;
         }
         auto        fixed = kFixed;
+        fixed.push_back({ tp.x, tp.y, TotemSlot::kDressR });  // as Foundation.inl RingLayoutFor
         const auto  v = RingSlot::Layout(R, 180.0f, side, foot, fixed);
         const auto  sp = TotemSlot::StairPieces(180.0f, side, foot);
         std::printf("%s{\"R\":%.0f,\"side\":%.1f,\"foot\":%.1f,\"totem\":[%.1f,%.1f,%.1f,%.1f,%d],\"board\":[%.1f,%.1f,%.1f],\"stairPieces\":[[%.1f,%.1f,%.1f],[%.1f,%.1f,%.1f]],\"ring\":[", sz ? "," : "", R, side, foot,
@@ -39,6 +47,9 @@ int main()
             }
             if (std::hypot(p.x, p.y) - p.half < Plinth::OuterRadius(R) + RingSlot::kGap - 0.5f) {
                 ++fails;  // off the foundation, kGap clear of its wall
+            }
+            if (std::hypot(p.x - tp.x, p.y - tp.y) - p.half - TotemSlot::kDressR < RingSlot::kMinClear - 0.5f) {
+                ++fails;  // 0.53.10: clear of the totem's dais
             }
         }
         std::printf("]}");

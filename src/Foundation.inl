@@ -621,6 +621,7 @@ int StairPieceKind(const Free& a_f)
     return label == "Camp well" ? 1 : (label == "Hitching post" ? 2 : 0);
 }
 bool FoundIsPart(RE::FormID a_id);  // below
+bool FoundIsDress(RE::FormID a_id);  // 0.53.10: the totem's dais and dressing (below)
 // 0.48.2 (Renzo, 1:17 PM: "hitching post sinking into mound"): the ground under a piece outside the foundation is the HIGHEST real
 // collision under its footprint (the land, a rock, the gravel mound: rays down at its middle and four points round it, past
 // actors such as a horse, the camp's own pieces and the foundation with its stair cheeks), never below the land's own height.
@@ -683,7 +684,7 @@ float StairGroundZ(RE::TESObjectREFR* a_r, float a_x, float a_y, float a_yaw, fl
                 const float z = from - (from - to) * pick.rayOutput.hitFraction;
                 auto*       ref = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
                 const bool  skip = ref && (ref == a_r || ref->As<RE::Actor>() || g_free.contains(ref->GetFormID()) || g_reg.contains(ref->GetFormID()) ||
-                                         FoundIsPart(ref->GetFormID()));
+                                         FoundIsPart(ref->GetFormID()) || FoundIsDress(ref->GetFormID()));
                 if (!skip && z <= base + 120.0f) {  // the top surface here (an overhang or a branch higher up is looked past)
                     a_hit = std::isfinite(a_hit) ? std::max(a_hit, z) : z;
                     here = std::isfinite(here) ? std::max(here, z) : z;
@@ -864,6 +865,11 @@ const std::vector<RingSlot::Pick>* RingLayoutFor(std::uint32_t a_owner)
     const float sd = stairs ? stairDeg : std::numeric_limits<float>::quiet_NaN();
     const float ft = Plinth::FootDist(R);
     auto        fixed = TotemPieces(stairs);  // 0.53.5: the totem stands on the foundation's north edge now, off the ring (its 142 slot is free)
+    {  // 0.53.10: the totem's dais stands on the ground just north of the wall again, so the ring's pieces (the tanning and drying racks
+       // at the back) make room for it
+        const auto t = TotemSlot::NorthTotem(R, sd);
+        fixed.push_back({ t.x, t.y, TotemSlot::kDressR });
+    }
     g_ring = RingCache{ R, stairDeg, stairs, RingSlot::Layout(R, sd, side, ft, fixed) };
     std::string line;
     for (std::size_t i = 0; i < g_ring.picks.size(); ++i) {
@@ -905,7 +911,7 @@ bool RingSpotNow(const SlotGroup& a_g, SlotSpot& a_out)
 struct EdgeFrame
 {
     bool  ok{ false };
-    float floorR{ 0.0f }, stairDeg{ 0.0f };
+    float floorR{ 0.0f }, stairDeg{ 0.0f }, R{ 0.0f };
 };
 EdgeFrame EdgeFrameOf(std::uint32_t a_owner)
 {
@@ -919,6 +925,7 @@ EdgeFrame EdgeFrameOf(std::uint32_t a_owner)
     const bool   stairs = StairFoot(a_owner, foot, sy, side);
     e.ok = true;
     e.floorR = Plinth::InnerRadius(FM::Radius(it->second.tier));
+    e.R = FM::Radius(it->second.tier);
     e.stairDeg = stairs ? std::fmod((sy - it->second.heading) * 180.0f / kPi + 720.0f, 360.0f) : std::numeric_limits<float>::quiet_NaN();
     return e;
 }
@@ -928,7 +935,7 @@ std::vector<TotemSlot::Circle> EdgeKeep(const EdgeFrame& a_e)
     if (!a_e.ok) {
         return v;
     }
-    const auto t = TotemSlot::EdgeTotem(a_e.floorR, a_e.stairDeg);
+    const auto t = TotemSlot::NorthTotem(a_e.R, a_e.stairDeg);  // 0.53.10: on the ground just north of the foundation
     v.push_back({ t.x, t.y, TotemSlot::kDressR });
     if (Missives::Active()) {
         const auto b = TotemSlot::EdgeBoard(a_e.floorR, a_e.stairDeg);
@@ -956,19 +963,30 @@ struct TotemDressPiece
     float       x, y, z, yawDeg, scale;
     const char* what;
 };
-constexpr float           kTPlinthScale = 0.62f;
-// 0.53.6: the altar's measured NIF bounds (z -50.6..41.9, x +-142, y +-97.4), so its base is 1 under the floor (no hairline gap) and
-// its top is the real top: the totem's footing (the NIF's z 0) stands on it, its stones go into it
-constexpr float           kTPlinthLift = 50.6f * kTPlinthScale - 1.0f;           // 30.4: the plinth's bottom 1 below the floor
-constexpr float           kTPlinthTop = kTPlinthLift + 41.9f * kTPlinthScale;    // 56.4: the totem's footing stands on this
+// 0.53.10: the stand (src/TotemSlotMath.h NorthTotem): a stepped round dais of Skyrim.esm RuinsPuzzlePillarBase on the ground just north of
+// the foundation. z is over the ground reference (TotemSlot::DaisGround). 0.53.5-0.53.9's RuinsAltar plinth (0x0289DA) is taken away from
+// existing camps by TotemDressSync (it is no longer in this list). The skulls and candles stand on the footing step's ledge (r 95..142.5).
+constexpr RE::FormID      kDaisDisc = 0x017179;  // RuinsPuzzlePillarBase (STAT, Clutter\Ruins\RuinsPuzzlePillarBase01.nif)
+constexpr float           kLedge = TotemSlot::DaisLedgeZ();
 constexpr TotemDressPiece kTotemDress[] = {
-    { 0x0289DA, 0.0f, 0.0f, kTPlinthLift, 0.0f, kTPlinthScale, "RuinsAltar (the plinth, 175 x 120 x 56)" },
-    { 0x073CC2, -122.0f, -14.0f, -2.1f, 90.0f, 1.0f, "BoneDeerSkullHornedStatic (left of the plinth, toward the camp; NIF base z 2.1)" },
-    { 0x073CD8, -110.0f, 32.0f, -2.1f, 200.0f, 1.0f, "BoneDeerSkullStatic (left, behind it; NIF base z 2.1)" },
-    { 0x0C842B, 112.0f, -16.0f, 0.0f, 0.0f, 1.0f, "GlazedCandlesStatic02 (right of the plinth)" },
-    { 0x0C841C, 104.0f, 24.0f, 0.0f, 30.0f, 1.0f, "GlazedCandlesStatic (right, behind them)" },
-    { 0x05C677, 110.0f, -4.0f, 34.0f, 0.0f, 1.0f, "DefaultCandleLight01_NoMove (the candles' warm glow)" },
+    { kDaisDisc, 0.0f, 0.0f, TotemSlot::DaisSkirtZ(), 0.0f, TotemSlot::kDaisFootScale, "RuinsPuzzlePillarBase (the skirt under the footing: buried on level ground, fills a slope's low side)" },
+    { kDaisDisc, 0.0f, 0.0f, TotemSlot::DaisFootZ(), 0.0f, TotemSlot::kDaisFootScale, "RuinsPuzzlePillarBase (the footing step, 285 across, 29 high, on the ground)" },
+    { kDaisDisc, 0.0f, 0.0f, TotemSlot::DaisUpperZ(), 180.0f, TotemSlot::kDaisTopScale, "RuinsPuzzlePillarBase (the upper step, 190 across, 19.5 high, the totem on it)" },
+    { 0x073CC2, -114.0f, -10.0f, kLedge - 2.1f * 0.85f, 90.0f, 0.85f, "BoneDeerSkullHornedStatic (left, on the footing's ledge; NIF base z 2.1)" },
+    { 0x073CD8, -106.0f, 46.0f, kLedge - 2.1f, 200.0f, 1.0f, "BoneDeerSkullStatic (left, behind it on the ledge; NIF base z 2.1)" },
+    { 0x0C842B, 114.0f, -22.0f, kLedge, 0.0f, 1.0f, "GlazedCandlesStatic02 (right, on the ledge)" },
+    { 0x0C841C, 106.0f, 40.0f, kLedge, 30.0f, 1.0f, "GlazedCandlesStatic (right, behind them on the ledge)" },
+    { 0x05C677, 112.0f, -8.0f, kLedge + 34.0f, 0.0f, 1.0f, "DefaultCandleLight01_NoMove (the candles' warm glow)" },
 };
+bool FoundIsDress(RE::FormID a_id)
+{
+    for (const auto& [owner, s] : g_found) {
+        if (std::find(s.dress.begin(), s.dress.end(), a_id) != s.dress.end()) {
+            return true;
+        }
+    }
+    return false;
+}
 std::size_t TotemDressSync(std::uint32_t a_owner, const RE::NiPoint3& a_at, float a_floorZ, float a_yaw)
 {
     const auto it = g_found.find(a_owner);
@@ -977,15 +995,19 @@ std::size_t TotemDressSync(std::uint32_t a_owner, const RE::NiPoint3& a_at, floa
     if (it == g_found.end() || !dh || !p) {
         return 0;
     }
-    auto&       s = it->second;
-    std::size_t moved = 0;
+    auto&                   s = it->second;
+    std::size_t             moved = 0;
+    std::vector<RE::FormID> claimed;
     for (const auto& d : kTotemDress) {
         auto* base = AsBound(::HW::Integrations::LookupForm(dh, d.id, "Skyrim.esm"sv));
         if (!base) {
             continue;
         }
         RE::TESObjectREFR* r = nullptr;
-        for (const auto id : s.dress) {
+        for (const auto id : s.dress) {  // 0.53.10: each piece claims its own reference (the three discs share one base)
+            if (std::find(claimed.begin(), claimed.end(), id) != claimed.end()) {
+                continue;
+            }
             if (auto* q = Ref(id); q && !q->IsDeleted() && q->GetBaseObject() == base) {
                 r = q;
                 break;
@@ -1010,6 +1032,7 @@ std::size_t TotemDressSync(std::uint32_t a_owner, const RE::NiPoint3& a_at, floa
             }
             logger::info("Foundation: Hunter's Totem dressing {:08X}: {}", r->GetFormID(), d.what);
         }
+        claimed.push_back(r->GetFormID());
         if (std::abs(r->GetScale() - d.scale) > 0.001f) {  // a camp from before: put right
             r->SetScale(d.scale);
             r->SetPosition(want);
@@ -1027,6 +1050,19 @@ std::size_t TotemDressSync(std::uint32_t a_owner, const RE::NiPoint3& a_at, floa
             ++moved;
         }
     }
+    // 0.53.10: what the stand no longer has (0.53.5-0.53.9's RuinsAltar plinth, a spare) is taken away
+    for (auto d = s.dress.begin(); d != s.dress.end();) {
+        auto* q = std::find(claimed.begin(), claimed.end(), *d) == claimed.end() ? Ref(*d) : nullptr;
+        if (!q) {
+            ++d;
+            continue;
+        }
+        logger::info("Foundation: Hunter's Totem dressing {:08X} ({:08X}) is no longer part of the stand; removed", q->GetFormID(), q->GetBaseObject() ? q->GetBaseObject()->GetFormID() : 0u);
+        q->Disable();
+        q->SetDelete(true);
+        d = s.dress.erase(d);
+        ++moved;
+    }
     return moved;
 }
 std::unordered_map<RE::FormID, RE::NiPoint3> g_totemSettled;
@@ -1043,64 +1079,31 @@ bool TotemTarget(std::uint32_t a_owner, RE::TESObjectREFR* a_r, RE::NiPoint3& a_
     float        sy = 0.0f, side = 0.0f;
     const bool   stairs = StairFoot(a_owner, foot, sy, side);
     const float  stairDeg = stairs ? std::fmod((sy - s.heading) * 180.0f / kPi + 720.0f, 360.0f) : std::numeric_limits<float>::quiet_NaN();
-    // 0.53.5: on the foundation's north edge (straight across from the stairs), facing the camp centre, on its stone plinth
-    a_pick = TotemSlot::EdgeTotem(Plinth::InnerRadius(R), stairDeg);
+    // 0.53.10: on the ground just north of the foundation (straight across from the stairs), fully outside its wall, facing the camp centre,
+    // on its stepped dais (0.53.5-0.53.9 put it on the floor's north edge)
+    a_pick = TotemSlot::NorthTotem(R, stairDeg);
     float wx = 0.0f, wy = 0.0f;
     ToWorld(s.heading, a_pick.x, a_pick.y, wx, wy);
     a_at = { s.center.x + wx, s.center.y + wy, s.center.z };
     a_yaw = s.heading + a_pick.deg * kPi / 180.0f;
-    // the floor under the plinth: the foundation's top (worked out, not cast: the plinth's own collision would answer), else the
-    // ground (a dirt foundation): the lowest of the plinth's corners and middle, so it never hangs over a dip
-    const char* on = "the foundation's floor";
-    float       floor = 0.0f;
-    if (!FoundTopAt(a_at.x, a_at.y, floor)) {
-        on = "the ground";
-        floor = std::numeric_limits<float>::infinity();
-        for (const auto& [lx, ly] : { std::pair{ 0.0f, 0.0f }, std::pair{ -80.0f, -55.0f }, std::pair{ 80.0f, -55.0f }, std::pair{ -80.0f, 55.0f }, std::pair{ 80.0f, 55.0f } }) {
-            float ox = 0.0f, oy = 0.0f;
-            ToWorld(a_yaw, lx, ly, ox, oy);
-            float l2 = 0.0f, h2 = 0.0f, lo2 = std::numeric_limits<float>::quiet_NaN();
-            StairGroundZ(a_r, a_at.x + ox, a_at.y + oy, a_yaw, 10.0f, s.center.z, l2, h2, true, &lo2);
-            if (std::isfinite(lo2)) {
-                floor = std::min(floor, lo2);
-            }
-        }
-        if (!std::isfinite(floor)) {
-            return false;
-        }
+    // the ground under the footing: the land and the real collision at its middle and 16 points round it at 0.92 of its radius (a rock or a
+    // mound counts; the totem, its dais and dressing, the foundation, the camp's pieces and actors are looked past)
+    float       land = 0.0f, hit = 0.0f, lo = std::numeric_limits<float>::quiet_NaN();
+    float       hi = StairGroundZ(a_r, a_at.x, a_at.y, a_yaw, TotemSlot::kDaisR, s.center.z, land, hit, true, &lo);
+    const char* on = "the ground";
+    if (!std::isfinite(hi) && !std::isfinite(lo)) {
+        hi = lo = s.center.z;
+        on = "the camp's ground (no ground found under it)";
     }
-    // 0.53.6: the floor read back with a ray (the plinth, its dressing and the totem looked past); the worked-out top is used unless
-    // the collision answers within 6 of it
-    if (std::string_view(on) == "the foundation's floor") {
-        if (auto* cell = a_r->GetParentCell(); cell && cell->GetbhkWorld()) {
-            g_rayIgnore.clear();
-            g_rayIgnore.insert(a_r->GetFormID());
-            for (const auto id : it->second.dress) {
-                g_rayIgnore.insert(id);
-            }
-            float lo = std::numeric_limits<float>::infinity();
-            for (const auto& [lx, ly] : { std::pair{ 0.0f, 0.0f }, std::pair{ -70.0f, -45.0f }, std::pair{ 70.0f, -45.0f }, std::pair{ -70.0f, 45.0f }, std::pair{ 70.0f, 45.0f } }) {
-                float ox = 0.0f, oy = 0.0f, rz = 0.0f;
-                ToWorld(a_yaw, lx, ly, ox, oy);
-                if (RayDown(a_r, cell, RE::NiPoint3{ a_at.x + ox, a_at.y + oy, floor + 80.0f }, 160.0f, rz, true) && rz >= floor - 6.0f && rz <= floor + 6.0f) {
-                    lo = std::min(lo, rz);
-                }
-            }
-            g_rayIgnore.clear();
-            if (std::isfinite(lo) && std::abs(lo - floor) > 0.5f) {
-                static int logged = 0;
-                if (logged++ < 12) {
-                    logger::info("Foundation: the totem's floor by ray {:.1f} against the worked-out top {:.1f}; the ray's is used", lo, floor);
-                }
-                floor = lo;
-            }
-        }
+    const float floor = TotemSlot::DaisGround(lo, hi);
+    if (!std::isfinite(floor)) {
+        return false;
     }
     a_floor = floor;
-    a_at.z = floor + kTPlinthTop;  // 0.53.6: the footing's base (the NIF's z 0) on the plinth's top; NOT BottomOffset (the stones go 26.6 lower and lifted the pole)
-    g_totemNote = std::format("camp frame ({:.0f}, {:.0f}) at {:.0f} degrees (north: {}), {:.0f} from the centre ({} foundation, radius {:.0f}, floor radius {:.0f}{}); plinth on {} at {:.1f}, totem on the plinth's top at {:.1f}",
-        a_pick.x, a_pick.y, a_pick.deg, stairs ? "across from the stairs" : "the camp's own 0", std::hypot(a_pick.x, a_pick.y), s.plinth ? "raised" : "flat", R, Plinth::InnerRadius(R),
-        stairs ? std::format(", stairs at {:.0f}", stairDeg) : std::string(), on, floor, floor + kTPlinthTop);
+    a_at.z = floor + TotemSlot::DaisTopZ();  // the footing's base (the NIF's z 0) on the upper step's top; NOT BottomOffset (its stones go lower)
+    g_totemNote = std::format("camp frame ({:.0f}, {:.0f}) at {:.0f} degrees (north: {}), {:.0f} from the centre, the dais' edge {:.0f} past the wall ({} foundation, radius {:.0f}{}); dais on {} (lowest {:.1f}, highest {:.1f}, reference {:.1f}), totem on its top at {:.1f}",
+        a_pick.x, a_pick.y, a_pick.deg, stairs ? "across from the stairs" : "the camp's own 0", std::hypot(a_pick.x, a_pick.y), std::hypot(a_pick.x, a_pick.y) - TotemSlot::kDaisR - Plinth::OuterRadius(R),
+        s.plinth ? "raised" : "flat", R, stairs ? std::format(", stairs at {:.0f}", stairDeg) : std::string(), on, lo, hi, floor, a_at.z);
     return std::isfinite(a_at.z);
 }
 bool TotemSettleOne(std::uint32_t a_owner, RE::FormID a_id)
@@ -1128,7 +1131,7 @@ bool TotemSettleOne(std::uint32_t a_owner, RE::FormID a_id)
     Sync3D(r);
     Changed(r, &p);
     g_totemSettled[a_id] = at;
-    logger::info("Foundation: Hunter's Totem ({:08X}) set on the foundation's north edge: {} (it was {:.0f} away; {} dressing piece(s) placed)", a_id, g_totemNote, p.GetDistance(at), dressed);
+    logger::info("Foundation: Hunter's Totem ({:08X}) set just north of the foundation: {} (it was {:.0f} away; {} dressing piece(s) placed)", a_id, g_totemNote, p.GetDistance(at), dressed);
     return true;
 }
 

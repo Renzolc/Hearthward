@@ -131,7 +131,7 @@ namespace HW::TotemSlot
     // skull, two clusters of glazed candles and a candle's glow (Foundation.inl kTotemDress); the group is 274 wide.
     constexpr float kPlinthHalfY = 97.0f * 0.62f;  // 60.1: the plinth's reach toward the edge
     constexpr float kEdgeGap = 8.0f;               // between the plinth's back and the floor's edge
-    constexpr float kDressR = 145.0f;              // a circle round the whole group, kept clear of the other pieces
+    constexpr float kDressR = 150.0f;              // a circle round the whole group, kept clear of the other pieces (0.53.10: the dais, 142.5, and 7.5 more)
     constexpr float kBoardR = 90.0f;
     // 0.53.6 (Renzo, 7:09 PM: "its not connected its floating, also not on the foundation, just north of it"): the plinth's whole
     // footprint (RuinsAltar x +-142, y +-97.4 at 0.62: 88 x 60.4) stands inside the floor with kEdgeMargin to spare. 0.53.5 put the
@@ -159,6 +159,51 @@ namespace HW::TotemSlot
     {
         const float deg = WestDeg(a_stairDeg), a = deg * kPi / 180.0f, d = InwardD(a_floorR, kBoardHalfLen, kBoardBack);
         return { true, deg, d * std::sin(a), d * std::cos(a), 0.0f };
+    }
+    // 0.53.10 (Renzo, Dec 16, 10:36 AM: "Once again I don't want it on the foundation. I want it just north of the foundation"; his Dec 15,
+    // 7:09 PM message already said so: "its not connected its floating, also not on the foundation, just north of it"). 0.53.6 read that
+    // the wrong way round and put the group on the floor's north edge (EdgeTotem, kept above for the record and the tests). The group now
+    // stands on the GROUND just north of the foundation, fully outside its wall, still facing the camp centre. And (10:35 AM: "Redesign the
+    // totem stand it looks terrible", "Particularly the bottom half") the RuinsAltar slab is gone: the stand is a stepped round Nordic dais
+    // of Skyrim.esm RuinsPuzzlePillarBase (STAT 0x017179, Clutter\Ruins\RuinsPuzzlePillarBase01.nif, the carved disc the rotating puzzle
+    // pillars stand on: 190 across, 19.5 high, its own vanilla collision). Three of them: the footing step at 1.5 (285 across, 29.3 high)
+    // on the ground, its ledge carrying the skulls and candles; the upper step at 1.0 on it, the totem's footing on its top; and a skirt
+    // disc at 1.5 under the footing, buried on level ground, that fills the low side on a slope.
+    constexpr float kDaisModelR = 95.0f, kDaisModelH = 19.5f;     // the NIF's measured bounds (x/y +-95.1, z 0..19.5)
+    constexpr float kDaisFootScale = 1.5f, kDaisTopScale = 1.0f;
+    constexpr float kDaisR = kDaisModelR * kDaisFootScale;        // 142.5: the footing's radius (the group's footprint)
+    constexpr float kDaisTopR = kDaisModelR * kDaisTopScale;      // 95: the upper step's radius (the totem's 152 x 104 reaches 93)
+    constexpr float kDaisFootH = kDaisModelH * kDaisFootScale;    // 29.25
+    constexpr float kDaisTopH = kDaisModelH * kDaisTopScale;      // 19.5
+    constexpr float kDaisSink = 4.0f;       // the footing's bottom this far under the ground reference (no hairline gap at its foot)
+    constexpr float kDaisMaxBury = 24.0f;   // and at most this far under the highest ground under it (its ledge stays 5 over that)
+    constexpr float kDaisOverlap = 0.5f;    // each disc sits this far into the one under it (no seam, no gap)
+    constexpr float kNorthGap = 16.0f;      // the footing's edge past the foundation's outer wall (the timber ring's face, R + 4)
+    constexpr float DaisFootZ() { return -kDaisSink; }                                  // over the ground reference
+    constexpr float DaisSkirtZ() { return DaisFootZ() - kDaisFootH + kDaisOverlap; }   // -32.75: the skirt's bottom
+    constexpr float DaisLedgeZ() { return DaisFootZ() + kDaisFootH; }                   // 25.25: the footing's top (the dressing)
+    constexpr float DaisUpperZ() { return DaisLedgeZ() - kDaisOverlap; }                // 24.75: the upper step's bottom
+    constexpr float DaisTopZ() { return DaisUpperZ() + kDaisTopH; }                     // 44.25: the totem's footing (its NIF z 0)
+    // the group's centre from the camp centre: its footing's edge kNorthGap past the outer wall
+    inline float NorthDist(float a_radius) { return a_radius + kOuterPad + kNorthGap + kDaisR; }
+    // a_radius: the foundation's radius (FoundationMath kRadius); north as NorthDeg (across from the stairs); yaw = angle (front to the centre)
+    inline Pick NorthTotem(float a_radius, float a_stairDeg)
+    {
+        const float deg = NorthDeg(a_stairDeg), a = deg * kPi / 180.0f, d = NorthDist(a_radius);
+        return { true, deg, d * std::sin(a), d * std::cos(a), 0.0f };
+    }
+    // the ground reference the dais stands on, from the lowest (a_lo) and the highest (a_hi) ground under its footing: the footing's bottom
+    // kDaisSink under the lowest ground (it never hangs), unless that buries it more than kDaisMaxBury on the high side; then the skirt
+    // (kDaisFootH more under it) covers the low side. NaN-safe: either one alone is used as it is.
+    inline float DaisGround(float a_lo, float a_hi)
+    {
+        if (!std::isfinite(a_lo)) {
+            return a_hi;
+        }
+        if (!std::isfinite(a_hi)) {
+            return a_lo;
+        }
+        return std::max(a_lo, a_hi - kDaisMaxBury + kDaisSink);
     }
     // another piece's spot (camp frame, its circle a_r) pushed straight out of the totem's and the board's circles
     inline bool PushClear(float& a_x, float& a_y, float a_r, const std::vector<Circle>& a_keep)
