@@ -793,6 +793,10 @@ namespace HW::Bundles
         bool         QuestsOn();
         void         SaveRack(SKSE::SerializationInterface* a_intfc);
         void         LoadRack(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version);
+        void         SaveTotemPath(SKSE::SerializationInterface* a_intfc);                          // 0.53.14 ('HWK4')
+        void         LoadTotemPath(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version);
+        bool         TotemUnlocked();                                                               // 0.53.14 the Hunter's Path
+        void         TotemUnlock(const char* a_why);
         void         FeedWolf();
         bool         LoreOn();
         std::uint16_t QuestStage(std::int32_t a_q);
@@ -973,7 +977,7 @@ namespace HW::Bundles
                 return false;  // 0.37.1: no hides lie around a new camp; fur rugs and rugs are crafted at the bench
             }
             if (a_kind == kNeutral && a_it.id == BundleLayouts::kTrophyRack && std::string_view(a_it.plugin) == "Hearthward.esp") {
-                return Settings::Get().hunterQuests;  // 0.52.0: every camp has the Trophy Rack (when the Ledger quests are on)
+                return Settings::Get().hunterQuests && TotemUnlocked();  // 0.52.0: every camp has the Trophy Rack (when the Ledger quests are on); 0.53.14: once 5 animals are hunted
             }
             if (a_kind == kNeutral && Settings::Get().campBasicOnly && !IsHearth(a_it) && !IsStarterFloor(a_it) && !IsCampBench(a_it) &&
                 !(a_it.editorID && std::string_view(a_it.editorID) == "FXfireWithEmbers01_Cheap")) {
@@ -5366,6 +5370,7 @@ namespace HW::Bundles
         }
         SaveLedger(a_intfc);  // 0.9.0 quests ('HWK2')
         SaveRack(a_intfc);  // 0.52.0 the Trophy Rack ('HWK3')
+        SaveTotemPath(a_intfc);  // 0.53.14 the Hunter's Path totem ('HWK4')
         if ((!g_doomed.empty() || std::ranges::any_of(g_campLoc, [](RE::FormID a_l) { return a_l != 0; })) && a_intfc->OpenRecord('HWU5', 1)) {  // 0.53.5 remote break-down
             const auto nd = static_cast<std::uint32_t>(g_doomed.size());
             a_intfc->WriteRecordData(nd);
@@ -5506,6 +5511,10 @@ namespace HW::Bundles
         }
         if (a_type == 'HWK3') {
             LoadRack(a_intfc, a_version);
+            return true;
+        }
+        if (a_type == 'HWK4') {
+            LoadTotemPath(a_intfc, a_version);
             return true;
         }
         if (a_type == 'HWK2') {
@@ -6074,6 +6083,9 @@ namespace HW::Bundles
     {
         a_level = std::clamp<std::int32_t>(a_level, 0, kSlotQuestCount);
         g_q.mounted = static_cast<std::uint16_t>((g_q.mounted & ~((1u << kSlotQuestCount) - 1u)) | ((1u << a_level) - 1u));
+        if (a_level > 0) {
+            TotemUnlock("debug: totem height");  // 0.53.14
+        }
         g_hunter.points = 0;
         g_hunter.learned = true;
         PublishHunter();

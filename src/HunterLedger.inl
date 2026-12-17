@@ -60,6 +60,13 @@
         constexpr const char* kSlotNames[11] = { "Orphans", "Beast", "WhiteStag", "SabreCat", "Apprentice", "TotemHearth", "TotemWard", "TotemAlchemy",
             "TotemForge", "TotemAncestors", "TotemWanderer" };  // HWK1 mask bits set by the quests (shown with the trophy wall)
         constexpr float       kUnitsPerM = 70.0f;
+        constexpr std::int32_t kTotemHunts = 5;  // 0.53.14 the Hunter's Path: animals hunted before the Hunter's Totem comes to the camp
+        constexpr const char*  kTotemIntroText =
+            "The Hunter's Totem\n\n"
+            "Just north of your camp stands a carved totem that was not there before: weathered wood and stone, bound with old hide, "
+            "the marks of hunters long gone cut into it. The spirits of the hunt have watched the beasts you brought down, and they have come to see what you are.\n\n"
+            "This is the Hunter's Path. Use the totem: it sets you one hunt at a time, and every trophy you mount on it raises it a tier "
+            "and grants a lasting reward. It will stand with your camp wherever you pitch it.";
 
         struct Ledger
         {
@@ -88,7 +95,14 @@
             std::uint16_t mounted{ 0 };
             std::uint8_t  q4Sabre{ 0 }, q4Snowy{ 0 }, orphansSet{ 0 }, elsaReady{ 0 };
             std::int32_t  appKills{ 0 };
+            // 0.53.14 ('HWK4'): the Hunter's Totem comes to the camp after 5 animals hunted (Hunter's Path), and its first-sighting popup
+            std::int32_t  totemHunts{ 0 };     // animals hunted by you or a follower (counted up to kTotemHunts)
+            std::uint8_t  totemUnlocked{ 0 };  // the totem has come (or the save had it already)
+            std::uint8_t  totemIntro{ 0 };     // the popup explaining the totem was shown (once per save)
             // not saved
+            bool                           totemLoaded{ false };  // HWK4 was in this save (else: decided once from what the save has)
+            bool                           totemDecided{ false };
+            clock::time_point              totemSeenAt{};         // the totem's 3D first seen loaded at camp this session (popup waits 3 s)
             bool                           rackLoaded{ false };  // HWK3 was in this save (else: an older save, auto-mounted once)
             bool                           rackChecked{ false };
             bool                           orphansSession{ false };
@@ -1526,6 +1540,13 @@
             if (!a_byPlayer || !a || !QuestsOn() || id == g_hunter.wolfRef || g_q.questWolves.contains(id)) {
                 return;
             }
+            if (!g_q.totemUnlocked && IsAnimal(a)) {  // 0.53.14: the Hunter's Totem comes after 5 animals hunted
+                ++g_q.totemHunts;
+                logger::info("Hunter's Path: animal {:08X} hunted ({}/{})", id, std::min(g_q.totemHunts, kTotemHunts), kTotemHunts);
+                if (g_q.totemHunts >= kTotemHunts) {
+                    TotemUnlock("5 animals hunted");
+                }
+            }
             auto*      race = a->GetRace();
             const auto rid = race ? race->GetFormID() : 0;
             if (g_q.stage[2] == 10 && rid == kWolfRace) {  // Beast of the Hunt: 8 wolves (they were 8 wolf pelts)
@@ -2181,6 +2202,34 @@
             return k;
         }
         bool SlotShown(std::uint8_t a_slot) { return a_slot < TotemLevel(); }
+        // 0.53.14 the Hunter's Path: the totem comes to the camp after kTotemHunts animals hunted (yours or a follower's kill). A save that
+        // has any Hunter's Ledger progress (a quest started, a reward, a tier mounted) has it already, whatever it has hunted.
+        bool TotemProgress()
+        {
+            if (g_q.mounted != 0 || g_q.packBond || g_q.ghostStep || g_q.stagReward || g_q.catsEye || g_q.lore) {
+                return true;
+            }
+            for (std::int32_t q = 1; q <= 5; ++q) {
+                if (g_q.stage[q] != 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        bool TotemUnlocked() { return g_q.totemUnlocked != 0 || g_q.totemHunts >= kTotemHunts || TotemProgress(); }
+        void TotemUnlock(const char* a_why)
+        {
+            if (g_q.totemUnlocked) {
+                return;
+            }
+            g_q.totemUnlocked = 1;
+            g_q.rackEnsured = false;  // a standing camp gets the totem the next time you are at it
+            logger::info("Hunter's Path: the Hunter's Totem is unlocked ({})", a_why);
+            if (QuestsOn() && g_q.totemDecided) {
+                Notify(g_camps[kNeutral].active ? "The spirits of the hunt take notice. Something now stands at your camp."
+                                                : "The spirits of the hunt take notice. Something will be waiting at your camp.");
+            }
+        }
         const char* MountLabel(std::uint8_t a_slot)
         {
             switch (a_slot) {
@@ -2530,11 +2579,14 @@
             RackSync();
             Notify(std::format("{}. {}.", a_slot == kSlotWhiteStag && g_q.stagReward == 1 ? "The Hunter's Totem grows: shed antlers for the stag you spared" : "The Hunter's Totem grows a tier", RewardText(a_slot)));
         }
-        // An older camp (pitched before 0.52.0) gets its rack the first time you are at it
+        void TotemDecide();                              // 0.53.14 (defined after ShowButtons, below)
+        void TotemIntroTick(RE::PlayerCharacter* a_player);
+        // An older camp (pitched before 0.52.0) gets its rack the first time you are at it.
+        // 0.53.14: and a camp standing when the totem is unlocked (the 5th animal hunted) gets it the next time you are at it.
         void EnsureRack(RE::PlayerCharacter* a_player)
         {
             auto& c = g_camps[kNeutral];
-            if (g_q.rackEnsured || !QuestsOn() || !f.trophyRack || !c.active || !a_player || !PlayerAtCamp(a_player, 1500.0f) || LKind() != kNeutral) {
+            if (g_q.rackEnsured || !TotemUnlocked() || !QuestsOn() || !f.trophyRack || !c.active || !a_player || !PlayerAtCamp(a_player, 1500.0f) || LKind() != kNeutral) {
                 return;
             }
             g_q.rackEnsured = true;
@@ -2597,10 +2649,12 @@
                     ElsaFollowerReady(LiveActor(g_q.apprentice));
                 }
             }
+            TotemDecide();  // 0.53.14 an older save keeps a totem it already has
             EnsureRack(a_player);
             TotemPlaceTick();
             ApplyRewards(a_player);
             RackSync();
+            TotemIntroTick(a_player);
         }
         // 0.53.12: the companion wolf's upkeep, once a second: its follower state follows the vanilla CurrentFollowerFaction (a follower
         // framework or the vanilla 3-day wait can dismiss it too), a wolf dismissed away from the camp goes home (disabled until you are back
@@ -2809,6 +2863,67 @@
             default: return RE::MessageBoxMenu::Create(a_title.c_str(), OnBoardChoice, 0, 4, 10, b(0), b(1), b(2), b(3), b(4), b(5));
             }
         }
+        // once per session, after the load: a save without 'HWK4' (from before 0.53.14) keeps a totem that already stands at its camp
+        void TotemDecide()
+        {
+            if (g_q.totemDecided) {
+                return;
+            }
+            if (!g_q.totemLoaded) {
+                if (TotemProgress() || !RackRefs().empty()) {
+                    g_q.totemUnlocked = 1;
+                    logger::info("Hunter's Path: older save; the Hunter's Totem stays ({})", TotemProgress() ? "Ledger progress" : "it already stands at the camp");
+                }
+            } else if (!g_q.totemUnlocked && TotemUnlocked()) {
+                g_q.totemUnlocked = 1;
+            }
+            g_q.totemDecided = true;
+            logger::info("Hunter's Path: totem {} ({}/{} animals hunted), popup {}", g_q.totemUnlocked ? "unlocked" : "locked", std::min(g_q.totemHunts, kTotemHunts), kTotemHunts,
+                g_q.totemIntro ? "shown" : "not shown yet");
+        }
+        // 0.53.14 the first time the Hunter's Totem is seen standing at camp (once per save): what this totem is
+        void TotemIntroTick(RE::PlayerCharacter* a_player)
+        {
+            if (g_q.totemIntro || !TotemUnlocked() || !QuestsOn() || !a_player || !g_camps[kNeutral].active || !PlayerAtCamp(a_player, 1500.0f)) {
+                g_q.totemSeenAt = {};
+                return;
+            }
+            bool seen = false;
+            for (auto* r : RackRefs()) {
+                if (r->Is3DLoaded() && !r->IsDisabled()) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) {
+                g_q.totemSeenAt = {};
+                return;
+            }
+            const auto now = clock::now();
+            if (g_q.totemSeenAt == clock::time_point{}) {
+                g_q.totemSeenAt = now;  // let it settle on its spot (Arrange::SettleTotem, every 2 s) before the popup
+                return;
+            }
+            auto* ui = RE::UI::GetSingleton();
+            if (now - g_q.totemSeenAt < 3s || !ui || a_player->IsInCombat()) {
+                return;
+            }
+            // an explicit list, not UI::GameIsPaused (another mod or SkyrimSoulsRE can leave that true; see Arrange BlockedBy, 0.31.6)
+            static const char* const kBusy[] = { "Console", "Dialogue Menu", "MessageBoxMenu", "InventoryMenu", "MagicMenu", "ContainerMenu", "BarterMenu",
+                "GiftMenu", "FavoritesMenu", "MapMenu", "Journal Menu", "TweenMenu", "Sleep/Wait Menu", "LevelUp Menu", "StatsMenu", "Lockpicking Menu",
+                "Book Menu", "Crafting Menu", "Training Menu", "RaceSex Menu", "Loading Menu", "Main Menu", "Fader Menu" };
+            for (const auto* m : kBusy) {
+                if (ui->IsMenuOpen(m)) {
+                    return;
+                }
+            }
+            g_boardActs.clear();
+            g_boardActs.push_back([] {});
+            if (ShowButtons(kTotemIntroText, { "I will heed it" })) {
+                g_q.totemIntro = 1;
+                logger::info("Hunter's Path: the totem's first-sighting popup shown");
+            }
+        }
         const char* RankTitle(std::int32_t r)
         {
             static constexpr const char* k[6] = { "Bare Camp", "Tracker", "Hunter", "Stalker", "Warden of the Wild", "Master of the Hunt" };
@@ -2858,6 +2973,10 @@
             std::string out = std::format("The Hunter's Totem stands {} of 5 tiers tall (Hunter rank {}, {}).", TotemLevel(), HunterRank(), RankTitle(HunterRank()));
             if (!QuestsOn()) {
                 return out + "\n(Quests are off: bHunterQuests=0.)";
+            }
+            if (!TotemUnlocked()) {  // 0.53.14 the Hunter's Path
+                return std::format("No Hunter's Totem stands at your camp yet. Hunt animals: {} of {} hunted. Then the Hunter's Path begins at your camp.",
+                    std::min(g_q.totemHunts, kTotemHunts), kTotemHunts);
             }
             for (std::int32_t q = 1; q <= 5; ++q) {
                 const auto st = g_q.stage[q] != 0 ? QuestNow(q) : q == cur ? std::string("offered at the Hunter's Totem") : std::format("comes after {}", kQuestName[q - 1]);
@@ -3411,6 +3530,28 @@
                 g_q.packBond, g_q.ghostStep, g_q.stagReward, g_q.catsEye, g_q.lore);
         }
 
+        // ---- co-save (HWK4, 0.53.14): the Hunter's Path totem unlock and its popup ----
+        void SaveTotemPath(SKSE::SerializationInterface* a_intfc)
+        {
+            if (!a_intfc->OpenRecord('HWK4', 1)) {
+                return;
+            }
+            a_intfc->WriteRecordData(g_q.totemHunts);
+            a_intfc->WriteRecordData(g_q.totemUnlocked);
+            a_intfc->WriteRecordData(g_q.totemIntro);
+        }
+        void LoadTotemPath(SKSE::SerializationInterface* a_intfc, std::uint32_t a_version)
+        {
+            if (a_version != 1) {
+                logger::warn("Co-save: HWK4 version {} not understood; skipped", a_version);
+                return;
+            }
+            a_intfc->ReadRecordData(g_q.totemHunts);
+            a_intfc->ReadRecordData(g_q.totemUnlocked);
+            a_intfc->ReadRecordData(g_q.totemIntro);
+            g_q.totemLoaded = true;
+            logger::info("Co-save: HWK4 animals hunted {}, totem unlocked {}, popup shown {}", g_q.totemHunts, g_q.totemUnlocked, g_q.totemIntro);
+        }
         // ---- co-save (HWK3, 0.52.0): the Trophy Rack ----
         void SaveRack(SKSE::SerializationInterface* a_intfc)
         {
