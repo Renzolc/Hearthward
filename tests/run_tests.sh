@@ -69,3 +69,4 @@ python3 test_esp_05311.py
 python3 test_esp_05312.py
 python3 test_esp_05313.py
 python3 test_esp_05314.py
+python3 "$ROOT/tests/test_esp_05315.py"

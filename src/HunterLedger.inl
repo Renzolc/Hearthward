@@ -569,8 +569,12 @@
         // (SKSE Menu Framework); the name is saved in the co-save ('HWWN') and put back whenever Hearthward places or names the wolf. The pup
         // stays HW_CampWolf: it cannot be talked to and is fed by activating it, as before. Without Hearthward - Quests.esp the companion is
         // the 0.53.7 one (activate it, or the Hearthward page, to have it walk with you or stay).
-        constexpr RE::FormID kWolfMateRace = 0x900, kWolfMateNPC = 0x901, kWolfInfoRecruit = 0x910, kWolfInfoRefuse = 0x911, kWolfInfoDismiss = 0x912,
+        constexpr RE::FormID kWolfMateRace = 0x900, kWolfMateNPC = 0x901, kWolfNamedGlob = 0x906,
+                             kWolfInfoRecruit = 0x910, kWolfInfoRefuse = 0x911, kWolfInfoDismiss = 0x912,
                              kWolfInfoFollow = 0x914, kWolfInfoWait = 0x915, kWolfInfoName = 0x917;
+        constexpr RE::FormID kElsaInfoDismiss = 0x818, kElsaInfoRecruit = 0x890, kElsaInfoCampTrade = 0x892;
+        inline clock::time_point g_elsaHomeAt{};
+        inline bool              g_elsaTradePending = false;
         constexpr RE::FormID kDialogueFollowerQuest = 0x0750BA;  // DialogueFollower (DialogueFollowerScript: SetAnimal, DismissAnimal)
         inline clock::time_point g_wolfMateCallAt{};          // our last SetAnimal / DismissAnimal: the faction sync waits a few seconds after it
         inline clock::time_point g_wolfHomeAt{};              // a dismissed wolf away from the camp goes home (disabled; back at its den when you are)
@@ -579,6 +583,12 @@
         {
             auto* dh = RE::TESDataHandler::GetSingleton();
             return dh ? ::HW::Integrations::LookupForm(dh, a_local, kQuestsPlugin) : nullptr;
+        }
+        void SyncWolfNamedGlob()
+        {
+            if (auto* g = QuestsForm(kWolfNamedGlob); g && g->As<RE::TESGlobal>()) {
+                g->As<RE::TESGlobal>()->value = g_hunter.wolfName.empty() ? 0.0f : 1.0f;
+            }
         }
         RE::TESNPC* WolfMateBase()
         {
@@ -1348,11 +1358,35 @@
             g->As<RE::TESGlobal>()->value = static_cast<float>(a_line);
             Native(a, "ObjectReference", "Say", topic->As<RE::TESTopic>(), static_cast<RE::Actor*>(nullptr), false);
         }
-        // 0.52.0: Elsa's follower and marriage lines are clones of the vanilla INFOs (Hearthward - Quests.esp), so the vanilla fragment scripts
-        // (DialogueFollower, courting, the Temple of Mara wedding, the spouse store) do the work. The DLL only notes that she spoke.
+        // 0.52.0 / 0.53.15: Elsa's recruit topic sits under HW_ElsaDialogue (bypasses DialogueFavorGeneric's VoicesFollowerAll quest filter)
+        // and calls DialogueFollowerScript.SetFollower; her camp trade opens her inventory; dismiss schedules her return to camp when away.
         void ElsaTopicEnd(RE::FormID a_info, RE::Actor* a_speaker)
         {
-            if (a_speaker && IsElsa(a_speaker)) {
+            if (!a_speaker || !IsElsa(a_speaker)) {
+                return;
+            }
+            auto id = [](RE::FormID a_local) {
+                auto* f2 = QuestsForm(a_local);
+                return f2 ? f2->GetFormID() : 0;
+            };
+            if (a_info == id(kElsaInfoRecruit)) {
+                g_elsaHomeAt = {};
+                if (a_speaker->IsDisabled()) {
+                    a_speaker->Enable(false);
+                }
+                if (CallFollowerScript("SetFollower", a_speaker)) {
+                    logger::info("Elsa Wolfsong: {:08X} follows you (DialogueFollowerScript.SetFollower)", a_speaker->GetFormID());
+                } else {
+                    a_speaker->GetActorRuntimeData().boolBits.set(RE::Actor::BOOL_BITS::kPlayerTeammate);
+                    logger::warn("Elsa Wolfsong: SetFollower could not be called; {:08X} set as teammate", a_speaker->GetFormID());
+                }
+            } else if (a_info == id(kElsaInfoCampTrade)) {
+                g_elsaTradePending = true;
+                logger::info("Elsa Wolfsong: camp trade requested");
+            } else if (a_info == id(kElsaInfoDismiss)) {
+                g_elsaHomeAt = clock::now() + 8s;
+                logger::info("Elsa Wolfsong: {:08X} dismissed; will return to camp if away", a_speaker->GetFormID());
+            } else {
                 logger::info("Elsa Wolfsong: line {:08X} finished", a_info);
             }
         }
@@ -2661,8 +2695,42 @@
         // 0.53.12: the companion wolf's upkeep, once a second: its follower state follows the vanilla CurrentFollowerFaction (a follower
         // framework or the vanilla 3-day wait can dismiss it too), a wolf dismissed away from the camp goes home (disabled until you are back
         // at the camp, then it is at its den), its name stays on it, and the naming window opens once the dialogue that asked for it closed.
+        void ElsaTick(RE::PlayerCharacter* a_player)
+        {
+            auto* elsa = LiveActor(g_q.apprentice);
+            if (g_elsaTradePending) {
+                auto* ui = RE::UI::GetSingleton();
+                if (ui && !ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
+                    g_elsaTradePending = false;
+                    if (elsa && IsElsa(elsa)) {
+                        Native(elsa, "Actor", "OpenInventory", true);
+                    }
+                }
+            }
+            if (!elsa || !IsElsa(elsa)) {
+                return;
+            }
+            if (InFollowerFaction(elsa)) {
+                g_elsaHomeAt = {};
+                return;
+            }
+            if (g_elsaHomeAt != clock::time_point{} && clock::now() >= g_elsaHomeAt && !elsa->IsInCombat()) {
+                g_elsaHomeAt = {};
+                if (!elsa->IsDisabled() && !PlayerAtCamp(a_player, 1500.0f)) {
+                    elsa->Disable();
+                    logger::info("Elsa Wolfsong: {:08X} dismissed away from camp; returning home when you visit camp", elsa->GetFormID());
+                }
+            }
+            if (elsa->IsDisabled() && g_camps[LKind()].active && PlayerAtCamp(a_player)) {
+                elsa->MoveTo(a_player);
+                elsa->SetPosition(CampPoint(-140.0f, 150.0f), true);
+                elsa->Enable(false);
+                logger::info("Elsa Wolfsong: {:08X} is back at camp", elsa->GetFormID());
+            }
+        }
         void WolfMateTick(RE::PlayerCharacter* a_player)
         {
+            SyncWolfNamedGlob();
             if (g_wolfNamePending) {
                 auto* ui = RE::UI::GetSingleton();
                 if (ui && !ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
@@ -2757,6 +2825,7 @@
                 }
             }
             g_hunter.wolfName = n;
+            SyncWolfNamedGlob();
             if (auto* w = LiveActor(g_hunter.wolfRef); w && g_q.stage[1] >= 50) {
                 w->SetDisplayName(WolfDisplayName(), true);
             }
@@ -2808,12 +2877,17 @@
                 a_player->RemoveSpell(qb);  // 0.52.0: retired (the rewards are permanent once mounted on the Trophy Rack)
             }
             RackTick(a_player);
-            if (g_hunter.wolfRef) {
+            {
                 static auto s_pupAt = clock::now();
                 if (clock::now() - s_pupAt >= 1s) {
                     s_pupAt = clock::now();
-                    GuardPup(RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef), true);
-                    WolfMateTick(a_player);  // 0.53.12
+                    if (g_hunter.wolfRef) {
+                        GuardPup(RE::TESForm::LookupByID<RE::Actor>(g_hunter.wolfRef), true);
+                        WolfMateTick(a_player);  // 0.53.12
+                    } else {
+                        SyncWolfNamedGlob();
+                    }
+                    ElsaTick(a_player);  // 0.53.15
                 }
             }
             if (g_wolfNamePending && !g_hunter.wolfRef) {

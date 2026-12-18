@@ -68,3 +68,91 @@ LESSON = {  # HW_ElsaLine value -> line (the DLL sets the global and has her Say
     3: ("I hit it! Did you see? Right in the middle! Thank you for being so patient with me.", 5, 75),
     4: ("Journeyman? Me? Oh... tack, tack! I mean, thank you. I'll make you proud, I swear.", 6, 80),
 }
+
+# 0.53.15 expanded follower, camp trade, talk/lore, goodbye and extra random lines (FormIDs 0x890..0x8C1)
+RECRUIT_OWN = [
+    ("Say no more! My bow is strung and my pack is ready. Lead the way!", 5, 70),
+    ("It looks like you already have someone watching your back. Come find me at camp if you ever need my bow!", 0, 50),
+]
+CAMP_TRADE = [
+    ("Of course! Let's see what we've got—always good to keep our gear sharp.", 5, 55),
+]
+TALK_INTRO = [
+    ("Of course! What's on your mind?", 5, 55),
+]
+TALK_PAST = [
+    ("I grew up in a tiny timber village north of Falkreath. My grandfather taught me to read tracks in the mud before I could even string a hunting bow. When I heard a real hunter had built a camp out here, I packed my cloak and walked three days to find you.", 5, 55),
+    ("Back home, everyone wanted me to mend nets or tend the hearth. Nothing wrong with that, of course—I just always felt more myself under the pines, listening to the wind. Leaving was scary, but finding this camp made every mile worth it.", 5, 50),
+]
+TALK_CAMP = [
+    ("Honestly? It feels more like home than anywhere I've ever been. Good fire, fresh air, and no jarl's guards telling you where you can and can't pitch a tent. I still can't believe I get to stay here.", 5, 65),
+    ("I love it here. Even on freezing mornings, waking up to the smell of pine smoke and roasting venison beats any inn in Skyrim. Just say the word if you need me to keep the fire going.", 5, 60),
+]
+TALK_WOLF = [
+    ("At first I kept one hand on my dagger whenever he trotted past! Now he nudges my knee for scraps whenever I'm cutting jerky. I've never seen a wolf so loyal—he'd walk into Oblivion for you.", 5, 65),
+    ("He's a good boy, even if he steals my spot closest to the fire every night. Honestly, knowing he's watching the perimeter lets me sleep a whole lot easier out in the wilds.", 5, 60),
+]
+TALK_WILDS = [
+    ("Always watch the wind before you nock an arrow. A stag will smell you from half a ridge away if you're upwind, no matter how quietly you step.", 0, 55),
+    ("If you spot fresh sabre cat prints, look up before you look ahead. They love ledges and fallen trunks—learned that one the hard way near Whiterun.", 0, 55),
+    ("Don't rush the skinning knife. My grandfather used to say a hasty cut ruins a pelt faster than a bad shot. Take a breath, keep the blade flat, and let the edge do the work.", 0, 50),
+]
+TALK_MOOD_FOLLOW = [
+    ("Better than ever! My boots are soaked and my shoulders ache from this pack, and I wouldn't trade it for a palace in Solitude.", 5, 70),
+    ("Keeping up just fine! Just point me at whatever needs an arrow, and try not to leave me behind if a bear shows up.", 5, 60),
+]
+TALK_MOOD_CAMP = [
+    ("Doing great! I've been fletching spare arrows and keeping my bowstring waxed. Whenever you're ready to head back out, I'm right here.", 5, 60),
+    ("Peaceful out here today. I've been practicing my draw and listening to the birds. Still, camp's always better when you're back.", 5, 55),
+]
+GOODBYE_FOLLOW = [
+    ("Right behind you.", 5, 50),
+    ("Lead on, hunter.", 5, 55),
+    ("Watch the treeline—I've got your back.", 5, 55),
+]
+GOODBYE_CAMP = [
+    ("Safe hunting out there!", 5, 60),
+    ("Don't stay away too long.", 5, 50),
+    ("I'll keep the fire warm for you.", 5, 55),
+]
+HELLO_EXTRA_WAIT = [
+    ("Ready to move whenever you are!", 5, 55),
+    ("Kept an eye on the trail while you were gone. All quiet.", 0, 50),
+    ("Good to see you back! My legs were starting to get stiff.", 5, 60),
+]
+HELLO_EXTRA_FOLLOW = [
+    ("Need my bow, or just want to talk?", 5, 55),
+    ("What's the plan, chief? I'm ready for anything.", 5, 60),
+    ("Good day for a hunt, isn't it?", 5, 60),
+]
+HELLO_EXTRA_CAMP = [
+    ("Welcome back to camp! Catch anything good out there?", 5, 65),
+    ("Hej! I just finished waxing my bowstring. Need anything?", 5, 60),
+    ("Oh, good—you're back! The fire's warm if you need a rest.", 5, 60),
+]
+IDLE_EXTRA_FOLLOW = [
+    ("Look at those peaks. You could walk Skyrim for ten lifetimes and never see every valley.", 5, 50),
+    ("Shh—wait. No, just a rabbit in the brush. My eyes are getting sharper, I swear!", 5, 55),
+    ("If your pack gets too heavy, hand some of it over. I'm stronger than I look!", 5, 55),
+    ("Did you see that hawk circling overhead? Grandfather always said that means good hunting ahead.", 5, 50),
+    ("My fingers are freezing, and I'm still grinning. This beats village chores every day of the week.", 5, 60),
+    ("Let me know when we make camp tonight—I've been meaning to try a new way of seasoning venison.", 5, 55),
+]
+IDLE_EXTRA_CAMP = [
+    ("Two feathers straight, one a little crooked... eh, it'll still fly true enough.", 5, 45),
+    ("Nothing like the crackle of pine logs to clear your head.", 5, 45),
+    ("I should sharpen my skinning knife again before the next hunt.", 0, 45),
+    ("Funny how quiet the forest gets right before dusk. I love it.", 5, 50),
+    ("Wonder what kind of tracks we'll find out there tomorrow.", 5, 50),
+]
+ATTACK_EXTRA = [
+    ("Eyes on me!", 1, 60),
+    ("Arrow's coming!", 1, 60),
+    ("You picked the wrong hunters!", 1, 65),
+    ("Stand your ground!", 1, 60),
+]
+HIT_EXTRA = [
+    ("Ugh, I'm fine—keep going!", 1, 60),
+    ("Watch it!", 1, 60),
+    ("That's going to leave a mark!", 3, 60),
+]

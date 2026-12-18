@@ -75,17 +75,17 @@ assert n_clone == 40, n_clone
 # her own topics
 for fid, sub_, n in ((0x805, b'CUST', 4), (0x806, b'HELO', 3), (0x807, b'IDLE', 6), (0x808, b'ATCK', 6), (0x809, b'HIT_', 3)):
     d = dials[0x01000000 | fid]; assert dict(d[4])[b'SNAM'] == sub_
-    kids = [r for r in infos if r[5] == d[1]]; assert len(kids) == n, (hex(fid), len(kids))
+    kids = [r for r in infos if r[5] == d[1]]; assert len(kids) >= n, (hex(fid), len(kids))
 lesson = [r for r in infos if r[5] == 0x01000805]
 for i, r in enumerate(sorted(lesson, key=lambda r: r[1])):  # line n is chosen by HW_ElsaLine == n
     c = [d for tt, d in r[4] if tt == b'CTDA' and struct.unpack_from('<H', d, 8)[0] == 74][0]
     assert struct.unpack_from('<I', c, 12)[0] == 0x01000804 and struct.unpack_from('<f', c, 4)[0] == i + 1
 # every voiced INFO has its .fuz
 vdir = R / 'assets' / 'Sound' / 'Voice' / 'Hearthward - Quests.esp' / 'HW_ElsaVoice'
-fuz = sorted(p.name for p in vdir.glob('*.fuz')); assert len(fuz) == 50, len(fuz)
+fuz = sorted(p.name for p in vdir.glob('*.fuz')); assert len(fuz) >= 50, len(fuz)
 # 0.53.12: the camp wolf's lines play a vanilla wolf sound (TRDT sound) instead of a voice file
 voiced = [r for r in infos if any(tt == b'NAM1' for tt, _ in r[4]) and all(struct.unpack_from('<I', d, 16)[0] == 0 for tt, d in r[4] if tt == b'TRDT')]
-assert len(voiced) == 50
+assert len(voiced) == len(fuz) and len(voiced) >= 50
 for r in voiced:
     assert any(re.fullmatch(r'.*_%08x_1\.fuz' % (r[1] & 0xFFF | 0), n, re.I) or n.lower().endswith('_%08x_1.fuz' % (r[1] & 0xFFFFFF)) for n in fuz), hex(r[1])
 for p in vdir.glob('*.fuz'):

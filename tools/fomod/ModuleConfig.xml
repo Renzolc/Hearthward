@@ -100,6 +100,7 @@ Optional: your own mods can give her a different look; see the README ("Elsa Wol
 								<folder source="meshes/actors" destination="meshes/actors" />
 								<folder source="textures/actors" destination="textures/actors" />
 								<folder source="Sound" destination="Sound" />
+								<folder source="SEQ" destination="SEQ" />
 							</files>
 							<typeDescriptor>
 								<type name="Recommended" />
