@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """0.52.0 Hearthward - Quests.esp (Elsa Wolfsong): one ESL plugin, Skyrim.esm the only master, every own form 0x800-0xFFF; her NPC is a
-protected female Nord with her own voice type and four head parts; every vanilla follower / marriage DIAL it touches is an override with
+protected female Breton (0.53.15) with her own voice type and her own head parts; every vanilla follower / marriage DIAL it touches is an override with
 the vanilla FormID and one cloned INFO per vanilla neutral-voice INFO, whose voice-type condition is replaced by "speaker is Elsa" (no
-GetIsVoiceType left, the vanilla VMAD kept); every voiced line has its .fuz in assets/Sound; the optional appearance patch is one NPC_
-override with the master order the FormIDs rely on; the DLL, FOMOD and README carry the feature."""
+GetIsVoiceType left, the vanilla VMAD kept); every voiced line has its .fuz in assets/Sound; the old optional appearance patch is retired; the DLL, FOMOD and README carry the feature."""
 import struct, json, re, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent
@@ -43,10 +42,12 @@ npc = by[('NPC_', ELSA)]; ns = npc[4]
 g = lambda t: [d for tt, d in ns if tt == t]
 acbs = struct.unpack_from('<I', g(b'ACBS')[0])[0]
 assert acbs & 1 and acbs & 0x800, hex(acbs)  # female, protected
-assert struct.unpack('<I', g(b'RNAM')[0])[0] == 0x013746 and struct.unpack('<I', g(b'VTCK')[0])[0] == 0x01000801
-assert len(g(b'PNAM')) == 4 and len(g(b'NAM9')[0]) == 76 and len(g(b'NAMA')[0]) == 16
+assert struct.unpack('<I', g(b'RNAM')[0])[0] == 0x013741 and struct.unpack('<I', g(b'VTCK')[0])[0] == 0x01000801  # 0.53.15: BretonRace
+
+assert len(g(b'PNAM')) == 6 and len(g(b'NAM9')[0]) == 76 and len(g(b'NAMA')[0]) == 16  # 0.53.15: mouth, head, marks, hair, eyes, brows
+
 assert struct.unpack('<I', g(b'DOFT')[0])[0] == 0x01000802 and g(b'FULL')[0] == b'Elsa Wolfsong\0'
-assert [struct.unpack('<I', d)[0] for d in g(b'PNAM')] == [0x040228, 0x0E4DA1, 0x0EAA75, 0x0EC1B2]  # ice-blue eyes, brows 7, Nord hair 18, marks
+assert [struct.unpack('<I', d)[0] for d in g(b'PNAM')] == [0x05150F, 0x010008D3, 0x0EC1B2, 0x010008D8, 0x010008D5, 0x010008D4]  # 0.53.15: mouth, own Breton head, marks, own hair, own eyes, own brows
 vt = by[('VTYP', 0x01000801)][4]; assert dict(vt)[b'DNAM'] in (b'\x03', b'\x02')  # female (0.53.0: 02, no default dialogue; tests/test_esp_0530.py)
 q = by[('QUST', 0x01000803)][4]; assert struct.unpack_from('<H', dict(q)[b'DNAM'])[0] & 1, 'start game enabled'
 # DIALs
@@ -90,15 +91,8 @@ for r in voiced:
     assert any(re.fullmatch(r'.*_%08x_1\.fuz' % (r[1] & 0xFFF | 0), n, re.I) or n.lower().endswith('_%08x_1.fuz' % (r[1] & 0xFFFFFF)) for n in fuz), hex(r[1])
 for p in vdir.glob('*.fuz'):
     h = p.read_bytes()[:4]; assert h == b'FUZE', p.name
-# the appearance patch
-
-import build_appearance_esp as A
-Path('/tmp/hwa_check.esp').write_bytes(A.build())
-am, arecs, ah = parse(Path('/tmp/hwa_check.esp'))
-assert am == ['Skyrim.esm', 'Hearthward - Quests.esp', 'High Poly Head.esm', 'SGEyebrows.esp', "KS Hairdo's.esp"], am
-assert len(arecs) == 1 and arecs[0][0] == 'NPC_' and arecs[0][1] == ELSA
-parts = [struct.unpack('<I', d)[0] for tt, d in arecs[0][4] if tt == b'PNAM']
-assert parts == [0x02000A06, 0x00040228, 0x03000814, 0x000EC1B2, 0x0401F3FF], [hex(p) for p in parts]
+# the old optional appearance patch is retired: Elsa's look is built into this plugin (tests/test_esp_05316.py)
+assert 'retired' in (R / 'esp' / 'build_appearance_esp.py').read_text()
 # the plugin, DLL, FOMOD and docs carry it
 src = lambda n: (R / n).read_text()
 assert 'kQuestsPlugin = "Hearthward - Quests.esp"' in src('src/HunterLedger.inl') and '0x019809' in src('src/HunterLedger.inl')

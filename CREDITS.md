@@ -25,3 +25,5 @@ HearthFires data (no HearthFires master). The dome field texture is Hearthward's
 Since 0.3.3 the lair hearth is **Campfire**'s own interactive campfire (`_Camp_Campfire`), placed from its base
 object, which is looked up at run time when Campfire.esm is installed. No Campfire files are included and it is not a master.
 Since 0.4.0 the Daedric Pocket Lair tome uses the vanilla Conjuration spell tome model by path.
+
+Since 0.53.15 Elsa Wolfsong's face uses the look of **Chae-Eun - High Poly Female Preset** by **chob0318**: her sculpted head and face tint come from that preset. The hair textures are from **SG Hair Pack**, the eye texture from **The Eyes of Beauty** by Gabriel Mailhot and Khisartin, and the brow textures from **ALT1 Facial Hair** by DDS Workshop (bundled with the preset). They ship under `textures/Renzo/Hearthward/Elsa`.

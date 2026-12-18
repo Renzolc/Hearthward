@@ -148,25 +148,71 @@ def wolf_npc():
     rec = B.npc_copy(W_NPC, 'HW_CampWolfCompanion', 'Camp Wolf', out, 1.0, 0x02 | 0x10 | 0x20, 2, 0)
     return rec
 
-def npc(head_parts=(0x040228, 0x0E4DA1, 0x0EAA75, 0x0EC1B2)):
-    """head_parts: eyes, brows, hair, marks; FormIDs as numbered in the plugin that holds the record."""
-    skin = (0.80, 0.76, 0.70); lips = (0.82, 0.52, 0.50); cheeks = (0.88, 0.64, 0.56)
+# 0.53.15 Elsa is a Breton with the Chae-Eun High Poly Female Preset look, built into Hearthward itself (no patch, no other master).
+# Her head parts are Hearthward's own records (EDIDs = the shape names in her baked FaceGen), so the face matches in any load order,
+# and SMP Hair Auto never adds collider parts to them. Her hair, eye and brow textures are bundled under textures/Renzo/Hearthward/Elsa;
+# her head skin keeps the standard female head textures, so she follows whatever skin mod is installed.
+ELSA_HAIRCOL, ELSA_BROW_TXST, ELSA_EYE_TXST = 0x8D0, 0x8D1, 0x8D2
+ELSA_HEAD, ELSA_BROWS, ELSA_EYES, ELSA_HAIR_HL1, ELSA_HAIR_HL2, ELSA_HAIR = 0x8D3, 0x8D4, 0x8D5, 0x8D6, 0x8D7, 0x8D8
+ELSA_TEX = 'Renzo\\Hearthward\\Elsa\\'
+BRETON_RACE = 0x013741
+HEADPARTS_ALL_RACES = 0x0A803F
+
+def elsa_look_records():
+    """CLFM, TXST and HDPT records for Elsa's look. Head part models point at vanilla meshes (only the Creation Kit uses them;
+    the game draws her baked FaceGen), so nothing outside Skyrim.esm is needed."""
+    recs = {'CLFM': [record('CLFM', OWN | ELSA_HAIRCOL, [
+                sub('EDID', z('HW_ElsaHairColor')), sub('FULL', z('Elsa Hair Color')),
+                sub('CNAM', bytes([0x1C, 0x1F, 0x22, 0])), sub('FNAM', struct.pack('<I', 0))])],
+            'TXST': [record('TXST', OWN | ELSA_BROW_TXST, [
+                sub('EDID', z('HW_ElsaBrowTexture')), sub('OBND', b'\0' * 12),
+                sub('TX00', z(ELSA_TEX + 'ElsaBrows.dds')), sub('TX01', z(ELSA_TEX + 'ElsaBrows_n.dds')), sub('DNAM', struct.pack('<H', 0))]),
+                     record('TXST', OWN | ELSA_EYE_TXST, [
+                sub('EDID', z('HW_ElsaEyeTexture')), sub('OBND', b'\0' * 12),
+                sub('TX00', z(ELSA_TEX + 'ElsaEyes.dds')), sub('TX01', z(r'Actors\Character\Eyes\EyeBrown_n.dds')), sub('DNAM', struct.pack('<H', 0))])]}
+    def hdpt(fid, edid, full, modl, flags, pnam, extra=()):
+        return record('HDPT', OWN | fid, [sub('EDID', z(edid)), sub('FULL', z(full))] + ([sub('MODL', z(modl))] if modl else []) +
+                      [sub('DATA', bytes([flags])), sub('PNAM', struct.pack('<I', pnam))] + list(extra) +
+                      [sub('RNAM', struct.pack('<I', HEADPARTS_ALL_RACES))])
+    vanilla_brows_tri = [sub('NAM0', struct.pack('<I', 0)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrowsRace.tri')),
+                         sub('NAM0', struct.pack('<I', 1)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrows.tri')),
+                         sub('NAM0', struct.pack('<I', 2)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrowsCharGen.tri'))]
+    recs['HDPT'] = [
+        hdpt(ELSA_HEAD, '00KLH_FemaleHeadBreton', 'Elsa Head', r'Actors\Character\Character Assets\FemaleHead.nif', 0x05, 1),
+        hdpt(ELSA_BROWS, 'ALT1_HP_FemaleBrowsHuman03', 'Elsa Brows', r'Actors\Character\Character Assets\FaceParts\FemaleBrows.nif', 0x05, 6,
+             vanilla_brows_tri + [sub('TNAM', struct.pack('<I', OWN | ELSA_BROW_TXST))]),
+        hdpt(ELSA_EYES, 'FemaleEyesHumanBlueStar', 'Elsa Eyes', r'Actors\Character\Character Assets\EyesFemale.nif', 0x05, 2,
+             [sub('NAM0', struct.pack('<I', 1)), sub('NAM1', z(r'Actors\Character\Character Assets\EyesFemale.tri')),
+              sub('NAM0', struct.pack('<I', 2)), sub('NAM1', z(r'Actors\Character\Character Assets\EyesFemaleChargen.tri')),
+              sub('TNAM', struct.pack('<I', OWN | ELSA_EYE_TXST))]),
+        hdpt(ELSA_HAIR_HL1, '00HairLineFemaleSGaura', 'Elsa Hairline', r'Actors\Character\Character Assets\Hair\Female\Hair18.nif', 0x0D, 0),
+        hdpt(ELSA_HAIR_HL2, '00HairlineFemaleSG', 'Elsa Hairline 2', r'Actors\Character\Character Assets\Hair\Female\Hair18.nif', 0x0D, 0),
+        hdpt(ELSA_HAIR, '00HairFemaleSGaura', 'Elsa Hair', r'Actors\Character\Character Assets\Hair\Female\Hair18.nif', 0x05, 3,
+             [sub('HNAM', struct.pack('<I', OWN | ELSA_HAIR_HL1)), sub('HNAM', struct.pack('<I', OWN | ELSA_HAIR_HL2))]),
+    ]
+    return recs
+
+def npc():
+    """HW_ElsaWolfsong: Breton, weight 50, the Chae-Eun preset head parts (mouth, head, marks, hair, eyes, brows)."""
+    skin = (217 / 255, 217 / 255, 219 / 255)  # the preset face tint's skin tone (no neck seam)
+    lips = (79 / 255, 25 / 255, 19 / 255); cheeks = (169 / 255, 105 / 255, 82 / 255)
     col = lambda c: bytes(int(round(x * 255)) for x in c) + b'\0'
-    nam9 = [-0.25, 0.15, 0.3, -0.6, -0.2, 0.3, 0.45, 0.1, 0.0, 0.05, 0.0, -0.1, 0.0, 0.25, -0.35, -0.35, 0.0, 0.1, 0.0]
+    nam9 = [-0.2, 0.3, 0.0, 0.0, 0.0, 0.0, -0.8, -0.8, -0.3, -1.0, 0.0, 0.0, -0.1, -1.0, -1.0, -0.1, 0.0, 0.0, 0.0]
+    head_parts = (0x05150F, OWN | ELSA_HEAD, 0x0EC1B2, OWN | ELSA_HAIR, OWN | ELSA_EYES, OWN | ELSA_BROWS)
     s = [sub('EDID', z('HW_ElsaWolfsong')), sub('OBND', struct.pack('<6h', -22, -14, 0, 22, 14, 128)),
          sub('ACBS', struct.pack('<IhhHHHHhHhH', 0x8B1, 0, 0, 1000, 6, 30, 100, 40, 0, 0, 0)),  # female, auto-calc, unique, level mult, protected
          sub('SNAM', struct.pack('<IBBBB', F_CURRENT_FOLLOWER, 0xFF, 0, 0, 0)),
-         sub('VTCK', struct.pack('<I', OWN | VTYP_)), sub('RNAM', struct.pack('<I', 0x013746)),
+         sub('VTCK', struct.pack('<I', OWN | VTYP_)), sub('RNAM', struct.pack('<I', BRETON_RACE)),
          sub('COCT', struct.pack('<I', 3)), sub('CNTO', struct.pack('<II', 0x013985, 1)), sub('CNTO', struct.pack('<II', 0x01397D, 50)),
          sub('CNTO', struct.pack('<II', 0x01397E, 1)),
          sub('AIDT', bytes.fromhex('0103320303010000000000000000000000000000')), sub('PKID', struct.pack('<I', 0x0956B8)),
          sub('CNAM', struct.pack('<I', 0x013181)), sub('FULL', z('Elsa Wolfsong')), sub('DATA', b''),
          sub('DNAM', bytes.fromhex('1b19321b140f1f0f0f230f140f0f0f0f0f0f000000000000000000000000000000000000640032004b0000000000000001000100')),
-         ] + [sub('PNAM', struct.pack('<I', h)) for h in head_parts] + [sub('HCLF', struct.pack('<I', 0x0A042E)), sub('ZNAM', struct.pack('<I', 0x03BE1D)),
-         sub('NAM5', b'\xff\x00'), sub('NAM6', struct.pack('<f', 1.0)), sub('NAM7', struct.pack('<f', 20.0)), sub('NAM8', struct.pack('<I', 1)),
+         ] + [sub('PNAM', struct.pack('<I', h)) for h in head_parts] + [sub('HCLF', struct.pack('<I', OWN | ELSA_HAIRCOL)), sub('ZNAM', struct.pack('<I', 0x03BE1D)),
+         sub('NAM5', b'\xff\x00'), sub('NAM6', struct.pack('<f', 1.0)), sub('NAM7', struct.pack('<f', 50.0)), sub('NAM8', struct.pack('<I', 1)),
          sub('DOFT', struct.pack('<I', OWN | OTFT_)), sub('QNAM', struct.pack('<fff', *skin)),
-         sub('NAM9', struct.pack('<19f', *nam9)), sub('NAMA', struct.pack('<IIII', 2, 0xFFFFFFFF, 4, 9))]
-    for idx, c, pct in ((0x18, skin, 100), (0x1F, lips, 40), (0x1C, cheeks, 28)):
+         sub('NAM9', struct.pack('<19f', *nam9)), sub('NAMA', struct.pack('<IIII', 2, 0xFFFFFFFF, 15, 13))]
+    for idx, c, pct in ((0x18, skin, 100), (0x1F, lips, 46), (0x1C, cheeks, 45)):
         s += [sub('TINI', struct.pack('<H', idx)), sub('TINC', col(c)), sub('TINV', struct.pack('<I', pct)), sub('TIAS', struct.pack('<H', 0))]
     return record('NPC_', ELSA, s)
 
@@ -351,8 +397,11 @@ def build(jobs_out=None):
     for fid, drec, irecs in sorted(dials + own, key=lambda x: (x[0] >> 24, x[0] & 0xFFFFFF)):
         dgroup += [drec, grup(fid, irecs, 7)]
     n_rec = len(globs) + 1 + 2 + 1 + 1 + 2 + len(branches) + sum(1 + len(i) for _, _, i in dials + own)
+    look = elsa_look_records()
+    n_rec += sum(len(v) for v in look.values())
     groups = [grup('GLOB', globs), grup('RACE', [wolf_race()]), grup('NPC_', [npc(), wolf_npc()]), grup('VTYP', [vtyp]), grup('OTFT', [otft]),
-              grup('QUST', [qst, wquest]), grup('DLBR', branches), grup('DIAL', dgroup)]
+              grup('QUST', [qst, wquest]), grup('DLBR', branches), grup('DIAL', dgroup),
+              grup('CLFM', look['CLFM']), grup('TXST', look['TXST']), grup('HDPT', look['HDPT'])]
     hdr = record('TES4', 0, [sub('HEDR', struct.pack('<fiI', 1.70, n_rec, 0xA00)), sub('CNAM', z('Renzo')),
                              sub('SNAM', z("Hearthward: Elsa Wolfsong, the Hunter's Apprentice (follower and wife), and the camp wolf as a follower you can name.")), sub('MAST', z('Skyrim.esm')),
                              sub('DATA', b'\0' * 8)], flags=0x200)
