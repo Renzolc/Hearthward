@@ -68,6 +68,8 @@ namespace HW::BundleLayouts
     // 0.8.0 Hunter camp upgrades and the Set up Camp power (esp/build_esp.py).
     inline constexpr RE::FormID kSetUpCampPower = 0xE60;
     inline constexpr RE::FormID kSetUpCampEffect = 0xE61;
+    inline constexpr RE::FormID kBreakDownCampPower = 0xE84;
+    inline constexpr RE::FormID kBreakDownCampEffect = 0xE85;
     inline constexpr RE::FormID kLearnedCamp = 0xE62;
     inline constexpr RE::FormID kTrophyBoard = 0xE64;
     inline constexpr RE::FormID kTrophyRack = 0xF0F;  // 0.52.0

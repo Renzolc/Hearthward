@@ -441,6 +441,7 @@ namespace HW::Menu
                 { "Conjure Lair (Tentapalooza)", kTP, 0x0EF5FB, Kind::kSpell, 1, -1, "Tentapalooza's old conjured lair spell." },
                 { "Memory of Spring (Tentapalooza)", kTP, 0x121F0C, Kind::kSpell, 1, -1, "Tentapalooza's old conjured spring shelter spell." },
                 { "Set up Camp", kHW, 0xE60, Kind::kSpell, 1, -1, "0.8.0: place or pack up the Hunter's Camp." },
+                { "Break Down Camp", kHW, 0xE84, Kind::kSpell, 1, -1, "Break down your standing camp (lesser power)." },
             };
             constexpr Entry kBundleItems[] = {
                 { "Hunter's Camp Field Manual", kHW, 0xE00, Kind::kBundle, 1, 0, "Crafted once: teaches Set up Camp (consumed)." },

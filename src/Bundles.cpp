@@ -324,6 +324,8 @@ namespace HW::Bundles
             // 0.8.0 Hunter upgrades / Set up Camp
             RE::SpellItem*                          setupPower{ nullptr };
             RE::EffectSetting*                      setupEffect{ nullptr };
+            RE::SpellItem*                          breakDownPower{ nullptr };
+            RE::EffectSetting*                      breakDownEffect{ nullptr };
             RE::TESGlobal*                          learnedCamp{ nullptr };
             RE::TESBoundObject*                     trophyBoard{ nullptr };
             RE::TESBoundObject*                     trophyRack{ nullptr };  // 0.52.0
@@ -2621,11 +2623,14 @@ namespace HW::Bundles
             if (!player->HasSpell(f.setupPower)) {
                 player->AddSpell(f.setupPower);
             }
+            if (f.breakDownPower && !player->HasSpell(f.breakDownPower)) {
+                player->AddSpell(f.breakDownPower);
+            }
             PublishHunter();
             Arrange::GiveGuideOnce();  // 0.37.2: the Camper's Guide, once, with the first kit (and for a camp that already stands)
             if (!had) {
                 Sounds::Play(Sounds::Cue::Unlock);
-                Notify("You've learned how to Set up Camp. Cast it from the Magic menu (Powers) to pitch your camp.");
+                Notify("You've learned how to Set up Camp and Break Down Camp. Cast them from the Magic menu (Powers).");
                 logger::info("Set up Camp learned ({})", a_why);
             }
         }
@@ -2809,6 +2814,45 @@ namespace HW::Bundles
                 return;
             }
             SetUp(kNeutral);  // 0.33.1: the basic camp (fire, hides, workbench)
+        }
+        void HandleBreakDownCamp()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !g_ok) {
+                return;
+            }
+            const auto ws = PlaceOf(player);  // 0.42.0: the cell indoors
+            const auto isNear = [&](std::int32_t a_kind) {
+                const auto& c = g_camps[a_kind];
+                return ws && c.worldspace == ws->GetFormID() &&
+                       Dist2D(player->GetPosition(), c.center) < kDefs[a_kind].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
+            };
+            if (g_camps[kNeutral].active) {
+                if (isNear(kNeutral)) {
+                    if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
+                        PackUp(kNeutral);
+                    }
+                    return;
+                }
+                Notify("You're too far from your camp. Return to your camp to break it down.");
+                return;
+            }
+            bool anyActive = false;
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                if (k == kNeutral || !g_camps[k].active) {
+                    continue;
+                }
+                anyActive = true;
+                if (isNear(k)) {
+                    AskPackUp(k);
+                    return;
+                }
+            }
+            if (anyActive) {
+                Notify("You're too far from your camp. Return to your camp to break it down.");
+                return;
+            }
+            Notify("You don't have a camp pitched right now.");
         }
         // 0.53.0: Skinner's Rest no longer rolls extra pelts (MaybeExtraHide and fHunterExtraHide0-5 are gone)
         void UseFletching()
@@ -4824,11 +4868,13 @@ namespace HW::Bundles
             // War Camp training dummy: your melee hits and shield bashes on it teach a little skill.
             RE::BSEventNotifyControl ProcessEvent(const RE::TESMagicEffectApplyEvent* a_event, RE::BSTEventSource<RE::TESMagicEffectApplyEvent>*) override
             {
-                if (!a_event || !a_event->caster || a_event->caster.get() != RE::PlayerCharacter::GetSingleton() || !f.setupEffect) {
+                if (!a_event || !a_event->caster || a_event->caster.get() != RE::PlayerCharacter::GetSingleton()) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
-                if (a_event->magicEffect == f.setupEffect->GetFormID()) {
+                if (f.setupEffect && a_event->magicEffect == f.setupEffect->GetFormID()) {
                     QueueMain([] { HandleSetUpCamp(); });
+                } else if (f.breakDownEffect && a_event->magicEffect == f.breakDownEffect->GetFormID()) {
+                    QueueMain([] { HandleBreakDownCamp(); });
                 }
                 return RE::BSEventNotifyControl::kContinue;
             }
@@ -5109,6 +5155,8 @@ namespace HW::Bundles
         }
         f.setupPower = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, BundleLayouts::kSetUpCampPower, kPlugin);
         f.setupEffect = ::HW::Integrations::LookupForm<RE::EffectSetting>(dh, BundleLayouts::kSetUpCampEffect, kPlugin);
+        f.breakDownPower = ::HW::Integrations::LookupForm<RE::SpellItem>(dh, BundleLayouts::kBreakDownCampPower, kPlugin);
+        f.breakDownEffect = ::HW::Integrations::LookupForm<RE::EffectSetting>(dh, BundleLayouts::kBreakDownCampEffect, kPlugin);
         f.learnedCamp = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, BundleLayouts::kLearnedCamp, kPlugin);
         f.trophyBoard = Bound(BundleLayouts::kTrophyBoard, kPlugin);
         f.trophyRack = Bound(BundleLayouts::kTrophyRack, kPlugin);
@@ -5253,7 +5301,7 @@ namespace HW::Bundles
                     stood = stood || g_camps[k].active;
                 }
                 auto* player = RE::PlayerCharacter::GetSingleton();
-                if (stood || DebugCount(kNeutral) > 0 || DebugCount(kHunter) > 0 ||
+                if (g_hunter.learned || stood || DebugCount(kNeutral) > 0 || DebugCount(kHunter) > 0 ||
                     (f.setupPower && player && player->HasSpell(f.setupPower))) {
                     TeachSetUpCamp("save migration");
                 }
@@ -5283,6 +5331,9 @@ namespace HW::Bundles
                 ClearSleepBuff();
                 if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && f.setupPower && pl->HasSpell(f.setupPower)) {
                     pl->RemoveSpell(f.setupPower);
+                }
+                if (auto* pl = RE::PlayerCharacter::GetSingleton(); pl && f.breakDownPower && pl->HasSpell(f.breakDownPower)) {
+                    pl->RemoveSpell(f.breakDownPower);
                 }
             }
             logger::info("Bundles on load: {}", StatusText());
@@ -5986,9 +6037,12 @@ namespace HW::Bundles
         }
         g_hunter.mask = mask;
         g_hunter.learned = true;
-        if (f.setupPower) {
-            if (auto* player = RE::PlayerCharacter::GetSingleton(); player && !player->HasSpell(f.setupPower)) {
+        if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+            if (f.setupPower && !player->HasSpell(f.setupPower)) {
                 player->AddSpell(f.setupPower);
+            }
+            if (f.breakDownPower && !player->HasSpell(f.breakDownPower)) {
+                player->AddSpell(f.breakDownPower);
             }
         }
         PublishHunter();
@@ -6056,6 +6110,9 @@ namespace HW::Bundles
                 av->GetActorValue(RE::ActorValue::kMarksmanModifier), av->GetActorValue(RE::ActorValue::kStaminaRateMult));
             if (f.setupPower) {
                 out += std::format("; hasSetUpCamp {}", player->HasSpell(f.setupPower));
+            }
+            if (f.breakDownPower) {
+                out += std::format("; hasBreakDownCamp {}", player->HasSpell(f.breakDownPower));
             }
         }
         out += std::format("; SHO globals {} (skinApplied {})", f.sho.size(), gp.skinApplied);
