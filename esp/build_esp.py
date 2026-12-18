@@ -672,6 +672,11 @@ def hunter_mgefs():
     mg.append(record('MGEF', OWN | 0x9F8, [sub('EDID', z('HW_PackBond_Calm')), sub('FULL', z('Friend of the Wild')),
                                            sub('DATA', mgef_data(0x2 | 0x200 | 0x800 | 0x1000, 1, -1, 0, 0)),
                                            sub('DNAM', z('Gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) do not run from you unless you attack one.'))]))
+    # 0.53.14: the Sabre Cat Pair reward (a perk, which Active Effects never lists), shown in Active Effects the same way: a
+    # script-archetype effect with no script and no actor value, Hide in UI off; it only shows its name
+    mg.append(record('MGEF', OWN | 0xF84, [sub('EDID', z('HW_SabresBite_Show')), sub('FULL', z("Sabre's Bite")),
+                                           sub('DATA', mgef_data(0x2 | 0x200 | 0x800 | 0x1000, 1, -1, 0, 0)),
+                                           sub('DNAM', z('Critical hits do 15% more damage.'))]))
     mg.append(record('MGEF', OWN | 0xF15, [sub('EDID', z('HW_CatsEye_NightEye')), sub('VMAD', NIGHTEYE_VMAD), sub('FULL', z("Cat's Eye")),
                                            sub('KSIZ', struct.pack('<I', 1)), sub('KWDA', struct.pack('<I', 0x000AD7C6)),
                                            sub('DATA', as_constant_self(NIGHTEYE_DATA)), sub('DNAM', z("Fallback if Predator Vision is not loaded: you can see in the dark while rested."))]))
@@ -722,6 +727,7 @@ def perk_mult_crit(fid, edid, name, desc, mult):
 # 0.52.0 the Trophy Rack and the Ledger rewards (ids beside the hunter block, outside build_menu_records' pool):
 #   0xF09 PERK HW_Perk_SabresBite, 0xF0B SPEL HW_GhostStep, 0xF0C SPEL HW_StagBlessing, 0xF0E SPEL HW_WhiteStagVigor,
 #   0xF0F ACTI HW_TrophyRack. Each reward has its own magic effect (none shares an actor value with another Hearthward effect).
+# 0.53.14: 0xF84 MGEF HW_SabresBite_Show, 0xF85 SPEL HW_SabresBite: the Sabre's Bite perk's Active Effects entry (display only).
 # 0.53.0: 0xF0F is the Hunter's Totem (same form and EDID, so standing camps and saves keep it): a carved pole that grows a tier
 # per finished Ledger quest, in a ring of standing stones.
 RACK_BOUNDS = (-73, -54, 0, 74, 77, 380)  # the footing, the stones, every tier and the tallest crown (tools/art/totempole.py)
@@ -734,7 +740,8 @@ def ledger_rewards():
                       [(0xF14, 15, 0, [ctda_fn(FN_INTERIOR, 0, 0, 0)])]),
              ability2(0xF0E, 'HW_WhiteStagVigor', "White Stag's Vigor", 'Health +50.', [(0xF12, 50, 0, [])]),
              ability2(0x9F9, 'HW_FriendOfTheWild', 'Friend of the Wild',
-                      'Gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) do not run from you unless you attack one.', [(0x9F8, 0, 0, [])])]
+                      'Gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) do not run from you unless you attack one.', [(0x9F8, 0, 0, [])]),
+             ability2(0xF85, 'HW_SabresBite', "Sabre's Bite", 'Critical hits do 15% more damage.', [(0xF84, 0, 0, [])])]  # 0.53.14 display only
     actis = [acti(0xF0F, 'HW_TrophyRack', "Hunter's Totem", 'Renzo\\Hearthward\\HuntersTotem.nif', RACK_BOUNDS, 'Examine')]
     return perks, spels, actis
 

@@ -42,6 +42,7 @@
         constexpr std::int8_t kTrophyGreymantle = 18, kTrophyStag = 19;
         // 0.52.0 the Trophy Rack and the Ledger rewards (esp/build_esp.py ledger_rewards(); count globals in esp/build_ids.json)
         constexpr RE::FormID kFriendOfWildSpell = 0x9F9;  // 0.53.8 HW_FriendOfTheWild (ability)
+        constexpr RE::FormID kSabresBiteSpell = 0xF85;    // 0.53.14 HW_SabresBite (ability, display only: shows the perk Sabre's Bite in Active Effects)
         constexpr RE::FormID kRackBase = 0xF0F, kSabresBitePerk = 0xF09, kGhostStepSpell = 0xF0B, kStagBlessingSpell = 0xF0C, kStagVigorSpell = 0xF0E;
         constexpr RE::FormID kLQPup = 0xDA8, kLQGrow = 0xDBA, kLQWolves = 0xDD1, kLQSkins = 0xDD4, kLQHits = 0xDD5;
         constexpr RE::FormID kWolfFaction = 0x03E691;
@@ -2542,6 +2543,7 @@
                 } else if (!on && a_player->HasPerk(perk)) {
                     a_player->RemovePerk(perk);
                 }
+                spell(kSabresBiteSpell, on);  // 0.53.14: the perk never shows in Active Effects; this ability does (same condition)
             }
             // 0.53.7: the wild-wolf truce is replaced by the calm wildlife reward. A save that has the truce on (orphansSet, and the
             // PlayerFaction / WolfFaction friendship saved with the game) has it taken back once: neutral both ways, as vanilla.

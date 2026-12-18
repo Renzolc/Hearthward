@@ -43,4 +43,48 @@ assert 'TotemDecide();' in r and 'TotemIntroTick(a_player);' in r
 assert src.count('std::string DebugStageStep(') == 1
 # the foundation embed fix (0.53.14) is in
 assert 'FoundFreeEmbedded' in (R / 'src' / 'Foundation.inl').read_text() or 'FoundFreeEmbedded' in ''.join(f.read_text() for f in (R / 'src').glob('*.inl'))
-print('0.53.14 Hunter\'s Path totem gate checks passed')
+
+# Sabre's Bite shows in Active Effects: a display-only ability HW_SabresBite (0xF85) on its own visible script-archetype effect
+# (0xF84, no actor value, Hide in UI off), added and removed under the same condition as the perk HW_Perk_SabresBite (0xF09)
+import struct
+esp = (R / 'esp' / 'Hearthward.esp').read_bytes()
+assert b'HW_SabresBite\0' in esp and b'HW_SabresBite_Show\0' in esp and b'HW_Perk_SabresBite\0' in esp
+bs = (R / 'esp' / 'build_esp.py').read_text()
+assert "ability2(0xF85, 'HW_SabresBite', \"Sabre's Bite\", 'Critical hits do 15% more damage.', [(0xF84, 0, 0, [])])" in bs
+assert "record('MGEF', OWN | 0xF84, [sub('EDID', z('HW_SabresBite_Show'))" in bs
+assert "perk_mult_crit(0xF09, 'HW_Perk_SabresBite'" in bs, 'the perk that multiplies critical damage stays'
+assert '(0xF84, 0xF85)' not in (R / 'esp' / 'build_menu_records.py').read_text(), 'the new ids are out of the allocation pool'
+def walk(b, off, end, out):
+    while off + 24 <= end:
+        t = b[off:off + 4]
+        if t == b'GRUP':
+            sz = struct.unpack_from('<I', b, off + 4)[0]
+            walk(b, off + 24, off + sz, out); off += sz
+        else:
+            sz, flags, fid = struct.unpack_from('<III', b, off + 4)
+            out.append((t.decode(), fid, b[off + 24:off + 24 + sz])); off += 24 + sz
+recs = []; walk(esp, 24 + struct.unpack_from('<I', esp, 4)[0], len(esp), recs)
+ids = [fid for _, fid, _ in recs]
+assert len(ids) == len(set(ids)), 'no FormID written twice'
+by = {fid: (t, d) for t, fid, d in recs}
+assert by[0x01000F84][0] == 'MGEF' and by[0x01000F85][0] == 'SPEL' and by[0x01000F09][0] == 'PERK'
+def subs(d):
+    o = 0; out = []
+    while o + 6 <= len(d):
+        st = d[o:o + 4].decode(); ln = struct.unpack_from('<H', d, o + 4)[0]; out.append((st, d[o + 6:o + 6 + ln])); o += 6 + ln
+    return out
+m = dict(subs(by[0x01000F84][1]))
+flags = struct.unpack_from('<I', m['DATA'], 0)[0]; arch, av = struct.unpack_from('<Ii', m['DATA'], 64)
+assert not flags & 0x4, 'Hide in UI off'
+assert arch == 1 and av == -1, 'script archetype, no actor value'
+assert m == dict(subs(by[0x010009F8][1])) | {'EDID': m['EDID'], 'FULL': m['FULL'], 'DNAM': m['DNAM']}, 'same flags as Friend of the Wild'
+sp = subs(by[0x01000F85][1])
+assert struct.unpack_from('<I', dict(sp)['SPIT'], 4)[0] == 0x1, 'a constant ability'
+assert [struct.unpack('<I', b)[0] for t, b in sp if t == 'EFID'] == [0x01000F84]
+assert struct.unpack_from('<I', esp, 8)[0] & 0x200, 'ESL flag'
+assert 'kSabresBiteSpell = 0xF85' in src and 'kSabresBitePerk = 0xF09' in src
+ar = src[src.index('void ApplyRewards(RE::PlayerCharacter* a_player)'):]
+ar = ar[:ar.index('\n        }\n')]
+assert 'const bool on = !un && g_q.catsEye && Mounted(kSlotSabreCat);' in ar
+assert 'a_player->AddPerk(perk);' in ar and 'spell(kSabresBiteSpell, on);' in ar
+print('0.53.14 Hunter\'s Path totem gate and Sabre\'s Bite display checks passed')
