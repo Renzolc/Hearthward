@@ -333,7 +333,7 @@ def nail(m, a, z, out_len=1.4, head_r=0.75, depth=1.0, base_off=0.0, holder=None
     s = surf_r([th], [z])[0]
     c = n * s; c[2] = z
     t0 = len(m.T)
-    cyl(m, c - n * depth, c + n * (base_off + out_len), 0.28, TPR('IRON'), ring=8)
+    cyl(m, c - n * depth, c + n * (base_off + out_len - 0.25), 0.28, TPR('IRON'), ring=8)
     cyl(m, c + n * (base_off + out_len - 0.45), c + n * (base_off + out_len), head_r, TPR('IRON'), ring=14)
     track(name + ' -> log', m, t0, ('pole',))
     return c, n
@@ -350,7 +350,7 @@ def pelt_tier():
     A_ = np.arange(-C.PELT_W / 2, C.PELT_W / 2 + 1e-6, step); Dd = np.arange(0, C.PELT_H + 1e-6, step)
     AA, DD = np.meshgrid(A_, Dd)
     fold = 0.55 * (0.5 + 0.5 * np.sin(AA * 0.75 + 1.2)) * A.smooth(3.0, 9.0, DD) + 0.25 * A.smooth(26, 34, DD) * (np.abs(AA) < 3)
-    P = pole_point(AA.ravel(), (ztop - DD).ravel(), (0.24 + fold).ravel()).reshape(AA.shape + (3,))
+    P = pole_point(AA.ravel(), (ztop - DD).ravel(), (0.85 + fold).ravel()).reshape(AA.shape + (3,))
     pr = TPR('PELT')
     uv = np.stack([pr[0] + (pr[2] - pr[0]) * (AA + C.PELT_W / 2) / C.PELT_W, pr[1] + (pr[3] - pr[1]) * DD / C.PELT_H], -1)
     V, UV, T = L.grid_mesh(P, uv)
@@ -367,7 +367,7 @@ def pelt_tier():
     hide.add(V, N, UV, WHITE, T)
     track('Orphans: grey pelt -> log (hangs on it)', hide, 0, ('pole',))
     for sx in (-1, 1):
-        c, n = nail(irons, sx * 10.8, ztop - 3.2, base_off=0.24 + 0.55 * (0.5 + 0.5 * math.sin(sx * 10.8 * 0.75 + 1.2)) * 0.0 + 0.3, name=f'Orphans: nail {"right" if sx > 0 else "left"}')
+        c, n = nail(irons, sx * 10.8, ztop - 3.2, base_off=0.85 + 0.3, name=f'Orphans: nail {"right" if sx > 0 else "left"}')
     CLEAR.append(('Orphans: pelt', hide, 0, len(hide.T)))
     return [hide, irons]
 
