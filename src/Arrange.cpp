@@ -401,15 +401,35 @@ namespace HW::Arrange
             if (mco->flags.all(Flag::kSyncOnUpdate)) {
                 mco->flags.reset(Flag::kSyncOnUpdate);
             }
-            if (have.GetDistance(want) > 1.0f) {
+            // Sync rotation as well as position: with kSyncOnUpdate off, rotating the wayshrine (e.g. while arranging)
+            // left the Havok body at its spawn rotation while its off-origin shape sits at (+kBasinCX, +kBasinCY),
+            // displacing the collision ~178 units away from the visible pedestal so crosshair raycasts missed it.
+            RE::NiQuaternion q(node->world.rotate);
+            const float      qlen = std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
+            if (qlen > 1e-6f) {
+                q.w /= qlen;
+                q.x /= qlen;
+                q.y /= qlen;
+                q.z /= qlen;
+            } else {
+                q = RE::NiQuaternion{ 1.0f, 0.0f, 0.0f, 0.0f };
+            }
+            RE::hkQuaternion wantRot{};
+            wantRot.vec = RE::hkVector4(q.x, q.y, q.z, q.w);
+            RE::hkQuaternion curRot{};
+            body->GetRotation(curRot);
+            float rf[4];
+            std::memcpy(rf, &curRot.vec.quad, sizeof rf);
+            const float rotDot = std::abs(rf[0] * q.x + rf[1] * q.y + rf[2] * q.z + rf[3] * q.w);
+            if (have.GetDistance(want) > 1.0f || rotDot < 0.9999f) {
                 RE::hkVector4 pos(want.x * sc, want.y * sc, want.z * sc, 0.0f);
-                body->SetPosition(pos);
+                body->SetPositionAndRotation(pos, wantRot);
                 if (!changed) {
                     changed = true;
                 }
                 static int logged = 0;
                 if (logged++ < 3) {
-                    logger::info("Arrange: camp wayshrine {:08X} centred on its spot (collision {:.0f},{:.0f} -> {:.0f},{:.0f})", a_ref->GetFormID(), have.x, have.y, want.x, want.y);
+                    logger::info("Arrange: camp wayshrine {:08X} centred on its spot (collision {:.0f},{:.0f} -> {:.0f},{:.0f}, rotDot {:.4f})", a_ref->GetFormID(), have.x, have.y, want.x, want.y, rotDot);
                 }
             }
         }

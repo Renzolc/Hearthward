@@ -80,3 +80,5 @@ python3 test_freecraft_coverage.py  # 0.53.17 shrines + prayer mat covered by de
 python3 test_esp_05317.py
 python3 test_esp_05318.py
 python3 test_custom_camp_models.py
+"$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_wayshrine_centre test_wayshrine_centre.cpp
+/tmp/hw_test_wayshrine_centre

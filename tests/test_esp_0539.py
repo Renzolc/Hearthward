@@ -15,4 +15,5 @@ assert a.count('CentreWayshrine(') >= 3
 c = (R / 'src' / 'CatalogDefs.inl').read_text()
 assert 'NocturnalBasin.nif (0.53.9)' in c
 assert 'VERSION 0.53.1' in (R / 'CMakeLists.txt').read_text()
+assert 'SetPositionAndRotation(' in a and 'GetRotation(' in a, 'CentreWayshrine must sync collision rotation as well as position'
 print('test_esp_0539: all passed')
