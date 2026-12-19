@@ -220,6 +220,55 @@ bool RefundLockedShrine(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::in
                                     : std::format("{} is locked (it needs Wintersun and a prayer at that shrine). Your materials are back in your pack.", label));
     return true;
 }
+// 0.53.17: debug free crafting covers the recipes with no free twin too (the shrines and the prayer mat): see FreeCraftMath.h
+std::vector<::HW::FreeCraft::Slot> g_freeSlots;
+std::vector<RE::BGSConstructibleObject*> g_freeSlotRecipes;
+bool g_freeSlotsBuilt{ false };
+void BuildFreeSlots()
+{
+    if (g_freeSlotsBuilt) {
+        return;
+    }
+    auto* dh = RE::TESDataHandler::GetSingleton();
+    auto* freeGlob = KitGlob(kKitFreeGlob);
+    if (!dh || !freeGlob || g_kitOf.empty()) {
+        return;
+    }
+    g_freeSlotsBuilt = true;
+    std::size_t twins = 0;
+    for (auto* c : dh->GetFormArray<RE::BGSConstructibleObject>()) {
+        auto* made = c ? c->createdItem : nullptr;
+        if (!made || !g_kitOf.contains(made->GetFormID()) || c->requiredItems.numContainerObjects == 0) {
+            continue;  // not a camp piece recipe, or already free (a free twin)
+        }
+        bool hasTwin = false;
+        for (auto* k = c->conditions.head; k; k = k->next) {
+            if (k->data.functionData.function.get() == RE::FUNCTION_DATA::FunctionID::kGetGlobalValue &&
+                static_cast<RE::TESForm*>(k->data.functionData.params[0]) == freeGlob) {
+                hasTwin = true;
+                break;
+            }
+        }
+        if (hasTwin) {
+            ++twins;
+            continue;
+        }
+        g_freeSlotRecipes.push_back(c);
+        g_freeSlots.push_back({ &c->requiredItems.numContainerObjects, c->requiredItems.numContainerObjects, false });
+    }
+    logger::info("Building menu: free crafting: {} recipe(s) with a free twin, {} without (made free in place while it is on)", twins, g_freeSlots.size());
+}
+void SyncFreeSlots(bool a_free)
+{
+    BuildFreeSlots();
+    std::size_t n = 0;
+    for (auto& s : g_freeSlots) {
+        n += ::HW::FreeCraft::Apply(s, a_free) ? 1 : 0;
+    }
+    if (n) {
+        logger::info("Building menu: free crafting {}: {} twin-less recipe(s) (shrines, prayer mat) {}", a_free ? "on" : "off", n, a_free ? "need no materials" : "need their materials again");
+    }
+}
 // the recipes' conditions: HW_BuildRank (categories above the camp rank are hidden) and HW_BuildFree (debug free crafting)
 void SyncKitGlobals()
 {
@@ -239,6 +288,7 @@ void SyncKitGlobals()
     if (f) {
         f->value = free;
     }
+    SyncFreeSlots(d.freeCost);  // 0.53.17: the shrines and the prayer mat (no free twin)
     GateTick();
     SyncBenchGlobs(RE::PlayerCharacter::GetSingleton());  // 0.37.0: take-down entries for what is built, the foundation tier, the ward colour
     SyncKitLockNames();  // 0.46.0
@@ -315,7 +365,7 @@ std::string CostText(const std::array<Catalog::Cost, 3>& a_cost)
     return out;
 }
 const char* WardColourName(int a_i);  // 0.37.0 Foundation.inl
-// 0.37.0: under debug free crafting the recipes are their free twins (no Requires line): say so, and what it normally needs
+// 0.37.0: under debug free crafting the recipes are their free twins (no Requires line; 0.53.17: the twin-less shrines are emptied in place): say so, and what it normally needs
 std::string FreeNote(const std::string& a_needs)
 {
     if (!Debug().freeCost || a_needs.empty()) {

@@ -2815,6 +2815,18 @@ namespace HW::Bundles
             }
             SetUp(kNeutral);  // 0.33.1: the basic camp (fire, hides, workbench)
         }
+        // 0.53.16: Break Down Camp works at any distance. Standing at a camp it asks as before; from anywhere else (another
+        // exterior cell, an interior, an unloaded camp) it runs the remote break-down (RemoteBreakDown), which packs the kit,
+        // stashes unloaded built pieces and queues unloaded camp references to be taken down when their cell loads.
+        std::int32_t g_remoteAskKind = -1;
+        void         OnRemoteBreakChoice(std::uint8_t a_button)
+        {
+            const auto kind = g_remoteAskKind;
+            g_remoteAskKind = -1;
+            if (a_button == 0 && kind >= 0) {
+                QueueMain([kind] { RemoteBreakDown(kind); });
+            }
+        }
         void HandleBreakDownCamp()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -2827,6 +2839,8 @@ namespace HW::Bundles
                 return ws && c.worldspace == ws->GetFormID() &&
                        Dist2D(player->GetPosition(), c.center) < kDefs[a_kind].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
             };
+            // a camp you stand at first (the basic camp before the others), then any standing camp, wherever it is
+            std::int32_t farKind = -1;
             if (g_camps[kNeutral].active) {
                 if (isNear(kNeutral)) {
                     if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
@@ -2834,22 +2848,27 @@ namespace HW::Bundles
                     }
                     return;
                 }
-                Notify("You're too far from your camp. Return to your camp to break it down.");
-                return;
+                farKind = kNeutral;
             }
-            bool anyActive = false;
             for (std::int32_t k = 0; k < kKinds; ++k) {
                 if (k == kNeutral || !g_camps[k].active) {
                     continue;
                 }
-                anyActive = true;
                 if (isNear(k)) {
                     AskPackUp(k);
                     return;
                 }
+                if (farKind < 0) {
+                    farKind = k;
+                }
             }
-            if (anyActive) {
-                Notify("You're too far from your camp. Return to your camp to break it down.");
+            if (farKind >= 0) {
+                g_remoteAskKind = farKind;
+                const auto msg = farKind == kNeutral ? std::string("Break camp from afar?") : std::format("Pack up the {} from afar?", kDefs[farKind].name);
+                if (!RE::MessageBoxMenu::Create(msg.c_str(), OnRemoteBreakChoice, 0, 4, 10, "Break camp", "Cancel")) {
+                    g_remoteAskKind = -1;
+                    RemoteBreakDown(farKind);
+                }
                 return;
             }
             Notify("You don't have a camp pitched right now.");

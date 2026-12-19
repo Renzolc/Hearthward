@@ -546,9 +546,8 @@ bool SlotRemoveAt(const SlotGroup& a_g, std::size_t a_k, RE::FormID a_id, std::s
     if (IsCat(piece) && TakeFromStash(piece)) {
         a_back = SlotRefund(piece);
     }
-    if (label == "Cat's Eye totem") {
-        Bundles::CatsEyeTotemTakenDown();  // 0.37.2: an explicit take-down withdraws the power; a pack-up never does
-    }
+    // 0.53.17: the Cat's Eye totem is retired (the completed Hunter's Totem grants its night sight); taking down an old one, or the
+    // retired sweep, no longer withdraws the power a save already had
     logger::info("Camp crafting: {} taken down from {} spot {} of {}; refunded {}", label, a_g.name, a_k + 1, a_g.spots.size(), a_back.empty() ? "nothing" : a_back);
     return true;
 }
@@ -832,7 +831,8 @@ void CampWarmthTick(RE::PlayerCharacter* a_p, clock::time_point a_now)
 bool IsRetiredPiece(std::uint16_t a_piece)
 {
     static constexpr std::string_view kRetired[] = { "Plank floor", "Plank floor, worn", "Wooden platform", "Wooden platform, open", "Stone platform", "Hide lean-to",
-                                                          "Trophy board" };  // 0.53.0: the pelt offerings are gone (the Hunter's Totem holds the Ledger)
+                                                          "Trophy board",
+                                                          "Cat's Eye totem" };  // 0.53.17: the completed Hunter's Totem grants its night sight  // 0.53.0: the pelt offerings are gone (the Hunter's Totem holds the Ledger)
     return IsCat(a_piece) && std::ranges::find(kRetired, std::string_view(Catalog::kPieces[a_piece].label)) != std::end(kRetired);
 }
 clock::time_point g_retiredAt{};

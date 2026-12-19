@@ -294,7 +294,7 @@
             return "A post to hitch your horse (Camp Utilities). Activate it: your last-ridden horse comes to the post and stays there (with A Horse's Life, it is told to wait) until you mount it; mounting it, or activating the post again, lets it go and it follows you again."sv;
         }
         if (a_label == "Cat's Eye totem"sv) {
-            return "A carved totem of bone and sinew. Once built, its night sight stays with you even when the camp is packed up; only taking it down withdraws it. With the Predator Vision mod it gives what the mod's cheats give (Night Vision and Predator Vision, on the mod's own keys). Without the mod: plain night vision, the Night Eye power."sv;
+            return "Retired: no longer crafted. Completing the Hunter's Path (every tier of the Hunter's Totem mounted) grants its night sight: with the Predator Vision mod, Night Vision and Predator Vision; without it, the Night Eye power."sv;
         }
         if (a_label == "Hunter's chest"sv) {
             return "A hunter's chest for pelts, arrows and tools. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;

@@ -19,6 +19,7 @@
 #include "Missives.h"
 #include "Arrange.h"
 #include "Settings.h"
+#include "MissivesMath.h"
 #include <random>
 
 namespace HW::Missives
@@ -203,11 +204,32 @@ namespace HW::Missives
             auto* args = RE::MakeFunctionArguments(static_cast<RE::TESForm*>(a_item), static_cast<std::int32_t>(1), true);
             return vm->DispatchMethodCall(obj, "AddItem", args, cb);
         }
+        // 0.53.16: TESQuest::IsRunning() is true for a quest never started (CommonLibSSE-NG: !stopping && !promoteTask, no enabled check),
+        // so a new game's stopped jobs counted as "out on another board" and the camp board stayed empty
+        bool Live(RE::TESQuest* a_q) { return MissivesMath::Live(a_q->IsEnabled(), a_q->IsStopping(), a_q->promoteTask.get() != nullptr); }
+        // a started job straight onto the camp board: its board alias, and its note moved in (no settle delay)
+        bool SettleNow(RE::TESQuest* a_q, std::uint32_t a_boardAlias, std::uint32_t a_missiveAlias, RE::TESObjectREFR* a_board)
+        {
+            if (!Live(a_q)) {
+                return false;
+            }
+            if (AliasRef(a_q, a_boardAlias) != a_board) {
+                a_q->ForceRefIntoAlias(a_boardAlias, a_board);
+            }
+            auto* note = AliasRef(a_q, a_missiveAlias);
+            if (!note) {
+                return false;  // aliases not filled yet: the pending check (next tick) finishes it
+            }
+            if (note->GetParentCell()) {
+                AddRefToBoard(a_board, note);
+            }
+            return true;
+        }
         std::size_t PostedOn(RE::TESObjectREFR* a_board)
         {
             std::size_t n = 0;
             for (const auto& b : g_bounties) {
-                if (b.quest->IsRunning() && b.quest->GetCurrentStageID() == 0 && AliasRef(b.quest, b.boardAlias) == a_board) {
+                if (Live(b.quest) && b.quest->GetCurrentStageID() == 0 && AliasRef(b.quest, b.boardAlias) == a_board && AliasRef(b.quest, b.missiveAlias)) {
                     ++n;
                 }
             }
@@ -236,7 +258,7 @@ namespace HW::Missives
                 return 0;
             }
             std::vector<const Bounty*> free, taken;  // not running; running and still on a board (stage 0) elsewhere
-            std::size_t                inHold = 0, running = 0, blocked = 0, underway = 0;
+            std::size_t                inHold = 0, running = 0, blocked = 0, underway = 0, stale = 0;
             for (const auto& b : g_bounties) {
                 if (b.hold != hold) {
                     continue;
@@ -245,13 +267,32 @@ namespace HW::Missives
                 auto* file = b.quest->GetFile(0);
                 if (file && ::HW::Integrations::Blocked(file->GetFilename())) {
                     ++blocked;
-                } else if (!b.quest->IsRunning() && !b.quest->IsStarting()) {
-                    free.push_back(&b);
-                } else if (b.quest->IsRunning() && b.quest->GetCurrentStageID() == 0 && AliasRef(b.quest, b.boardAlias) != a_board) {
-                    ++running;
-                    taken.push_back(&b);
                 } else {
-                    ++underway;  // started by you, or starting
+                    auto*                   q = b.quest;
+                    const MissivesMath::State st{ q->IsEnabled(), q->IsStopping(), q->promoteTask.get() != nullptr, q->IsStarting(), q->GetCurrentStageID(),
+                        AliasRef(q, b.boardAlias) == a_board, AliasRef(q, b.missiveAlias) != nullptr };
+                    switch (MissivesMath::Classify(st)) {
+                    case MissivesMath::Job::kFree:
+                        free.push_back(&b);
+                        break;
+                    case MissivesMath::Job::kElsewhere:
+                        ++running;
+                        taken.push_back(&b);
+                        break;
+                    case MissivesMath::Job::kStale:
+                        // 0.53.16: running at stage 0, unclaimed, its note gone (a town board that never filled it): a clean stop and reset,
+                        // then it is free for this board
+                        q->Stop();
+                        q->Reset();
+                        ++stale;
+                        logger::info("Missives: {} was running with no note; stopped and reset for the camp board", q->GetFormEditorID());
+                        free.push_back(&b);
+                        break;
+                    case MissivesMath::Job::kOnThis:
+                        break;  // counted by PostedOn
+                    default:
+                        ++underway;  // started by you, or starting
+                    }
                 }
             }
             std::ranges::shuffle(free, g_rng);
@@ -268,7 +309,9 @@ namespace HW::Missives
                     ++have;
                     ++started;
                     names += std::format("{}{}", names.empty() ? "" : ", ", b->kind);
-                    g_pending.push_back({ b->quest, b->boardAlias, b->missiveAlias, a_board->GetFormID(), std::chrono::steady_clock::now() + std::chrono::seconds(2) });
+                    if (!SettleNow(b->quest, b->boardAlias, b->missiveAlias, a_board)) {
+                        g_pending.push_back({ b->quest, b->boardAlias, b->missiveAlias, a_board->GetFormID(), std::chrono::steady_clock::now() });
+                    }
                 } else {
                     logger::info("Missives: {} did not start", b->quest->GetFormEditorID());
                 }
@@ -298,8 +341,8 @@ namespace HW::Missives
             started += adopted;
             g_last = std::format("{}: {} bount{} on the board ({} new, {} taken over; the hold has {} job(s): {} free, {} out elsewhere, {} under way, {} blocked).", kHolds[hold].name, have,
                 have == 1 ? "y" : "ies", started - adopted, adopted, inHold, free.size(), running, underway, blocked);
-            logger::info("Missives: camp board {:08X} in {}: posted {} ({}); {} on the board of at most {}; the hold has {} job(s): {} free, {} out on another board, {} under way, {} blocked",
-                a_board->GetFormID(), kHolds[hold].name, started, names, have, max, inHold, free.size(), running, underway, blocked);
+            logger::info("Missives: camp board {:08X} in {}: posted {} ({}); {} on the board of at most {}; the hold has {} job(s): {} free, {} out on another board, {} under way, {} blocked, {} restarted",
+                a_board->GetFormID(), kHolds[hold].name, started, names, have, max, inHold, free.size(), running, underway, blocked, stale);
             if (started) {
                 Notify(std::format("Missive Board: {} new bount{} posted for {}.", started, started == 1 ? "y" : "ies", kHolds[hold].name));
             }
@@ -314,7 +357,7 @@ namespace HW::Missives
                     return false;
                 }
                 auto* board = RE::TESForm::LookupByID<RE::TESObjectREFR>(p.board);
-                if (!board || !p.quest->IsRunning()) {
+                if (!board || !Live(p.quest)) {
                     logger::info("Missives: {} is not running after its start", p.quest->GetFormEditorID());
                     return true;
                 }
@@ -404,6 +447,30 @@ namespace HW::Missives
             }
         };
         ModEventSink g_modSink;
+        // 0.53.16: opening an empty camp board posts to it at once
+        struct ActivateSink final : RE::BSTEventSink<RE::TESActivateEvent>
+        {
+            RE::BSEventNotifyControl ProcessEvent(const RE::TESActivateEvent* a_e, RE::BSTEventSource<RE::TESActivateEvent>*) override
+            {
+                if (a_e && a_e->objectActivated && a_e->actionRef.get() == RE::PlayerCharacter::GetSingleton()) {
+                    const auto id = a_e->objectActivated->GetFormID();
+                    if (auto* t = SKSE::GetTaskInterface()) {
+                        t->AddTask([id] {
+                            if (!Active()) {
+                                return;
+                            }
+                            for (auto* b : Arrange::BuiltRefs("Missive board")) {
+                                if (b->GetFormID() == id && PostedOn(b) == 0) {
+                                    Post(b, false);
+                                }
+                            }
+                        });
+                    }
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+        ActivateSink g_activateSink;
     }
 
     void Install()
@@ -411,6 +478,9 @@ namespace HW::Missives
         Resolve();
         if (auto* src = SKSE::GetModCallbackEventSource()) {
             src->AddEventSink(&g_modSink);  // 0.53.4 "Hearthward_RefreshMissiveBoard"
+        }
+        if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
+            holder->AddEventSink<RE::TESActivateEvent>(&g_activateSink);  // 0.53.16
         }
     }
     RE::TESBoundObject* BoardBase()
@@ -436,17 +506,20 @@ namespace HW::Missives
         const float day = cal ? cal->GetDaysPassed() : 0.0f;
         const auto  pp = player->GetPosition();
         for (auto* b : Arrange::BuiltRefs("Missive board")) {
-            if (!b->Is3DLoaded() || b->GetWorldspace() != player->GetWorldspace() || (!player->GetWorldspace() && b->GetParentCell() != player->GetParentCell()) ||
-                b->GetPosition().GetDistance(pp) > kWalkUp) {
+            if (!b->Is3DLoaded() || b->GetWorldspace() != player->GetWorldspace() || (!player->GetWorldspace() && b->GetParentCell() != player->GetParentCell())) {
                 continue;
             }
             const auto it = g_lastPost.find(b->GetFormID());
+            // 0.53.16: a board never posted to (just built with the camp) fills the moment it loads, at any distance
+            if (it != g_lastPost.end() && b->GetPosition().GetDistance(pp) > kWalkUp) {
+                continue;
+            }
             // 0.53.6: a camp board with nothing on it is tried again every 30 seconds you stand at it (the first fill, and a board whose jobs
             // were all out when it was first tried); a stocked one refreshes on its game-day schedule
             const auto now = std::chrono::steady_clock::now();
             auto&      tried = g_tried[b->GetFormID()];
             const bool empty = PostedOn(b) == 0;
-            if (it == g_lastPost.end() || day - it->second >= Settings::Get().missiveRefreshDays || (empty && now - tried >= std::chrono::seconds(30))) {
+            if (it == g_lastPost.end() || day - it->second >= Settings::Get().missiveRefreshDays || (empty && now - tried >= std::chrono::seconds(5))) {
                 tried = now;
                 Post(b, false);
             }

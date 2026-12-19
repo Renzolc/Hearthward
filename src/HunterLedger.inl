@@ -2053,13 +2053,21 @@
             // lookups go through AsBound: TESDataHandler::LookupForm<TESBoundObject> never matches (its FORMTYPE is kNONE).
             return AddonStandingOf(AsBound(::HW::Integrations::LookupForm(dh, 0x08E5E1, "Skyrim.esm"sv))) || AddonStandingOf(AsBound(::HW::Integrations::LookupForm(dh, 0x0D928D, "Skyrim.esm"sv)));
         }
+        // 0.53.17: the Hunter's Path completed and every tier of the Hunter's Totem mounted grants the night sight (it was the
+        // crafted Cat's Eye totem). Checked every upkeep tick, so a save that has it complete already gets the power on load.
+        bool         TotemUnlocked();
+        std::uint8_t TotemLevel();
+        bool         HuntersTotemComplete() { return TotemUnlocked() && TotemLevel() >= kSlotQuestCount; }
         bool CatsEyeOn()
         {
             if (Settings::Get().prepareUninstall) {
                 return false;
             }
-            if (g_catsEye.built) {
+            if (HuntersTotemComplete()) {
                 return true;
+            }
+            if (g_catsEye.built) {
+                return true;  // a save that built the retired Cat's Eye totem keeps the power it had
             }
             // 0.52.0: The Sabre Cat Pair no longer grants Predator Vision (its reward is Sabre's Bite); only the totem does
             return false;
@@ -2609,6 +2617,10 @@
                 PublishLedger();
             }
             logger::info("Ledger: {} mounted on the Hunter's Totem (height {})", kSlotNames[a_slot], TotemLevel());
+            if (HuntersTotemComplete() && !g_catsEye.built) {  // 0.53.17: the Hunter's Path is done; its night sight is yours
+                Notify("The Hunter's Path is complete. Its final reward is yours: Predator Vision.");
+                logger::info("Cat's Eye: the Hunter's Totem is complete; Predator Vision / night sight granted");
+            }
             if (auto* player = RE::PlayerCharacter::GetSingleton()) {
                 ApplyRewards(player);
             }

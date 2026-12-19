@@ -509,9 +509,9 @@ def bundle_records():
     # Break Down Camp lesser power (0xE84 SPEL, 0xE85 MGEF; taken out of build_menu_records.FREE_POOL)
     mgefs.append(record('MGEF', OWN | 0xE85, [sub('EDID', z('HW_BreakDownCampEffect')), sub('FULL', z('Break Down Camp')),
                                               sub('DATA', mgef_data(flags_cast, 1, -1, 1, 0)),
-                                              sub('DNAM', z('Break down and pack up your standing camp.'))]))
+                                              sub('DNAM', z('Break down and pack up your standing camp, from any distance.'))]))
     spels.append(power(0xE84, 'HW_Power_BreakDownCamp', 'Break Down Camp',
-                       'Break down and pack up your standing camp. Lesser power.', 0xE85))
+                       'Break down and pack up your standing camp from any distance. Lesser power.', 0xE85))
     mgefs.append(buff_mgef(0xE76, 'HW_CampBuffHunter_Draw', "Hunter's Rest: Quick Hands", 78, 'Bows draw faster.'))  # BowSpeedBonus
     flags_mark = 0x2 | 0x200 | 0x800
     mgefs.append(record('MGEF', OWN | 0xE77, [sub('EDID', z('HW_SkinnersRest_Mark')), sub('FULL', z("Skinner's Rest")),

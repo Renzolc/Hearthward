@@ -139,7 +139,11 @@ RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater',
                    'NorTmpExtPlatFloorRaised01CutStone', 'StockadeLeanTo01',
                    # 0.53.0: the pelt system is gone; the Trophy Board has no recipe (its token stays: catalog indices are saved) and a
                    # built one is taken down with its materials refunded (src/Slots.inl RetiredSweep)
-                   'HW_TrophyBoard'}
+                   'HW_TrophyBoard',
+                   # 0.53.17: the Cat's Eye totem has no recipe: completing the Hunter's Totem (the Hunter's Path) grants its night
+                   # sight. Its token, MISC and COBJ ids stay (catalog indices are saved); a built one is taken down with its materials
+                   # refunded (src/Slots.inl RetiredSweep) and the power it gave is kept
+                   'FalmerTotem01'}
 # 0.47.0 (GGMA-196 #10): the pelt-covered foundations have no recipe (a saved one becomes the wood plank foundation of its size,
 # src/FoundationMath.h Migrate); their tokens stay in kFoundDefs
 RETIRED_FOUND_MATERIALS = {'Pelt-covered wood'}

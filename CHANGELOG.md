@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.53.17
+
+- **Predator Vision is the final reward of the Hunter's Path:** granted when the Hunter's Totem is complete (and on load); Cat's Eye totem retired (no recipe; IDs 3062-3064 kept; any already-built one swept with refund; power kept). Tests: tests/test_esp_05317.py.
+- **Debug free crafting (test mode) covers Shrines:** the 41 Wintersun camp shrines/altars and the prayer mat. They never got a free twin recipe (0.50.0, the form id pool was short), so they still showed "Requires: ..." under "Free (test mode)". The DLL now empties their material lists in place while free crafting is on and restores them when it is off (src/FreeCraftMath.h, BuildKits.inl SyncFreeSlots). Tests: tests/test_freecraft.cpp, tests/test_freecraft_coverage.py.
+
+## 0.53.16 (Break Down Camp anywhere & Missives instant)
+- **Break Down Camp works at any distance:** far camps use RemoteBreakDown with a confirmation prompt; description updated. Tests: tests/test_breakdown_power.py.
+- **The camp Missive Board fills on a new game.** Jobs never started were taken for "out on another board" (CommonLibSSE-NG's `TESQuest::IsRunning()` has no enabled check), so a new game's board posted nothing. Running now means enabled, not stopping, not promoting.
+- **A job stuck at stage 0 with no note** (a town board that never filled it) is stopped, reset and started again on the camp board.
+- **No settle delay.** A started job's board alias and note are set the same frame; the 2 s wait is gone (a job whose aliases are not filled yet is finished on the next tick).
+- **Fills at once.** A newly built camp board posts as soon as it loads, at any distance; opening an empty board posts to it; an empty board retries every 5 s (was 30 s). Tests: tests/test_missives_math.cpp.
+
 ## 0.53.15
 Request (Renzo, Dec 18): "turn elsa into a breton and use this preset" (Chae-Eun - High Poly Female Preset), and "That shouldn't be a renzo patch. That should just be a changer in the hearthward mod".
 - **Elsa Wolfsong is a Breton with the Chae-Eun preset look, built into Hearthward.** Her NPC record (`Hearthward - Quests.esp` 0x800) is now BretonRace, weight 50, with the preset's skin tone, tints, morph values and dark hair colour. Her head parts are new records of this plugin: hair colour 0x8D0, brow and eye texture sets 0x8D1-0x8D2, and head parts 0x8D3-0x8D8 (high-poly Breton head, brows, eyes, hair and its two hairlines), named exactly like the shapes in her baked face. Her FaceGen mesh is the preset's sculpted head with its hair, eyes and brows, and her face tint is the preset's, 1024x1024 with full mipmaps. Her hair, eye and brow textures ship under `textures/Renzo/Hearthward/Elsa`; her head skin keeps the standard female head textures, so it follows the installed skin mod. The plugin stays an ESL with Skyrim.esm as its only master. Her dialogue only checks who she is, never her race, so nothing else changes. The old private appearance patch (`esp/build_appearance_esp.py`, Renzo-Elsa Wolfsong Appearance) is retired and must not be loaded any more, or it would bring back her old look.

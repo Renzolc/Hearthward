@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Arrange.h"
+#include "FreeCraftMath.h"  // 0.53.17 (BuildKits.inl SyncFreeSlots)
 #include "WardFx.h"
 #include "WardMath.h"
 #include "WellMath.h"

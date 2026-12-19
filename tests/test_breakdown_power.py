@@ -75,4 +75,12 @@ assert 'pl->RemoveSpell(f.breakDownPower);' in bun
 assert 'g_hunter.learned || stood' in bun
 assert '"Break Down Camp", kHW, 0xE84, Kind::kSpell' in menu
 
+# 0.53.16: no distance limit
+h = bun[bun.index('void HandleBreakDownCamp()', bun.index('OnRemoteBreakChoice(std::uint8_t')):]
+h = h[:h.index('// 0.53.0: Skinner')]
+assert "too far" not in h.lower() and 'Move closer' not in h, 'no distance limit message'
+assert 'RemoteBreakDown(' in bun[bun.index('OnRemoteBreakChoice(std::uint8_t'):bun.index('void HandleBreakDownCamp()', bun.index('OnRemoteBreakChoice(std::uint8_t'))]
+assert 'RemoteBreakDown(farKind)' in h
+assert b'from any distance' in esp, 'description says any distance'
+
 print('Break Down Camp lesser power checks passed')

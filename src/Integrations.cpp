@@ -42,8 +42,8 @@ namespace HW::Integrations
                 "Camp and dome warmth use its cold need; the route table's fast travel works with its travel block.",
                 "Warmth uses the vanilla Survival cold globals only.", true },
             { M::kPredatorVision, "PredatorVision", "Predator Vision", { "Predator Vision.esp", "Predator Vision - Sense Dead.esp" },
-                "The Cat's Eye totem and the Hunter's Ledger grant Predator Vision's own toggle power (with the cast fix).",
-                "Cat's Eye falls back to vanilla Night Eye.", false },
+                "Completing the Hunter's Totem (the Hunter's Path) grants Predator Vision's own toggle power (with the cast fix).",
+                "The completed Hunter's Totem grants vanilla Night Eye instead.", false },
             { M::kAHorsesLife, "AHorsesLife", "A Horse's Life", { "AHorsesLife.esl" },
                 "Its horses count as yours (hitching post, Horse's Rest, route table); its horse feed is a camp supply and feeds the horse on a "
                 "route-table trip by trip length.",
