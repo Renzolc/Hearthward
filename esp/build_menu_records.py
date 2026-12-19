@@ -185,9 +185,9 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'HW_FletchingBench': ('Clutter\\Common\\CommonTableSquare01.nif', [-42, -42, 0, 42, 42, 44]),
               'HW_WarRack': ('Clutter\\WeaponRack\\WRSingle01.nif', [-16, 0, 1, 15, 9, 127]),
               'HW_BloodChalice': ('DLC01\\Clutter\\DLC01ChaliceBlood.nif', [-13, -13, 0, 13, 21, 22]),
-              'HW_HitchPost': ('Renzo\\Hearthward\\HitchingPost.nif', [-28, -15, 0, 28, 15, 113]),
-              'Whfirepit01': ('Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 21]),
-              '_M_MissiveBoard': ('Renzo\\Hearthward\\MissiveBoard.nif', [-34, -14, 0, 34, 13, 136]),
+              'HW_HitchPost': ('Renzo\\Hearthward\\HitchingPost.nif', [-29, -16, 0, 29, 16, 113]),
+              'Whfirepit01': ('Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 22]),
+              '_M_MissiveBoard': ('Renzo\\Hearthward\\MissiveBoard.nif', [-34, -19, 0, 34, 19, 136]),
               'HW_HunterChest': ('Clutter\\Containers\\Chest01\\Chest01.nif', [-34, -22, 0, 34, 22, 36]),
               'HW_HunterBowRack': ('Clutter\\WeaponRack\\WRSingle01.nif', [-16, 0, 1, 15, 9, 127]),
               'HW_CaravanTrunk': ('Furniture\\Noble\\NobleChest01.nif', [-68, -24, 0, 68, 24, 32]),
@@ -538,7 +538,7 @@ def records(B):
     out['STAT'].append(B.stat(fid, 'HW_WellSkirt', 'Renzo\\Hearthward\\WellSkirt.nif', [-180, -180, -140, 180, 180, -20]))
     # Custom Nordic Campfire Hearth (tools/art/camp_models.py): 1:1 scale carved stone ring, iron band, ember bed
     cf_hearth = get('STAT:HW_CampfireHearth')
-    out['STAT'].append(B.stat(cf_hearth, 'HW_CampfireHearth', 'Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 21]))
+    out['STAT'].append(B.stat(cf_hearth, 'HW_CampfireHearth', 'Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 22]))
     # 0.48.0 (GGMA-197 #7): HW_CatsEyeFallback (GLOB): the Cat's Eye Night Eye (0xF15, a MagicNightEye effect) applies only while it is 1.
     # The DLL sets it to 1 only when Predator Vision is not loaded: a second MagicNightEye effect dispels Predator Vision's own
     # dispel-check effect, which switches its vision off.
@@ -551,7 +551,7 @@ def records(B):
     out['CONT'] = [B.record('CONT', B.OWN | soil, [B.sub('EDID', B.z('HW_Soil')), B.sub('OBND', struct.pack('<6h', -20, -20, 0, 20, 20, 30)),
                                                      B.sub('FULL', B.z('Soil')), B.sub('MODL', B.z('Clutter\\Containers\\MiscSackLarge.nif')),
                                                      B.sub('DATA', struct.pack('<Bf', 0, 0.0))]),
-                   B.record('CONT', B.OWN | mb_cont, [B.sub('EDID', B.z('HW_CampMissiveBoard')), B.sub('OBND', struct.pack('<6h', -34, -14, 0, 34, 13, 136)),
+                   B.record('CONT', B.OWN | mb_cont, [B.sub('EDID', B.z('HW_CampMissiveBoard')), B.sub('OBND', struct.pack('<6h', -34, -19, 0, 34, 19, 136)),
                                                      B.sub('FULL', B.z('Missive Board')), B.sub('MODL', B.z('Renzo\\Hearthward\\MissiveBoard.nif')),
                                                      B.sub('DATA', struct.pack('<Bf', 0, 0.0))])]
     # 0.53.4 the camp wayshrine (Wayshrines of the Holds support, src/Wayshrine.inl): its activator on the vanilla RuinsAltar mesh (vanilla
