@@ -61,6 +61,11 @@ for f in pnam:
     else:
         parts.add(names[f])
 assert edid(('HDPT', O | 0x8D3)) == '00KLH_FemaleHeadBreton'
+for hid in range(0x8D3, 0x8D9):
+    hsubs = dict(by[('HDPT', O | hid)])
+    assert not (hsubs[b'DATA'][0] & 0x01), f'HDPT {hex(hid)} must not be Playable'
+for hid in (0x8D6, 0x8D7, 0x8D8):
+    assert b'MODL' not in dict(by[('HDPT', O | hid)]), f'Hair HDPT {hex(hid)} must omit MODL (avoids Vanilla Hair Remake SMP)'
 for key in (('TXST', O | 0x8D1), ('TXST', O | 0x8D2)):
     for tt, d in by[key]:
         if tt == b'TX00':

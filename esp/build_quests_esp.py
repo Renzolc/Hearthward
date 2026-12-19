@@ -177,17 +177,20 @@ def elsa_look_records():
     vanilla_brows_tri = [sub('NAM0', struct.pack('<I', 0)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrowsRace.tri')),
                          sub('NAM0', struct.pack('<I', 1)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrows.tri')),
                          sub('NAM0', struct.pack('<I', 2)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrowsCharGen.tri'))]
+    # Hair/hairline HDPTs intentionally omit MODL: vanilla Hair*.nif meshes are replaced with HDT-SMP physics meshes by
+    # mods like Vanilla Hair Remake SMP, which explodes stretched hair bands across the screen if Skyrim/FSMP loads them.
+    # All custom Elsa HDPTs also leave Playable (0x01) off (0x04 Female / 0x0C Female|IsExtraPart) so they stay NPC-only.
     recs['HDPT'] = [
-        hdpt(ELSA_HEAD, '00KLH_FemaleHeadBreton', 'Elsa Head', r'Actors\Character\Character Assets\FemaleHead.nif', 0x05, 1),
-        hdpt(ELSA_BROWS, 'ALT1_HP_FemaleBrowsHuman03', 'Elsa Brows', r'Actors\Character\Character Assets\FaceParts\FemaleBrows.nif', 0x05, 6,
+        hdpt(ELSA_HEAD, '00KLH_FemaleHeadBreton', 'Elsa Head', r'Actors\Character\Character Assets\FemaleHead.nif', 0x04, 1),
+        hdpt(ELSA_BROWS, 'ALT1_HP_FemaleBrowsHuman03', 'Elsa Brows', r'Actors\Character\Character Assets\FaceParts\FemaleBrows.nif', 0x04, 6,
              vanilla_brows_tri + [sub('TNAM', struct.pack('<I', OWN | ELSA_BROW_TXST))]),
-        hdpt(ELSA_EYES, 'FemaleEyesHumanBlueStar', 'Elsa Eyes', r'Actors\Character\Character Assets\EyesFemale.nif', 0x05, 2,
+        hdpt(ELSA_EYES, 'FemaleEyesHumanBlueStar', 'Elsa Eyes', r'Actors\Character\Character Assets\EyesFemale.nif', 0x04, 2,
              [sub('NAM0', struct.pack('<I', 1)), sub('NAM1', z(r'Actors\Character\Character Assets\EyesFemale.tri')),
               sub('NAM0', struct.pack('<I', 2)), sub('NAM1', z(r'Actors\Character\Character Assets\EyesFemaleChargen.tri')),
               sub('TNAM', struct.pack('<I', OWN | ELSA_EYE_TXST))]),
-        hdpt(ELSA_HAIR_HL1, '00HairLineFemaleSGaura', 'Elsa Hairline', r'Actors\Character\Character Assets\Hair\Female\Hair18.nif', 0x0D, 0),
-        hdpt(ELSA_HAIR_HL2, '00HairlineFemaleSG', 'Elsa Hairline 2', r'Actors\Character\Character Assets\Hair\Female\Hair18.nif', 0x0D, 0),
-        hdpt(ELSA_HAIR, '00HairFemaleSGaura', 'Elsa Hair', r'Actors\Character\Character Assets\Hair\Female\Hair18.nif', 0x05, 3,
+        hdpt(ELSA_HAIR_HL1, '00HairLineFemaleSGaura', 'Elsa Hairline', None, 0x0C, 0),
+        hdpt(ELSA_HAIR_HL2, '00HairlineFemaleSG', 'Elsa Hairline 2', None, 0x0C, 0),
+        hdpt(ELSA_HAIR, '00HairFemaleSGaura', 'Elsa Hair', None, 0x04, 3,
              [sub('HNAM', struct.pack('<I', OWN | ELSA_HAIR_HL1)), sub('HNAM', struct.pack('<I', OWN | ELSA_HAIR_HL2))]),
     ]
     return recs
