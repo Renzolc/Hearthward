@@ -64,8 +64,9 @@ assert edid(('HDPT', O | 0x8D3)) == '00KLH_FemaleHeadBreton'
 for hid in range(0x8D3, 0x8D9):
     hsubs = dict(by[('HDPT', O | hid)])
     assert not (hsubs[b'DATA'][0] & 0x01), f'HDPT {hex(hid)} must not be Playable'
-for hid in (0x8D6, 0x8D7, 0x8D8):
-    assert b'MODL' not in dict(by[('HDPT', O | hid)]), f'Hair HDPT {hex(hid)} must omit MODL (avoids Vanilla Hair Remake SMP)'
+for hid in (0x8D3, 0x8D4, 0x8D6, 0x8D7, 0x8D8):
+    assert b'MODL' not in dict(by[('HDPT', O | hid)]), f'High-poly/hair HDPT {hex(hid)} must omit vanilla MODL'
+assert b'NAM1' not in dict(by[('HDPT', O | 0x8D4)]), 'High-poly brow HDPT 0x8D4 (371 verts) must not bind vanilla 102-vert FemaleHeadBrows*.tri'
 for key in (('TXST', O | 0x8D1), ('TXST', O | 0x8D2)):
     for tt, d in by[key]:
         if tt == b'TX00':
@@ -131,4 +132,63 @@ assert len(d) == 128 + sum(4 * max(1, w >> i) * max(1, h >> i) for i in range(mi
 fo = (R / 'tools' / 'fomod' / 'ModuleConfig.xml').read_text()
 assert 'folder source="textures/Renzo" destination="textures/Renzo"' in fo
 assert 'retired' in (R / 'esp' / 'build_appearance_esp.py').read_text()
+
+# 0.53.18 regression: verify 00000800.nif NiSkinPartition blocks have no legacy LE has_vw/has_bi and no duplicate partition bones
+_p = nif.index(b'\n') + 1
+_, _, _, _nb, _ = struct.unpack_from('<IBIII', nif, _p); _p += 17
+for _ in range(3): _p += 1 + nif[_p]
+_nt = struct.unpack_from('<H', nif, _p)[0]; _p += 2
+_types = []
+for _ in range(_nt):
+    _ln = struct.unpack_from('<I', nif, _p)[0]; _p += 4
+    _types.append(nif[_p:_p+_ln].decode('ascii')); _p += _ln
+_bti = struct.unpack_from(f'<{_nb}H', nif, _p); _p += 2 * _nb
+_bsz = struct.unpack_from(f'<{_nb}I', nif, _p); _p += 4 * _nb
+_ns, _ = struct.unpack_from('<II', nif, _p); _p += 8
+for _ in range(_ns):
+    _ln = struct.unpack_from('<I', nif, _p)[0]; _p += 4 + _ln
+_ng = struct.unpack_from('<I', nif, _p)[0]; _p += 4 + 4 * _ng
+_sp_cnt = 0
+for _i in range(_nb):
+    _blk = nif[_p:_p+_bsz[_i]]; _p += _bsz[_i]
+    if _types[_bti[_i]] == 'NiSkinPartition':
+        _sp_cnt += 1
+        _nparts = struct.unpack_from('<I', _blk, 0)[0]
+        _ds = struct.unpack_from('<I', _blk, 4)[0]
+        _pp = 20 + _ds
+        for _ in range(_nparts):
+            _pnv, _pnt, _pnb, _pns, _pnbpv = struct.unpack_from('<5H', _blk, _pp); _pp += 10
+            _pbones = struct.unpack_from(f'<{_pnb}H', _blk, _pp); _pp += 2 * _pnb
+            assert len(_pbones) == len(set(_pbones)), f'Duplicate bone indices in NiSkinPartition {_i}: {_pbones}'
+            _hv = _blk[_pp]; _pp += 1
+            if _hv: _pp += 2 * _pnv
+            _hvw = _blk[_pp]; _pp += 1
+            assert _hvw == 0, f'Legacy LE has_vertex_weights=1 in SSE NiSkinPartition {_i}'
+            _sls = struct.unpack_from(f'<{_pns}H', _blk, _pp); _pp += 2 * _pns
+            _hf = _blk[_pp]; _pp += 1
+            if _hf: _pp += 6 * _pnt if _pns == 0 else sum(2 * _s for _s in _sls)
+            _hbi = _blk[_pp]; _pp += 1
+            assert _hbi == 0, f'Legacy LE has_bone_indices=1 in SSE NiSkinPartition {_i}'
+            _pp += 10 + 6 * _pnt
+        assert _pp == len(_blk), f'NiSkinPartition {_i} trailing bytes'
+assert _sp_cnt == 7, _sp_cnt
+
+# 0.53.18 regression: verify ALL 100 Elsa .fuz files use valid Microsoft xWMAEncode XWMA (fmt=18, nBlockAlign=2230, dpds)
+_fuz_dir = R / 'assets' / 'Sound' / 'Voice' / 'Hearthward - Quests.esp' / 'HW_ElsaVoice'
+_fuz_files = sorted(_fuz_dir.glob('*.fuz'))
+assert len(_fuz_files) == 100, f'Expected 100 Elsa .fuz files, got {len(_fuz_files)}'
+for _fp in _fuz_files:
+    _raw = _fp.read_bytes()
+    assert _raw[:4] == b'FUZE', f'{_fp.name}: bad FUZE magic'
+    _ver, _lip_sz = struct.unpack_from('<II', _raw, 4)
+    _xwm = _raw[12 + _lip_sz:]
+    assert _xwm[:4] == b'RIFF' and _xwm[8:12] == b'XWMA', f'{_fp.name}: not RIFF/XWMA'
+    _fi = _xwm.index(b'fmt ')
+    _fsz = struct.unpack_from('<I', _xwm, _fi + 4)[0]
+    _tag, _ch, _sr, _br, _ba, _bps = struct.unpack_from('<HHIIHH', _xwm, _fi + 8)
+    assert _fsz == 18 and _tag == 0x161 and _ch == 1 and _sr == 44100 and _ba == 2230, (
+        f'{_fp.name}: invalid XWMA fmt (fsz={_fsz}, tag={hex(_tag)}, ch={_ch}, sr={_sr}, ba={_ba})'
+    )
+    assert b'dpds' in _xwm[:128], f'{_fp.name}: missing dpds chunk'
+
 print(f'0.53.15 Elsa Breton look OK ({len(own)} own forms, {len(shapes)} FaceGen shapes matched, {len(bundled)} bundled texture slots)')

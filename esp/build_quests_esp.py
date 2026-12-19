@@ -174,16 +174,16 @@ def elsa_look_records():
         return record('HDPT', OWN | fid, [sub('EDID', z(edid)), sub('FULL', z(full))] + ([sub('MODL', z(modl))] if modl else []) +
                       [sub('DATA', bytes([flags])), sub('PNAM', struct.pack('<I', pnam))] + list(extra) +
                       [sub('RNAM', struct.pack('<I', HEADPARTS_ALL_RACES))])
-    vanilla_brows_tri = [sub('NAM0', struct.pack('<I', 0)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrowsRace.tri')),
-                         sub('NAM0', struct.pack('<I', 1)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrows.tri')),
-                         sub('NAM0', struct.pack('<I', 2)), sub('NAM1', z(r'Actors\Character\Character Assets\FaceParts\FemaleHeadBrowsCharGen.tri'))]
-    # Hair/hairline HDPTs intentionally omit MODL: vanilla Hair*.nif meshes are replaced with HDT-SMP physics meshes by
-    # mods like Vanilla Hair Remake SMP, which explodes stretched hair bands across the screen if Skyrim/FSMP loads them.
-    # All custom Elsa HDPTs also leave Playable (0x01) off (0x04 Female / 0x0C Female|IsExtraPart) so they stay NPC-only.
+    # High-poly head (3,832 verts), high-poly brows (371 verts), and hair/hairline HDPTs intentionally omit MODL and
+    # vanilla .tri morphs: vanilla FemaleHead.nif (996 verts) / FemaleBrows.nif & FemaleHeadBrows*.tri (102 verts) have
+    # mismatched vertex counts against Elsa's baked FaceGen 00000800.nif (corrupting her brows), and vanilla Hair*.nif
+    # meshes are replaced with HDT-SMP physics meshes by mods like Vanilla Hair Remake SMP.
+    # Eyes (176 verts) exact-match vanilla EyesFemale.tri (176 verts) so they keep blinking/tracking morphs.
+    # All custom Elsa HDPTs leave Playable (0x01) off (0x04 Female / 0x0C Female|IsExtraPart) so they stay NPC-only.
     recs['HDPT'] = [
-        hdpt(ELSA_HEAD, '00KLH_FemaleHeadBreton', 'Elsa Head', r'Actors\Character\Character Assets\FemaleHead.nif', 0x04, 1),
-        hdpt(ELSA_BROWS, 'ALT1_HP_FemaleBrowsHuman03', 'Elsa Brows', r'Actors\Character\Character Assets\FaceParts\FemaleBrows.nif', 0x04, 6,
-             vanilla_brows_tri + [sub('TNAM', struct.pack('<I', OWN | ELSA_BROW_TXST))]),
+        hdpt(ELSA_HEAD, '00KLH_FemaleHeadBreton', 'Elsa Head', None, 0x04, 1),
+        hdpt(ELSA_BROWS, 'ALT1_HP_FemaleBrowsHuman03', 'Elsa Brows', None, 0x04, 6,
+             [sub('TNAM', struct.pack('<I', OWN | ELSA_BROW_TXST))]),
         hdpt(ELSA_EYES, 'FemaleEyesHumanBlueStar', 'Elsa Eyes', r'Actors\Character\Character Assets\EyesFemale.nif', 0x04, 2,
              [sub('NAM0', struct.pack('<I', 1)), sub('NAM1', z(r'Actors\Character\Character Assets\EyesFemale.tri')),
               sub('NAM0', struct.pack('<I', 2)), sub('NAM1', z(r'Actors\Character\Character Assets\EyesFemaleChargen.tri')),
