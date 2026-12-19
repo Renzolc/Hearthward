@@ -379,7 +379,8 @@ namespace HW::Missives
         // "Hearthward_RefreshMissiveBoard", sent by a camp board (Form.SendModEvent on the board reference), refreshes that board now:
         // the hold's free bounty jobs, up to iMissiveBoardMax on it. A mod that fills boards can test a board against the list
         // (Game.GetFormFromFile(0xE1D, "Hearthward.esp") as FormList, no master) and leave camp boards to Hearthward.
-        constexpr RE::FormID    kCampBoardsList = 0xE1D;  // esp/build_ids.json FLST:HW_CampMissiveBoards
+        constexpr RE::FormID    kCampBoardsList = 0xE1D;
+        constexpr RE::FormID    kCampMissiveBoardCont = 0xE1F;  // esp/build_ids.json CONT:HW_CampMissiveBoard  // esp/build_ids.json FLST:HW_CampMissiveBoards
         std::vector<RE::FormID> g_listed;
         RE::BGSListForm*        CampList()
         {
@@ -486,7 +487,17 @@ namespace HW::Missives
     RE::TESBoundObject* BoardBase()
     {
         Resolve();
-        return Integrations::On(Integrations::Mod::kMissives) ? g_board : nullptr;
+        if (!Integrations::On(Integrations::Mod::kMissives) || !g_board) {
+            return nullptr;
+        }
+        if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+            if (auto* f = ::HW::Integrations::LookupForm(dh, kCampMissiveBoardCont, "Hearthward.esp")) {
+                if (auto* bo = f->As<RE::TESBoundObject>()) {
+                    return bo;
+                }
+            }
+        }
+        return g_board;
     }
     bool Active() { return BoardBase() != nullptr && !g_bounties.empty(); }
     std::size_t BountyCount() { return g_bounties.size(); }

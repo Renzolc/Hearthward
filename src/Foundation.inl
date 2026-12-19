@@ -682,7 +682,12 @@ float StairGroundZ(RE::TESObjectREFR* a_r, float a_x, float a_y, float a_yaw, fl
                     break;
                 }
                 const float z = from - (from - to) * pick.rayOutput.hitFraction;
+                const auto  layer = pick.rayOutput.rootCollidable ? pick.rayOutput.rootCollidable->GetCollisionLayer() : RE::COL_LAYER::kUnidentified;
                 auto*       ref = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
+                if (!ref && layer != RE::COL_LAYER::kTerrain && layer != RE::COL_LAYER::kGround) {
+                    from = z - 1.0f;
+                    continue;
+                }
                 const bool  skip = ref && (ref == a_r || ref->As<RE::Actor>() || g_free.contains(ref->GetFormID()) || g_reg.contains(ref->GetFormID()) ||
                                          FoundIsPart(ref->GetFormID()) || FoundIsDress(ref->GetFormID()));
                 if (!skip && z <= base + 120.0f) {  // the top surface here (an overhang or a branch higher up is looked past)
@@ -1228,6 +1233,35 @@ void LayoutRemember(RE::FormID a_id, const Free& a_f, float a_raise)
 }
 
 // ---- re-seating: everything at a camp onto its (new) foundation ----
+std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr);
+// 0.53.18 (Renzo: "this is where the chopping block for wood goes", screenshot: the block and its log pile by the stairs, clipping
+// their wall): a ground piece of the outer ring still on its group's old fixed spot (a camp whose pieces were laid before the ring,
+// and never re-pitched) and not set down there by you, so the next load can take it to its ring spot (FoundReseat)
+bool RingStale(std::uint32_t a_owner)
+{
+    for (const auto& [id, f] : g_free) {
+        if (!f.placed || f.spot.owner != a_owner || !Ref(id)) {
+            continue;
+        }
+        const auto so = g_slotOf.find(id);
+        if (so == g_slotOf.end() || so->second.first >= SlotGroups().size() || so->second.second != 0) {
+            continue;
+        }
+        const auto& g = SlotGroups()[so->second.first];
+        SlotSpot    rs;
+        if (!RingSlot::Find(g.name) || g_layout.Find(a_owner, so->second.first, 0) || !RingSpotNow(g, rs) || std::hypot(f.spot.x - rs.x, f.spot.y - rs.y) <= 4.0f) {
+            continue;
+        }
+        bool old = std::hypot(f.spot.x - g.spots[0].x, f.spot.y - g.spots[0].y) <= 8.0f;
+        for (const auto& lg : SlotLegacies()) {
+            old = old || (lg.spot == 0 && std::string_view(lg.group) == g.name && std::hypot(f.spot.x - lg.x, f.spot.y - lg.y) <= 8.0f);
+        }
+        if (old) {
+            return true;
+        }
+    }
+    return false;
+}
 std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr)
 {
     std::size_t n = 0;
@@ -2036,12 +2070,26 @@ void FoundFreeEmbedded(RE::PlayerCharacter* a_p)
                 where = "its stairs";
             }
         }
-        if (!onStairs && d <= reach && s.leveled) {
-            // the ground round the foundation (and its stair cheeks): the highest land or static there
-            const float from = std::max(pos.z, topZ) + 160.0f;
-            const auto  hits = Ground::CastDown(RE::NiPoint3{ pos.x, pos.y, from }, from - (pos.z - 300.0f), 4);
-            if (!hits.empty()) {
-                surface = hits.front().z, where = "the ground round it";
+        if (!onStairs && d <= reach && s.leveled && pos.z < topZ + FM::kFreeRoundMaxSurfaceOverTop) {
+            // 0.53.18: the ground round the foundation (and its stair cheeks): cast from a FIXED ceiling above topZ
+            // (never pos.z + 160, which bootstrapped upward every frame on a null-ref collider) and check GetLandHeight first.
+            const float from = topZ + FM::kFreeRoundCastAboveTop;
+            const float lo = std::min(pos.z - 60.0f, topZ - Plinth::Depth(R));
+            float       cand = std::numeric_limits<float>::quiet_NaN();
+            if (auto* tes = RE::TES::GetSingleton()) {
+                float landH = 0.0f;
+                if (tes->GetLandHeight(RE::NiPoint3{ pos.x, pos.y, from }, landH)) {
+                    cand = landH;
+                }
+            }
+            for (const auto& h : Ground::CastDown(RE::NiPoint3{ pos.x, pos.y, from }, std::max(from - lo, 64.0f), 4)) {
+                if (h.z <= topZ + FM::kFreeRoundMaxSurfaceOverTop && h.z >= topZ - Plinth::Depth(R)) {
+                    cand = std::isfinite(cand) ? std::max(cand, h.z) : h.z;
+                    break;
+                }
+            }
+            if (FM::ShouldFreeToRoundGround(pos.z, topZ, Plinth::Depth(R), cand, kUnder)) {
+                surface = cand, where = "the ground round it";
             }
         }
     }
@@ -2123,6 +2171,9 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
         if (bad.empty()) {
             g_foundVerifiedAt = a_now;
             logger::info("Foundation self-test: {} platform reference(s), all enabled with their 3D loaded", s.parts.size());
+            if (RingStale(owner)) {  // 0.53.18
+                logger::info("Ring: {} ground piece(s) re-seated onto the outer ring (they stood on their old fixed spots)", FoundReseat(owner, f->second));
+            }
         } else if (a_now - g_foundSpawnedAt > 12s) {
             g_foundVerifiedAt = a_now;
             logger::warn("Foundation self-test: {}", bad);

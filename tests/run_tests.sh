@@ -78,3 +78,5 @@ python3 test_breakdown_power.py
 /tmp/hw_test_freecraft
 python3 test_freecraft_coverage.py  # 0.53.17 shrines + prayer mat covered by debug free crafting
 python3 test_esp_05317.py
+python3 test_esp_05318.py
+python3 test_custom_camp_models.py

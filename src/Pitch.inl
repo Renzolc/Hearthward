@@ -18,7 +18,7 @@ bool  FoundReadyFor(std::uint32_t a_owner, std::string& a_wait, bool a_collision
 bool IsFirePitRef(RE::TESObjectREFR* a_r)
 {
     auto* b = a_r ? a_r->GetBaseObject() : nullptr;
-    return b && b->GetFormID() == kFirePitBase;
+    return IsFirePitBase(b);
 }
 // 0.47.0 (GGMA-196 #6): the cooking spit (CraftingCookingFireSpit) snaps onto the campfire as the stone fire pit does: centred on the
 // fire, square to the camp, standing on the fire's floor. It is never placed by hand. FireSpitCooking.nif's bounds are

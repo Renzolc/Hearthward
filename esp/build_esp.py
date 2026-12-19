@@ -474,7 +474,7 @@ def bundle_records():
              acti(0xE11, 'HW_CampKit_War', 'War Camp Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE12, 'HW_CampKit_Roost', 'Night Roost Kit', sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
              acti(0xE13, 'HW_CampKit_Caravan', "Nomad's Caravan Kit", sack, (-19, -26, -28, 18, 29, 41), 'Pack Up'),
-             acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', (-18, -16, -16, 16, 16, 98), 'Hitch horse'),
+             acti(0xE1C, 'HW_HitchPost', 'Hitching Post', 'Renzo\\Hearthward\\HitchingPost.nif', (-28, -15, 0, 28, 15, 113), 'Hitch horse'),
              acti(0xE15, 'HW_BloodChalice', 'Blood Chalice', 'DLC01\\Clutter\\DLC01ChaliceBlood.nif', (-13, -13, 0, 13, 21, 22), 'Drink'),
              acti(0xE14, 'HW_DryingRack', 'Meat Drying Rack', 'Clutter\\DeadAnimals\\FishRack01.nif', (-87, -144, 16, 87, 144, 194), 'Hang Meat'),
              acti(0xE64, 'HW_TrophyBoard', 'Trophy Board', 'Renzo\\Hearthward\\TrophyBoard.nif', (-116, -34, 0, 116, 34, 214), 'Examine'),  # 0.53.0: retired
@@ -683,6 +683,11 @@ def hunter_mgefs():
     mg.append(record('MGEF', OWN | 0xF84, [sub('EDID', z('HW_SabresBite_Show')), sub('FULL', z("Sabre's Bite")),
                                            sub('DATA', mgef_data(0x2 | 0x200 | 0x800 | 0x1000, 1, -1, 0, 0)),
                                            sub('DNAM', z('Critical hits do 15% more damage.'))]))
+    # 0.53.18: the Hunter's Path final reward (Predator Vision), shown in Active Effects the same way: a script-archetype effect
+    # with no script and no actor value, Hide in UI off; it only shows its name and description
+    mg.append(record('MGEF', OWN | 0xEB4, [sub('EDID', z('HW_PredatorVision_Show')), sub('FULL', z('Predator Vision')),
+                                           sub('DATA', mgef_data(0x2 | 0x200 | 0x800 | 0x1000, 1, -1, 0, 0)),
+                                           sub('DNAM', z("The Hunter's Path grants Predator Vision: toggle Night Vision and Predator Vision at will."))]))
     mg.append(record('MGEF', OWN | 0xF15, [sub('EDID', z('HW_CatsEye_NightEye')), sub('VMAD', NIGHTEYE_VMAD), sub('FULL', z("Cat's Eye")),
                                            sub('KSIZ', struct.pack('<I', 1)), sub('KWDA', struct.pack('<I', 0x000AD7C6)),
                                            sub('DATA', as_constant_self(NIGHTEYE_DATA)), sub('DNAM', z("Fallback if Predator Vision is not loaded: you can see in the dark while rested."))]))
@@ -734,6 +739,7 @@ def perk_mult_crit(fid, edid, name, desc, mult):
 #   0xF09 PERK HW_Perk_SabresBite, 0xF0B SPEL HW_GhostStep, 0xF0C SPEL HW_StagBlessing, 0xF0E SPEL HW_WhiteStagVigor,
 #   0xF0F ACTI HW_TrophyRack. Each reward has its own magic effect (none shares an actor value with another Hearthward effect).
 # 0.53.14: 0xF84 MGEF HW_SabresBite_Show, 0xF85 SPEL HW_SabresBite: the Sabre's Bite perk's Active Effects entry (display only).
+# 0.53.18: 0xEB4 MGEF HW_PredatorVision_Show, 0xEB5 SPEL HW_PredatorVision: the Hunter's Path Predator Vision Active Effects entry (display only).
 # 0.53.0: 0xF0F is the Hunter's Totem (same form and EDID, so standing camps and saves keep it): a carved pole that grows a tier
 # per finished Ledger quest, in a ring of standing stones.
 RACK_BOUNDS = (-73, -54, 0, 74, 77, 380)  # the footing, the stones, every tier and the tallest crown (tools/art/totempole.py)
@@ -747,7 +753,9 @@ def ledger_rewards():
              ability2(0xF0E, 'HW_WhiteStagVigor', "White Stag's Vigor", 'Health +50.', [(0xF12, 50, 0, [])]),
              ability2(0x9F9, 'HW_FriendOfTheWild', 'Friend of the Wild',
                       'Gentle animals (deer, elk, foxes, hares, goats, horkers and farm animals) do not run from you unless you attack one.', [(0x9F8, 0, 0, [])]),
-             ability2(0xF85, 'HW_SabresBite', "Sabre's Bite", 'Critical hits do 15% more damage.', [(0xF84, 0, 0, [])])]  # 0.53.14 display only
+             ability2(0xF85, 'HW_SabresBite', "Sabre's Bite", 'Critical hits do 15% more damage.', [(0xF84, 0, 0, [])]),  # 0.53.14 display only
+             ability2(0xEB5, 'HW_PredatorVision', 'Predator Vision',
+                      "The Hunter's Path grants Predator Vision: toggle Night Vision and Predator Vision at will.", [(0xEB4, 0, 0, [])])]  # 0.53.18 display only
     actis = [acti(0xF0F, 'HW_TrophyRack', "Hunter's Totem", 'Renzo\\Hearthward\\HuntersTotem.nif', RACK_BOUNDS, 'Examine')]
     return perks, spels, actis
 

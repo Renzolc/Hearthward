@@ -43,6 +43,7 @@
         // 0.52.0 the Trophy Rack and the Ledger rewards (esp/build_esp.py ledger_rewards(); count globals in esp/build_ids.json)
         constexpr RE::FormID kFriendOfWildSpell = 0x9F9;  // 0.53.8 HW_FriendOfTheWild (ability)
         constexpr RE::FormID kSabresBiteSpell = 0xF85;    // 0.53.14 HW_SabresBite (ability, display only: shows the perk Sabre's Bite in Active Effects)
+        constexpr RE::FormID kPredatorVisionSpell = 0xEB5; // 0.53.18 HW_PredatorVision (ability, display only: shows the Hunter's Path Predator Vision reward in Active Effects)
         constexpr RE::FormID kRackBase = 0xF0F, kSabresBitePerk = 0xF09, kGhostStepSpell = 0xF0B, kStagBlessingSpell = 0xF0C, kStagVigorSpell = 0xF0E;
         constexpr RE::FormID kLQPup = 0xDA8, kLQGrow = 0xDBA, kLQWolves = 0xDD1, kLQSkins = 0xDD4, kLQHits = 0xDD5;
         constexpr RE::FormID kWolfFaction = 0x03E691;
@@ -2082,6 +2083,14 @@
                 logger::info("Cat's Eye: the totem is built; its power stays until it is taken down");
             }
             const bool want = CatsEyeOn();
+            // 0.53.18: show Predator Vision in Magic -> Active Effects whenever the reward is active (including existing saves on load)
+            if (auto* pvBuff = Own<RE::SpellItem>(kPredatorVisionSpell)) {
+                if (want && !a_player->HasSpell(pvBuff)) {
+                    a_player->AddSpell(pvBuff);
+                } else if (!want && a_player->HasSpell(pvBuff)) {
+                    a_player->RemoveSpell(pvBuff);
+                }
+            }
             auto*      gNV = PVGlobal(kPVCheatNV);
             auto*      gTh = PVGlobal(kPVCheatThermal);
             auto*      sNV = NightToggle();
@@ -2587,6 +2596,7 @@
                 }
                 spell(kSabresBiteSpell, on);  // 0.53.14: the perk never shows in Active Effects; this ability does (same condition)
             }
+            spell(kPredatorVisionSpell, !un && CatsEyeOn());  // 0.53.18: Hunter's Path Predator Vision reward shown in Active Effects
             // 0.53.7: the wild-wolf truce is replaced by the calm wildlife reward. A save that has the truce on (orphansSet, and the
             // PlayerFaction / WolfFaction friendship saved with the game) has it taken back once: neutral both ways, as vanilla.
             if (g_q.orphansSet) {

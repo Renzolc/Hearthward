@@ -124,6 +124,25 @@ int main()
     CHECK(!L.Find(1, 3, 0) && L.Find(2, 3, 0));
     CHECK(L.tier[1] == TierOf(kNordic, 2));  // the foundation tier is the camp's, not the layout's: it stays
 
+    // 0.53.18: FoundFreeEmbedded's "ground round the foundation" rescue must never bootstrap upward into the sky
+    // or teleport the player onto a high overhang/stray collider.
+    {
+        const float topZ = -4549.0f;
+        const float depth = Plinth::Depth(Radius(0));
+        // Legitimate embed: player feet 35 units under levelled ground slightly below topZ -> rescue allowed
+        CHECK(ShouldFreeToRoundGround(topZ - 60.0f, topZ, depth, topZ - 25.0f, 10.0f));
+        // Standing on top of ground (within kUnder) -> no rescue
+        CHECK(!ShouldFreeToRoundGround(topZ - 30.0f, topZ, depth, topZ - 25.0f, 10.0f));
+        // Stray collider above player's head when player is already near/above topZ -> NEVER rescue (no sky-launch!)
+        CHECK(!ShouldFreeToRoundGround(topZ + 5.0f, topZ, depth, topZ + 65.0f, 10.0f));
+        CHECK(!ShouldFreeToRoundGround(topZ + 50.0f, topZ, depth, topZ + 110.0f, 10.0f));
+        CHECK(!ShouldFreeToRoundGround(8197.0f, topZ, depth, 8256.0f, 10.0f));
+        // Overhang/roof > kFreeRoundMaxLift above player's feet -> NEVER rescue
+        CHECK(!ShouldFreeToRoundGround(topZ - 260.0f, topZ, depth, topZ - 10.0f, 10.0f));
+        // NaN surface -> NEVER rescue
+        CHECK(!ShouldFreeToRoundGround(topZ - 50.0f, topZ, depth, std::numeric_limits<float>::quiet_NaN(), 10.0f));
+    }
+
     if (fails) {
         std::printf("%d failure(s)\n", fails);
         return 1;

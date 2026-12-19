@@ -319,6 +319,36 @@ namespace HW::Ground
     // ---- 0.31.6: what is actually under a point, asked of the physics world ----
     // The camp stood on a rock slab 0.31.5 never cleared and placed its pieces by the land mesh alone, which lies under
     // the slab. These casts see what the player sees: statics, rocks, planks, as well as land.
+    // 0.53.18: rays on COL_LAYER::kLOS also collide with kCharController, kBiped and HDT-SMP / FSMP physics bodies
+    // whose FindCollidableRef() is nullptr. Only kTerrain and kGround are reference-less landscape.
+    bool IsTerrainLayer(RE::COL_LAYER a_layer)
+    {
+        return a_layer == RE::COL_LAYER::kTerrain || a_layer == RE::COL_LAYER::kGround;
+    }
+    bool IsNonGroundLayer(RE::COL_LAYER a_layer)
+    {
+        switch (a_layer) {
+        case RE::COL_LAYER::kBiped:
+        case RE::COL_LAYER::kCharController:
+        case RE::COL_LAYER::kBipedNoCC:
+        case RE::COL_LAYER::kDeadBip:
+        case RE::COL_LAYER::kWeapon:
+        case RE::COL_LAYER::kProjectile:
+        case RE::COL_LAYER::kSpell:
+        case RE::COL_LAYER::kTrigger:
+        case RE::COL_LAYER::kNonCollidable:
+        case RE::COL_LAYER::kWater:
+        case RE::COL_LAYER::kCameraSphere:
+        case RE::COL_LAYER::kActorZone:
+        case RE::COL_LAYER::kProjectileZone:
+        case RE::COL_LAYER::kAvoidBox:
+        case RE::COL_LAYER::kInvisibleWall:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     std::vector<SurfaceHit> CastDown(const RE::NiPoint3& a_from, float a_length, int a_maxHits)
     {
         std::vector<SurfaceHit> out;
@@ -348,13 +378,18 @@ namespace HW::Ground
                 break;
             }
             const float z = from.z - (from.z - endZ) * pick.rayOutput.hitFraction;
+            const auto  layer = pick.rayOutput.rootCollidable ? pick.rayOutput.rootCollidable->GetCollisionLayer() : RE::COL_LAYER::kUnidentified;
             auto*       hitRef = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
-            if (!hitRef) {  // no reference: the land (or water-free terrain): nothing below it matters
-                out.push_back({ z, 0, true });
-                break;
+            if (!hitRef) {  // 0.53.18: only kTerrain/kGround is reference-less land; char controllers & SMP bodies have null ref too
+                if (IsTerrainLayer(layer)) {
+                    out.push_back({ z, 0, true });
+                    break;
+                }
+                from.z = z - 1.0f;
+                continue;
             }
-            // actors, run-time refs (the camp's own pieces and the player's drops) and disabled refs are not the ground
-            if (!hitRef->As<RE::Actor>() && !ClearGuard::IsRuntime(hitRef->GetFormID()) && !hitRef->IsDisabled() && !hitRef->IsDeleted()) {
+            // actors, run-time refs (the camp's own pieces and the player's drops), disabled refs and non-surface layers are not the ground
+            if (!IsNonGroundLayer(layer) && !hitRef->As<RE::Actor>() && !ClearGuard::IsRuntime(hitRef->GetFormID()) && !hitRef->IsDisabled() && !hitRef->IsDeleted()) {
                 out.push_back({ z, hitRef->GetFormID(), false });
             }
             from.z = z - 1.0f;
@@ -392,8 +427,17 @@ namespace HW::Ground
                 return false;
             }
             const float at = start + (1.0f - start) * pick.rayOutput.hitFraction;
+            const auto  layer = pick.rayOutput.rootCollidable ? pick.rayOutput.rootCollidable->GetCollisionLayer() : RE::COL_LAYER::kUnidentified;
             auto*       hitRef = pick.rayOutput.rootCollidable ? RE::TESHavokUtilities::FindCollidableRef(*pick.rayOutput.rootCollidable) : nullptr;
-            if (!hitRef || (!hitRef->As<RE::Actor>() && !ClearGuard::IsRuntime(hitRef->GetFormID()) && !hitRef->IsDisabled() && !hitRef->IsDeleted())) {
+            if (!hitRef) {
+                if (IsTerrainLayer(layer)) {
+                    a_frac = at;
+                    return true;
+                }
+                start = at + 2.0f / len;
+                continue;
+            }
+            if (!IsNonGroundLayer(layer) && !hitRef->As<RE::Actor>() && !ClearGuard::IsRuntime(hitRef->GetFormID()) && !hitRef->IsDisabled() && !hitRef->IsDeleted()) {
                 a_frac = at;
                 return true;
             }

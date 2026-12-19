@@ -77,6 +77,7 @@ const std::vector<SlotLegacy>& SlotLegacies()
     static const std::vector<SlotLegacy> g{
         { "shelter", 0, 0, 190 }, { "beds", 0, 0, 200 }, { "floors", 0, -320, -90 }, { "floors", 1, 320, -90 }, { "floors", 2, 0, -300 },
         { "training dummy", 0, 0, -700 },  // 0.37.0
+        { "chopping block", 0, 250, -590 },  // 0.53.18: its pre-0.53.18 spot (front right, by the stairs)
     };
     return g;
 }
@@ -149,7 +150,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "long bench", "in front of the fire", { "Noble bench" }, { { 0, -420, 0 } } },  // 0.37.2: 238 wide, so on its own spot (a bench of any other tier fits the seats)
         // 0.37.3 (appended)
         { "fire pit", "around the campfire", { "Stone fire pit" }, { { 0, -60, 0 } } },  // snapped to the campfire itself (Slots.inl SlotBuild), fixed
-        { "chopping block", "in front of the camp, on the right", { "Wood chopping block" }, { { 250, -590, 200 } } },  // 300 from every other spot
+        { "chopping block", "left of the camp, off the stairs", { "Wood chopping block" }, { { -644, -91, 305 } } },  // 0.53.18: was { 250, -590, 200 } (front right: its log pile reached the stairs' cheek, and inside a Medium or Large foundation's wall); now the Small ring's angle (262), same turn relative to it
         // 0.38.0 (appended): the Alchemy totem beside the alchemy lab, and the garden planters in a row down the right of the camp (a small
         // and a large planter share the row: three spots, either kind in each; the large one lies along the row)
         { "alchemy totem", "beside the alchemy lab", { "Alchemy totem" }, { { -400, 690, 0 } } },

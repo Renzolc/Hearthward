@@ -179,6 +179,34 @@ namespace FoundationMath
         return true;
     }
 
+    // 0.53.18: bounds for FoundFreeEmbedded's "ground round the foundation" rescue.
+    // Never cast from above the player's own Z (which bootstrapped skyward every frame when CastDown hit a null-ref
+    // character controller / SMP body), never lift someone already above the foundation's top, and never teleport
+    // up onto an overhang/roof far above the foundation or far above the player's feet.
+    constexpr float kFreeRoundCastAboveTop = 80.0f;
+    constexpr float kFreeRoundMaxSurfaceOverTop = 40.0f;
+    constexpr float kFreeRoundMaxLift = 220.0f;
+
+    inline bool ShouldFreeToRoundGround(float a_playerZ, float a_topZ, float a_plinthDepth, float a_surfaceZ, float a_kUnder)
+    {
+        if (!std::isfinite(a_surfaceZ)) {
+            return false;
+        }
+        if (a_playerZ >= a_topZ + kFreeRoundMaxSurfaceOverTop) {
+            return false;
+        }
+        if (a_surfaceZ > a_topZ + kFreeRoundMaxSurfaceOverTop || a_surfaceZ < a_topZ - a_plinthDepth) {
+            return false;
+        }
+        if (a_playerZ >= a_surfaceZ - a_kUnder) {
+            return false;
+        }
+        if (a_surfaceZ - a_playerZ > kFreeRoundMaxLift) {
+            return false;
+        }
+        return true;
+    }
+
     // ---- saved layouts: where you put each crafted piece, by its spot, relative to the camp ----
     struct Rel
     {

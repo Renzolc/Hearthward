@@ -52,7 +52,7 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              (0xDA1, 0xDA1), (0xDA8, 0xDA8), (0xDBA, 0xDBA), (0xDD1, 0xDD1), (0xDD4, 0xDD5), (0xDD8, 0xDD8), (0xE17, 0xE17), (0xE1A, 0xE1A),
              (0xE1D, 0xE1F), (0xE24, 0xE27), (0xE63, 0xE63), (0xE65, 0xE65), (0xE68, 0xE68), (0xE87, 0xE88),  # 0xE84/0xE85 are HW_Power_BreakDownCamp / HW_BreakDownCampEffect (build_esp.py)
               (0xEAD, 0xEAE),
-             (0xEB4, 0xEB5), (0xEB8, 0xEB8), (0xF81, 0xF81), (0xF88, 0xF88)]  # 0.53.14: 0xF84/0xF85 are HW_SabresBite_Show / HW_SabresBite (build_esp.py ledger_rewards())
+             (0xEB8, 0xEB8), (0xF81, 0xF81), (0xF88, 0xF88)]  # 0.53.14: 0xF84/0xF85 HW_SabresBite; 0.53.18: 0xEB4/0xEB5 HW_PredatorVision (build_esp.py ledger_rewards())
 # 0.53.0: ids the pelt system's removal released but that an older save can still name (placed hanging hides, pelts carried in
 # the inventory): kept out of the pool so they never come back as a different record. The two Trophy Board recipes (0xBDF,
 # 0xBE0) went back to the pool: nothing in a save points at a recipe.
@@ -185,7 +185,9 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'HW_FletchingBench': ('Clutter\\Common\\CommonTableSquare01.nif', [-42, -42, 0, 42, 42, 44]),
               'HW_WarRack': ('Clutter\\WeaponRack\\WRSingle01.nif', [-16, 0, 1, 15, 9, 127]),
               'HW_BloodChalice': ('DLC01\\Clutter\\DLC01ChaliceBlood.nif', [-13, -13, 0, 13, 21, 22]),
-              'HW_HitchPost': ('Dungeons\\Nordic\\Clutter\\NorHitchPost01.nif', [-18, -16, -16, 16, 16, 98]),
+              'HW_HitchPost': ('Renzo\\Hearthward\\HitchingPost.nif', [-28, -15, 0, 28, 15, 113]),
+              'Whfirepit01': ('Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 21]),
+              '_M_MissiveBoard': ('Renzo\\Hearthward\\MissiveBoard.nif', [-34, -14, 0, 34, 13, 136]),
               'HW_HunterChest': ('Clutter\\Containers\\Chest01\\Chest01.nif', [-34, -22, 0, 34, 22, 36]),
               'HW_HunterBowRack': ('Clutter\\WeaponRack\\WRSingle01.nif', [-16, 0, 1, 15, 9, 127]),
               'HW_CaravanTrunk': ('Furniture\\Noble\\NobleChest01.nif', [-68, -24, 0, 68, 24, 32]),
@@ -236,7 +238,7 @@ SHRINE_BOUNDS = {
     'WSN_Altar_Khajiit_RiddleThar_Activator': [-37, -30, -45, 18, 39, 123], 'WSN_Altar_Misc_Ebonarm_Activator': [-75, -42, 0, 77, 51, 131],
     'WSN_Altar_Misc_Jephre_Activator': [-130, -102, -17, 130, 93, 254], 'WSN_Altar_Misc_TheMagnaGe_Activator_Altar': [-136, -96, -50, 141, 97, 39],
     'Rug12': [-33, -77, 0, 33, 76, 1],
-    '_M_MissiveBoard': [-96, -7, 0, 96, 23, 211]}  # 0.51.0 Missives 2.03's _M_MissiveBoard OBND (the kit preview only)
+    '_M_MissiveBoard': [-34, -14, 0, 34, 13, 136]}  # Custom compact Nordic MissiveBoard.nif OBND
 G_HAS_WINTERSUN = 0x886  # build_esp.py HW_HasWintersun (the lair's Wintersun deities use it too)
 
 
@@ -534,6 +536,9 @@ def records(B):
     # 0.48.1 (GGMA-198 #1): the camp well's stone skirt (tools/art/wellskirt.py), the well's extra (src/CatalogDefs.inl)
     fid = get('STAT:HW_WellSkirt')
     out['STAT'].append(B.stat(fid, 'HW_WellSkirt', 'Renzo\\Hearthward\\WellSkirt.nif', [-180, -180, -140, 180, 180, -20]))
+    # Custom Nordic Campfire Hearth (tools/art/camp_models.py): 1:1 scale carved stone ring, iron band, ember bed
+    cf_hearth = get('STAT:HW_CampfireHearth')
+    out['STAT'].append(B.stat(cf_hearth, 'HW_CampfireHearth', 'Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 21]))
     # 0.48.0 (GGMA-197 #7): HW_CatsEyeFallback (GLOB): the Cat's Eye Night Eye (0xF15, a MagicNightEye effect) applies only while it is 1.
     # The DLL sets it to 1 only when Predator Vision is not loaded: a second MagicNightEye effect dispels Predator Vision's own
     # dispel-check effect, which switches its vision off.
@@ -542,8 +547,12 @@ def records(B):
     # 0.48.0 (GGMA-197 #1): HW_Soil (CONT): a planter's soil, opened as a container (as CACO's soil plots): it shows the seeds and
     # ingredients you carry that can be planted; each one you take is planted (src/Garden.inl SoilPicker)
     soil = get('CONT:HW_Soil')
+    mb_cont = get('CONT:HW_CampMissiveBoard')
     out['CONT'] = [B.record('CONT', B.OWN | soil, [B.sub('EDID', B.z('HW_Soil')), B.sub('OBND', struct.pack('<6h', -20, -20, 0, 20, 20, 30)),
                                                      B.sub('FULL', B.z('Soil')), B.sub('MODL', B.z('Clutter\\Containers\\MiscSackLarge.nif')),
+                                                     B.sub('DATA', struct.pack('<Bf', 0, 0.0))]),
+                   B.record('CONT', B.OWN | mb_cont, [B.sub('EDID', B.z('HW_CampMissiveBoard')), B.sub('OBND', struct.pack('<6h', -34, -14, 0, 34, 13, 136)),
+                                                     B.sub('FULL', B.z('Missive Board')), B.sub('MODL', B.z('Renzo\\Hearthward\\MissiveBoard.nif')),
                                                      B.sub('DATA', struct.pack('<Bf', 0, 0.0))])]
     # 0.53.4 the camp wayshrine (Wayshrines of the Holds support, src/Wayshrine.inl): its activator on the vanilla RuinsAltar mesh (vanilla
     # box collision). Its blessing is the Wayshrines mod's own Blessing of the Traveler, looked up at run time (no spell of Hearthward's).
@@ -584,7 +593,9 @@ def records(B):
     lines += ['} };', '']
     lines += [f'constexpr std::uint32_t kHorsefeed = 0x{hf:03X};  // 0.43.0 HW_Horsefeed (MISC): one per Route Planning Table trip', '']
     lines += [f'constexpr std::uint32_t kCatsEyeFallbackGlob = 0x{g_cefb:03X};  // 0.48.0 HW_CatsEyeFallback (GLOB): 1 only without Predator Vision',
-              f'constexpr std::uint32_t kSoilCont = 0x{soil:03X};  // 0.48.0 HW_Soil (CONT): the planter\'s soil picker', '']
+              f'constexpr std::uint32_t kSoilCont = 0x{soil:03X};  // 0.48.0 HW_Soil (CONT): the planter\'s soil picker',
+              f'constexpr std::uint32_t kCampfireHearthStat = 0x{cf_hearth:03X};  // HW_CampfireHearth (STAT): custom Nordic campfire hearth',
+              f'constexpr std::uint32_t kCampMissiveBoardCont = 0x{mb_cont:03X};  // HW_CampMissiveBoard (CONT): custom compact camp missive board', '']
     lines += [f'constexpr std::uint32_t kGuideBook = 0x{g_book:03X}, kGuideGlob = 0x{g_gglob:03X};  // 0.37.2 the Camper\'s Guide', '']
     # the crafting list's categories, and each piece's category and attunement GLOB
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',

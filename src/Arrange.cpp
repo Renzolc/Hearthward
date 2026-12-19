@@ -601,8 +601,25 @@ namespace HW::Arrange
         // right over a bedroll lying under it. It is set this much into the ground, so the deck is buried and the posts and roof
         // stand on the ground (a layout lean-to keeps its own height). tests/test_preset_overlap.py reads this number.
         constexpr float kLeanToSink = 36.0f;
-        constexpr RE::FormID kFirePitBase = 0x0C3D36;  // 0.37.3 Skyrim.esm Whfirepit01 (Architecture\Windhelm\Whfirepit01.nif)
-        constexpr float      kFirePitScale = 2.0f;     // inner opening 128 x 160 (the fire's flames stay inside 100), outer 208 x 240, rim 16 up
+        constexpr RE::FormID kFirePitBase = 0x0C3D36;
+        constexpr RE::FormID kCampfireHearthId = 0xE1E;  // esp/build_ids.json STAT:HW_CampfireHearth  // 0.37.3 legacy Skyrim.esm Whfirepit01 (replaced by HW_CampfireHearth STAT)
+        constexpr float      kFirePitScale = 2.0f;     // legacy scale for vanilla Whfirepit01 (HW_CampfireHearth stands at 1.0)
+        RE::TESBoundObject* CampfireHearthForm()
+        {
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh ? AsBound(::HW::Integrations::LookupForm(dh, kCampfireHearthId, "Hearthward.esp")) : nullptr;
+        }
+        bool IsFirePitBase(RE::TESForm* a_b)
+        {
+            if (!a_b) {
+                return false;
+            }
+            if (a_b->GetFormID() == kFirePitBase) {
+                return true;
+            }
+            auto* ch = CampfireHearthForm();
+            return ch && a_b->GetFormID() == ch->GetFormID();
+        }
         // 0.36.3 the ward bubbles: the lair dome (Hearthward.esp HW_DomeRestoration, a sphere of radius 296 centred on its
         // origin) scaled to the tier's radius; the soul gem decides how wide. Radii in game units (70 = 1 m).
         constexpr float kDomeModelRadius = 296.0f;
@@ -645,8 +662,8 @@ namespace HW::Arrange
             if (IsWardDome(base)) {
                 return 0.0f;  // a ward bubble is centred on the ground, not stood on it
             }
-            if (base && base->GetFormID() == kFirePitBase) {
-                return 0.0f;  // 0.37.3: the stone fire pit's origin is the campfire's floor (its blocks go into the ground, the rim stands 16 up)
+            if (IsFirePitBase(base)) {
+                return 0.0f;  // the stone fire pit's origin is the campfire's floor
             }
             if (std::int32_t kind = -1; Bundles::CampfireKindOf(a_ref->GetFormID(), kind)) {
                 return 0.0f;  // 0.48.0: a camp's fire stands with its origin on the floor (as a pitch lays it), held or set down
@@ -2043,7 +2060,12 @@ namespace HW::Arrange
     RE::TESBoundObject* CatalogForm(std::uint32_t a_id)
     {
         if (a_id & Catalog::kMS) {
-            return Missives::BoardBase();  // 0.51.0: whatever board Missives' own bounty quests post to
+            return Missives::BoardBase();  // custom compact HW_CampMissiveBoard CONT when Missives is active
+        }
+        if (a_id == kFirePitBase) {
+            if (auto* ch = CampfireHearthForm()) {
+                return ch;  // custom Nordic CampfireHearth.nif STAT at 1:1 scale
+            }
         }
         auto* dh = RE::TESDataHandler::GetSingleton();
         return dh ? AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(a_id), Catalog::PluginOf(a_id))) : nullptr;
@@ -2514,7 +2536,7 @@ namespace HW::Arrange
         for (const auto& [id, f] : g_free) {
             auto* r = f.placed ? Ref(id) : nullptr;
             auto* b = r ? r->GetBaseObject() : nullptr;
-            if (b && b->GetFormID() == kFirePitBase && !r->IsDeleted() && !r->IsDisabled()) {
+            if (IsFirePitBase(b) && !r->IsDeleted() && !r->IsDisabled()) {
                 return true;
             }
         }

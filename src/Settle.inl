@@ -47,7 +47,7 @@ std::uint32_t        g_settleLogs{ 0 };
 bool SettleSkip(RE::TESObjectREFR* a_r)
 {
     auto* b = a_r ? a_r->GetBaseObject() : nullptr;
-    if (!b || IsWardDome(b) || b->GetFormID() == kFirePitBase || IsChaliceBase(b)) {  // 0.53.3: the chalice stands on its altar (KnownMeshZ), not on a surface the audit finds
+    if (!b || IsWardDome(b) || IsFirePitBase(b) || IsChaliceBase(b)) {  // 0.53.3: the chalice stands on its altar (KnownMeshZ), not on a surface the audit finds
         return true;
     }
     const auto a = a_r->GetAngle();

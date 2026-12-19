@@ -294,6 +294,8 @@ constexpr std::uint32_t kHorsefeed = 0xE0E;  // 0.43.0 HW_Horsefeed (MISC): one 
 
 constexpr std::uint32_t kCatsEyeFallbackGlob = 0x866;  // 0.48.0 HW_CatsEyeFallback (GLOB): 1 only without Predator Vision
 constexpr std::uint32_t kSoilCont = 0x868;  // 0.48.0 HW_Soil (CONT): the planter's soil picker
+constexpr std::uint32_t kCampfireHearthStat = 0xE1E;  // HW_CampfireHearth (STAT): custom Nordic campfire hearth
+constexpr std::uint32_t kCampMissiveBoardCont = 0xE1F;  // HW_CampMissiveBoard (CONT): custom compact camp missive board
 
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 
