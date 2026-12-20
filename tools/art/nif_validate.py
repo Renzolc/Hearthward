@@ -45,6 +45,32 @@ def check(path):
             r_ = struct.unpack_from('<f', b, o + 4)[0]; he = struct.unpack_from('<3f', b, o + 16)
             if not (0 < r_ <= 0.1 + 1e-6) or min(he) <= 0: p.append(f'{i} box radius {r_} / half extents {he}')
         if t == 'NiAlphaProperty' and sz != 15: p.append(f'{i} NiAlphaProperty size {sz}')
+        if t == 'BSLightingShaderProperty':
+            st = struct.unpack_from('<I', b, o)[0]
+            if st == 0:
+                if sz != 100:
+                    p.append(f'{i} BSLightingShaderProperty(Default) size {sz} != 100')
+                else:
+                    import math
+                    _, _, _, _, f1, f2, uo0, uo1, us0, us1, tset, er, eg, eb, em, clamp, alpha, refr, gloss, sr, sg, sb, sstr, le1, le2 = struct.unpack_from('<IiIiII2f2fi3ffIfff3ffff', b, o)
+                    if not (0 <= tset < len(B) and T[tset] == 'BSShaderTextureSet'):
+                        p.append(f'{i} BSLightingShaderProperty texset ref {tset}')
+                    if clamp not in (0, 1, 2, 3):
+                        p.append(f'{i} BSLightingShaderProperty invalid texture_clamp {clamp} (0x{clamp:08x})')
+                    if not (0.0 <= alpha <= 1.0):
+                        p.append(f'{i} BSLightingShaderProperty alpha {alpha}')
+                    if not (0.0 <= refr <= 1.0):
+                        p.append(f'{i} BSLightingShaderProperty refraction {refr}')
+                    if not all(math.isfinite(x) for x in (uo0, uo1, us0, us1, er, eg, eb, em, alpha, refr, gloss, sr, sg, sb, sstr, le1, le2)):
+                        p.append(f'{i} BSLightingShaderProperty non-finite float')
+                    if (f2 & 0x40) and 0 <= tset < len(B) and T[tset] == 'BSShaderTextureSet':
+                        to_o = B[tset][1]
+                        nt = struct.unpack_from('<I', b, to_o)[0]; tp = to_o + 4; slots = []
+                        for _ in range(nt):
+                            ln = struct.unpack_from('<I', b, tp)[0]; tp += 4
+                            slots.append(b[tp:tp + ln].decode('latin1')); tp += ln
+                        if len(slots) <= 2 or not slots[2]:
+                            p.append(f'{i} BSLightingShaderProperty SLSF2_Glow_Map set without glow texture in slot 2')
         if t == 'NiNode':   # 0.52.0 the Trophy Rack's slot nodes: NiAVObject (no properties in SSE) + children + effects
             r = nif.R(b, o); r.u('I'); ne = r.u('I'); r.o += 4 * ne; r.u('i'); r.u('I'); r.u('13f'); r.u('i')
             nc = r.u('I'); kids = struct.unpack_from('<%di' % nc, b, r.o) if nc else (); r.o += 4 * nc; nf = r.u('I'); r.o += 4 * nf

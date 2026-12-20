@@ -295,14 +295,40 @@ def trishape_bytes(m, name_idx, shader_ref, alpha_ref=-1):
     return head + struct.pack('<QHHI', desc, nt, nv, len(data)) + data + struct.pack('<I', 0)
 
 
+# Exact 100-byte BSLightingShaderProperty (SSE uv12/100, Shader Type 0 = Default):
+#  +0  <I  shader_type       +4  <i  name_ref          +8  <I  num_extra_data   +12 <i  controller_ref
+# +16  <I  shader_flags_1   +20  <I  shader_flags_2   +24  <2f uv_offset        +32 <2f uv_scale
+# +40  <i  texset_ref       +44  <3f emissive_color   +56  <f  emissive_mult    +60 <I  texture_clamp (0..3)
+# +64  <f  alpha            +68  <f  refraction_str   +72  <f  glossiness       +76 <3f specular_color
+# +88  <f  specular_str     +92  <f  lighting_eff_1   +96  <f  lighting_eff_2
+BSLSP_FMT = '<IiIiII2f2fi3ffIfff3ffff'
+
+
 def shader_bytes(m, texset_ref):
-    b = bytearray(bytes.fromhex(SHADER_HEX))
-    struct.pack_into('<I', b, 40, texset_ref)
-    if not m.spec:
-        struct.pack_into('<I', b, 16, 0x82400300)
-    f2 = 0x8021 | (0x10 if m.double else 0)   # no soft lighting, no rim / back lighting, never emissive
-    struct.pack_into('<I', b, 20, f2)
-    return bytes(b)
+    f1 = 0x82400301 if m.spec else 0x82400300
+    f2 = 0x00008021 | (0x10 if m.double else 0)   # no soft lighting, no rim/back lighting, no glow-map without slot 2
+    em = getattr(m, 'emissive', None)
+    if em is not None:
+        f1 |= 0x00400000  # SLSF1_Own_Emit
+        em_r, em_g, em_b = float(em[0]), float(em[1]), float(em[2])
+        em_mult = float(getattr(m, 'emissive_mult', 1.0))
+    else:
+        em_r, em_g, em_b, em_mult = 0.0, 0.0, 0.0, 1.0
+    gloss = float(getattr(m, 'gloss', 80.0))
+    spec_str = float(getattr(m, 'spec_str', 1.0))
+    return struct.pack(
+        BSLSP_FMT,
+        0, -1, 0, -1,               # shader_type=Default, name=-1, extra=0, controller=-1
+        f1, f2,                     # shader_flags_1, shader_flags_2
+        0.0, 0.0, 1.0, 1.0,         # uv_offset, uv_scale
+        int(texset_ref),            # texture_set block ref
+        em_r, em_g, em_b, em_mult,  # emissive_color (+44), emissive_multiple (+56)
+        3,                          # texture_clamp_mode (+60): 3 = WRAP_S_WRAP_T (must be 0..3)
+        1.0, 0.0,                   # alpha (+64), refraction_strength (+68)
+        gloss,                      # glossiness (+72)
+        1.0, 1.0, 1.0, spec_str,    # specular_color (+76), specular_strength (+88)
+        0.30000001192092896, 2.0,   # lighting_effect_1 (+92), lighting_effect_2 (+96)
+    )
 
 
 def texset_bytes(m):

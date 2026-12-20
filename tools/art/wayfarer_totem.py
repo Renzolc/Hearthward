@@ -80,20 +80,7 @@ class WayfarerMesh:
         self.T = np.vstack([self.T, T + off]) if len(self.T) else T.copy()
 
 
-_orig_shader_bytes = F.shader_bytes
-def _wayfarer_shader_bytes(m, texset_ref):
-    b = bytearray(_orig_shader_bytes(m, texset_ref))
-    struct.pack_into('<f', b, 72, float(getattr(m, 'gloss', 24.0)))
-    struct.pack_into('<f', b, 88, float(getattr(m, 'spec_str', 0.40)))
-    em = getattr(m, 'emissive', None)
-    if em is not None:
-        f1 = struct.unpack_from('<I', b, 16)[0]
-        f1 |= 0x00400000  # SLSF1_Own_Emit
-        struct.pack_into('<I', b, 16, f1)
-        struct.pack_into('<3f', b, 56, float(em[0]), float(em[1]), float(em[2]))
-        struct.pack_into('<f', b, 68, float(getattr(m, 'emissive_mult', 2.6)))
-    return bytes(b)
-F.shader_bytes = _wayfarer_shader_bytes
+# Shader properties (gloss, spec_str, emissive, emissive_mult) are serialized directly by foundation.shader_bytes.
 
 
 def add_prism(mesh, r_bot, r_top, z0, z1, cx=0.0, cy=0.0, sides=8, rot_deg=22.5,
