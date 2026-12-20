@@ -855,9 +855,46 @@ namespace HW::Arrange
                 }
             }
         }
+        // 0.55.8: swap existing ADLDogBedRedAct (ACTI) dog beds in camp to HW_CampDogBed (STAT) so no "E Activate Dog Bed" prompt shows
+        void SwapActiDogBeds()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !player->GetParentCell()) {
+                return;
+            }
+            std::vector<std::pair<RE::FormID, Free>> bad;
+            for (const auto& [id, f] : g_free) {
+                if (id == g_held.ref || LabelOf(f.piece, f.form) != "Dog bed") {
+                    continue;
+                }
+                auto* r = RE::TESForm::LookupByID<RE::TESObjectREFR>(id);
+                const bool closeBy = r && (r->GetParentCell() == player->GetParentCell() ||
+                                        (r->GetWorldspace() && r->GetWorldspace() == player->GetWorldspace() && r->GetPosition().GetDistance(player->GetPosition()) < 6000.0f));
+                if (closeBy && r->GetBaseObject() && r->GetBaseObject()->GetFormType() != RE::FormType::Static) {
+                    bad.emplace_back(id, f);
+                }
+            }
+            for (const auto& [id, f] : bad) {
+                auto* old = RE::TESForm::LookupByID<RE::TESObjectREFR>(id);
+                const auto pos = old->GetPosition();
+                const float yaw = old->GetAngle().z;
+                g_free.erase(id);
+                if (auto* statBed = Spawn(f.piece, f.form, pos, yaw)) {
+                    auto& nf = g_free[statBed->GetFormID()];
+                    nf.spot = f.spot;
+                    nf.placed = f.placed;
+                    old->Disable();
+                    old->SetDelete(true);
+                    logger::info("Arrange: Dog bed {:08X} (ACTI) replaced by non-activatable STAT {:08X}", id, statBed->GetFormID());
+                } else {
+                    g_free[id] = f;
+                }
+            }
+        }
         void Scan()
         {
             SwapInvisiblePrayerMats();  // 0.55.4
+            SwapActiDogBeds();          // 0.55.8
             const auto  now = clock::now();
             const Visit v = [now](RE::FormID a_id, std::uint32_t a_owner, const RE::NiPoint3& a_c, float a_h) {
                 g_frames[a_owner] = Frame{ a_c, a_h, now };
@@ -2242,9 +2279,21 @@ bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ
                 return wf;
             }
         }
-        if (a_id == 0x0008074Cu && dh) {  // Dog bed -> soft runtime lookup for A Dog's Life ADLDogBedRedAct (0x0B1C32), fallback vanilla rug
-            if (auto* db = AsBound(::HW::Integrations::LookupForm(dh, 0x0B1C32u, "ADogsLife.esp"))) {
-                return db;
+        if (a_id == 0x0008074Cu && dh) {  // 0.55.8: Dog bed -> HW_CampDogBed STAT (never shows "E Activate"), soft-copying ADLDogBedRed.nif from ADogsLife.esp
+            if (auto* bedStat = ::HW::Integrations::LookupForm<RE::TESObjectSTAT>(dh, kCampDogBedStat, "Hearthward.esp")) {
+                static bool s_dogBedModelCopied = false;
+                if (!s_dogBedModelCopied) {
+                    s_dogBedModelCopied = true;
+                    if (auto* db = ::HW::Integrations::LookupForm<RE::TESObjectACTI>(dh, 0x0B1C32u, "ADogsLife.esp")) {
+                        const char* m = db->GetModel();
+                        if (m && m[0]) {
+                            bedStat->SetModel(m);
+                            bedStat->boundData = db->boundData;
+                            logger::info("Arrange: HW_CampDogBed STAT using A Dog's Life mesh '{}'", m);
+                        }
+                    }
+                }
+                return bedStat;
             }
         }
         // 0.55.4 (Renzo: "prayer mat wont place"): the Prayer mat is the Rug12 STAT itself. 0.54.0 swapped it for Wintersun's

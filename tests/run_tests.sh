@@ -87,3 +87,4 @@ python3 test_layered_totems.py
 python3 test_spinning_wheel.py
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_campfire_state test_campfire_state.cpp
 /tmp/hw_test_campfire_state
+python3 test_0558.py

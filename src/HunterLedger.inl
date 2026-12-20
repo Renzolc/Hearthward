@@ -911,29 +911,7 @@
                 logger::info("Camp wolf: registered with A Dog's Life extension lists (ADogsLife.esp)");
             }
             if (a_wolf) {
-                // 0.54.0: Friendly dog factions & horse safety — never attack horses (vanilla or A Horse's Life)
-                a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kAggression, 0.0f);  // Unaggressive
-                a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kAssistance, 1.0f);  // Helps Allies
-                if (auto* avBase = a_wolf->GetActorBase()) {
-                    for (auto& rank : avBase->factions) {
-                        if (rank.faction && (rank.faction->GetFormID() == 0x00028E9Bu || rank.faction->GetFormID() == 0x00043599u)) {
-                            rank.rank = -1;  // neutralize WolfFaction & PredatorFaction
-                        }
-                    }
-                }
-                for (const RE::FormID fid : { 0x00000DB1u, 0x00028E9Fu, 0x00068D78u }) {  // PlayerFaction, HorseFaction, PlayerHorseFaction
-                    if (auto* fac = RE::TESForm::LookupByID<RE::TESFaction>(fid); fac && !a_wolf->IsInFaction(fac)) {
-                        a_wolf->AddToFaction(fac, 0);
-                    }
-                }
-                // Soft runtime ally with A Horse's Life horse factions when installed
-                if (::HW::Integrations::LookupModByName(dh, "AHorsesLife.esp")) {
-                    for (const auto* edid : { "AHLCurrentHorsesFaction", "AHLWildHorseFaction" }) {
-                        if (auto* fac = RE::TESForm::LookupByEditorID<RE::TESFaction>(edid); fac && !a_wolf->IsInFaction(fac)) {
-                            a_wolf->AddToFaction(fac, 0);
-                        }
-                    }
-                }
+                // 0.55.8: Horse & faction peace runs unconditionally in EnsureWolfHorsePeace() below
                 if (g_q.stage[1] >= 100) {
                     if (auto* recruitFac = RE::TESForm::LookupByID<RE::TESFaction>(0x0009A7B2u)) {
                         if (!a_wolf->IsInFaction(recruitFac)) {
@@ -948,9 +926,112 @@
                 }
             }
         }
-        // 0.54.0: keep the camp wolf stationary at its quest spot (tree line at stage 10, Dog bed or camp hearth at stage 30+)
-        // unless A Dog's Life is actively managing it (ADLCurrentDogFaction) after Orphans of the Pack completes.
+        // 0.55.8: Unconditional mutual peace between the camp wolf and all horses (vanilla + A Horse's Life .esl/.esp).
+        // Strips hostile predator/wolf factions from both base and live instance, allies with horse factions, and aborts
+        // combat in BOTH directions (wolf -> horse AND horse -> wolf).
+        bool IsHorseActor(RE::Actor* a_act)
+        {
+            if (!a_act) {
+                return false;
+            }
+            if (const auto* horseKw = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00026110u); horseKw && a_act->HasKeyword(horseKw)) {
+                return true;
+            }
+            for (const RE::FormID fid : { 0x00028E9Fu, 0x00068D78u }) {  // HorseFaction, PlayerHorseFaction
+                if (const auto* fac = RE::TESForm::LookupByID<RE::TESFaction>(fid); fac && a_act->IsInFaction(fac)) {
+                    return true;
+                }
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                for (const char* plug : { "AHorsesLife.esl", "AHorsesLife.esp" }) {
+                    if (::HW::Integrations::LookupModByName(dh, plug)) {
+                        for (const RE::FormID lid : { 0x000007u, 0x000072u, 0x000008u }) {  // AHLCurrentHorses, AHLWildHorse, AHLPotentialHorses
+                            if (const auto* fac = ::HW::Integrations::LookupForm<RE::TESFaction>(dh, lid, plug); fac && a_act->IsInFaction(fac)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+        void EnsureWolfHorsePeace(RE::Actor* a_wolf)
+        {
+            if (!a_wolf) {
+                return;
+            }
+            a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kAggression, 0.0f);  // Unaggressive
+            a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kAssistance, 1.0f);  // Helps Allies
+            // Remove hostile predator/wolf/creature factions on BOTH base and live actor instance
+            constexpr std::array<RE::FormID, 4> kHostileFacs{ 0x00028E9Bu, 0x00043599u, 0x0003E691u, 0x00000013u };
+            if (auto* avBase = a_wolf->GetActorBase()) {
+                for (auto& rank : avBase->factions) {
+                    if (rank.faction && std::ranges::find(kHostileFacs, rank.faction->GetFormID()) != kHostileFacs.end()) {
+                        rank.rank = -1;
+                    }
+                }
+            }
+            for (const RE::FormID fid : kHostileFacs) {
+                if (auto* fac = RE::TESForm::LookupByID<RE::TESFaction>(fid); fac && a_wolf->IsInFaction(fac)) {
+                    a_wolf->AddToFaction(fac, -1);
+                }
+            }
+            // Add friendly + horse factions (vanilla + A Horse's Life .esl/.esp)
+            for (const RE::FormID fid : { 0x00000DB1u, 0x0005A1A4u, 0x00028E9Fu, 0x00068D78u, 0x000D25A6u, 0x000D263Eu }) {
+                if (auto* fac = RE::TESForm::LookupByID<RE::TESFaction>(fid); fac && !a_wolf->IsInFaction(fac)) {
+                    a_wolf->AddToFaction(fac, 0);
+                }
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                for (const char* plug : { "AHorsesLife.esl", "AHorsesLife.esp" }) {
+                    if (::HW::Integrations::LookupModByName(dh, plug)) {
+                        for (const RE::FormID lid : { 0x000007u, 0x000072u, 0x0001E6u, 0x000069u, 0x00000Bu, 0x000008u }) {
+                            if (auto* fac = ::HW::Integrations::LookupForm<RE::TESFaction>(dh, lid, plug); fac && !a_wolf->IsInFaction(fac)) {
+                                a_wolf->AddToFaction(fac, 0);
+                            }
+                        }
+                    }
+                }
+            }
+            // Abort combat: wolf -> horse
+            if (a_wolf->IsInCombat()) {
+                if (auto tgt = a_wolf->GetActorRuntimeData().currentCombatTarget.get(); tgt && IsHorseActor(tgt.get())) {
+                    a_wolf->StopCombat();
+                    a_wolf->GetActorRuntimeData().currentCombatTarget.reset();
+                    tgt->StopCombat();
+                    tgt->GetActorRuntimeData().currentCombatTarget.reset();
+                }
+            }
+            // Abort combat: horse -> wolf (scan nearby high-process actors)
+            if (auto* pl = RE::ProcessLists::GetSingleton()) {
+                const auto wp = a_wolf->GetPosition();
+                for (const auto& h : pl->highActorHandles) {
+                    auto act = h.get();
+                    if (!act || act.get() == a_wolf || act->IsDead() || act->GetPosition().GetDistance(wp) > 3000.0f) {
+                        continue;
+                    }
+                    if (!IsHorseActor(act.get())) {
+                        continue;
+                    }
+                    if (act->IsInCombat()) {
+                        if (auto tgt = act->GetActorRuntimeData().currentCombatTarget.get(); tgt && tgt.get() == a_wolf) {
+                            act->StopCombat();
+                            act->GetActorRuntimeData().currentCombatTarget.reset();
+                            a_wolf->StopCombat();
+                            a_wolf->GetActorRuntimeData().currentCombatTarget.reset();
+                            static int s_horseStopLog = 0;
+                            if (s_horseStopLog++ < 15) {
+                                logger::info("Camp wolf: stopped horse {:08X} from attacking camp wolf {:08X}", act->GetFormID(), a_wolf->GetFormID());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // 0.55.8: keep the camp wolf genuinely idle on the Dog bed once placed (BOOL_FLAGS::kMovementBlocked halts Skyrim's wander/sandbox AI),
+        // or at its camp hearth/tree-line spot. Un-restrains only when actively following the player away from camp.
         constexpr float kWolfLeash = 60.0f;
+        constexpr float kWolfBedLeash = 18.0f;
         void KeepWolfNearCamp(RE::Actor* a_wolf)
         {
             auto& c = g_camps[LKind()];
@@ -958,23 +1039,19 @@
                 return;
             }
             SyncWolfWithADogsLife(a_wolf);
+            EnsureWolfHorsePeace(a_wolf);
             if (g_q.stage[1] == 50) {
                 SettleWolf(false);  // 0.54.0: auto-complete saves stuck at legacy follow-vs-stay stage 50
                 return;
             }
-            // Always abort combat if target is any horse (vanilla or A Horse's Life)
-            if (a_wolf->IsInCombat()) {
-                if (auto tgt = a_wolf->GetActorRuntimeData().currentCombatTarget.get()) {
-                    const auto* horseKw = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00026110u);  // ActorTypeHorse
-                    const auto* horseFac = RE::TESForm::LookupByID<RE::TESFaction>(0x00028E9Fu);
-                    const auto* pHorseFac = RE::TESForm::LookupByID<RE::TESFaction>(0x00068D78u);
-                    if ((horseKw && tgt->HasKeyword(horseKw)) || (horseFac && tgt->IsInFaction(horseFac)) || (pHorseFac && tgt->IsInFaction(pHorseFac))) {
-                        a_wolf->StopCombat();
-                        tgt->StopCombat();
-                    }
+            RE::NiPoint3 bedPos;
+            const bool   hasBed = g_q.stage[1] >= 20 && Arrange::DogBedPos(bedPos);
+            auto*        player = RE::PlayerCharacter::GetSingleton();
+            const bool   playerAwayFromCamp = player && c.center.GetDistance(player->GetPosition()) > 1200.0f;
+            if (g_hunter.wolfFollow || (g_q.stage[1] >= 100 && IsManagedByADogsLife(a_wolf) && (!hasBed || playerAwayFromCamp))) {
+                if (a_wolf->GetActorRuntimeData().boolFlags.all(RE::Actor::BOOL_FLAGS::kMovementBlocked)) {
+                    a_wolf->GetActorRuntimeData().boolFlags.reset(RE::Actor::BOOL_FLAGS::kMovementBlocked);
                 }
-            }
-            if (g_q.stage[1] >= 100 && IsManagedByADogsLife(a_wolf)) {
                 if (a_wolf->AsActorValueOwner()->GetActorValue(RE::ActorValue::kSpeedMult) < 50.0f) {
                     a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kSpeedMult, 100.0f);
                 }
@@ -987,7 +1064,9 @@
                 if (!GroundAt(home.x, home.y, c.groundZ, home.z)) {
                     home.z = c.groundZ;
                 }
-            } else if (!Arrange::DogBedPos(home)) {  // stage 30+: rest directly on built Dog bed, else hearthside spot
+            } else if (hasBed) {  // stage 20+: rest directly on the built Dog bed
+                home = bedPos;
+            } else {
                 home = CampPoint(-135.0f, 165.0f);
             }
             const auto p = a_wolf->GetPosition();
@@ -996,18 +1075,22 @@
             }
             if (a_wolf->IsInCombat()) {
                 a_wolf->StopCombat();
+                a_wolf->GetActorRuntimeData().currentCombatTarget.reset();
             }
-            a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kSpeedMult, 0.0f);
-            a_wolf->StopMoving(0.0f);
+            const float leash = hasBed ? kWolfBedLeash : kWolfLeash;
             const float d = Dist2D(p, home);
-            if (d <= kWolfLeash) {
-                return;
+            if (d > leash) {
+                a_wolf->SetPosition(home, true);
+                const float face = std::atan2(c.center.x - home.x, c.center.y - home.y);
+                a_wolf->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, face });
+                static int logged = 0;
+                if (logged++ < 20) {
+                    logger::info("Camp wolf: {:08X} seated idle on {} ({:.0f} u from spot)", a_wolf->GetFormID(), hasBed ? "Dog bed" : "camp spot", d);
+                }
             }
-            a_wolf->SetPosition(home, true);
-            a_wolf->EvaluatePackage(true, true);
-            static int logged = 0;
-            if (logged++ < 20) {
-                logger::info("Camp wolf: {:08X} anchored stationary at camp ({:.0f} u from spot)", a_wolf->GetFormID(), d);
+            a_wolf->StopMoving(0.0f);
+            if (!a_wolf->GetActorRuntimeData().boolFlags.all(RE::Actor::BOOL_FLAGS::kMovementBlocked)) {
+                a_wolf->GetActorRuntimeData().boolFlags.set(RE::Actor::BOOL_FLAGS::kMovementBlocked);
             }
         }
         float WolfScale()
@@ -1049,8 +1132,8 @@
                 if (!GroundAt(pos.x, pos.y, c.groundZ, pos.z)) {
                     pos.z = c.groundZ;
                 }
-            } else {
-                pos = CampPoint(-120.0f, 200.0f);  // the den
+            } else if (!Arrange::DogBedPos(pos)) {
+                pos = CampPoint(-120.0f, 200.0f);  // the den (or Dog bed once built)
             }
             if (!w) {
                 auto ref = player->PlaceObjectAtMe(CampWolfBase(), true);  // 0.53.11: HW_CampWolf, not EncWolf

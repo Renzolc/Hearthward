@@ -304,6 +304,7 @@ constexpr std::uint32_t kCampfireHearthStat = 0xE1E;  // HW_CampfireHearth (STAT
 constexpr std::uint32_t kCampMissiveBoardCont = 0xE1F;  // HW_CampMissiveBoard (CONT): custom compact camp missive board
 constexpr std::uint32_t kRunicWardTotemStat = 0xF81;  // HW_RunicWardTotem (STAT): custom magical runic stone ward totem
 constexpr std::uint32_t kWayfarerTotemStat = 0xF88;  // HW_WayfarerTotem (STAT): custom carved lantern waystone totem
+constexpr std::uint32_t kCampDogBedStat = 0xD3D;  // HW_CampDogBed (STAT): non-activatable camp dog bed (soft-copies ADLDogBedRed.nif at runtime)
 
 constexpr std::uint32_t kGuideBook = 0xE3F, kGuideGlob = 0xE46;  // 0.37.2 the Camper's Guide
 

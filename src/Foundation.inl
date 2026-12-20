@@ -1249,8 +1249,19 @@ bool RingStale(std::uint32_t a_owner)
         }
         const auto& g = SlotGroups()[so->second.first];
         SlotSpot    rs;
-        if (!RingSlot::Find(g.name) || g_layout.Find(a_owner, so->second.first, 0) || !RingSpotNow(g, rs) || std::hypot(f.spot.x - rs.x, f.spot.y - rs.y) <= 4.0f) {
+        if (!RingSlot::Find(g.name) || g_layout.Find(a_owner, so->second.first, 0) || !RingSpotNow(g, rs)) {
             continue;
+        }
+        const bool posOff = std::hypot(f.spot.x - rs.x, f.spot.y - rs.y) > 4.0f;
+        const auto frIt = g_frames.find(a_owner);
+        const float wantYaw = (frIt != g_frames.end() ? frIt->second.heading : 0.0f) + SlotYaw(rs);
+        const auto* rr = Ref(id);
+        const bool yawOff = rr && frIt != g_frames.end() && std::abs(std::remainder(rr->GetAngle().z - wantYaw, 2.0f * kPi)) > 0.25f;
+        if (!posOff && !yawOff) {
+            continue;
+        }
+        if (yawOff) {
+            return true;
         }
         bool old = std::hypot(f.spot.x - g.spots[0].x, f.spot.y - g.spots[0].y) <= 8.0f;
         for (const auto& lg : SlotLegacies()) {
@@ -1276,10 +1287,11 @@ std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr)
         // stays where you put it: its layout spot is remembered)
         if (const auto so = g_slotOf.find(id); so != g_slotOf.end() && so->second.first < SlotGroups().size() && so->second.second == 0) {
             const auto& g = SlotGroups()[so->second.first];
-            if (SlotSpot rs; RingSpotNow(g, rs) && !g_layout.Find(a_owner, so->second.first, 0) && std::hypot(sx - rs.x, sy - rs.y) > 4.0f) {
+            if (SlotSpot rs; RingSpotNow(g, rs) && !g_layout.Find(a_owner, so->second.first, 0) &&
+                (std::hypot(sx - rs.x, sy - rs.y) > 4.0f || std::abs(std::remainder(r->GetAngle().z - (a_fr.heading + SlotYaw(rs)), 2.0f * kPi)) > 0.25f)) {
                 float wx = 0.0f, wy = 0.0f;
                 ToWorld(a_fr.heading, rs.x, rs.y, wx, wy);
-                logger::info("Ring: {} ({:08X}) moves from ({:.0f}, {:.0f}) to its ring spot ({:.0f}, {:.0f})", LabelOf(f.piece, f.form), id, sx, sy, rs.x, rs.y);
+                logger::info("Ring: {} ({:08X}) re-seated ({:.0f}, {:.0f}) -> ({:.0f}, {:.0f}), yaw {:.0f} deg", LabelOf(f.piece, f.form), id, sx, sy, rs.x, rs.y, SlotYaw(rs) * 180.0f / kPi);
                 pos.x = a_fr.center.x + wx, pos.y = a_fr.center.y + wy;
                 sx = rs.x, sy = rs.y;
                 r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_fr.heading + SlotYaw(rs) });

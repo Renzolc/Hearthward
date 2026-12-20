@@ -119,7 +119,8 @@ const std::vector<SlotGroup>& SlotGroups()
         { "decor", "around the camp", { "Crate", "Planter", "Banner post", "Imperial banner", "Stormcloak banner" }, { { -480, -330 }, { 480, -330 }, { -150, 480 } } },
         { "hitching post", "south-east approach (SSE 152°)", { "Hitching post" }, { { 357, -671, 332 } } },
         // the crafting stations, each its own spot in a ring around the camp
-        { "tanning rack", "outer ring (ENE 54°)", { "Tanning rack" }, { { 647, 470, 234 } } },
+        // 0.55.8: TanningRackMarker.nif has its rack at +Y (+38..+117) and player standing marker at Y=0; yaw 54 faces marker inward toward camp
+        { "tanning rack", "outer ring (ENE 54°)", { "Tanning rack" }, { { 647, 470, 54 } } },
         { "drying rack", "outer ring (ENE 76°)", { "Drying rack" }, { { 776, 194, 256 } } },  // 0.55.5: back on the outer ring
         { "grindstone", "front left", { "Grindstone" }, { { -560, -160 } } },
         { "smithing workbench", "front right", { "Workbench" }, { { 560, -160 } } },

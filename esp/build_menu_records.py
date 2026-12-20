@@ -547,6 +547,8 @@ def records(B):
     out['STAT'].append(B.stat(rw_totem, 'HW_RunicWardTotem', 'Renzo\\Hearthward\\RunicWardTotem.nif', [-35, -35, 0, 35, 35, 242]))
     wf_totem = get('STAT:HW_WayfarerTotem')
     out['STAT'].append(B.stat(wf_totem, 'HW_WayfarerTotem', 'Renzo\\Hearthward\\WayfarerTotem.nif', [-46, -30, 0, 50, 46, 249]))
+    dog_bed = get('STAT:HW_CampDogBed')
+    out['STAT'].append(B.stat(dog_bed, 'HW_CampDogBed', 'Clutter\\Common\\Rug01.nif', [-48, -32, 0, 48, 32, 8]))
     # 0.48.0 (GGMA-197 #7): HW_CatsEyeFallback (GLOB): the Cat's Eye Night Eye (0xF15, a MagicNightEye effect) applies only while it is 1.
     # The DLL sets it to 1 only when Predator Vision is not loaded: a second MagicNightEye effect dispels Predator Vision's own
     # dispel-check effect, which switches its vision off.
@@ -605,7 +607,8 @@ def records(B):
               f'constexpr std::uint32_t kCampfireHearthStat = 0x{cf_hearth:03X};  // HW_CampfireHearth (STAT): custom Nordic campfire hearth',
               f'constexpr std::uint32_t kCampMissiveBoardCont = 0x{mb_cont:03X};  // HW_CampMissiveBoard (CONT): custom compact camp missive board',
               f'constexpr std::uint32_t kRunicWardTotemStat = 0x{rw_totem:03X};  // HW_RunicWardTotem (STAT): custom magical runic stone ward totem',
-              f'constexpr std::uint32_t kWayfarerTotemStat = 0x{wf_totem:03X};  // HW_WayfarerTotem (STAT): custom carved lantern waystone totem', '']
+              f'constexpr std::uint32_t kWayfarerTotemStat = 0x{wf_totem:03X};  // HW_WayfarerTotem (STAT): custom carved lantern waystone totem',
+              f'constexpr std::uint32_t kCampDogBedStat = 0x{dog_bed:03X};  // HW_CampDogBed (STAT): non-activatable camp dog bed (soft-copies ADLDogBedRed.nif at runtime)', '']
     lines += [f'constexpr std::uint32_t kGuideBook = 0x{g_book:03X}, kGuideGlob = 0x{g_gglob:03X};  // 0.37.2 the Camper\'s Guide', '']
     # the crafting list's categories, and each piece's category and attunement GLOB
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',

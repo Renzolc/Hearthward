@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.55.8 (dog bed, wolf/horse peace, tanning rack)
+Requests (Renzo, Dec 20): "dog bed is still showing e to activate", "also dog is still trying to run off, have him stay idle on the dog bed once its placed", "also still trying to attack my horse, fix that", "check if the horse is attacking him and stop that", "cant interact with tanning rack".
+- **Dog bed has no "E Activate" prompt:** Switched camp Dog bed from A Dog's Life's ACTI (ADLDogBedRedAct) to a real Hearthward STAT (HW_CampDogBed) that soft-copies ADLDogBedRed.nif at runtime when ADogsLife.esp is loaded (vanilla Rug01 fallback). Existing ACTI dog beds in camp are swapped in place on load (SwapActiDogBeds).
+- **Camp dog/wolf stays idle on the Dog bed:** KeepWolfNearCamp now seats the wolf directly on the built Dog bed (18 u leash) and sets SetRestrained(true) so Skyrim's wander/sandbox AI cannot make it run off or walk in place; automatically un-restrains if actively following the player away from camp.
+- **Bidirectional wolf/horse peace:** Fixed A Horse's Life plugin lookup (AHorsesLife.esl + .esp), moved horse faction setup out of the ADogsLife-only guard, neutralized hostile predator/wolf factions on both the base and live actor instance, added all AHL horse factions, and added a high-process actor scan that calls StopCombat + StopCombatAlarm on both the wolf and any horse targeting it.
+- **Tanning rack interaction fixed:** Flipped the outer-ring tanning rack yaw 180 deg (234 -> 54 deg) so CraftingTanningRackMarker's player standing marker (Y=0) faces inward toward camp and the rack mesh (+Y +38..+117) sits cleanly outward instead of straddling the foundation rim. FoundReseat/RingStale now also re-orient existing camp tanning racks on load.
+
 ## 0.55.7 (campfire persistence)
 Request (Renzo, Dec 20): "keep the campfires state in between breakdown and setup, if theres still an active campfire restore it".
 - **Active campfire state persists across breakdown and setup** (co-save record HWCF, src/CampfireStateMath.h, src/Bundles.cpp). Before breaking down camp (or moving/re-seating the fire, or breaking down from afar), Hearthward snapshots the live CampCampfire's stage, size (fragile/flickering/crackling/roaring), lit/unlit fuel and light forms, supplied fuel counts, and exact burn-end game time.
