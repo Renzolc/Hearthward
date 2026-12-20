@@ -246,13 +246,18 @@ namespace HW::Arrange
             // _BYOH\Furniture\CraftingWorkbench01.nif) has its legs at z 0 and its top at 63.3, but its record's OBND says -34..64 (and the
             // wrong x/y). A pitch lays it with its origin on the floor (right), then the flush audit measured a 34-unit "penetration" from
             // the record's bottom and raised it 34 units off the floor. Its support level is the mesh's own: 0.
-            static RE::FormID bench = 0;
-            if (!bench) {
+            static std::array<RE::FormID, 7> benches{};
+            static bool                      benchesInit = false;
+            if (!benchesInit) {
                 if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-                    bench = ::HW::Integrations::LookupFormID(dh, 0x874, "Hearthward.esp");
+                    constexpr std::uint32_t kIds[7] = { 0x870, 0x871, 0x872, 0x873, 0x874, 0x875, 0x876 };
+                    for (std::size_t i = 0; i < 7; ++i) {
+                        benches[i] = ::HW::Integrations::LookupFormID(dh, kIds[i], "Hearthward.esp");
+                    }
+                    benchesInit = true;
                 }
             }
-            if (bench && a_base && a_base->GetFormID() == bench) {
+            if (a_base && std::ranges::any_of(benches, [id = a_base->GetFormID()](RE::FormID b) { return b && b == id; })) {
                 a_minZ = 0.0f;
                 a_maxZ = 63.3f;
                 return true;
@@ -336,7 +341,7 @@ namespace HW::Arrange
             for (std::size_t k = 0; k < ex.size(); ++k) {
                 if (auto* r = a_f.extras[k] ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_f.extras[k]) : nullptr) {
                     if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k]) || IsChaliceStand(ex[k])) {  // 0.40.0: a shaped extra (the route table's map) turns with its piece; lights need not
-                        r->SetAngle(a_piece->GetAngle());
+                        r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_piece->GetAngle().z });
                     }
                     r->SetPosition(ExtraPos(a_piece, ex[k]));
                     Sync3D(r);
@@ -469,7 +474,7 @@ namespace HW::Arrange
                             ref->GetFormID(), before.z, cp.z, floor, cp.z);
                     }
                     if ((ex[k].id & Catalog::kHW) || IsShrinePedestal(ex[k]) || IsChaliceStand(ex[k])) {  // 0.48.1: a shaped extra (the well's skirt) is turned with its piece from the start
-                        ref->SetAngle(a_piece->GetAngle());
+                        ref->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, a_piece->GetAngle().z });
                     }
                     ref->SetPosition(ExtraPos(a_piece, ex[k]));
                     if (IsCampWayshrineBase(a_piece->GetBaseObject()) && ex[k].id == 0x000153C8) {  // 0.53.9: the hold wayshrines' flame size
@@ -745,11 +750,9 @@ namespace HW::Arrange
             const RE::NiPoint3 pos{ a_r.defPos.x + wx, a_r.defPos.y + wy, a_r.defPos.z + a_o.dz };
             a_ref->SetPosition(pos);
             auto ang = a_ref->GetAngle();
+            ang.x = 0.0f;
+            ang.y = 0.0f;
             ang.z = a_r.defYaw + a_o.dyaw;
-            if (a_o.tilted) {  // 0.32.0: set down leaning with the surface
-                ang.x = a_o.tx;
-                ang.y = a_o.ty;
-            }
             a_ref->SetAngle(ang);
             Sync3D(a_ref);
             if (a_o.floor) {
@@ -878,6 +881,8 @@ namespace HW::Arrange
             const RE::NiPoint3 pos{ x, y, floor + BottomOffset(r) + g_held.raise };
             r->SetPosition(pos);
             auto ang = r->GetAngle();
+            ang.x = 0.0f;
+            ang.y = 0.0f;
             ang.z = h + g_held.yawOff;
             r->SetAngle(ang);
             Sync3D(r);
@@ -1164,6 +1169,8 @@ namespace HW::Arrange
                 g_ovr.erase(it->second.key);
                 r->SetPosition(it->second.defPos);
                 auto ang = r->GetAngle();
+                ang.x = 0.0f;
+                ang.y = 0.0f;
                 ang.z = it->second.defYaw;
                 r->SetAngle(ang);
                 Sync3D(r);
@@ -2144,6 +2151,8 @@ namespace HW::Arrange
             if (auto* ref = Ref(id)) {
                 ref->SetPosition(r.defPos);
                 auto ang = ref->GetAngle();
+                ang.x = 0.0f;
+                ang.y = 0.0f;
                 ang.z = r.defYaw;
                 ref->SetAngle(ang);
                 Sync3D(ref);
@@ -2587,6 +2596,7 @@ namespace HW::Arrange
     }
     std::size_t ResetCampLayout() { return ResetLayoutImpl(); }
     std::size_t ResnapCamp() { return ResnapCampImpl(); }  // 0.48.0 (GGMA-197 #6)
+    float       MeshMinZ(RE::TESForm* a_base) { return PieceMinZ(a_base); }
     RE::TESBoundObject* Horsefeed()
     {
         auto* f = HWForm(kHorsefeed);

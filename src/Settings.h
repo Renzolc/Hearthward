@@ -162,8 +162,8 @@ namespace HW
         // 0.32.0 live placement (Fallout 4 workshop style)
         bool  arrangeLive{ true };           // bArrangeLive: the held piece follows the crosshair onto the surface you look at (0 = 0.31 follow in front of you)
         bool  arrangeInputHook{ true };      // bArrangeInputHook: read the wheel and mouse buttons and block attack/zoom while holding (input dispatch hook)
-        bool  arrangeAlign{ true };          // bArrangeAlignSurface: small props lean with the surface under them (furniture stays upright)
-        float arrangeMaxTilt{ 20.0f };       // fArrangeMaxTilt: degrees a prop may lean
+        bool  arrangeAlign{ false };         // bArrangeAlignSurface: off (all Hearthward items sit level always)
+        float arrangeMaxTilt{ 0.0f };        // fArrangeMaxTilt: 0 deg (all Hearthward items sit level always)
         float arrangeAlignSize{ 60.0f };     // fArrangeAlignMaxSize: props up to this half width (units) lean with the surface
         bool  arrangeTint{ true };           // bArrangeTint: green when it fits, red when it does not
         float arrangeMaxSlope{ 35.0f };      // fArrangeMaxSlope: steeper ground is refused (degrees)

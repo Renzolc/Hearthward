@@ -195,18 +195,9 @@ float HalfWidth(RE::TESObjectREFR* a_ref)
     return std::max({ std::abs(b.minX), b.maxX, std::abs(b.minY), b.maxY });
 }
 // small props lean with the surface; furniture, containers, crafting stations, doors and big pieces stay upright
-bool Leans(RE::TESObjectREFR* a_ref)
+bool Leans(RE::TESObjectREFR*)
 {
-    auto* base = a_ref->GetBaseObject();
-    if (!base || !Settings::Get().arrangeAlign) {
-        return false;
-    }
-    using FT = RE::FormType;
-    const auto t = base->GetFormType();
-    if (t == FT::Furniture || t == FT::Container || t == FT::Door || t == FT::Activator || t == FT::NPC || t == FT::Light) {
-        return false;
-    }
-    return HalfWidth(a_ref) <= Settings::Get().arrangeAlignSize;
+    return false;  // all Hearthward items sit level always (pitch 0, roll 0)
 }
 std::array<RE::FormID, 3> SkipOf(RE::FormID a_ref)
 {
@@ -627,7 +618,7 @@ void LiveFollow(RE::PlayerCharacter* a_player)
     if (!g_live.shown) {
         g_live.cur = r->GetPosition();
         const auto a = r->GetAngle();
-        g_live.curYaw = a.z, g_live.curTx = a.x, g_live.curTy = a.y;
+        g_live.curYaw = a.z, g_live.curTx = 0.0f, g_live.curTy = 0.0f;
         g_live.shown = true;
     }
     float f = LivePlace::SmoothFactor(dt, st.arrangeSmooth);
@@ -636,11 +627,11 @@ void LiveFollow(RE::PlayerCharacter* a_player)
     }
     g_live.cur = g_live.cur + (want - g_live.cur) * f;
     g_live.curYaw = LivePlace::LerpAngle(g_live.curYaw, yaw, f);
-    g_live.curTx += (tilt.x - g_live.curTx) * f;
-    g_live.curTy += (tilt.y - g_live.curTy) * f;
-    g_live.want = want, g_live.wantYaw = yaw, g_live.wantTx = tilt.x, g_live.wantTy = tilt.y;
+    g_live.curTx = 0.0f;
+    g_live.curTy = 0.0f;
+    g_live.want = want, g_live.wantYaw = yaw, g_live.wantTx = 0.0f, g_live.wantTy = 0.0f;
     r->SetPosition(g_live.cur);
-    r->SetAngle(RE::NiPoint3{ g_live.curTx, g_live.curTy, g_live.curYaw });
+    r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, g_live.curYaw });
     Sync3D(r);
     if (const auto fit = g_free.find(g_held.ref); fit != g_free.end()) {
         MoveExtras(fit->second, r);
@@ -715,9 +706,9 @@ void LiveSettle()
     if (!r || !g_live.shown) {
         return;
     }
-    g_live.cur = g_live.want, g_live.curYaw = g_live.wantYaw, g_live.curTx = g_live.wantTx, g_live.curTy = g_live.wantTy;
+    g_live.cur = g_live.want, g_live.curYaw = g_live.wantYaw, g_live.curTx = 0.0f, g_live.curTy = 0.0f;
     r->SetPosition(g_live.cur);
-    r->SetAngle(RE::NiPoint3{ g_live.curTx, g_live.curTy, g_live.curYaw });
+    r->SetAngle(RE::NiPoint3{ 0.0f, 0.0f, g_live.curYaw });
     Sync3D(r);
     if (const auto fit = g_free.find(g_held.ref); fit != g_free.end()) {
         MoveExtras(fit->second, r);

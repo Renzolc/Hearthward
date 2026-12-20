@@ -105,12 +105,15 @@ std::size_t CentrePitsOnFire(std::uint32_t a_owner, const char* a_why)
         const auto  rp = r->GetPosition();
         auto        ang = r->GetAngle();
         at.z = spit ? SpitOriginZ(r, fireRef, fit->second, at, yaw) : floorZ + BottomOffset(r);
+        const bool tilted = std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f;
         const bool turn = spit && std::abs(std::remainder(ang.z - yaw, 2.0f * kPi)) > 0.01f;
-        if (std::hypot(rp.x - at.x, rp.y - at.y) >= 1.0f || std::abs(rp.z - at.z) >= 1.0f || turn) {
+        if (std::hypot(rp.x - at.x, rp.y - at.y) >= 1.0f || std::abs(rp.z - at.z) >= 1.0f || turn || tilted) {
             r->SetPosition(at);
-            if (spit) {
+            if (spit || tilted) {
                 ang.x = ang.y = 0.0f;
-                ang.z = yaw;
+                if (spit) {
+                    ang.z = yaw;
+                }
                 r->SetAngle(ang);
             }
             if (r->Get3D()) {
@@ -267,7 +270,8 @@ void PitchCheckTick(clock::time_point a_now)
         auto        ang = r->GetAngle();
         const float dxy = std::hypot(pos.x - at.x, pos.y - at.y), dz = std::abs(pos.z - at.z);
         const float dyaw = std::abs(std::remainder(ang.z - yaw, 2.0f * kPi));
-        if (dxy <= 8.0f && dz <= 4.0f && dyaw <= 0.035f) {
+        const bool  tilted = std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f;
+        if (dxy <= 8.0f && dz <= 4.0f && dyaw <= 0.035f && !tilted) {
             return true;  // where it belongs
         }
         if (c.tries >= 3) {
@@ -282,6 +286,8 @@ void PitchCheckTick(clock::time_point a_now)
         logger::info("Pitch check: {} ({:08X}) was {:.0f} across, {:.0f} in height, {:.1f} deg off; set again (try {})", LabelOf(f.piece, f.form), c.id, dxy, dz,
             dyaw * 180.0f / kPi, c.tries);
         r->SetPosition(at);
+        ang.x = 0.0f;
+        ang.y = 0.0f;
         ang.z = yaw;
         r->SetAngle(ang);
         Sync3D(r);

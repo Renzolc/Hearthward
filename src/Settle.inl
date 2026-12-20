@@ -50,8 +50,7 @@ bool SettleSkip(RE::TESObjectREFR* a_r)
     if (!b || IsWardDome(b) || IsFirePitBase(b) || IsChaliceBase(b)) {  // 0.53.3: the chalice stands on its altar (KnownMeshZ), not on a surface the audit finds
         return true;
     }
-    const auto a = a_r->GetAngle();
-    return std::abs(a.x) > 0.005f || std::abs(a.y) > 0.005f;  // a leaning piece keeps its exact height
+    return false;  // all Hearthward items sit level always (never skip tilted pieces)
 }
 void SettleLater(RE::TESObjectREFR* a_r, bool a_floor, std::chrono::milliseconds a_delay)
 {
@@ -258,9 +257,19 @@ void SettleTick(clock::time_point a_now)
                 if (e.stage == 0) {
                     e.before = off;
                 }
-                if (std::abs(off) > 0.5f && std::abs(off) < 200.0f && e.tries < 3) {
-                    p.z = z;  // the target is the surface plus the piece's bottom: never under the surface
-                    r->SetPosition(p);
+                auto       ang = r->GetAngle();
+                const bool tilted = std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f;
+                const bool moveZ = std::abs(off) > 0.5f && std::abs(off) < 200.0f;
+                if ((moveZ || tilted) && e.tries < 3) {
+                    if (moveZ) {
+                        p.z = z;  // the target is the surface plus the piece's bottom: never under the surface
+                        r->SetPosition(p);
+                    }
+                    if (tilted) {
+                        ang.x = 0.0f;
+                        ang.y = 0.0f;
+                        r->SetAngle(ang);
+                    }
                     Sync3D(r);
                     if (const auto fit = g_free.find(e.id); fit != g_free.end()) {
                         MoveExtras(fit->second, r);
@@ -279,6 +288,12 @@ void SettleTick(clock::time_point a_now)
         }
         e.pos = r->GetPosition();
         e.ang = r->GetAngle();
+        if (std::abs(e.ang.x) > 0.005f || std::abs(e.ang.y) > 0.005f) {
+            e.ang.x = 0.0f;
+            e.ang.y = 0.0f;
+            r->SetAngle(e.ang);
+            Sync3D(r);
+        }
         e.stage = 2;
         e.pinUntil = a_now + 1200ms;
         return false;
@@ -336,10 +351,12 @@ void FlushTick(clock::time_point a_now)
         if (std::ranges::any_of(g_settle, [&](const SettleE& e) { return e.id == a_id; })) {
             return;
         }
+        const auto  ang = r->GetAngle();
+        const bool  tilted = std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f;
         float       surface = 0.0f;
         const float target = FlushTarget(r, g_free.contains(a_id) && !g_reg.contains(a_id), surface);
         const float off = pos.z - target;  // + a gap, - a penetration (0.48.1 sank some pieces up to 80 into the floor)
-        if (std::isfinite(off) && off >= -120.0f && off <= (a_floorSpot ? 14.0f : 6.0f)) {
+        if (tilted || (std::isfinite(off) && off >= -120.0f && off <= (a_floorSpot ? 200.0f : 6.0f))) {
             FlushAudit(r);
         }
     };

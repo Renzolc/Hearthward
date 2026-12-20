@@ -1315,6 +1315,12 @@ std::size_t FoundReseat(std::uint32_t a_owner, const Frame& a_fr)
         const float floor = FoundFloorFor(r, pos.x, pos.y, a_fr.center.z);
         pos.z = floor + BottomOffset(r);
         r->SetPosition(pos);
+        auto ang = r->GetAngle();
+        if (std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f) {
+            ang.x = 0.0f;
+            ang.y = 0.0f;
+            r->SetAngle(ang);
+        }
         Sync3D(r);
         f.spot = SpotOf(r, a_owner, true);
         f.spot.x = sx, f.spot.y = sy;  // its spot is unchanged (the group still finds it)
@@ -1678,8 +1684,11 @@ void FireCarryFollow(RE::TESObjectREFR* a_fire)
         ToWorld(fy, c.lx, c.ly, wx, wy);
         const RE::NiPoint3 at{ fp.x + wx, fp.y + wy, fp.z + c.dz };
         auto               ang = r->GetAngle();
+        const bool         tilted = std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f;
+        ang.x = 0.0f;
+        ang.y = 0.0f;
         ang.z = fy + c.dyaw;
-        if (r->GetPosition().GetDistance(at) < 0.2f && std::abs(std::remainder(r->GetAngle().z - ang.z, 2.0f * kPi)) < 0.001f) {
+        if (!tilted && r->GetPosition().GetDistance(at) < 0.2f && std::abs(std::remainder(r->GetAngle().z - ang.z, 2.0f * kPi)) < 0.001f) {
             continue;
         }
         r->SetPosition(at);
@@ -2164,7 +2173,19 @@ void FoundTick(bool a_campUp, clock::time_point a_now)
     } else if (FoundPartsMissing(s) && p->GetPosition().GetDistance(s.center) < 6000.0f) {
         if (a_now - g_foundSpawnedAt > 4s) {  // not a spawn that failed seconds ago over and over
             logger::info("Foundation: piece(s) missing; placed again");
+            const float oldTop = s.top;
             FoundSpawnParts(s);
+            if (const float dLift = s.top - oldTop; std::abs(dLift) >= 0.5f) {
+                Bundles::LiftCamp(dLift);
+                for (auto& [id, rg] : g_reg) {
+                    if (rg.owner == owner) {
+                        rg.defPos.z += dLift;
+                    }
+                }
+                const auto n = FoundReseat(owner, f->second);
+                FoundRefit(owner);
+                logger::info("Foundation: re-placed top shifted {:.0f}; basic camp moved and {} crafted piece(s) re-seated", dLift, n);
+            }
         }
     } else if (g_foundVerifiedAt == clock::time_point{} && a_now - g_foundSpawnedAt > 5s && p->GetPosition().GetDistance(s.center) < 3500.0f) {
         const auto bad = FoundVerify(s, true);

@@ -93,6 +93,7 @@ namespace HW::Arrange
     std::string TotemSpotNote();          // where it was last set (camp frame, ground heights), for the log and the test mode
     float       FoundationRadius(std::uint32_t a_owner);  // 0.47.0: the radius of the owner's foundation (its tier; the small dirt pad when none)
     std::size_t ResnapCamp();       // 0.48.0 Camp options / MCM "Re-snap camp": floor pieces onto the surface again
+    float       MeshMinZ(RE::TESForm* a_base);  // KnownMeshZ-aware bottom Z of a base form (unscaled)
     std::size_t ResetCampLayout();  // MCM: forget where you put the camp's pieces; they go back to their own spots
     RE::TESBoundObject* Horsefeed();  // 0.43.0 HW_Horsefeed (MISC): one per Route Planning Table trip
     bool                IsHorseFeedItem(RE::TESBoundObject* a_obj);  // 0.48.0: Horsefeed, A Horse's Life's feed sacks and horse foods

@@ -356,7 +356,8 @@ std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
         const auto  s = SlotSpotFor(*g, k, LabelOf(f.piece, f.form), shelter);
         const float yaw = a_fr.heading + SlotYaw(s);
         auto        ang = r->GetAngle();
-        if (std::hypot(f.spot.x - s.x, f.spot.y - s.y) < 1.0f && std::abs(std::remainder(ang.z - yaw, 2.0f * kPi)) < 0.02f) {
+        const bool tilted = std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f;
+        if (std::hypot(f.spot.x - s.x, f.spot.y - s.y) < 1.0f && std::abs(std::remainder(ang.z - yaw, 2.0f * kPi)) < 0.02f && !tilted) {
             continue;
         }
         float wx = 0.0f, wy = 0.0f;
@@ -364,6 +365,8 @@ std::size_t SlotRelayout(std::uint32_t a_owner, const Frame& a_fr)
         const RE::NiPoint3 at{ a_fr.center.x + wx, a_fr.center.y + wy, a_fr.center.z };
         const float        floor = FoundFloorFor(r, at.x, at.y, at.z);  // 0.37.0: the foundation's top, else the ground
         r->SetPosition(RE::NiPoint3{ at.x, at.y, floor + BottomOffset(r) });
+        ang.x = 0.0f;
+        ang.y = 0.0f;
         ang.z = yaw;
         r->SetAngle(ang);
         Sync3D(r);

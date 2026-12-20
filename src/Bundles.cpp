@@ -1223,7 +1223,7 @@ namespace HW::Bundles
             const float s = a_ref->GetScale();
             const float ax = static_cast<float>(bo->boundData.boundMin.x) * s, bx = static_cast<float>(bo->boundData.boundMax.x) * s;
             const float ay = static_cast<float>(bo->boundData.boundMin.y) * s, by = static_cast<float>(bo->boundData.boundMax.y) * s;
-            ft.minZ = static_cast<float>(bo->boundData.boundMin.z) * s;
+            ft.minZ = Arrange::MeshMinZ(base) * s;
             const float mx = 0.5f * (ax + bx), my = 0.5f * (ay + by);
             const float lx[9] = { ax, bx, ax, bx, mx, mx, ax, bx, mx };
             const float ly[9] = { ay, ay, by, by, ay, by, my, my, my };
@@ -1280,11 +1280,37 @@ namespace HW::Bundles
             const auto&  d = kDefs[a_kind];
             std::int32_t seen = 0;
             a_fixed = 0;
+            std::size_t  reSeatFireAt = c.objects.size();
             for (std::size_t k = 0; k < c.objects.size() && k < c.items.size(); ++k) {
                 const auto id = c.objects[k];
                 auto*      r = Ref(id);
-                if (!r || r->IsDeleted() || r->IsDisabled() || !r->GetParentCell() || id == c.campfireRef || (f.trunk && r->GetBaseObject() == f.trunk) || Arrange::IsArranged(id) ||
+                if (!r || r->IsDeleted() || r->IsDisabled() || !r->GetParentCell() || (f.trunk && r->GetBaseObject() == f.trunk) || Arrange::IsArranged(id) ||
                     (f.trophyRack && r->GetBaseObject() == f.trophyRack)) {  // 0.53.0: the totem is set by Arrange::SettleTotem
+                    continue;
+                }
+                if (id == c.campfireRef) {
+                    if (a_kind == kNeutral) {
+                        const auto fp = r->GetPosition();
+                        auto       fa = r->GetAngle();
+                        float      top = 0.0f;
+                        if (Arrange::FoundationTopAt(fp.x, fp.y, top)) {
+                            ++seen;
+                            const bool  tilted = std::abs(fa.x) > 0.005f || std::abs(fa.y) > 0.005f;
+                            const float dz = fp.z - top;
+                            if ((std::abs(dz) > 2.0f && std::abs(dz) < 200.0f) || tilted) {
+                                if (auto* cb = CampfireBase(); cb && r->GetBaseObject() == cb) {
+                                    reSeatFireAt = k;  // re-lay after loop so Campfire flames/embers move with it
+                                } else {
+                                    r->SetPosition(RE::NiPoint3{ fp.x, fp.y, top });
+                                    fa.x = 0.0f;
+                                    fa.y = 0.0f;
+                                    r->SetAngle(fa);
+                                    logger::info("Placement: campfire {:08X} re-seated onto foundation (was {:.0f}, now {:.0f})", id, fp.z, top);
+                                    ++a_fixed;
+                                }
+                            }
+                        }
+                    }
                     continue;
                 }
                 const auto& it = d.pieces[c.items[k]].it;
@@ -1292,15 +1318,28 @@ namespace HW::Bundles
                     continue;  // Campfire's own tents and fires place themselves
                 }
                 auto        pos = r->GetPosition();
-                const auto  ft = FootOf(r, pos, r->GetAngle().z);
+                auto        ang = r->GetAngle();
+                if (std::abs(ang.x) > 0.005f || std::abs(ang.y) > 0.005f) {
+                    ang.x = 0.0f;
+                    ang.y = 0.0f;
+                    r->SetAngle(ang);
+                    ++a_fixed;
+                }
+                const auto  ft = FootOf(r, pos, ang.z);
                 float       gmax = 0.0f;
-                if (!GroundUnder(ft, c.groundZ, gmax)) {
+                const bool  onFound = (a_kind == kNeutral) && Arrange::FoundationTopAt(pos.x, pos.y, gmax);
+                if (!onFound && !GroundUnder(ft, c.groundZ, gmax)) {
                     continue;
                 }
                 ++seen;
                 const float bottom = pos.z + ft.minZ;
                 float       want = pos.z;
-                if (bottom < gmax - 1.5f) {
+                if (onFound && it.z <= 20.0f) {
+                    const float target = gmax + it.z - ft.minZ;
+                    if (std::abs(pos.z - target) > 1.0f && std::abs(pos.z - target) < 200.0f) {
+                        want = target;
+                    }
+                } else if (bottom < gmax - 1.5f) {
                     want = pos.z + (gmax + 1.0f - bottom);  // under the ground: up
                 } else if (a_kind == kNeutral && it.z <= 20.0f && bottom > gmax + it.z + 12.0f && bottom < gmax + it.z + 150.0f) {
                     want = pos.z - (bottom - gmax - it.z - 1.0f);  // floating over a dip: down
@@ -1313,6 +1352,27 @@ namespace HW::Bundles
                 pos.z = want;
                 r->SetPosition(pos);
                 ++a_fixed;
+            }
+            if (reSeatFireAt < c.objects.size() && reSeatFireAt < c.items.size()) {
+                const auto id = c.objects[reSeatFireAt];
+                const auto item = c.items[reSeatFireAt];
+                if (auto* fire = Ref(id)) {
+                    logger::info("Placement: campfire {:08X} re-laid onto foundation (was z {:.0f})", id, fire->GetPosition().z);
+                    NoteBurning(kNeutral, fire);
+                    if (CampfireTakeDown(fire)) {
+                        g_fireCleanup.push_back({ id, clock::now() + 5s });
+                    } else {
+                        fire->Disable();
+                        fire->SetDelete(true);
+                    }
+                }
+                c.objects.erase(c.objects.begin() + static_cast<std::ptrdiff_t>(reSeatFireAt));
+                c.items.erase(c.items.begin() + static_cast<std::ptrdiff_t>(reSeatFireAt));
+                c.campfireRef = 0;
+                bool resolved = false;
+                if (PlacePiece(kNeutral, item, resolved)) {
+                    ++a_fixed;
+                }
             }
             return seen;
         }
