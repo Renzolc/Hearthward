@@ -120,7 +120,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "hitching post", "south-east approach (SSE 152°)", { "Hitching post" }, { { 357, -671, 332 } } },
         // the crafting stations, each its own spot in a ring around the camp
         { "tanning rack", "outer ring (ENE 54°)", { "Tanning rack" }, { { 647, 470, 234 } } },
-        { "drying rack", "outer ring (NW 306°)", { "Drying rack" }, { { -647, 470, 126 } } },
+        { "drying rack", "on the left of the shelter", { "Drying rack" }, { { -250, 215, 135 } } },
         { "grindstone", "front left", { "Grindstone" }, { { -560, -160 } } },
         { "smithing workbench", "front right", { "Workbench" }, { { 560, -160 } } },
         { "anvil", "on the right", { "Anvil" }, { { 620, 60, 270 } } },
@@ -152,7 +152,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "long bench", "in front of the fire", { "Noble bench" }, { { 0, -420, 0 } } },  // 0.37.2: 238 wide, so on its own spot (a bench of any other tier fits the seats)
         // 0.37.3 (appended)
         { "fire pit", "around the campfire", { "Stone fire pit" }, { { 0, -60, 0 } } },  // snapped to the campfire itself (Slots.inl SlotBuild), fixed
-        { "chopping block", "outer ring (W 262°)", { "Wood chopping block" }, { { -792, -111, 82 } } },  // 0.53.18: was { 250, -590, 200 } (front right: its log pile reached the stairs' cheek, and inside a Medium or Large foundation's wall); now the Small ring's angle (262), same turn relative to it
+        { "chopping block", "along the front-right foundation rim", { "Wood chopping block" }, { { 260, -240, 315 } } },  // 0.55.2: auto-placed on the foundation ring
         // 0.38.0 (appended): the Alchemy totem beside the alchemy lab, and the garden planters in a row down the right of the camp (a small
         // and a large planter share the row: three spots, either kind in each; the large one lies along the row)
         { "alchemy totem", "retired (replaced by Runic Ward Totem)", { "Alchemy totem" }, { { -1450, 900, 0 } } },
@@ -490,7 +490,7 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
         CentrePitsOnFire(h.owner, "crafted");
         logger::info("Camp crafting: the stone fire pit is at ({:.0f},{:.0f},{:.0f}), scale {:.2f}", r->GetPosition().x, r->GetPosition().y, r->GetPosition().z, r->GetScale());
     }
-    g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit" || label == "Cooking pot") ? 0 : r->GetFormID();  // a ward bubble is centred on the camp, the fire pit on the fire: not placed by hand
+    g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit" || label == "Cooking pot" || label == "Drying rack" || label == "Wood chopping block") ? 0 : r->GetFormID();  // auto-placed pieces stay in their camp slot
     MoveExtras(f, r);
     Changed(r);
     if (std::string_view(g->name) == "shelter") {

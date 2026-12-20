@@ -264,7 +264,7 @@ namespace HW::BundleLayouts
     inline constexpr Piece kNeutral[] = {
         { { "Campfire.esm", 0x000A91, 0.0f, 170.0f, 0.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, true, "_Camp_Tent_SmallHideStatic" }, false },
         { { "Skyrim.esm", 0x054623, 0.0f, 170.0f, 90.0f, 180.0f, 1.000f, Role::kDecor, Opt::kCore, false, "StockadeLeanTo01" }, true },
-        { { "Skyrim.esm", 0x05C016, 0.0f, 185.0f, 1.0f, 180.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor02" }, false },
+        { { "Skyrim.esm", 0x05C016, 0.0f, 185.0f, 2.5f, 180.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor02" }, false },
         { { "Skyrim.esm", 0x036ED3, 0.0f, 190.0f, 3.0f, 180.0f, 1.000f, Role::kBed, Opt::kCore, false, "Bedroll01" }, false },
         { { "Skyrim.esm", 0x035F4C, 0.0f, -60.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
         { { "Skyrim.esm", 0x0CD824, 0.0f, -60.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
@@ -273,8 +273,8 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x02E6CF, 150.0f, -150.0f, 0.0f, 290.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonBench01" }, false },  // by the fire, facing it
         { { "Hearthward.esp", kKitNeutral, -80.0f, -280.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Neutral" }, false },  // 0.36.2: not placed (the power handles the camp)
         // 0.36.2 the basic camp's other floors: a hide each side of the fire (the third, PeltFloor02, lies under the shelter spot)
-        { { "Skyrim.esm", 0x05C015, -150.0f, -140.0f, 1.0f, 20.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor01" }, false },
-        { { "Skyrim.esm", 0x05C017, 150.0f, -140.0f, 1.0f, 340.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor03" }, false },
+        { { "Skyrim.esm", 0x05C015, -150.0f, -140.0f, 2.5f, 20.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor01" }, false },
+        { { "Skyrim.esm", 0x05C017, 150.0f, -140.0f, 2.5f, 340.0f, 0.750f, Role::kDecor, Opt::kCore, false, "PeltFloor03" }, false },
         // 0.52.0 the Trophy Rack (Hunter's Ledger): at the edge of camp, facing the fire. Appended: saved camps index this list.
         { { "Hearthward.esp", kTrophyRack, -310.0f, -60.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_TrophyRack" }, false },
     };

@@ -263,6 +263,19 @@ namespace HW::Arrange
                 a_maxZ = 63.3f;
                 return true;
             }
+            // 0.55.2 (Renzo): vanilla crafting station FURNs have legs/bases at z 0, but their records' OBND says -34/-33
+            // (furniture marker depth), which lifted them 33-34 units off the foundation floor both when placed and while arranging.
+            if (a_base) {
+                switch (a_base->GetFormID()) {
+                case 0x0D932F: a_minZ = 0.0f; a_maxZ = 69.0f;  return true;  // CraftingBlacksmithArmorWorkbench
+                case 0x0727A1: a_minZ = 0.0f; a_maxZ = 120.0f; return true;  // CraftingTanningRackMarker
+                case 0x0BAD0C: a_minZ = 0.0f; a_maxZ = 112.0f; return true;  // CraftingAlchemyWorkbench
+                case 0x0BAD0D: a_minZ = 0.0f; a_maxZ = 166.0f; return true;  // CraftingEnchantingWorkbench
+                case 0x01A2AD: a_minZ = 0.0f; a_maxZ = 65.0f;  return true;  // CraftingBlacksmithAnvil
+                case 0x09C6CE: a_minZ = 0.0f; a_maxZ = 254.0f; return true;  // CraftingSmelterMarker1
+                default: break;
+                }
+            }
             return false;
         }
         float PieceMinZ(RE::TESForm* a_base)
@@ -697,6 +710,21 @@ namespace HW::Arrange
             float off = base ? -PieceMinZ(base) * a_ref->GetScale() : 0.0f;
             if (base && base->GetFormID() == 0x054623 && !g_reg.contains(a_ref->GetFormID())) {
                 off -= kLeanToSink * a_ref->GetScale();
+            }
+            // 0.55.2 (Renzo): flat rugs and fur pelts (OBND z=0) clip/z-fight into stone foundation tiles; lift +2.5u cleanly above the floor.
+            if (base) {
+                switch (base->GetFormID()) {
+                case 0x05C015:  // PeltFloor01
+                case 0x05C016:  // PeltFloor02
+                case 0x05C017:  // PeltFloor03
+                case 0x093D39:  // Rug01
+                case 0x093D3F:  // Rug04
+                case 0x0B7E3E:  // Rug09
+                case 0x095498:  // RugRound01
+                    return std::max(off, 2.5f);
+                default:
+                    break;
+                }
             }
             return off - GapFix(a_ref);  // 0.48.0: less what it was measured to float
         }
@@ -1344,6 +1372,17 @@ namespace HW::Arrange
                     ThreeTotems::SyncTotemVisuals(ref.get(), true);
                 } else if (lbl == "Wayfarer totem") {
                     ThreeTotems::SyncTotemVisuals(ref.get(), false);
+                } else if (lbl == "Dog bed") {
+                    auto* ef = ref->extraList.GetByType<RE::ExtraFlags>();
+                    if (!ef) {
+                        ef = RE::BSExtraData::Create<RE::ExtraFlags>();
+                        ref->extraList.Add(ef);
+                    }
+                    if (ef) {
+                        ef->flags.set(RE::ExtraFlags::Flag::kBlockActivate,
+                                      RE::ExtraFlags::Flag::kBlockPlayerActivate,
+                                      RE::ExtraFlags::Flag::kBlockActivateText);
+                    }
                 }
             }
             return ref.get();
@@ -2866,6 +2905,16 @@ bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ
             }
             if (LabelOf(f.piece, f.form) == "Dog bed") {
                 if (auto* r = Ref(id); r && !r->IsDisabled() && !r->IsDeleted() && r->Is3DLoaded()) {
+                    auto* ef = r->extraList.GetByType<RE::ExtraFlags>();
+                    if (!ef) {
+                        ef = RE::BSExtraData::Create<RE::ExtraFlags>();
+                        r->extraList.Add(ef);
+                    }
+                    if (ef && !ef->flags.all(RE::ExtraFlags::Flag::kBlockActivateText)) {
+                        ef->flags.set(RE::ExtraFlags::Flag::kBlockActivate,
+                                      RE::ExtraFlags::Flag::kBlockPlayerActivate,
+                                      RE::ExtraFlags::Flag::kBlockActivateText);
+                    }
                     a_out = r->GetPosition();
                     return true;
                 }

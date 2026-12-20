@@ -49,14 +49,14 @@
             RE::TESBoundObject* CampBase()
             {
                 auto* dh = RE::TESDataHandler::GetSingleton();
-                return dh ? ::HW::Integrations::LookupForm<RE::TESBoundObject>(dh, kCampWayshrineActi, "Hearthward.esp") : nullptr;
+                return dh ? ::HW::Integrations::LookupForm<RE::TESObjectACTI>(dh, kCampWayshrineActi, "Hearthward.esp") : nullptr;
             }
-            bool Ready() { return Get<RE::TESBoundObject>(kStone) && Get<RE::SpellItem>(kDest[0].spell); }
+            bool Ready() { return Get<RE::TESObjectMISC>(kStone) && Get<RE::SpellItem>(kDest[0].spell); }
             // the price of one trip: an Attunement Stone or the Module in your pack; a Stone is used up
             bool Pay(RE::PlayerCharacter* a_p)
             {
-                auto* stone = Get<RE::TESBoundObject>(kStone);
-                auto* mod = Get<RE::TESBoundObject>(kModule);
+                auto* stone = Get<RE::TESObjectMISC>(kStone);
+                auto* mod = Get<RE::TESObjectMISC>(kModule);
                 const auto ns = stone ? CountItem(a_p, stone) : 0;
                 const auto nm = mod ? CountItem(a_p, mod) : 0;
                 if (ns <= 0 && nm <= 0) {
@@ -120,7 +120,9 @@
         }
         void UseWayshrine()
         {
-            if (!Way::Ready()) {
+            const bool ready = Way::Ready();
+            logger::info("Wayshrines: Camp Wayshrine activated (ready={})", ready);
+            if (!ready) {
                 Notify("The camp wayshrine needs Wayshrines of the Holds (installed and switched on in Mod Support).");
                 return;
             }

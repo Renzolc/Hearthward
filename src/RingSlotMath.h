@@ -51,12 +51,10 @@ namespace HW::RingSlot
         { "missive board", 134.0f, 55.0f },     // SE
         // West outer ring (234°..306°; Well at 208° SSW & Hitching Post at 152° SSE)
         { "wayshrine", 234.0f, 75.0f },         // SW
-        { "chopping block", 262.0f, 65.0f },    // W
         { "woodpile", 284.0f, 55.0f },          // WNW
-        { "drying rack", 306.0f, 85.0f },       // NW
     };
     // the groups 0.53.3 put on the ring that are on their own spots again (FoundReseat brings an existing camp's back)
-    inline constexpr const char* kRetired[] = { "anvil", "blood chalice", "smithing workbench", "grindstone", "weapon rack", "bow rack", "fletching bench" };
+    inline constexpr const char* kRetired[] = { "anvil", "blood chalice", "smithing workbench", "grindstone", "weapon rack", "bow rack", "fletching bench", "drying rack", "chopping block" };
     inline bool WasOnRing(std::string_view a_group)
     {
         for (const auto* g : kRetired) {
