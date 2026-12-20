@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.55.3 (one camp power)
+Request (Renzo, Dec 20): "combine break down camp and set up camp into 1 power".
+- **Set up / Break Down Camp** (the old Set up Camp power, same FormID 0xE60, so saves, hotkeys and favorites keep it) makes camp when none stands; with a camp standing it runs the Break Down Camp flow: "Break camp?" at the camp (the cold-fire "Light the fire / Break camp" choice stays), the pack-up question at other camps, and "Break camp from afar?" with the remote break-down from anywhere else.
+- **The separate Break Down Camp power is no longer granted** and is removed from the player on load (Set up Camp sync, debug tier grant). Its SPEL/MGEF (0xE84/0xE85) stay in Hearthward.esp for old saves, and its effect still breaks camp. Tests: tests/test_breakdown_power.py.
+
 ## 0.53.17
 
 - **Predator Vision is the final reward of the Hunter's Path:** granted when the Hunter's Totem is complete (and on load); Cat's Eye totem retired (no recipe; IDs 3062-3064 kept; any already-built one swept with refund; power kept). Tests: tests/test_esp_05317.py.

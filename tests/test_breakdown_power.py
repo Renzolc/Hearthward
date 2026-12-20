@@ -70,10 +70,11 @@ assert 'kBreakDownCampPower = 0xE84;' in layouts
 assert 'kBreakDownCampEffect = 0xE85;' in layouts
 assert 'void HandleBreakDownCamp()' in bun
 assert 'a_event->magicEffect == f.breakDownEffect->GetFormID()' in bun
-assert 'player->AddSpell(f.breakDownPower);' in bun
+assert 'player->AddSpell(f.breakDownPower);' not in bun, '0.55.3: no separate Break Down Camp power is granted'
+assert 'player->RemoveSpell(f.breakDownPower);' in bun
 assert 'pl->RemoveSpell(f.breakDownPower);' in bun
 assert 'g_hunter.learned || stood' in bun
-assert '"Break Down Camp", kHW, 0xE84, Kind::kSpell' in menu
+assert '"Break Down Camp (legacy)", kHW, 0xE84, Kind::kSpell' in menu
 
 # 0.53.16: no distance limit
 h = bun[bun.index('void HandleBreakDownCamp()', bun.index('OnRemoteBreakChoice(std::uint8_t')):]
@@ -83,4 +84,14 @@ assert 'RemoteBreakDown(' in bun[bun.index('OnRemoteBreakChoice(std::uint8_t'):b
 assert 'RemoteBreakDown(farKind)' in h
 assert b'from any distance' in esp, 'description says any distance'
 
+# 0.55.3: one combined power on 0xE60
+su = dict(subs(by[0x01000E60][1]))
+assert su['FULL'] == b'Set up / Break Down Camp\0', su['FULL']
+assert su['EDID'] == b'HW_Power_SetUpCamp\0'
+assert b'breaks it down' in su['DESC']
+hs = bun[bun.index('void HandleSetUpCamp()\n'):]
+hs = hs[:hs.index('// 0.53.16: Break Down Camp works at any distance')]
+assert 'HandleBreakDownCamp();' in hs and 'SetUp(kNeutral);' in hs
+assert 'still stands where you left it' not in hs
+assert 'QueueMain([] { HandleBreakDownCamp(); });' in bun, 'legacy effect still routes'
 print('Break Down Camp lesser power checks passed')

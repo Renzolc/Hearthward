@@ -202,7 +202,7 @@ namespace HW::Menu
         void __stdcall RenderCamp()
         {
             auto& s = Settings::Get();
-            Note("Everything about building and arranging your camp. Craft pieces at the Builder Workbench (E on it); pitch and pack up with the Set up Camp power. The Camper's Guide book (free at the bench) explains all of it.");
+            Note("Everything about building and arranging your camp. Craft pieces at the Builder Workbench (E on it); pitch and break camp with the Set up / Break Down Camp power. The Camper's Guide book (free at the bench) explains all of it.");
             ImGui::SeparatorText("Hotkeys (move and place)");
             Note("Click a key, then press the new one. Esc cancels. Default puts the original key back, Off unbinds it. A key already used by another control here is refused. Changes work at once and are saved.");
             for (std::size_t i = 0; i < kKeyCount; ++i) {
@@ -441,8 +441,8 @@ namespace HW::Menu
                 { "Veiled Hollow", kHW, 0x825, Kind::kSpell, 1, -1, "0.20.0 Illusion lair (lesser power; normally from a lair heart)." },
                 { "Conjure Lair (Tentapalooza)", kTP, 0x0EF5FB, Kind::kSpell, 1, -1, "Tentapalooza's old conjured lair spell." },
                 { "Memory of Spring (Tentapalooza)", kTP, 0x121F0C, Kind::kSpell, 1, -1, "Tentapalooza's old conjured spring shelter spell." },
-                { "Set up Camp", kHW, 0xE60, Kind::kSpell, 1, -1, "0.8.0: place or pack up the Hunter's Camp." },
-                { "Break Down Camp", kHW, 0xE84, Kind::kSpell, 1, -1, "Break down your standing camp (lesser power)." },
+                { "Set up / Break Down Camp", kHW, 0xE60, Kind::kSpell, 1, -1, "Makes camp, or breaks your standing camp (any distance)." },
+                { "Break Down Camp (legacy)", kHW, 0xE84, Kind::kSpell, 1, -1, "Old separate power, kept for old saves; removed on load (0.55.3)." },
             };
             constexpr Entry kBundleItems[] = {
                 { "Hunter's Camp Field Manual", kHW, 0xE00, Kind::kBundle, 1, 0, "Crafted once: teaches Set up Camp (consumed)." },

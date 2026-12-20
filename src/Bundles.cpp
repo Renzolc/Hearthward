@@ -2687,14 +2687,17 @@ namespace HW::Bundles
             if (!player->HasSpell(f.setupPower)) {
                 player->AddSpell(f.setupPower);
             }
-            if (f.breakDownPower && !player->HasSpell(f.breakDownPower)) {
-                player->AddSpell(f.breakDownPower);
+            // 0.55.3 (Renzo): one power. Set up Camp also breaks camp; the old Break Down Camp power (0xE84) is taken off
+            // (its SPEL/MGEF stay in the plugin for old saves, and its effect still routes to the break-down flow).
+            if (f.breakDownPower && player->HasSpell(f.breakDownPower)) {
+                player->RemoveSpell(f.breakDownPower);
+                logger::info("Set up Camp: legacy Break Down Camp power removed ({})", a_why);
             }
             PublishHunter();
             Arrange::GiveGuideOnce();  // 0.37.2: the Camper's Guide, once, with the first kit (and for a camp that already stands)
             if (!had) {
                 Sounds::Play(Sounds::Cue::Unlock);
-                Notify("You've learned how to Set up Camp and Break Down Camp. Cast them from the Magic menu (Powers).");
+                Notify("You've learned Set up / Break Down Camp. Cast it from the Magic menu (Powers) to make camp, and again to break it.");
                 logger::info("Set up Camp learned ({})", a_why);
             }
         }
@@ -2845,6 +2848,7 @@ namespace HW::Bundles
                 QueueMain([] { PackUp(kNeutral); });
             }
         }
+        void HandleBreakDownCamp();
         void HandleSetUpCamp()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -2859,23 +2863,26 @@ namespace HW::Bundles
                 Notify("You haven't learned how to Set up Camp yet. Craft a Camp Kit at a tanning rack.");
                 return;
             }
+            // 0.55.3 (Renzo: "combine break down camp and set up camp into 1 power"): a standing camp anywhere means
+            // break camp. At the basic camp the cold-fire choice stays; everything else runs the Break Down Camp flow
+            // (its confirmations, the near pack-up and the remote break-down from any distance).
             auto& c = g_camps[kNeutral];
             if (c.active) {
                 const auto ws = PlaceOf(player);  // 0.42.0: the cell indoors
                 const bool here = ws && c.worldspace == ws->GetFormID() && Dist2D(player->GetPosition(), c.center) < kDefs[kNeutral].clearRadius + Settings::Units(Settings::Get().campRadiusMeters);
-                if (here) {
-                    if (VanillaFireCold()) {  // 0.46.0
-                        if (RE::MessageBoxMenu::Create("Your camp", OnSetupCastColdChoice, 0, 4, 10, "Light the fire (1 Firewood)", "Break camp", "Cancel")) {
-                            return;
-                        }
+                if (here && VanillaFireCold()) {  // 0.46.0
+                    if (RE::MessageBoxMenu::Create("Your camp", OnSetupCastColdChoice, 0, 4, 10, "Light the fire (1 Firewood)", "Break camp", "Cancel")) {
+                        return;
                     }
-                    if (!RE::MessageBoxMenu::Create("Break camp?", OnSetupCastChoice, 0, 4, 10, "Break camp", "Cancel")) {
-                        PackUp(kNeutral);
-                    }
+                }
+                HandleBreakDownCamp();
+                return;
+            }
+            for (std::int32_t k = 0; k < kKinds; ++k) {
+                if (g_camps[k].active) {
+                    HandleBreakDownCamp();
                     return;
                 }
-                Notify("Your camp still stands where you left it. Go back and cast Set up Camp there to break camp before making a new one.");
-                return;
             }
             SetUp(kNeutral);  // 0.33.1: the basic camp (fire, hides, workbench)
         }
@@ -6167,8 +6174,8 @@ namespace HW::Bundles
             if (f.setupPower && !player->HasSpell(f.setupPower)) {
                 player->AddSpell(f.setupPower);
             }
-            if (f.breakDownPower && !player->HasSpell(f.breakDownPower)) {
-                player->AddSpell(f.breakDownPower);
+            if (f.breakDownPower && player->HasSpell(f.breakDownPower)) {
+                player->RemoveSpell(f.breakDownPower);  // 0.55.3: one camp power
             }
         }
         PublishHunter();

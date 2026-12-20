@@ -501,15 +501,18 @@ def bundle_records():
     lights = [ligh(0xE51, 'HW_RoostLight', (150, 24, 20), radius=320), ligh(0xE52, 'HW_CaravanLight', (255, 190, 120), radius=380)]
     # 0.8.0 Set up Camp power and Hunter rank buffs
     flags_cast = 0x200 | 0x400 | 0x800 | 0x04000000
-    mgefs.append(record('MGEF', OWN | 0xE61, [sub('EDID', z('HW_SetUpCampEffect')), sub('FULL', z('Set up Camp')),
+    mgefs.append(record('MGEF', OWN | 0xE61, [sub('EDID', z('HW_SetUpCampEffect')), sub('FULL', z('Set up / Break Down Camp')),
                                               sub('DATA', mgef_data(flags_cast, 1, -1, 1, 0)),
-                                              sub('DNAM', z('Set up your camp in front of you, or pack it up if it is standing nearby.'))]))
-    spels.append(power(0xE60, 'HW_Power_SetUpCamp', 'Set up Camp',
-                       'Set up your camp in front of you (a fire and your Camp Kit), or pack up a camp standing nearby. Lesser power.', 0xE61))
+                                              sub('DNAM', z('Sets up camp in front of you. With a camp standing, breaks it down instead, from any distance.'))]))
+    # 0.55.3: one camp power. Same FormID, so saves, hotkeys and favorites keep it.
+    spels.append(power(0xE60, 'HW_Power_SetUpCamp', 'Set up / Break Down Camp',
+                       'Sets up camp in front of you (a fire, hides and a workbench). With a camp standing, breaks it down and packs it up instead, from any distance. Lesser power.', 0xE61))
     # Break Down Camp lesser power (0xE84 SPEL, 0xE85 MGEF; taken out of build_menu_records.FREE_POOL)
     mgefs.append(record('MGEF', OWN | 0xE85, [sub('EDID', z('HW_BreakDownCampEffect')), sub('FULL', z('Break Down Camp')),
                                               sub('DATA', mgef_data(flags_cast, 1, -1, 1, 0)),
                                               sub('DNAM', z('Break down and pack up your standing camp, from any distance.'))]))
+    # 0.55.3: legacy. No longer granted (Set up / Break Down Camp does both) and removed from the player on load; kept so old
+    # saves never point at a missing form, and its effect still breaks camp.
     spels.append(power(0xE84, 'HW_Power_BreakDownCamp', 'Break Down Camp',
                        'Break down and pack up your standing camp from any distance. Lesser power.', 0xE85))
     mgefs.append(buff_mgef(0xE76, 'HW_CampBuffHunter_Draw', "Hunter's Rest: Quick Hands", 78, 'Bows draw faster.'))  # BowSpeedBonus
