@@ -17,7 +17,7 @@ for R_, want_t, want_b in ((435, 304, 351), (696, 570, 618), (1044, 920, 969)):
     assert abs(t - want_t) < 1.5 and abs(b - want_b) < 1.5, (R_, t, b)
     assert math.hypot(HX, t + HY) <= fr - M + 0.01 and math.hypot(BH, b + BB) <= fr - M + 0.01
 assert 'inline float InwardD(' in tm and 'kPlinthHalfX = 142.0f * 0.62f' in tm and 'kEdgeMargin = 36.0f' in tm
-assert 'InwardD(a_floorR, kPlinthHalfX, kPlinthHalfY)' in tm and 'InwardD(a_floorR, kBoardHalfLen, kBoardBack)' in tm
+assert 'InwardD(a_floorR, kPlinthHalfX, kPlinthHalfY)' in tm and 'InwardD(a_floorR, kBoardHalfLen, kBoardBack, kBoardEdgeMargin)' in tm
 # the heights (0.53.6's plinth constants retired in 0.53.10 with the RuinsAltar plinth; tests/test_esp_05310.py checks the dais)
 assert 'a_at.z = floor + TotemSlot::DaisTopZ();' in fo and 'BottomOffset(a_r)' not in fo[fo.index('bool TotemTarget('):fo.index('bool TotemSettleOne(')]
 assert 'g_totemSettled.find(a_id); st != g_totemSettled.end() && std::hypot' not in fo

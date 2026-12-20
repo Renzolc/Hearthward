@@ -366,10 +366,7 @@ def records(B):
             gu = get(gkey)
             gname = gkey.split(':', 1)[1]
             out['GLOB'].append(B.glob(gu, gname))
-            if p['label'] == 'Missive board':  # 0.53.5: placed with the camp (src/Slots.inl EnsureCampBoard); no recipe (the token stays: catalog indices are saved)
-                unlock_glob[i] = gu
-                defs.append((tok, i, name, folder, rank, value, weight))
-                continue
+            # 0.55.2: Missive board recipe restored (no longer auto-crafted on camp pitch)
             comps = [(m, n) for m, n in p['cost']]
             r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
             r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]

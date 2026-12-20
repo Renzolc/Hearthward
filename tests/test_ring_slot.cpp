@@ -23,7 +23,7 @@ int main()
         const auto  bp = TotemSlot::EdgeBoard(Plinth::InnerRadius(R), 180.0f);
         const float tin = std::hypot(tp.x, tp.y) - TotemSlot::kDaisR;  // the dais' nearest point to the camp centre
         if (tp.deg != 0.0f || std::abs(tp.x) > 0.01f || tin < Plinth::OuterRadius(R) + TotemSlot::kNorthGap - 0.01f || tin > Plinth::OuterRadius(R) + 24.0f ||
-            bp.deg != 270.0f || std::hypot(TotemSlot::kBoardHalfLen, std::hypot(bp.x, bp.y) + TotemSlot::kBoardBack) > Plinth::InnerRadius(R) - TotemSlot::kEdgeMargin + 0.5f || std::abs(bp.y) > 0.5f || bp.x >= 0.0f) {
+            bp.deg != 270.0f || std::hypot(TotemSlot::kBoardHalfLen, std::hypot(bp.x, bp.y) + TotemSlot::kBoardBack) > Plinth::InnerRadius(R) - TotemSlot::kBoardEdgeMargin + 0.5f || std::abs(bp.y) > 0.5f || bp.x >= 0.0f) {
             ++fails;
         }
         // the stairs (yaw 180) run the other way: the dais stands straight behind the camp from them

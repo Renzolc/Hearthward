@@ -35,10 +35,9 @@ glob = {e: f for e, (t, f, _) in recs.items() if t == 'GLOB'}
 has = glob['HW_HasMissives']
 assert struct.unpack('<f', dict(recs['HW_HasMissives'][2])[b'FLTV'])[0] == 0.0
 board = [(e, ss) for e, (t, f, ss) in recs.items() if t == 'COBJ' and any(st == b'CTDA' and struct.unpack_from('<I', sd, 12)[0] == has for st, sd in ss)]
-# 0.53.5: the camp Missive Board is placed with the camp (src/Slots.inl EnsureCampBoard): no recipe lists it any more (0.53.2 had
-# the material one and its free twin)
-assert board == [], [e for e, _ in board]
-assert 'EnsureCampBoard' in (R / 'src' / 'Slots.inl').read_text()
+# 0.55.2: the camp Missive Board is crafted at the Builder Workbench again (material recipe + free twin, gated by HW_HasMissives);
+# no longer auto-placed when pitching a camp
+assert sorted(e for e, _ in board) == ['HW_BuildFree__M_MissiveBoard', 'HW_Build__M_MissiveBoard'], [e for e, _ in board]
 cats = json.loads((R / 'assets/SKSE/Plugins/CraftingCategories/Hearthward.json').read_text())['categories']
 assert 'Quest' in json.dumps(cats), 'Quest folder'
 src = lambda n: (R / 'src' / n).read_text()

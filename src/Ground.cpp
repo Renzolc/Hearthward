@@ -247,6 +247,22 @@ namespace HW::Ground
     }
 
     // 0.3.2: 0.3.1 walked TES::ForEachReferenceInRange around the freshly placed dome and found nothing ("flora 0"
+    // 0.55.2: Skyrim's Disable() is a no-op on refs that carry an ExtraEnableStateParent (common on modded pine trees,
+    // shrubs and seasonal/LOD foliage). Hide those refs reversibly via 3D cull + collision off, and restore them in RestoreFlora.
+    bool SetParentedHidden(RE::TESObjectREFR* a_ref, bool a_hide)
+    {
+        if (!a_ref) {
+            return false;
+        }
+        auto* root = a_ref->Get3D();
+        if (!root || root->GetAppCulled() == a_hide) {
+            return false;
+        }
+        root->SetAppCulled(a_hide);
+        a_ref->SetCollision(!a_hide);
+        return true;
+    }
+
     // on every raise, a tree through the shrine). Walk the loaded cells' own reference lists instead, and clear
     // trees, plants, rocks/boulders, bushes and clutter statics too.
     std::vector<RE::FormID> ClearFlora(RE::TESObjectREFR* a_center, float a_radius)
@@ -295,10 +311,16 @@ namespace HW::Ground
                         model ? model->GetModel() : "?", 2 * ext);
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
-                if (ref->IsPersistent() || ref->HasQuestObject() || ref->GetOwner() || ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent) ||
+                const bool hasParent = ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent);
+                if (hasParent && plant) {
+                    if (auto* r3d = ref->Get3D(); r3d && r3d->GetAppCulled()) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                }
+                if ((!plant && (ref->IsPersistent() || hasParent)) || ref->HasQuestObject() || ref->GetOwner() ||
                     ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray) || HasScripts(ref)) {
                     ++skippedRule;
-                    return RE::BSContainer::ForEachResult::kContinue;  // quest, owned, scripted or enable-parented
+                    return RE::BSContainer::ForEachResult::kContinue;  // quest, owned, scripted or non-tree enable-parented
                 }
                 out.push_back(ref->GetFormID());
                 return RE::BSContainer::ForEachResult::kContinue;
@@ -308,7 +330,11 @@ namespace HW::Ground
         out.erase(std::unique(out.begin(), out.end()), out.end());
         for (const auto id : out) {  // disable after the walk, not during it
             if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id)) {
-                ConsoleOnRef(ref, "disable");
+                if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent)) {
+                    SetParentedHidden(ref, true);
+                } else {
+                    ConsoleOnRef(ref, "disable");
+                }
             }
         }
         logger::info("Clear: disabled {} refs (trees, plants, rocks, bushes, clutter) within {:.0f} units in {} cells; left {} huge and {} quest/owned/scripted refs",
@@ -527,6 +553,11 @@ namespace HW::Ground
                 }
                 return;
             }
+            if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent)) {
+                if (auto* r3d = ref->Get3D(); r3d && r3d->GetAppCulled()) {
+                    return;  // already hidden by SetParentedHidden
+                }
+            }
             // 0.5.2: loose world items too (books, notes, misc clutter, ingredients, potions, gear...).
             const bool item = type == FT::Misc || type == FT::Book || type == FT::Ingredient || type == FT::AlchemyItem || type == FT::Weapon ||
                               type == FT::Armor || type == FT::Ammo || type == FT::Scroll || type == FT::SoulGem || type == FT::Note ||
@@ -573,8 +604,8 @@ namespace HW::Ground
             // rock walls). Trees and anything log/trunk/stump-like is cleared at any size (a fallen trunk across the
             // dome is several hundred units long). Size alone protects only other statics bigger than a_maxHalf.
             const bool landscape = PlacementMath::IsLandscapeScale(m);
-            bool       woody = type == FT::Tree;
-            for (const char* k : { "log", "trunk", "stump", "fallen", "tree", "branch", "driftwood", "root" }) {
+            bool       woody = type == FT::Tree || type == FT::Flora;
+            for (const char* k : { "log", "trunk", "stump", "fallen", "tree", "branch", "driftwood", "root", "pine", "shrub", "bush", "fern", "foliage" }) {
                 woody = woody || m.find(k) != std::string::npos;
             }
             if (landscape || (half > a_maxHalf && !woody && !item)) {
@@ -603,7 +634,9 @@ namespace HW::Ground
                 skip(ref, bound, "persistent furniture/activator");
                 return;
             }
-            if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent) || ref->extraList.HasType(RE::ExtraDataType::kEnableStateChildren)) {
+            // 0.55.2: modded trees and foliage frequently carry enable parents/children (seasonal/LOD/overhaul mods).
+            // Keep the guard for non-woody scenery, but clear trees/flora cleanly (via 3D cull + collision off if parented).
+            if ((ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent) || ref->extraList.HasType(RE::ExtraDataType::kEnableStateChildren)) && !woody) {
                 skip(ref, bound, "enable parent/child of other refs");
                 return;
             }
@@ -663,7 +696,11 @@ namespace HW::Ground
         out.erase(std::unique(out.begin(), out.end()), out.end());
         for (const auto id : out) {  // disable after the walk, not during it
             if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id)) {
-                ConsoleOnRef(ref, "disable");
+                if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent)) {
+                    SetParentedHidden(ref, true);
+                } else {
+                    ConsoleOnRef(ref, "disable");
+                }
             }
         }
         logger::info("Clear: disabled {} refs intersecting the lair (radius {:.0f}, z {:.0f}..{:.0f}) in {} cells; left {} alone ({} landscape-sized); {} large refs explained above", out.size(),
@@ -689,6 +726,10 @@ namespace HW::Ground
             if (ref->IsDisabled()) {
                 ConsoleOnRef(ref, "enable");
                 ++n;
+            } else if (ref->extraList.HasType(RE::ExtraDataType::kEnableStateParent)) {
+                if (SetParentedHidden(ref, false)) {
+                    ++n;
+                }
             }
         }
         if (!a_refs.empty() && (!a_quiet || n > 0)) {

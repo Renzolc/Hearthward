@@ -138,15 +138,16 @@ namespace HW::TotemSlot
     // plinth's back at the floor's edge less 8, but its corners (+-88 across) reached 1.5 past the floor's radius, on the timber ring.
     constexpr float kPlinthHalfX = 142.0f * 0.62f;  // 88.0: the plinth's reach along the edge
     constexpr float kEdgeMargin = 36.0f;            // the footprint's farthest corner stays this far in from the floor's edge
+    constexpr float kBoardEdgeMargin = 100.0f;      // 0.55.2: keep the Missive Board comfortably inward on the flat pad, well inside the curb
     constexpr float kBoardHalfLen = 36.0f;          // custom compact Missive Board reach along the edge (68 wide vs old 192)
     constexpr float kBoardBack = 14.0f;             // and behind its origin toward the edge
     inline float NorthDeg(float a_stairDeg) { return std::isfinite(a_stairDeg) ? std::fmod(a_stairDeg + 180.0f + 720.0f, 360.0f) : 0.0f; }
     inline float WestDeg(float a_stairDeg) { return std::fmod(NorthDeg(a_stairDeg) + 270.0f, 360.0f); }
     // how far from the centre a piece's origin stands so that its farthest corner (a_halfAlong across the edge, a_reach out toward it)
     // is still kEdgeMargin inside the floor of radius a_floorR
-    inline float InwardD(float a_floorR, float a_halfAlong, float a_reach)
+    inline float InwardD(float a_floorR, float a_halfAlong, float a_reach, float a_margin = kEdgeMargin)
     {
-        const float rr = a_floorR - kEdgeMargin;
+        const float rr = a_floorR - a_margin;
         return std::sqrt(std::max(rr * rr - a_halfAlong * a_halfAlong, 0.0f)) - a_reach;
     }
     // a_floorR: the foundation floor's radius (Plinth::InnerRadius)
@@ -157,7 +158,7 @@ namespace HW::TotemSlot
     }
     inline Pick EdgeBoard(float a_floorR, float a_stairDeg)
     {
-        const float deg = WestDeg(a_stairDeg), a = deg * kPi / 180.0f, d = InwardD(a_floorR, kBoardHalfLen, kBoardBack);
+        const float deg = WestDeg(a_stairDeg), a = deg * kPi / 180.0f, d = InwardD(a_floorR, kBoardHalfLen, kBoardBack, kBoardEdgeMargin);
         return { true, deg, d * std::sin(a), d * std::cos(a), 0.0f };
     }
     // 0.53.10 (Renzo, Dec 16, 10:36 AM: "Once again I don't want it on the foundation. I want it just north of the foundation"; his Dec 15,

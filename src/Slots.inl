@@ -505,34 +505,11 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     return true;
 }
 
-// 0.53.5 (Renzo: the Missive Board placed with the camp, "on the left side facing the camp"): while Missives is on, a pitched camp gets
-// its board on the foundation's west edge by itself (the recipe is retired). One already standing, or packed with the camp, is kept.
-std::size_t EnsureCampBoard(std::uint32_t a_owner)
+// 0.55.2 (Renzo: "move the missive board, also it shouldnt auto craft anymore"): the camp Missive Board is crafted at the
+// Builder Workbench again (Quest folder, when Missives is active) and no longer auto-places when pitching or resetting a camp.
+std::size_t EnsureCampBoard(std::uint32_t)
 {
-    if (!Missives::Active()) {
-        return 0;
-    }
-    std::uint16_t board = kFormPiece;
-    for (std::uint16_t i = 0; i < Catalog::kPieces.size(); ++i) {
-        if (IsMissiveBoardPiece(i)) {
-            board = i;
-            break;
-        }
-    }
-    if (board == kFormPiece) {
-        return 0;
-    }
-    for (const auto& [id, f] : g_free) {
-        if (f.piece == board && f.placed && f.spot.owner == a_owner && Ref(id)) {
-            return 0;
-        }
-    }
-    if (std::ranges::any_of(g_stash, [&](const Stashed& s) { return s.piece == board && s.hasSpot && s.spot.owner == a_owner; })) {
-        return 0;  // it comes back with the camp's other pieces
-    }
-    const bool ok = SlotBuild(board, false);
-    logger::info("Missives: the camp Missive Board {} on the foundation's west edge", ok ? "placed by itself" : "could not be placed");
-    return ok ? 1 : 0;
+    return 0;
 }
 
 // 0.36.3 take a piece down: the "Take down: <group>" recipe at the bench removes what stands in that group's last filled spot (the
