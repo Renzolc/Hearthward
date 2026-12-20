@@ -195,4 +195,6 @@ inline constexpr std::array kPieces{
     Piece{ 0x000BF9D1, "Prayer mat", 19, { Cost{ 0x034CD6, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // Rug12 (STAT, Skyrim.esm) Clutter\Common\Rug12.nif
     Piece{ 0x200012CB, "Missive board", 0, { Cost{ 0x06F993, 4 }, Cost{ 0x05ACE4, 1 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // _M_MissiveBoard (CONT, Missives.esp) Clutter\Missives\MissiveBoard.nif
     Piece{ 0x80000E17, "Camp wayshrine", 0, { Cost{ 0x06F993, 2 }, Cost{ 0x05ACE4, 2 }, Cost{ 0x02E4E5, 1 } }, { Extra{ 0x000153C8, -2 } }, 0 },  // HW_CampWayshrine (ACTI, Hearthward.esp) Clutter\Statues\NocturnalBasin.nif (0.53.9); flame in the bowl, at 0.52 as at the hold wayshrines
+    Piece{ 0x80000F88, "Wayfarer totem", 0, { Cost{ 0x05ACE4, 4 }, Cost{ 0x06F993, 4 }, Cost{ 0x0800E4, 2 } }, {  }, 0 },  // HW_WayfarerTotem (STAT, Hearthward.esp) Renzo\Hearthward\WayfarerTotem.nif
+    Piece{ 0x0008074C, "Dog bed", 0, { Cost{ 0x06F993, 2 }, Cost{ 0x0DB5D2, 2 }, Cost{ 0x0800E4, 1 } }, {  }, 0 },  // WRRug01 (STAT, Skyrim.esm) Clutter\Common\Rug01.nif (soft-swapped to ADogsLife.esp ADLDogBedRedAct at runtime)
 };

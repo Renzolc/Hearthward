@@ -19,6 +19,7 @@
 #include "Menu.h"
 #include "Arrange.h"
 #include "Bundles.h"
+#include "ThreeTotems.h"
 #include "Lair.h"
 #include "KeyMap.h"
 #include "Layouts.h"
@@ -279,8 +280,8 @@ namespace HW::Menu
             }
             Help("Breaks down a pitched camp wherever you are, exactly as breaking camp there would: its kit, the camp chest and your built pieces come back to you (the built pieces stand again when you pitch), the Missive Board's notes go with the board, and the wolf pup and the Hunter's Totem quests are handled as on a normal break-down. If that place is not loaded, its pieces vanish the next time it loads.");
             // 0.40.0
-            ImGui::SeparatorText("Alchemy totem");
-            Check("Alchemy totem", s.alchemyTotem, "Potions and poisons you brew at a camp's alchemy lab while an Alchemy totem stands at that camp gain gold value and Alchemy experience. Default: on.");
+            ImGui::SeparatorText("Runic Ward Totem");
+            Check("Runic Ward brew bonus", s.alchemyTotem, "Potions and poisons brewed at a camp's alchemy lab while your Runic Ward Totem stands gain gold value and Alchemy experience (replaces the retired Alchemy totem). Default: on.");
             SliderI("Gold bonus per brew, at least", s.alchemyTotemGoldMin, 0, 5000, "Each boosted brew gains a random amount of gold between this and the most (in steps of 10). Default: 200.");
             SliderI("Gold bonus per brew, at most", s.alchemyTotemGoldMax, 0, 5000, "Default: 500.");
             SliderI("Experience bonus, lowest tier (%)", s.alchemyTotemXPMinPct, 0, 1000, "Alchemy experience a boosted brew adds, as a share of the brew's own, for the smallest gold roll. Default: 100.");
@@ -973,7 +974,9 @@ namespace HW::Menu
             if (const auto hl = Bundles::CachedHunterLedger(); !hl.empty()) {  // 0.52.0
                 ImGui::SeparatorText("Hunter's Totem quests");
                 ImGui::TextWrapped("%s", hl.c_str());
-                ImGui::TextDisabled("Quests are offered and trophies mounted at the Hunter's Totem, in every camp.");
+                ImGui::TextDisabled("Hearthward's three camp totems each have 5 levels and a dedicated quest: Hunting Totem, Runic Ward Totem, and Wayfarer Totem.");
+                ImGui::Text("Runic Ward Totem (Runes of the Ward): Level %d / 5  (%d / %d brews)", ThreeTotems::RunicLevel(), ThreeTotems::RunicCount(), ThreeTotems::RunicNextTarget());
+                ImGui::Text("Wayfarer Totem (Road of the Wayfarer): Level %d / 5  (%d / %d crafts)", ThreeTotems::WayfarerLevel(), ThreeTotems::WayfarerCount(), ThreeTotems::WayfarerNextTarget());
                 if (const auto acts = Bundles::CachedQuestActions(); !acts.empty()) {  // 0.53.3: were the totem's Quest actions pop-up
                     ImGui::TextUnformatted("Quest actions:");
                     for (const auto& a : acts) {

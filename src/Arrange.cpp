@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Arrange.h"
+#include "ThreeTotems.h"
 #include "FreeCraftMath.h"  // 0.53.17 (BuildKits.inl SyncFreeSlots)
 #include "WardFx.h"
 #include "WardMath.h"
@@ -1414,6 +1415,7 @@ namespace HW::Arrange
             return vk != 0 && (api.state(static_cast<int>(vk)) & 0x8000) != 0;
         }
 
+bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ);
 #include "ArrangeLive.inl"
 #include "FoundationState.inl"
 #include "Pitch.inl"  // 0.45.0 the pitch sequence and the fire pit on the campfire
@@ -2095,6 +2097,24 @@ namespace HW::Arrange
             }
         }
         auto* dh = RE::TESDataHandler::GetSingleton();
+        if (a_id == 0x000BD06Eu && dh) {  // Ward totem -> custom magical RunicWardTotem.nif STAT
+            if (auto* rw = AsBound(::HW::Integrations::LookupForm(dh, kRunicWardTotemStat, "Hearthward.esp"))) {
+                return rw;
+            }
+        }
+        if (a_id == 0x0008074Cu && dh) {  // Dog bed -> soft runtime lookup for A Dog's Life ADLDogBedRedAct (0x0B1C32), fallback vanilla rug
+            if (auto* db = AsBound(::HW::Integrations::LookupForm(dh, 0x0B1C32u, "ADogsLife.esp"))) {
+                return db;
+            }
+        }
+        if (a_id == 0x000BF9D1u && dh) {  // Prayer mat -> soft runtime lookup for Wintersun FURN WSN_PrayerMat (0x00F943: E to kneel/pray + meditate), fallback vanilla praying furniture
+            if (auto* wpm = AsBound(::HW::Integrations::LookupForm(dh, 0x00F943u, "Wintersun - Faiths of Skyrim.esp"))) {
+                return wpm;
+            }
+            if (auto* vpm = AsBound(::HW::Integrations::LookupForm(dh, 0x0009D51Cu, "Skyrim.esm"))) {
+                return vpm;
+            }
+        }
         return dh ? AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(a_id), Catalog::PluginOf(a_id))) : nullptr;
     }
     std::vector<RE::TESObjectREFR*> BuiltRefs(std::string_view a_label)
@@ -2794,5 +2814,21 @@ namespace HW::Arrange
         g_keys.clear();
         g_pollAccepted.clear();
         g_sinkAccepted.clear();
+    }
+
+    bool DogBedPos(RE::NiPoint3& a_out)
+    {
+        for (const auto& [id, f] : g_free) {
+            if (!f.placed) {
+                continue;
+            }
+            if (LabelOf(f.piece, f.form) == "Dog bed") {
+                if (auto* r = Ref(id); r && !r->IsDisabled() && !r->IsDeleted() && r->Is3DLoaded()) {
+                    a_out = r->GetPosition();
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

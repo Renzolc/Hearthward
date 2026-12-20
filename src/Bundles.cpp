@@ -2011,8 +2011,9 @@ namespace HW::Bundles
         // ---- set up / pack up ----
         void PackUp(std::int32_t a_kind, bool a_quiet = false);
         float FlatR(std::int32_t a_kind);   // 0.37.3 (below)
-        constexpr float kClearRMax = 1044.0f + 100.0f;  // + the clearing margin (below)  // the large foundation's cleared disk (a pack-up restores at least this far)
+        constexpr float kClearRMax = 1044.0f + 100.0f + 192.0f + 320.0f;  // + the clearing margin (below)  // the large foundation's cleared disk (a pack-up restores at least this far)
         float ClearR(std::int32_t a_kind);
+        float CampGrassAndClearR(std::int32_t a_kind) { const auto& s = Settings::Get(); return std::max(ClearR(a_kind) + s.objectClearMarginUnits, FlatR(a_kind) + s.bundleRampUnits) + 320.0f; }
         float             g_clearedR = 0.0f;  // 0.37.4: what the basic camp has cleared so far (a disk radius incl. the margin; 0 = not known, as after a load)
         clock::time_point g_keepUntil{}, g_keepNext{};  // GroundKeep (below RefitCamp)
         void StowTrunk(bool a_empty);
@@ -2373,7 +2374,7 @@ namespace HW::Bundles
             // Clear first, so the new pieces are never caught by it (run-time refs are never cleared anyway).
             // 0.42.0: indoors nothing is cleared, levelled or mowed (a cave's rocks are its walls)
             if (s.clearObjects && !indoors) {
-                c.flora = Ground::ClearObjects(c.center, ClearR(a_kind) + s.objectClearMarginUnits, groundZ - 512.0f, groundZ + 700.0f, s.maxClearObjectUnits, s.clearLooseItems,
+                c.flora = Ground::ClearObjects(c.center, CampGrassAndClearR(a_kind), groundZ - 900.0f, groundZ + 900.0f, s.maxClearObjectUnits, s.clearLooseItems,
                     nullptr);
             }
             bool leveled = false, grass = false;
@@ -2395,11 +2396,11 @@ namespace HW::Bundles
                     }
                 }
                 if (s.clearGrass) {
-                    grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, ClearR(a_kind) + s.objectClearMarginUnits, c.stroke, false);  // 0.37.4: the same disk as the objects
+                    grass = SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, CampGrassAndClearR(a_kind), c.stroke, false);  // 0.54.0: full camp + outer ring + ramp + perimeter buffer
                 }
             }
             if (a_kind == kNeutral) {
-                g_clearedR = ClearR(a_kind) + s.objectClearMarginUnits;
+                g_clearedR = CampGrassAndClearR(a_kind);
                 g_keepUntil = clock::now() + 150s, g_keepNext = clock::now() + 4s;
             }
             if (a_kind == kNeutral && !indoors) {
@@ -2411,7 +2412,7 @@ namespace HW::Bundles
                     if (c.stroke) {
                         SkyBuild::Terrain::QueueRestore(c.stroke);
                         if (grass) {
-                            SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, ClearR(a_kind) + s.objectClearMarginUnits, c.stroke, true);
+                            SkyBuild::Terrain::PaintGrass(ws, center.x, center.y, CampGrassAndClearR(a_kind), c.stroke, true);
                         }
                     }
                     logger::info("{}: refused by the foundation check; {} cleared ref(s) enabled again ({} unloaded), ground and grass restored", d.id, c.flora.size() - later.size(),

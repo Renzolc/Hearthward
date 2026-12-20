@@ -852,41 +852,162 @@
 
         // ---- Q1 Orphans of the Pack ----
         float PupDistance() { return (g_q.pupFeeds <= 0 ? 25.0f : g_q.pupFeeds == 1 ? 15.0f : 8.0f) * kUnitsPerM; }  // 0.53.1: was 50/25/10 m
-        // 0.53.8: a camp wolf that is not walking with you stays near its spot at the camp (the den, or the tree line while it is still
-        // wary). If it strays past the leash radius it is put back there; the camp is the anchor, not the player, even when you are away.
-        constexpr float kWolfLeash = 900.0f;  // ~13 m
+        // 0.54.0: Soft runtime integration with A Dog's Life (ADogsLife.esp) — zero hard master.
+        // Registers Hearthward's wolf companion base/race/voice into A Dog's Life's official extension lists
+        // (ADLFormAdditionalDogs, ADLFormDogTypes, ADLFormExtraVoices, ADLFormRaces, ADLKeywordDogCompanion).
+        // Only grants the vanilla recruit faction (0x0009A7B2) & affinity once Orphans of the Pack reaches stage >= 100
+        // so A Dog's Life never interferes with early quest phases.
+        void SettleWolf(bool a_follow);
+        bool IsManagedByADogsLife(RE::Actor* a_wolf)
+        {
+            if (!a_wolf) {
+                return false;
+            }
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (!dh || !::HW::Integrations::LookupModByName(dh, "ADogsLife.esp")) {
+                return false;
+            }
+            auto* curFac = ::HW::Integrations::LookupForm<RE::TESFaction>(dh, 0x00AA16u, "ADogsLife.esp");  // ADLCurrentDogFaction
+            return curFac && a_wolf->IsInFaction(curFac);
+        }
+        void SyncWolfWithADogsLife(RE::Actor* a_wolf)
+        {
+            static bool listsWired = false;
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (!dh || !::HW::Integrations::LookupModByName(dh, "ADogsLife.esp")) {
+                return;
+            }
+            auto* addDogs = ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, 0x149AB1u, "ADogsLife.esp");   // ADLFormAdditionalDogs
+            auto* dogTypes = ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, 0x130594u, "ADogsLife.esp");  // ADLFormDogTypes
+            auto* extraVoices = ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, 0x1D7741u, "ADogsLife.esp"); // ADLFormExtraVoices
+            auto* adlRaces = ::HW::Integrations::LookupForm<RE::BGSListForm>(dh, 0x19AAFCu, "ADogsLife.esp");  // ADLFormRaces
+            auto* dogKw = ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, 0x158DB2u, "ADogsLife.esp");      // ADLKeywordDogCompanion
+            if (!listsWired) {
+                listsWired = true;
+                auto addUnique = [](RE::BGSListForm* list, RE::TESForm* form) {
+                    if (!list || !form) {
+                        return;
+                    }
+                    if (!list->HasForm(form)) {
+                        list->AddForm(form);
+                    }
+                };
+                for (auto* base : { a_wolf ? a_wolf->GetActorBase() : nullptr, WolfMateBase() }) {
+                    if (!base) {
+                        continue;
+                    }
+                    addUnique(addDogs, base);
+                    addUnique(dogTypes, base);
+                    if (auto* vt = base->voiceType) {
+                        addUnique(extraVoices, vt);
+                    }
+                    if (auto* rc = base->race) {
+                        addUnique(adlRaces, rc);
+                    }
+                    if (dogKw) {
+                        base->AddKeyword(dogKw);
+                    }
+                }
+                logger::info("Camp wolf: registered with A Dog's Life extension lists (ADogsLife.esp)");
+            }
+            if (a_wolf) {
+                // 0.54.0: Friendly dog factions & horse safety — never attack horses (vanilla or A Horse's Life)
+                a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kAggression, 0.0f);  // Unaggressive
+                a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kAssistance, 1.0f);  // Helps Allies
+                if (auto* avBase = a_wolf->GetActorBase()) {
+                    for (auto& rank : avBase->factions) {
+                        if (rank.faction && (rank.faction->GetFormID() == 0x00028E9Bu || rank.faction->GetFormID() == 0x00043599u)) {
+                            rank.rank = -1;  // neutralize WolfFaction & PredatorFaction
+                        }
+                    }
+                }
+                for (const RE::FormID fid : { 0x00000DB1u, 0x00028E9Fu, 0x00068D78u }) {  // PlayerFaction, HorseFaction, PlayerHorseFaction
+                    if (auto* fac = RE::TESForm::LookupByID<RE::TESFaction>(fid); fac && !a_wolf->IsInFaction(fac)) {
+                        a_wolf->AddToFaction(fac, 0);
+                    }
+                }
+                // Soft runtime ally with A Horse's Life horse factions when installed
+                if (::HW::Integrations::LookupModByName(dh, "AHorsesLife.esp")) {
+                    for (const auto* edid : { "AHLCurrentHorsesFaction", "AHLWildHorseFaction" }) {
+                        if (auto* fac = RE::TESForm::LookupByEditorID<RE::TESFaction>(edid); fac && !a_wolf->IsInFaction(fac)) {
+                            a_wolf->AddToFaction(fac, 0);
+                        }
+                    }
+                }
+                if (g_q.stage[1] >= 100) {
+                    if (auto* recruitFac = RE::TESForm::LookupByID<RE::TESFaction>(0x0009A7B2u)) {
+                        if (!a_wolf->IsInFaction(recruitFac)) {
+                            a_wolf->AddToFaction(recruitFac, 0);
+                        }
+                    }
+                    if (auto* rel = RE::BGSRelationship::GetRelationship(a_wolf->GetActorBase(), RE::PlayerCharacter::GetSingleton()->GetActorBase())) {
+                        if (rel->level.get() < RE::BGSRelationship::RELATIONSHIP_LEVEL::kConfidant) {
+                            rel->level = RE::BGSRelationship::RELATIONSHIP_LEVEL::kConfidant;
+                        }
+                    }
+                }
+            }
+        }
+        // 0.54.0: keep the camp wolf stationary at its quest spot (tree line at stage 10, Dog bed or camp hearth at stage 30+)
+        // unless A Dog's Life is actively managing it (ADLCurrentDogFaction) after Orphans of the Pack completes.
+        constexpr float kWolfLeash = 60.0f;
         void KeepWolfNearCamp(RE::Actor* a_wolf)
         {
             auto& c = g_camps[LKind()];
-            if (!a_wolf || g_hunter.wolfFollow || !c.active || g_q.stage[1] < 10 || !a_wolf->Is3DLoaded()) {
+            if (!a_wolf || !c.active || g_q.stage[1] < 10 || !a_wolf->Is3DLoaded()) {
+                return;
+            }
+            SyncWolfWithADogsLife(a_wolf);
+            if (g_q.stage[1] == 50) {
+                SettleWolf(false);  // 0.54.0: auto-complete saves stuck at legacy follow-vs-stay stage 50
+                return;
+            }
+            // Always abort combat if target is any horse (vanilla or A Horse's Life)
+            if (a_wolf->IsInCombat()) {
+                if (auto tgt = a_wolf->GetActorRuntimeData().currentCombatTarget.get()) {
+                    const auto* horseKw = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00026110u);  // ActorTypeHorse
+                    const auto* horseFac = RE::TESForm::LookupByID<RE::TESFaction>(0x00028E9Fu);
+                    const auto* pHorseFac = RE::TESForm::LookupByID<RE::TESFaction>(0x00068D78u);
+                    if ((horseKw && tgt->HasKeyword(horseKw)) || (horseFac && tgt->IsInFaction(horseFac)) || (pHorseFac && tgt->IsInFaction(pHorseFac))) {
+                        a_wolf->StopCombat();
+                        tgt->StopCombat();
+                    }
+                }
+            }
+            if (g_q.stage[1] >= 100 && IsManagedByADogsLife(a_wolf)) {
+                if (a_wolf->AsActorValueOwner()->GetActorValue(RE::ActorValue::kSpeedMult) < 50.0f) {
+                    a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kSpeedMult, 100.0f);
+                }
                 return;
             }
             RE::NiPoint3 home;
-            if (g_q.stage[1] < 20) {  // still wary: its tree-line spot
+            if (g_q.stage[1] < 20) {  // stage 10: stationary near camp tree line
                 const float a = c.heading + std::numbers::pi_v<float> * 0.5f;
                 home = Toward(c.center, a + 0.4f * static_cast<float>(g_q.pupFeeds), PupDistance());
                 if (!GroundAt(home.x, home.y, c.groundZ, home.z)) {
                     home.z = c.groundZ;
                 }
-            } else {
-                home = CampPoint(-120.0f, 200.0f);
+            } else if (!Arrange::DogBedPos(home)) {  // stage 30+: rest directly on built Dog bed, else hearthside spot
+                home = CampPoint(-135.0f, 165.0f);
             }
             const auto p = a_wolf->GetPosition();
             if (a_wolf->GetParentCell() && a_wolf->GetParentCell()->IsInteriorCell() && c.center.GetDistance(p) > 20000.0f) {
-                return;  // somewhere else entirely (an interior): left alone
-            }
-            const float d = Dist2D(p, home);
-            if (d <= kWolfLeash) {
                 return;
             }
             if (a_wolf->IsInCombat()) {
                 a_wolf->StopCombat();
             }
+            a_wolf->AsActorValueOwner()->SetActorValue(RE::ActorValue::kSpeedMult, 0.0f);
+            a_wolf->StopMoving(0.0f);
+            const float d = Dist2D(p, home);
+            if (d <= kWolfLeash) {
+                return;
+            }
             a_wolf->SetPosition(home, true);
             a_wolf->EvaluatePackage(true, true);
             static int logged = 0;
             if (logged++ < 20) {
-                logger::info("Camp wolf: {:08X} was {:.0f} from its spot at the camp; brought back", a_wolf->GetFormID(), d);
+                logger::info("Camp wolf: {:08X} anchored stationary at camp ({:.0f} u from spot)", a_wolf->GetFormID(), d);
             }
         }
         float WolfScale()
@@ -965,8 +1086,8 @@
         }
         void WolfGrown()
         {
-            Notify("The wolf is fully grown.");
-            Advance(1, 50);
+            Notify("The wolf is fully grown and belongs to your pack.");
+            SettleWolf(false);
         }
         void FeedWolf()
         {
@@ -1057,10 +1178,8 @@
                 }
             }
             PublishLedger();
-            Notify(std::string(g_hunter.wolfFollow ? "The wolf walks with you." : "The wolf keeps the camp.") +
-                   (WolfMateBase() ? " It is your companion now: talk to it to have it follow you, wait, carry things or go back to camp, and to give it a name."
-                                   : " It can walk with you as your companion.") +
-                   " Use the Hunter's Totem to carve its tier: then the gentle animals of Skyrim will not run from you.");
+            SyncWolfWithADogsLife(LiveActor(g_hunter.wolfRef));
+            Notify("The wolf is grown and bonded to your camp. Build a Dog bed for it to rest on, or talk to it with A Dog's Life for full companion commands.");
         }
         // 0.52.0: Pack Bond (+50 Health, +0.25 attack damage on the camp wolf while you were rested) is retired. A save that has it
         // applied right now takes it back once; the wolf itself stays.
@@ -3140,13 +3259,7 @@
             if ((g_q.stage[1] == 10 || g_q.stage[1] == 40) && LiveActor(g_hunter.wolfRef)) {
                 add("Feed the wolf", [] { FeedWolf(); });
             }
-            if (g_q.stage[1] == 50) {
-                add("Wolf: keep the camp", [] { SettleWolf(false); });
-                add("Wolf: walk with me", [] { SettleWolf(true); });  // 0.53.7
-            }
-            if (g_q.stage[1] >= 100 && LiveActor(g_hunter.wolfRef)) {  // 0.53.7 the companion: follow or stay, any time
-                add(g_hunter.wolfFollow ? "Wolf: stay at camp" : "Wolf: walk with me", [] { SetWolfFollow(!g_hunter.wolfFollow); });
-            }
+            // 0.54.0: follow-vs-stay choice removed; once grown, A Dog's Life manages companion behavior directly
             if (g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)) {
                 add("Call the wolf", [] { CallWolf(); });
             }
@@ -3181,13 +3294,7 @@
             if ((g_q.stage[1] == 10 || g_q.stage[1] == 40) && LiveActor(g_hunter.wolfRef)) {
                 add("Feed the wolf", [] { FeedWolf(); });
             }
-            if (g_q.stage[1] == 50) {
-                add("Wolf: keep the camp", [] { SettleWolf(false); });
-                add("Wolf: walk with me", [] { SettleWolf(true); });  // 0.53.7
-            }
-            if (g_q.stage[1] >= 100 && LiveActor(g_hunter.wolfRef)) {  // 0.53.7 the companion: follow or stay, any time
-                add(g_hunter.wolfFollow ? "Wolf: stay at camp" : "Wolf: walk with me", [] { SetWolfFollow(!g_hunter.wolfFollow); });
-            }
+            // 0.54.0: follow-vs-stay choice removed; once grown, A Dog's Life manages companion behavior directly
             if (labels.size() < 5 && g_q.stage[1] >= 40 && LiveActor(g_hunter.wolfRef)) {
                 add("Call the wolf", [] { CallWolf(); });
             }

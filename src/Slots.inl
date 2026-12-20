@@ -109,7 +109,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "platform", "on the left of the camp", { "Wooden platform", "Wooden platform, open", "Stone platform" }, { { -520, 120, 90 } } },
         { "storage", "left of the fire, then by the workbench", { "Storage chest", "Hunter's chest", "Caravan trunk", "Chest of drawers", "Supplies chest" }, { { -190, 110, 90 }, { -230, -30, 90 }, { 330, 170, 270 } } },
         { "cooking", "over the fire", { "Cooking pot" }, { { 0, -48, 0 } } },  // 0.37.1: the cooking spit straddles the fire, roasts over the flames
-        { "woodpile", "beside the fire", { "Firewood pile" }, { { -120, 30 } } },
+        { "woodpile", "outer ring (WNW 284°)", { "Firewood pile" }, { { -776, 194, 104 } } },
         { "trophy board", "by the workbench", { "Trophy board" }, { { 330, -120 } } },
         { "totem", "beside the trophy board", { "Cat's Eye totem" }, { { 385, 60, 0 } } },  // 0.37.1: a carved totem on the ground (was a wall trophy)
         { "lights", "at the corners of the camp", { "Lantern", "Candle stand", "Brazier", "Standing brazier", "Lamp post", "Standing sconce", "Candelabra", "Tall candelabra", "Fire bowl", "Windhelm brazier" }, { { -330, -300, 0 }, { 330, -300, 0 }, { -380, 300, 0 }, { 380, 300, 0 } } },
@@ -117,29 +117,31 @@ const std::vector<SlotGroup>& SlotGroups()
         { "table", "on the left, by the storage", { "Rough table", "Square table", "Round table", "Fine table", "Noble table", "Long hall table" }, { { -420, -120, 90 } } },
         { "shelf", "behind the storage", { "Rough shelf", "Common shelf", "Fine shelf", "Noble shelf" }, { { -330, 240, 90 } } },
         { "decor", "around the camp", { "Crate", "Planter", "Banner post", "Imperial banner", "Stormcloak banner" }, { { -480, -330 }, { 480, -330 }, { -150, 480 } } },
-        { "hitching post", "at the edge of the camp", { "Hitching post" }, { { -560, -500, 45 } } },
+        { "hitching post", "south-east approach (SSE 152°)", { "Hitching post" }, { { 357, -671, 332 } } },
         // the crafting stations, each its own spot in a ring around the camp
-        { "tanning rack", "back left", { "Tanning rack" }, { { -450, 320 } } },
-        { "drying rack", "on the left", { "Drying rack" }, { { -620, 60, 90 } } },
+        { "tanning rack", "outer ring (ENE 54°)", { "Tanning rack" }, { { 647, 470, 234 } } },
+        { "drying rack", "outer ring (NW 306°)", { "Drying rack" }, { { -647, 470, 126 } } },
         { "grindstone", "front left", { "Grindstone" }, { { -560, -160 } } },
         { "smithing workbench", "front right", { "Workbench" }, { { 560, -160 } } },
         { "anvil", "on the right", { "Anvil" }, { { 620, 60, 270 } } },
-        { "smelter", "back right", { "Smelter" }, { { 640, 320 } } },
-        { "alchemy lab", "at the back, left", { "Alchemy lab" }, { { -260, 560 } } },
+        { "smelter", "outer ring (E 78°)", { "Smelter" }, { { 783, 166, 258 } } },
+        { "alchemy lab", "at the back, left", { "Alchemy lab" }, { { -240, 310 } } },
         { "arcane enchanter", "at the back, right", { "Arcane enchanter" }, { { 260, 560 } } },
         { "arcane altar", "at the back", { "Arcane altar" }, { { 0, 640, 180 } } },
-        { "blood chalice", "back left corner", { "Blood chalice" }, { { -480, 560 } } },
+        { "blood chalice", "back left corner", { "Blood chalice" }, { { -280, 220 } } },
         { "fletching bench", "front left corner", { "Fletching bench" }, { { -640, -420 } } },
         { "bow rack", "on the far left", { "Bow rack" }, { { -760, -200 } } },
         { "weapon rack", "front right corner", { "Weapon rack" }, { { 700, -420 } } },
-        { "training dummy", "in front of the camp, left of the foundation's stairs", { "Training dummy" }, { { -420, -720, 0 } } },  // 0.37.0: was (0,-700), on the stairs
+        { "training dummy", "outer ring (ESE 118°)", { "Training dummy" }, { { 706, -376, 298 } } },  // 0.37.0: was (0,-700), on the stairs
         // add-ons
         // 0.36.3: a bubble ward over the whole camp; one at a time (0.37.3: as wide as the foundation; the old Lesser / Greater labels stay for saved pieces)
         { "ward bubble", "around the whole camp", { "Lesser ward bubble", "Ward bubble", "Greater ward bubble" }, { { 0, 0, 0 } } },
-        { "ward totem", "back right corner", { "Ward totem" }, { { 560, 560 } } },
+        { "ward totem", "north totem arc (N 0°)", { "Ward totem" }, { { 0, 780, 180 } } },
+        { "wayfarer totem", "north totem arc (NE 28°)", { "Wayfarer totem" }, { { 366, 689, 208 } } },
+        { "dog bed", "beside the hearth", { "Dog bed" }, { { -135, 165, 35 } } },
         { "lair heart", "behind the shelter", { "Heart of Mercy", "Heart of Stone", "Heart of Sigils", "Tonal Heart", "Heart of Flame", "Heart of Veils" }, { { 120, 480, 180 } } },
         // a base (camp rank III and up): halls, the palisade, walls, a gate, towers and the keep
-        { "halls", "behind the camp, then either side", { "Large Imperial tent (hall)", "Large Nordic tent (hall)" }, { { 0, 1150, 180 }, { -1150, 500 }, { 1150, 500 } } },
+        { "halls", "behind the north totem arc, then either side", { "Large Imperial tent (hall)", "Large Nordic tent (hall)" }, { { 0, 1650, 180 }, { -1350, 500 }, { 1350, 500 } } },
         { "fence", "a ring around the camp", { "Plank fence", "Woven fence", "Stake fence" }, SlotRing(1500.0f, 12, 0.0f, true) },
         { "stakes", "outside the fence", { "Stake" }, SlotRing(1800.0f, 12, 15.0f, false) },
         { "walls", "the outer ring", { "Imperial wall", "Stockade wall", "Stockade corner", "Timber wall" }, SlotRing(2600.0f, 12, 0.0f, true) },
@@ -150,24 +152,24 @@ const std::vector<SlotGroup>& SlotGroups()
         { "long bench", "in front of the fire", { "Noble bench" }, { { 0, -420, 0 } } },  // 0.37.2: 238 wide, so on its own spot (a bench of any other tier fits the seats)
         // 0.37.3 (appended)
         { "fire pit", "around the campfire", { "Stone fire pit" }, { { 0, -60, 0 } } },  // snapped to the campfire itself (Slots.inl SlotBuild), fixed
-        { "chopping block", "left of the camp, off the stairs", { "Wood chopping block" }, { { -644, -91, 305 } } },  // 0.53.18: was { 250, -590, 200 } (front right: its log pile reached the stairs' cheek, and inside a Medium or Large foundation's wall); now the Small ring's angle (262), same turn relative to it
+        { "chopping block", "outer ring (W 262°)", { "Wood chopping block" }, { { -792, -111, 82 } } },  // 0.53.18: was { 250, -590, 200 } (front right: its log pile reached the stairs' cheek, and inside a Medium or Large foundation's wall); now the Small ring's angle (262), same turn relative to it
         // 0.38.0 (appended): the Alchemy totem beside the alchemy lab, and the garden planters in a row down the right of the camp (a small
         // and a large planter share the row: three spots, either kind in each; the large one lies along the row)
-        { "alchemy totem", "beside the alchemy lab", { "Alchemy totem" }, { { -400, 690, 0 } } },
+        { "alchemy totem", "retired (replaced by Runic Ward Totem)", { "Alchemy totem" }, { { -1450, 900, 0 } } },
         { "planters", "down the right of the camp", { "Garden planter", "Large garden planter" }, { { 860, -280, 90 }, { 860, 40, 90 }, { 860, 360, 90 } } },
         // 0.40.0 (appended): the Route Planning Table by the hitching post, where the horse waits
         { "route table", "by the hitching post", { "Route planning table" }, { { -900, -560, 90 } } },
         // 0.41.0 (appended): the camp well, out on the left of the camp past the drying rack
-        { "well", "out on the left of the camp", { "Camp well" }, { { -1000, 280, 90 } } },
+        { "well", "south-west approach (SSW 208°)", { "Camp well" }, { { -357, -671, 28 } } },
         // 0.50.0 (appended): the Wintersun camp shrines out on the right behind the planters, each facing the fire, and the prayer mat
         // laid in front of the first shrine, its length toward it (src/Shrines.cpp: praying while you stand on it multiplies the favor)
         { "shrines", "out on the right, behind the planters", { "Shrine of Akatosh", "Shrine of Arkay", "Shrine of Dibella", "Shrine of Julianos", "Shrine of Kynareth", "Shrine of Mara", "Shrine of Stendarr", "Shrine of Talos", "Shrine of Zenithar", "Shrine of Azura", "Shrine of Molag Bal", "Shrine of Malacath", "Shrine of Sanguine", "Shrine of Peryite", "Shrine of Hircine", "Shrine of Jyggalag", "Shrine of Namira", "Shrine of Sheogorath", "Shrine of Vaermina", "Shrine of Hermaeus Mora", "Shrine of Shor", "Shrine of Sithis", "Shrine of Trinimac", "Shrine of Magnus", "Shrine of Mannimarco", "Shrine of Phynaster", "Shrine of Xarxes", "Shrine of Syrabane", "Shrine of Satakal", "Shrine of the HoonDing", "Shrine of Tall Papa", "Shrine of Morwha", "Shrine of Leki", "Shrine of Sai", "Shrine of the Old Ways", "Shrine of Baan Dar", "Shrine of Rajhin", "Shrine of Riddle'Thar", "Shrine of Ebonarm", "Shrine of Jephre", "Shrine of the Magna-Ge" },
             { { 820, 720 }, { 1060, 560 }, { 580, 940 } } },
         { "prayer mat", "in front of the first shrine", { "Prayer mat" }, { { 700, 615 } } },
         // 0.51.0 (appended): the camp Missive Board beside the trophy board, its face to the fire (src/Missives.cpp)
-        { "missive board", "beside the trophy board", { "Missive board" }, { { 580, -190 } } },
+        { "missive board", "outer ring (SE 134°)", { "Missive board" }, { { 575, -556, 314 } } },
         // 0.53.4 (appended): the camp wayshrine, on the outer ring (src/RingSlotMath.h); this spot only where there is no foundation
-        { "wayshrine", "on the camp's outer ring, front left", { "Camp wayshrine" }, { { -620, -420 } } },
+        { "wayshrine", "outer ring (SW 234°)", { "Camp wayshrine" }, { { -647, -470, 54 } } },
     };
     return g;
 }
@@ -836,7 +838,7 @@ bool IsRetiredPiece(std::uint16_t a_piece)
 {
     static constexpr std::string_view kRetired[] = { "Plank floor", "Plank floor, worn", "Wooden platform", "Wooden platform, open", "Stone platform", "Hide lean-to",
                                                           "Trophy board",
-                                                          "Cat's Eye totem" };  // 0.53.17: the completed Hunter's Totem grants its night sight  // 0.53.0: the pelt offerings are gone (the Hunter's Totem holds the Ledger)
+                                                          "Cat's Eye totem", "Alchemy totem" };  // 0.53.17: the completed Hunter's Totem grants its night sight  // 0.53.0: the pelt offerings are gone (the Hunter's Totem holds the Ledger)
     return IsCat(a_piece) && std::ranges::find(kRetired, std::string_view(Catalog::kPieces[a_piece].label)) != std::end(kRetired);
 }
 clock::time_point g_retiredAt{};

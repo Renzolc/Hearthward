@@ -610,6 +610,13 @@ void LiveFollow(RE::PlayerCharacter* a_player)
     // a leaning piece's low edge would sink: lift it by its half width times the lean
     const float  lift = leans ? halfW * std::sin(std::max(std::abs(tilt.x), std::abs(tilt.y))) * 0.5f : 0.0f;
     RE::NiPoint3 want{ x, y, rests ? sz + bo + g_held.raise + lift : holdZ };
+    // 0.54.0 Manual deck lock: clamp manually placed camp pieces strictly inside the active foundation deck
+    if (const auto fit = g_free.find(g_held.ref); fit != g_free.end()) {
+        float topZ = 0.0f;
+        if (FoundDeckClamp(fit->second.spot.owner, want.x, want.y, topZ)) {
+            want.z = topZ + bo;
+        }
+    }
     bool         snapped = false;
     if (rests && st.arrangeEdgeSnap && !g_live.snap) {
         snapped = EdgeSnapNear(r, want, yaw);

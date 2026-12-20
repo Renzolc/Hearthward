@@ -2500,3 +2500,23 @@ void FoundRevert()
     g_fireTurn.clear();
     g_spitTurn.clear();
 }
+
+// 0.54.0: clamp manually placed camp pieces strictly inside the active foundation deck
+bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ)
+{
+    const auto fi = g_found.find(a_owner);
+    if (fi == g_found.end() || !fi->second.up) {
+        return false;
+    }
+    const auto& s = fi->second;
+    const float maxR = std::max(80.0f, FM::Radius(s.tier) - 36.0f);
+    const float dx = a_x - s.center.x;
+    const float dy = a_y - s.center.y;
+    const float d = std::hypot(dx, dy);
+    if (d > maxR && d > 1e-3f) {
+        a_x = s.center.x + dx * (maxR / d);
+        a_y = s.center.y + dy * (maxR / d);
+    }
+    a_topZ = s.center.z + s.top;
+    return true;
+}

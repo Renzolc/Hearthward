@@ -59,6 +59,7 @@ namespace HW::Arrange
     void GiveGuideOnce();                      // 0.37.2: ask for the Camper's Guide (given once, on the next tick)
     bool IsArranged(RE::FormID a_ref);         // moved by the player (the snap pass leaves it alone)
     bool Holding();
+    bool DogBedPos(RE::NiPoint3& a_out);
     std::int32_t ResetWithin(const RE::NiPoint3& a_center, float a_radius);
     bool PrayerMatUnder(const RE::NiPoint3& a_pos);
     // 0.51.0: the form a catalog piece id names (kHW Hearthward.esp, kWS Wintersun, kMS the Missives board base found at run time, else

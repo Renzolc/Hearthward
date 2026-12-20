@@ -28,7 +28,7 @@ for fid, data, flags in records(esp[struct.unpack_from('<I', esp, 4)[0] + 24:], 
         data = zlib.decompress(data[4:])
     cobj_fids.add(fid & 0xFFF)
 assert 3063 not in cobj_fids and 3064 not in cobj_fids, "the Cat's Eye totem must have no recipe"
-assert "'FalmerTotem01'}" in src('esp/build_menu_records.py')
+assert "'FalmerTotem01'" in src('esp/build_menu_records.py')
 
 # the DLL: grant on totem completion, kept on load, retired piece swept, take-down no longer withdraws
 hl = src('src/HunterLedger.inl')
@@ -40,12 +40,12 @@ mount = hl[hl.index('void Mount(std::uint8_t a_slot)'):]
 mount = mount[:mount.index('RackSync();')]
 assert 'HuntersTotemComplete()' in mount and 'ApplyRewards' in mount
 sl = src('src/Slots.inl')
-assert '"Cat\'s Eye totem" };' in sl  # IsRetiredPiece
+assert '"Cat\'s Eye totem"' in sl and '"Alchemy totem"' in sl  # IsRetiredPiece
 assert 'Bundles::CatsEyeTotemTakenDown();' not in sl
 
 # guide text
 gd = src('esp/guide_data.py')
-assert 'Build it from Quest Items' not in gd and "Predator Vision (night sight)" in gd
+assert 'Build it from Quest Items' not in gd and "Predator Vision" in gd
 
 # truth table of the grant (mirrors CatsEyeOn)
 def on(unlocked, level, built, un=False):

@@ -24,9 +24,9 @@ namespace HW::TotemSlot
     constexpr float kFootOff = (kBackY - kFrontY) * 0.5f;  // that circle's centre past the origin, outward
     // 0.53.3 (Renzo: "move the totem here", out in the grass in front of the foundation, beside the steps): a few metres out from the wall
     // on every size (0.53.0 left the medium and large camps' totem 60 and 30 from the wall, against it)
-    constexpr float kWallGap[3] = { 240.0f, 220.0f, 220.0f };  // past the outer wall, by foundation size
-    constexpr float kPreferDeg = 142.0f;       // front right: 38 degrees round from the stairs (yaw 180), on the hitching post's side
-    constexpr float kFromStairs = -38.0f;      // the same angle, kept when the stairs had to turn
+    constexpr float kWallGap[3] = { 240.0f, 220.0f, 175.0f };  // past the outer wall, by foundation size
+    constexpr float kPreferDeg = 332.0f;       // 0.54.0 north totem arc (NW 332°, flanking Runic Ward at 0° and Wayfarer at 28°)
+    constexpr float kFromStairs = 152.0f;      // 332 - 180: stays on the north totem arc when stairs rotate
     constexpr float kMinClear = 30.0f;         // between the footprint and any other piece's circle
     constexpr float kStep = 4.0f;              // the search round the camp when the preferred angle is taken
     constexpr float kOuterPad = 4.0f;          // the plinth's outer wall is the radius + 4 (Plinth::OuterRadius)

@@ -91,7 +91,7 @@
 // the camp is packed. Taking a planter down (or swapping it out) gives back what was planted, and the yield if it was ripe.
 
 constexpr RE::FormID    kBrewMarkId = 0xE6D;              // HW_CampBrewMark (MGEF)
-constexpr RE::FormID    kAlchemyTotemBase = 0x0ACAFF;     // Skyrim.esm HagravenDeadSkeeverPole01 (STAT)
+constexpr RE::FormID    kAlchemyTotemBase = 0x00BD06E;    // Runic Ward Totem (replaces retired Alchemy totem)
 constexpr float         kSmallPlanterScale = 0.75f;       // the Solitude planter is 97 units tall; 73 at this scale
 constexpr std::uint32_t kGardenRecord = 'HWN1';           // 0.38.0 planted plots and their plant references
 constexpr std::uint32_t kGardenVersion = 2;               // 0.47.0 v2: + each plot's growing time, the soil's fertilizer (v1 still read)
@@ -114,7 +114,7 @@ std::uint16_t PieceByLabel(std::string_view a_label)
     }
     return kFormPiece;
 }
-bool IsTotemPiece(std::uint16_t a_piece) { return IsCat(a_piece) && std::string_view(Catalog::kPieces[a_piece].label) == "Alchemy totem"; }
+bool IsTotemPiece(std::uint16_t a_piece) { return IsCat(a_piece) && (std::string_view(Catalog::kPieces[a_piece].label) == "Ward totem" || std::string_view(Catalog::kPieces[a_piece].label) == "Runic ward totem"); }
 bool IsPlanterPiece(std::uint16_t a_piece)
 {
     if (!IsCat(a_piece)) {

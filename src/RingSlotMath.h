@@ -41,16 +41,22 @@ namespace HW::RingSlot
     // The anvil, smithing workbench, grindstone, weapon rack, bow rack, fletching bench, Missive board and blood chalice are back on their
     // own spots, as in 0.53.2.
     inline constexpr Entry kEntries[] = {
-        { "wayshrine", 222.0f, 120.0f },       // front left, across the steps from the totem (0.53.4 RuinsAltar 282 x 194; since 0.53.9 NocturnalBasin, about 59 x 53)
-        { "chopping block", 262.0f, 70.0f },   // left, with the firewood
-        { "woodpile", 290.0f, 60.0f },
-        { "drying rack", 326.0f, 110.0f },     // the hunter's racks at the back
-        { "tanning rack", 6.0f, 100.0f },
-        { "smelter", 46.0f, 110.0f },          // the open fire at the back right, off the wooden deck
-        { "training dummy", 92.0f, 60.0f },    // right, before the totem
+        // North Totem Arc (Hunting Totem at 332° via TotemSlotMath.h; Runic Ward at 0°; Wayfarer at 28°)
+        { "ward totem", 0.0f, 52.0f },          // due N centerpiece: Runic Ward Totem
+        { "wayfarer totem", 28.0f, 52.0f },     // NE north-arc: Wayfarer Totem
+        // East outer ring (54°..134°; Builder Workbench sits at 100° via BundleLayouts.h)
+        { "tanning rack", 54.0f, 80.0f },       // ENE
+        { "smelter", 78.0f, 95.0f },            // E
+        { "training dummy", 118.0f, 55.0f },    // ESE
+        { "missive board", 134.0f, 55.0f },     // SE
+        // West outer ring (234°..306°; Well at 208° SSW & Hitching Post at 152° SSE)
+        { "wayshrine", 234.0f, 75.0f },         // SW
+        { "chopping block", 262.0f, 65.0f },    // W
+        { "woodpile", 284.0f, 55.0f },          // WNW
+        { "drying rack", 306.0f, 85.0f },       // NW
     };
     // the groups 0.53.3 put on the ring that are on their own spots again (FoundReseat brings an existing camp's back)
-    inline constexpr const char* kRetired[] = { "missive board", "anvil", "blood chalice", "smithing workbench", "grindstone", "weapon rack", "bow rack", "fletching bench" };
+    inline constexpr const char* kRetired[] = { "anvil", "blood chalice", "smithing workbench", "grindstone", "weapon rack", "bow rack", "fletching bench" };
     inline bool WasOnRing(std::string_view a_group)
     {
         for (const auto* g : kRetired) {

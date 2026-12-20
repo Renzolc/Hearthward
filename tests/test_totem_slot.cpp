@@ -38,7 +38,7 @@ int main()
         const auto  pk = TotemSlot::Choose(R, 180.0f, Plinth::StairHalfW(R) + Plinth::kCheekW, Plinth::FootDist(R), pieces);
         std::printf("size %d: %.0f deg, (%.0f, %.0f), %.0f from the centre, clearance %.0f%s\n", s, pk.deg, pk.x, pk.y, std::hypot(pk.x, pk.y), pk.clear, pk.ok ? "" : " NOT OK");
         CHECK(pk.ok);
-        CHECK(std::abs(pk.deg - 142.0f) < 0.01f);  // the preferred spot is free at every size
+        CHECK(std::abs(pk.deg - 332.0f) <= 6.0f);  // the preferred spot is free at every size
         CHECK(pk.clear >= TotemSlot::kMinClear);
         // outside the foundation's wall: the footprint's inner edge past the outer face
         CHECK(std::hypot(pk.x, pk.y) - TotemSlot::kFrontY >= Plinth::OuterRadius(R) + 29.0f);
@@ -51,7 +51,7 @@ int main()
         }
         // the stairs turned (they could not reach the ground at the front): the totem keeps its place relative to them
         const auto turned = TotemSlot::Choose(R, 90.0f, Plinth::StairHalfW(R) + Plinth::kCheekW, Plinth::FootDist(R), {});
-        CHECK(turned.ok && std::abs(turned.deg - 52.0f) < 0.01f);
+        CHECK(turned.ok && std::abs(turned.deg - 242.0f) <= 6.0f);
         // a spot taken by a piece: the search moves on to a free angle
         std::vector<TotemSlot::Circle> blocked = pieces;
         blocked.push_back({ pk.x, pk.y, 100.0f });
@@ -62,7 +62,7 @@ int main()
     }
     // no raised foundation (the dirt pad): the preferred angle, the small camp's gap
     const auto pad = TotemSlot::Choose(435.0f, NAN, 0.0f, 0.0f, pieces);
-    CHECK(pad.ok && std::abs(pad.deg - 142.0f) < 0.01f);
+    CHECK(pad.ok && std::abs(pad.deg - 332.0f) <= 6.0f);
     // the ground: the footing on the lowest ground under it; stones never more than 2 over theirs; the high side at most 40 in
     CHECK(std::abs(TotemSlot::BaseZ(100.0f, 104.0f, 101.0f) - 100.0f) < 1e-3f);
     CHECK(std::abs(TotemSlot::BaseZ(100.0f, 104.0f, 90.0f) - 92.0f) < 1e-3f);

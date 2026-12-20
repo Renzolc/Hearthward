@@ -35,7 +35,7 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
              (0xF09, 0xF0F), (0xF16, 0xF1F), (0xF21, 0xF2F), (0xE08, 0xE0F), (0xDFA, 0xDFF), (0xD9A, 0xD9F), (0xFA9, 0xFAF),
              # 0.44.0: the foundation meshes' STATs. Unused in the built esp, in no esp/build_ids.json entry and named by no
              # generator or DLL source (0x8F8-0x8FF follows the cross tokens 0x8EE-0x8F7; 0xF52-0xF57 precedes the 0xF58 block)
-             (0x8F8, 0x8FF), (0xF52, 0xF57), (0xEDB, 0xEDB),
+             (0x8F8, 0x8FF), (0xF52, 0xF57), (0xEDB, 0xEDB), (0xBC0, 0xBC4), (0xCAF, 0xCAF), (0xDA5, 0xDA5), (0xF40, 0xF40),
              # 0.47.0: the lights, the new categories and the per-category take-downs. Unused in the built esp, in no esp/build_ids.json
              # entry and named by no generator or DLL source (tools: /workspace/hw0470/freeids.py); verify_ids.py still fails on any id
              # written twice.
@@ -143,7 +143,9 @@ RETIRED_RECIPES = {'HW_WardBubbleLesser', 'HW_WardBubbleGreater',
                    # 0.53.17: the Cat's Eye totem has no recipe: completing the Hunter's Totem (the Hunter's Path) grants its night
                    # sight. Its token, MISC and COBJ ids stay (catalog indices are saved); a built one is taken down with its materials
                    # refunded (src/Slots.inl RetiredSweep) and the power it gave is kept
-                   'FalmerTotem01'}
+                   'FalmerTotem01',
+                   # 0.54.0: the Alchemy totem is retired; the custom Runic Ward Totem handles both alchemy and ward unlocks
+                   'HagravenDeadSkeeverPole01'}
 # 0.47.0 (GGMA-196 #10): the pelt-covered foundations have no recipe (a saved one becomes the wood plank foundation of its size,
 # src/FoundationMath.h Migrate); their tokens stay in kFoundDefs
 RETIRED_FOUND_MATERIALS = {'Pelt-covered wood'}
@@ -165,7 +167,7 @@ FOLDER_OF = {'Bedroll': 'FurnRough', 'Cooking pot': 'Crafting', 'Firewood pile':
              # 0.47.0 (GGMA-196): the new layout
              'Tanning rack': 'Crafting', "Jarl's chair": 'FurnNoble', 'Long hall table': 'FurnNoble',          # #8, #11
              'Garden planter': 'Farming', 'Large garden planter': 'Farming',                                    # #8
-             'Route planning table': 'Camp', 'Training dummy': 'Camp', 'Stone fire pit': 'Camp', 'Hitching post': 'Camp', 'Camp well': 'Camp',
+             'Route planning table': 'Camp', 'Training dummy': 'Camp', 'Stone fire pit': 'Camp', 'Hitching post': 'Camp', 'Camp well': 'Camp', 'Wayfarer totem': 'Camp', 'Dog bed': 'Camp',
              'Bow rack': 'Decor', 'Weapon rack': 'Decor',                                                       # #13 (containers, but decor)
              'Ward bubble': 'Wards', 'Lesser ward bubble': 'Wards', 'Greater ward bubble': 'Wards', 'Ward totem': 'Wards',  # #7
              "Cat's Eye totem": 'Quest', 'Alchemy totem': 'Quest', 'Trophy board': 'Quest', 'Missive board': 'Quest', 'Camp wayshrine': 'Quest', 'Blood chalice': 'Quest',  # #9
@@ -195,7 +197,9 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'WallMountedSabreCat01': ('Clutter\\DeadAnimals\\WallMountedSabreCat01.nif', [-28, -54, -37, 28, 0, 37]),
               'RuinsAltar': ('Clutter\\Ruins\\Ruins_Altar01.nif', [-141, -97, -50, 141, 97, 41]),
               # 0.34.0 the Ward totem and the Lair Hearts (vanilla statics)
-              'SOVStoneTotem01': ('Architecture\\Sovengarde\\SOVStoneTotem01.nif', [-100, -49, 0, 100, 49, 575]),
+              'SOVStoneTotem01': ('Renzo\\Hearthward\\RunicWardTotem.nif', [-34, -34, 0, 34, 34, 215]),
+              'HW_WayfarerTotem': ('Renzo\\Hearthward\\WayfarerTotem.nif', [-30, -30, 0, 30, 49, 192]),
+              'WRRug01': ('Clutter\\Common\\Rug01.nif', [-48, -32, 0, 48, 32, 8]),
               'RiftenTempleofMaraBowl01': ('Architecture\\Riften\\Clutter\\RiftenTempleofMaraBowl01.nif', [-39, -35, -1, 39, 35, 87]),
               'GiantObeliskBlue04': ('Clutter\\Giant\\GiantObeliskBlue04.nif', [-35, -45, -14, 56, 43, 122]),
               'SoulGemHolderWithStand': ('Clutter\\SoulGem\\SoulGemHolderStand01.nif', [-7, -7, 0, 7, 7, 64]),
@@ -539,6 +543,10 @@ def records(B):
     # Custom Nordic Campfire Hearth (tools/art/camp_models.py): 1:1 scale carved stone ring, iron band, ember bed
     cf_hearth = get('STAT:HW_CampfireHearth')
     out['STAT'].append(B.stat(cf_hearth, 'HW_CampfireHearth', 'Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 22]))
+    rw_totem = get('STAT:HW_RunicWardTotem')
+    out['STAT'].append(B.stat(rw_totem, 'HW_RunicWardTotem', 'Renzo\\Hearthward\\RunicWardTotem.nif', [-34, -34, 0, 34, 34, 215]))
+    wf_totem = get('STAT:HW_WayfarerTotem')
+    out['STAT'].append(B.stat(wf_totem, 'HW_WayfarerTotem', 'Renzo\\Hearthward\\WayfarerTotem.nif', [-30, -30, 0, 30, 49, 192]))
     # 0.48.0 (GGMA-197 #7): HW_CatsEyeFallback (GLOB): the Cat's Eye Night Eye (0xF15, a MagicNightEye effect) applies only while it is 1.
     # The DLL sets it to 1 only when Predator Vision is not loaded: a second MagicNightEye effect dispels Predator Vision's own
     # dispel-check effect, which switches its vision off.
@@ -595,7 +603,9 @@ def records(B):
     lines += [f'constexpr std::uint32_t kCatsEyeFallbackGlob = 0x{g_cefb:03X};  // 0.48.0 HW_CatsEyeFallback (GLOB): 1 only without Predator Vision',
               f'constexpr std::uint32_t kSoilCont = 0x{soil:03X};  // 0.48.0 HW_Soil (CONT): the planter\'s soil picker',
               f'constexpr std::uint32_t kCampfireHearthStat = 0x{cf_hearth:03X};  // HW_CampfireHearth (STAT): custom Nordic campfire hearth',
-              f'constexpr std::uint32_t kCampMissiveBoardCont = 0x{mb_cont:03X};  // HW_CampMissiveBoard (CONT): custom compact camp missive board', '']
+              f'constexpr std::uint32_t kCampMissiveBoardCont = 0x{mb_cont:03X};  // HW_CampMissiveBoard (CONT): custom compact camp missive board',
+              f'constexpr std::uint32_t kRunicWardTotemStat = 0x{rw_totem:03X};  // HW_RunicWardTotem (STAT): custom magical runic stone ward totem',
+              f'constexpr std::uint32_t kWayfarerTotemStat = 0x{wf_totem:03X};  // HW_WayfarerTotem (STAT): custom carved lantern waystone totem', '']
     lines += [f'constexpr std::uint32_t kGuideBook = 0x{g_book:03X}, kGuideGlob = 0x{g_gglob:03X};  // 0.37.2 the Camper\'s Guide', '']
     # the crafting list's categories, and each piece's category and attunement GLOB
     lines += [f'constexpr std::array<const char*, {len(FOLDERS)}> kKitFolders{{ {{ ' + ', '.join(f'"{n}"' for _, n in FOLDER_NAMES) + ' } };',

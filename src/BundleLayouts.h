@@ -269,7 +269,7 @@ namespace HW::BundleLayouts
         { { "Skyrim.esm", 0x035F4C, 0.0f, -60.0f, 0.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "Campfire01Off" }, false },
         { { "Skyrim.esm", 0x0CD824, 0.0f, -60.0f, 10.0f, 0.0f, 0.600f, Role::kDecor, Opt::kCore, false, "FXfireWithEmbers01_Cheap" }, false },  // without Campfire only
         { { "Hearthward.esp", kNeutralChest, -190.0f, 110.0f, 0.0f, 90.0f, 1.000f, Role::kChest, Opt::kCore, false, "HW_NeutralChest" }, false },
-        { { "Hearthward.esp", kBuilderCamp, 235.0f, 20.0f, 0.0f, 270.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BuilderCamp" }, false },
+        { { "Hearthward.esp", kBuilderCamp, 788.0f, -139.0f, 0.0f, 280.0f, 1.000f, Role::kStation, Opt::kCore, false, "HW_BuilderCamp" }, false },
         { { "Skyrim.esm", 0x02E6CF, 150.0f, -150.0f, 0.0f, 290.0f, 1.000f, Role::kDecor, Opt::kCore, false, "CommonBench01" }, false },  // by the fire, facing it
         { { "Hearthward.esp", kKitNeutral, -80.0f, -280.0f, 0.0f, 20.0f, 1.000f, Role::kBuilder, Opt::kCore, false, "HW_CampKit_Neutral" }, false },  // 0.36.2: not placed (the power handles the camp)
         // 0.36.2 the basic camp's other floors: a hide each side of the fire (the third, PeltFloor02, lies under the shelter spot)

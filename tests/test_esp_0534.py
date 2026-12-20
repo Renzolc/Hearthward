@@ -54,6 +54,6 @@ assert 'Hearthward_RefreshMissiveBoard' in src('Missives.cpp') and 'kCampBoardsL
 for p in [q for q in (R / 'src').rglob('*') if q.is_file()] + [R / 'Hearthward.ini', R / 'CHANGELOG.md', R / 'README.txt']:
     assert 'Missives 2026' not in p.read_text(errors='ignore'), p.name
 ring = re.findall(r'\{ "([a-z ]+)", (-?[\d.]+)f, ([\d.]+)f \}', src('RingSlotMath.h'))
-assert [n for n, _, _ in ring] == ['wayshrine', 'chopping block', 'woodpile', 'drying rack', 'tanning rack', 'smelter', 'training dummy'], ring
+assert [n for n, _, _ in ring] == ['ward totem', 'wayfarer totem', 'tanning rack', 'smelter', 'training dummy', 'missive board', 'wayshrine', 'chopping block', 'woodpile', 'drying rack'], ring
 assert 'bModWayshrines=1' in (R / 'Hearthward.ini').read_text()
 print('test_esp_0534: OK', len(own), 'own forms')

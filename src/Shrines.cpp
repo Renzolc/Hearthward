@@ -121,6 +121,46 @@ namespace HW::Shrines
                 dh->LookupForm<RE::TESGlobal>(kFavorBlessing, kWS) != nullptr);
         }
 
+        // 0.54.0: Auto-unlock the camp shrine for whichever Wintersun deity the player is actively following
+        void Unlock(std::int32_t a_deity, const char* a_how);
+        void SyncActiveDeity()
+        {
+            static auto lastCheck = std::chrono::steady_clock::time_point{};
+            const auto now = std::chrono::steady_clock::now();
+            if (now - lastCheck < std::chrono::seconds(2)) {
+                return;
+            }
+            lastCheck = now;
+            if (!ShrinesOn()) {
+                return;
+            }
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (!player || !dh || !dh->LookupModByName(kWS)) {
+                return;
+            }
+            auto* effects = player->AsMagicTarget() ? player->AsMagicTarget()->GetActiveEffectList() : nullptr;
+            if (!effects) {
+                return;
+            }
+            for (auto* ae : *effects) {
+                if (!ae || !ae->spell || !ae->spell->GetFile(0)) {
+                    continue;
+                }
+                if (std::string_view(ae->spell->GetFile(0)->GetFilename()) != kWS) {
+                    continue;
+                }
+                const std::string_view sname = ae->spell->GetName();
+                if (sname.empty()) {
+                    continue;
+                }
+                for (std::size_t i = 0; i < kDeityCount; ++i) {
+                    if (!g.unlocked.test(i) && sname.find(Layouts::kDeities[i].key) != std::string_view::npos) {
+                        Unlock(static_cast<std::int32_t>(i), "active followed deity");
+                    }
+                }
+            }
+        }
         void UnlockMat(const char* a_why)
         {
             if (g.mat || !Settings::Get().wintersunMat) {
@@ -284,6 +324,7 @@ namespace HW::Shrines
     }
     void Tick()
     {
+        SyncActiveDeity();
         bool due = false;
         {
             std::lock_guard l(g_lock);

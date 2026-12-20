@@ -26,6 +26,7 @@
 #include "Quota.h"
 #include "CampingXP.h"
 #include "Bundles.h"
+#include "ThreeTotems.h"
 #include "ClearGuard.h"
 #include "Ground.h"
 #include "NavmeshBridge.h"  // 0.16.4: lair navmesh (SkyBuild runtime navmesh port)
@@ -1956,6 +1957,7 @@ namespace HW::Lair
             Blessings::Save(a_intfc);
             Quota::Save(a_intfc);  // 0.40.0 HWJ1
             Shrines::Save(a_intfc);  // 0.50.0 HWW1
+            ThreeTotems::Save(a_intfc);
             Missives::Save(a_intfc);  // 0.51.0 HWM1
             if (a_intfc->OpenRecord(kRecordPersist, kVersion)) {
                 a_intfc->WriteRecordData(gp.dismissedAtHours);
@@ -2059,6 +2061,8 @@ namespace HW::Lair
                     Shrines::Load(a_intfc, version);  // 0.50.0
                 } else if (type == Missives::kRecord) {
                     Missives::Load(a_intfc, version);  // 0.51.0
+                } else if (ThreeTotems::LoadRecord(a_intfc, type, version)) {
+                    // 0.54.0 Runic Ward & Wayfarer 5-level totem quests
                 } else if (Quota::LoadRecord(a_intfc, type, version)) {
                     // 0.40.0 HWJ1: the Alchemy totem's and training dummy's real-time limits
                 } else if (type == Terrain::kRecord) {
@@ -2124,6 +2128,7 @@ namespace HW::Lair
             Blessings::Revert();
             Quota::Revert();  // 0.40.0
             Shrines::Revert();  // 0.50.0
+            ThreeTotems::Revert();
             Missives::Revert();  // 0.51.0
             Bundles::Revert();
             Sites::Revert();
