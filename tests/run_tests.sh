@@ -74,6 +74,7 @@ python3 test_esp_05314.py
 python3 test_esp_05315.py  # path relative to tests/, like every other line ($ROOT is not set here)
 python3 test_esp_05316.py
 python3 test_breakdown_power.py
+python3 test_prayer_mat.py
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_freecraft test_freecraft.cpp
 /tmp/hw_test_freecraft
 python3 test_freecraft_coverage.py  # 0.53.17 shrines + prayer mat covered by debug free crafting

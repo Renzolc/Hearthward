@@ -74,7 +74,7 @@ cat = (R / 'tools' / 'catalog_gen.py').read_text()
 check(not re.search(r'\(WP, \d\)', cat), 'catalog_gen: no wolf-pelt costs')
 check('add_subdirectory' in (R / 'CMakeLists.txt').read_text() or 'VERSION 0.53.' in (R / 'CMakeLists.txt').read_text(), 'version')
 check('VERSION 0.53.' in (R / 'CMakeLists.txt').read_text(), 'CMake version 0.53.x')
-check((R / 'CHANGELOG.md').read_text().split('\n## ')[1].startswith('0.53.'), 'changelog entry first')
+check((R / 'CHANGELOG.md').read_text().split('\n## ')[1].startswith(('0.53.', '0.54.', '0.55.')), 'changelog entry first')
 check('HuntersTotem.nif' in (R / 'tools' / 'art' / 'collision_check.py').read_text(), 'collision_check covers the totem')
 check('Arrange::SettleTotem' in src['HunterLedger.inl'] and 'f.trophyRack && r->GetBaseObject() == f.trophyRack' in src['Bundles.cpp'], 'the totem is placed by its slot, never lifted with the camp')
 

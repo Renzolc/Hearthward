@@ -813,8 +813,51 @@ namespace HW::Arrange
                 logger::info("Arrange: {:08X} ({}) put where you arranged it", a_id, base->GetName());
             }
         }
+        RE::TESObjectREFR* Spawn(std::uint16_t a_piece, RE::FormID a_form, const RE::NiPoint3& a_pos, float a_yaw);
+        bool IsInvisiblePrayerMat(const Free& a_f, RE::TESObjectREFR* a_r)
+        {
+            if (!a_r || !IsCat(a_f.piece) || std::string_view(Catalog::kPieces[a_f.piece].label) != "Prayer mat") {
+                return false;
+            }
+            const auto* b = a_r->GetBaseObject();
+            return b && b->GetFormID() != Catalog::kPieces[a_f.piece].id && b->Is(RE::FormType::Furniture);
+        }
+        // 0.55.4: a Prayer mat built by 0.54.0-0.55.3 is Wintersun's invisible "Cancel Meditation" marker; put the rug in its place
+        void SwapInvisiblePrayerMats()
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || !player->GetParentCell()) {
+                return;
+            }
+            std::vector<std::pair<RE::FormID, Free>> bad;
+            for (const auto& [id, f] : g_free) {
+                auto* r = RE::TESForm::LookupByID<RE::TESObjectREFR>(id);
+                const bool closeBy = r && (r->GetParentCell() == player->GetParentCell() ||
+                                        (r->GetWorldspace() && r->GetWorldspace() == player->GetWorldspace() && r->GetPosition().GetDistance(player->GetPosition()) < 6000.0f));
+                if (id != g_held.ref && closeBy && IsInvisiblePrayerMat(f, r)) {
+                    bad.emplace_back(id, f);
+                }
+            }
+            for (const auto& [id, f] : bad) {
+                auto* old = RE::TESForm::LookupByID<RE::TESObjectREFR>(id);
+                const auto pos = old->GetPosition();
+                const float yaw = old->GetAngle().z;
+                g_free.erase(id);
+                if (auto* rug = Spawn(f.piece, f.form, pos, yaw)) {
+                    auto& nf = g_free[rug->GetFormID()];
+                    nf.spot = f.spot;
+                    nf.placed = f.placed;
+                    old->Disable();
+                    old->SetDelete(true);
+                    logger::info("Arrange: invisible Prayer mat {:08X} (Wintersun Cancel Meditation marker) replaced by the rug {:08X}", id, rug->GetFormID());
+                } else {
+                    g_free[id] = f;
+                }
+            }
+        }
         void Scan()
         {
+            SwapInvisiblePrayerMats();  // 0.55.4
             const auto  now = clock::now();
             const Visit v = [now](RE::FormID a_id, std::uint32_t a_owner, const RE::NiPoint3& a_c, float a_h) {
                 g_frames[a_owner] = Frame{ a_c, a_h, now };
@@ -2188,14 +2231,10 @@ bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ
                 return db;
             }
         }
-        if (a_id == 0x000BF9D1u && dh) {  // Prayer mat -> soft runtime lookup for Wintersun FURN WSN_PrayerMat (0x00F943: E to kneel/pray + meditate), fallback vanilla praying furniture
-            if (auto* wpm = AsBound(::HW::Integrations::LookupForm(dh, 0x00F943u, "Wintersun - Faiths of Skyrim.esp"))) {
-                return wpm;
-            }
-            if (auto* vpm = AsBound(::HW::Integrations::LookupForm(dh, 0x0009D51Cu, "Skyrim.esm"))) {
-                return vpm;
-            }
-        }
+        // 0.55.4 (Renzo: "prayer mat wont place"): the Prayer mat is the Rug12 STAT itself. 0.54.0 swapped it for Wintersun's
+        // FURN WSN F943, which is "Cancel Meditation", a marker with no mesh: the mat was built and set down invisible, and every
+        // later craft was refused as "already stands". Wintersun puts its own prayer furniture down where you pray; the mat
+        // only has to be under you (PrayerMatUnder). Old invisible mats are swapped for the rug in Scan (SwapInvisiblePrayerMats).
         return dh ? AsBound(::HW::Integrations::LookupForm(dh, Catalog::LocalOf(a_id), Catalog::PluginOf(a_id))) : nullptr;
     }
     std::vector<RE::TESObjectREFR*> BuiltRefs(std::string_view a_label)

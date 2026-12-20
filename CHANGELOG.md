@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.55.4 (prayer mat)
+Request (Renzo, Dec 20): "prayer mat wont place".
+- **The Prayer mat is a real rug again.** Since 0.54.0 its base was swapped at runtime for Wintersun's FURN 0x00F943, which is "Cancel Meditation", a marker with no mesh. The mat was built and set down invisible, and every craft after that was refused ("a Prayer mat already stands"). It is the Rug12 rug now; Wintersun still puts its own prayer furniture down where you pray, and the favor boost checks the rug under you. An invisible mat already built is replaced by the rug in place, keeping its spot. Tests: tests/test_prayer_mat.py.
+
 ## 0.55.3 (one camp power)
 Request (Renzo, Dec 20): "combine break down camp and set up camp into 1 power".
 - **Set up / Break Down Camp** (the old Set up Camp power, same FormID 0xE60, so saves, hotkeys and favorites keep it) makes camp when none stands; with a camp standing it runs the Break Down Camp flow: "Break camp?" at the camp (the cold-fire "Light the fire / Break camp" choice stays), the pack-up question at other camps, and "Break camp from afar?" with the remote break-down from anywhere else.
