@@ -21,9 +21,11 @@
     { -480.0f, -330.0f, 70.0f },  // decor
     { 480.0f, -330.0f, 70.0f },  // decor
     { -150.0f, 480.0f, 70.0f },  // decor
+    { -250.0f, 215.0f, 110.0f },  // drying rack
     { -560.0f, -160.0f, 110.0f },  // grindstone
     { 560.0f, -160.0f, 110.0f },  // smithing workbench
     { 620.0f, 60.0f, 110.0f },  // anvil
+    { 265.0f, 225.0f, 110.0f },  // smelter
     { -240.0f, 310.0f, 110.0f },  // alchemy lab
     { 260.0f, 560.0f, 110.0f },  // arcane enchanter
     { 0.0f, 640.0f, 110.0f },  // arcane altar
@@ -34,6 +36,7 @@
     { -135.0f, 165.0f, 110.0f },  // dog bed
     { 120.0f, 480.0f, 110.0f },  // lair heart
     { 0.0f, -420.0f, 110.0f },  // long bench
+    { 260.0f, -240.0f, 60.0f },  // chopping block
     { -1450.0f, 900.0f, 110.0f },  // alchemy totem
     { 860.0f, -280.0f, 170.0f },  // planters
     { 860.0f, 40.0f, 170.0f },  // planters

@@ -376,7 +376,7 @@ namespace HW::ThreeTotems
         if (!root) {
             return;
         }
-        const std::int32_t level = std::clamp(a_isRunic ? g_state.runicLevel : g_state.wayfarerLevel, 0, 5);
+        const std::int32_t level = std::clamp(std::max(1, a_isRunic ? g_state.runicLevel : g_state.wayfarerLevel), 1, 5);  // 0.55.2: Tier 1 shows as soon as it is placed
         const char* prefix = a_isRunic ? "HW_RW_Tier_" : "HW_WF_Tier_";
         auto setNode = [&](const std::string& a_name, bool a_show) {
             if (auto* n = root->GetObjectByName(a_name)) {
