@@ -38,7 +38,11 @@ namespace HW::Arrange::Catalog
     // those quests post to. Never a master: with Missives missing (or switched off) nothing resolves and the piece is not offered.
     constexpr std::uint32_t kMS = 0x20000000u;
     constexpr const char*   kMissivesPlugin = "Missives.esp";
-    constexpr const char*   PluginOf(std::uint32_t a_id) { return (a_id & kHW) ? "Hearthward.esp" : (a_id & kWS) ? kWintersunPlugin : (a_id & kMS) ? kMissivesPlugin : kPlugin; }
+    // 0.55.6: a piece id with kCOS is a Cloaks of Skyrim form (CraftingCloaksWheel 0x017854 in Cloaks - No Imperial.esp or Cloaks.esp).
+    // Never a master: with Cloaks of Skyrim missing (or switched off) nothing resolves and the piece is not offered.
+    constexpr std::uint32_t kCOS = 0x10000000u;
+    constexpr const char*   kCloaksPlugin = "Cloaks - No Imperial.esp";
+    constexpr const char*   PluginOf(std::uint32_t a_id) { return (a_id & kHW) ? "Hearthward.esp" : (a_id & kWS) ? kWintersunPlugin : (a_id & kMS) ? kMissivesPlugin : (a_id & kCOS) ? kCloaksPlugin : kPlugin; }
     constexpr std::uint32_t LocalOf(std::uint32_t a_id) { return a_id & 0x00FFFFFFu; }
     struct Cost
     {

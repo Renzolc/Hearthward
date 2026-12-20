@@ -165,7 +165,7 @@ FOLDER_OF = {'Bedroll': 'FurnRough', 'Cooking pot': 'Crafting', 'Firewood pile':
             
              'Wood chopping block': 'Crafting',  # 0.37.3
              # 0.47.0 (GGMA-196): the new layout
-             'Tanning rack': 'Crafting', "Jarl's chair": 'FurnNoble', 'Long hall table': 'FurnNoble',          # #8, #11
+             'Tanning rack': 'Crafting', 'Spinning wheel': 'Crafting', "Jarl's chair": 'FurnNoble', 'Long hall table': 'FurnNoble',          # #8, #11
              'Garden planter': 'Farming', 'Large garden planter': 'Farming',                                    # #8
              'Route planning table': 'Camp', 'Training dummy': 'Camp', 'Stone fire pit': 'Camp', 'Hitching post': 'Camp', 'Camp well': 'Camp', 'Wayfarer totem': 'Camp', 'Dog bed': 'Camp',
              'Bow rack': 'Decor', 'Weapon rack': 'Decor',                                                       # #13 (containers, but decor)
@@ -216,7 +216,8 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'HW_GardenPlanterLarge': ('_BYOH\\Architecture\\BYOHHouse\\BYOHBYOHGreenhsPlanter01.nif', [-126, -55, -2, 126, 55, 47]),
               'HW_RouteTable': ('Clutter\\CivilWar\\CivilWarTable01.nif', [-80, -64, 0, 84, 60, 63]),  # 0.40.0
               'HW_CampWell': ('Architecture\\Farmhouse\\FarmWell01.nif', [-192, -192, -32, 192, 192, 222]),  # 0.41.0
-              'HW_SuppliesChest': ('Clutter\\Ruins\\Ruins_LargeChest.nif', [-65, -34, 0, 65, 34, 85])}  # 0.46.0
+              'HW_SuppliesChest': ('Clutter\\Ruins\\Ruins_LargeChest.nif', [-65, -34, 0, 65, 34, 85]),  # 0.46.0
+              'CraftingCloaksWheel': ('clothes\\cloaksofskyrim\\SpinningWheel\\Spinningwheel.nif', [-29, -12, -35, 31, 12, 35])}  # 0.55.6
 # 0.50.0 the camp shrines' kit previews: each shrine activator's own OBND (read from Skyrim.esm and Wintersun - Faiths of Skyrim.esp 3.3.0);
 # the model path comes from src/CatalogDefs.inl. HW_HasWintersun (0x886, build_esp.py, kept by the DLL) and the deity's HW_Shrine_<n>
 # GLOB (1 once you have prayed at that deity's shrine, src/Shrines.cpp) list the recipe; the prayer mat needs HW_PrayerMatUnlocked.
@@ -358,10 +359,11 @@ def records(B):
             defs.append((tok, i, name, folder, rank, value, weight))
             continue
         conds_rank = [B.ctda(B.OWN | g_rank, 3, rank)] if rank > 0 else []
-        if catname == 'Shrines' or p['label'] in ('Missive board', 'Camp wayshrine'):  # 0.50.0: one recipe (no free twin), listed with Wintersun on and the deity unlocked
+        if catname == 'Shrines' or p['label'] in ('Missive board', 'Camp wayshrine', 'Spinning wheel'):  # 0.50.0: one recipe (no free twin), listed with Wintersun on and the deity unlocked
             # 0.51.0: the camp Missive Board the same way: one recipe, listed while HW_HasMissives is 1 (Missives loaded and switched on)
             gkey = ('GLOB:HW_PrayerMatUnlocked' if p['label'] == 'Prayer mat' else 'GLOB:HW_HasMissives' if p['label'] == 'Missive board'
                     else 'GLOB:HW_HasWayshrines' if p['label'] == 'Camp wayshrine'  # 0.53.4: listed while Wayshrines of the Holds is loaded and switched on
+                    else 'GLOB:HW_HasCloaks' if p['label'] == 'Spinning wheel'  # 0.55.6: listed while Cloaks of Skyrim is loaded and switched on
                     else f"GLOB:HW_Shrine_{p['edid']}")
             gu = get(gkey)
             gname = gkey.split(':', 1)[1]
@@ -370,7 +372,7 @@ def records(B):
             comps = [(m, n) for m, n in p['cost']]
             r = [B.sub('EDID', B.z(f'HW_Build_{key}')), B.sub('COCT', struct.pack('<I', len(comps)))]
             r += [B.sub('CNTO', struct.pack('<Ii', m, n)) for m, n in comps]
-            if p['label'] in ('Missive board', 'Camp wayshrine'):  # 0.53.2 (0.53.4: and the camp wayshrine): free crafting covers it like every other camp piece (HW_BuildFree 0 = materials)
+            if p['label'] in ('Missive board', 'Camp wayshrine', 'Spinning wheel'):  # 0.53.2 (0.53.4/0.55.6): free crafting covers it like every other camp piece (HW_BuildFree 0 = materials)
                 r += [B.ctda(B.OWN | g_free, 0, 0)] + conds_rank + [B.ctda(B.OWN | gu, 0, 1)]
             else:
                 r += conds_rank + [B.ctda(B.OWN | G_HAS_WINTERSUN, 0, 1), B.ctda(B.OWN | gu, 0, 1)]

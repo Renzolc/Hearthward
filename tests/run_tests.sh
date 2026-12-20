@@ -84,3 +84,4 @@ python3 test_custom_camp_models.py
 "$CXX" $CXXFLAGS -std=c++20 -O1 -Wall -o /tmp/hw_test_wayshrine_centre test_wayshrine_centre.cpp
 /tmp/hw_test_wayshrine_centre
 python3 test_layered_totems.py
+python3 test_spinning_wheel.py

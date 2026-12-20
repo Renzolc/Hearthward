@@ -170,6 +170,8 @@ const std::vector<SlotGroup>& SlotGroups()
         { "missive board", "outer ring (SE 134°)", { "Missive board" }, { { 575, -556, 314 } } },
         // 0.53.4 (appended): the camp wayshrine, on the outer ring (src/RingSlotMath.h); this spot only where there is no foundation
         { "wayshrine", "outer ring (SW 234°)", { "Camp wayshrine" }, { { -647, -470, 54 } } },
+        // 0.55.6 (appended): the Spinning Wheel (Cloaks of Skyrim support, no master), back right beside the crafting stations
+        { "spinning wheel", "at the back, right", { "Spinning wheel" }, { { 480, 380 } } },
     };
     return g;
 }

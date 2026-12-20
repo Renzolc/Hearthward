@@ -304,8 +304,15 @@ MS_PLUGIN = 'Missives.esp'
 EXTRA_PIECES.append((0x0012CB, MS_PLUGIN, '_M_MissiveBoard', 'Missive board', 'Camp basics', [(FW, 4), (IR, 1), (LS, 1)], 'CONT', 'Clutter\\Missives\\MissiveBoard.nif'))
 # 0.53.4 (appended): the camp wayshrine (Wayshrines of the Holds support, src/Wayshrine.inl): Hearthward.esp HW_CampWayshrine (ACTI 0xE17, id
 # kept in esp/build_ids.json) on the vanilla RuinsAltar mesh (its own box collision), with Skyrim.esm's blue fire (C06FXfireBlueWithEmbersHeavy) on top
-EXTRA_PIECES.append((0x000E17, 'Hearthward.esp', 'HW_CampWayshrine', 'Camp wayshrine', 'Camp basics', [(FW, 2), (IR, 2), (GL, 1)], 'ACTI', 'Clutter\\Ruins\\Ruins_Altar01.nif',
-                     [(0x0153C8, -4)]))
+EXTRA_PIECES.append((0x000E17, 'Hearthward.esp', 'HW_CampWayshrine', 'Camp wayshrine', 'Camp basics', [(FW, 2), (IR, 2), (GL, 1)], 'ACTI', 'Clutter\\Statues\\NocturnalBasin.nif (0.53.9); flame in the bowl, at 0.52 as at the hold wayshrines',
+                     [(0x0153C8, -2)]))
+EXTRA_PIECES.append((0x000F88, 'Hearthward.esp', 'HW_WayfarerTotem', 'Wayfarer totem', 'Camp basics', [(IR, 4), (FW, 4), (LS, 2)], 'STAT', 'Renzo\\Hearthward\\WayfarerTotem.nif'))
+EXTRA_PIECES.append((0x08074C, 'Skyrim.esm', 'WRRug01', 'Dog bed', 'Camp basics', [(FW, 2), (LP, 2), (LS, 1)], 'STAT', 'Clutter\\Common\\Rug01.nif (soft-swapped to ADogsLife.esp ADLDogBedRedAct at runtime)'))
+# 0.55.6 (appended): the Spinning Wheel (Cloaks of Skyrim support, no master): CraftingCloaksWheel (FURN 0x017854 in
+# Cloaks - No Imperial.esp or Cloaks.esp). Recipes are relaxed at run time so Fryssa's Guide is not needed in inventory.
+COS_FLAG = 0x10000000
+COS_PLUGIN = 'Cloaks - No Imperial.esp'
+EXTRA_PIECES.append((0x017854, COS_PLUGIN, 'CraftingCloaksWheel', 'Spinning wheel', 'Camp basics', [(FW, 3), (IR, 1), (LS, 1)], 'FURN', 'clothes\\cloaksofskyrim\\SpinningWheel\\Spinningwheel.nif'))
 
 
 def refresh_ids():
@@ -342,7 +349,7 @@ def main():
         lines.append(f'    Piece{{ 0x{v["id"]:06X}, {c_str(label)}, {C[cat]}, {{ {cs} }}, {{ {es} }}, {ro} }},  // {ed} ({v["t"]}) {v["m"]}')
     for lid, plug, ed, label, cat, cost, t, note, *rest in EXTRA_PIECES:
         cs = ', '.join(f'Cost{{ 0x{ids[m]["id"]:06X}, {n} }}' for m, n in cost)
-        fid = lid | (HW_FLAG if plug == 'Hearthward.esp' else WS_FLAG if plug == WS_PLUGIN else MS_FLAG if plug == MS_PLUGIN else 0)
+        fid = lid | (HW_FLAG if plug == 'Hearthward.esp' else WS_FLAG if plug == WS_PLUGIN else MS_FLAG if plug == MS_PLUGIN else COS_FLAG if plug == COS_PLUGIN else 0)
         ex = rest[0] if rest else []  # 0.40.0: extras by id (kHW: a Hearthward.esp form)
         assert len(ex) <= 2
         es = ', '.join(f'Extra{{ 0x{e:08X}, {dz} }}' for e, dz in ex)

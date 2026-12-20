@@ -47,6 +47,7 @@ namespace HW::Integrations
         kSkyBuild,
         kMissives,  // 0.51.0 (appended)
         kWayshrines,  // 0.53.4 (appended)
+        kCloaks,      // 0.55.6 (appended)
         kCount
     };
     constexpr std::size_t kCount = static_cast<std::size_t>(Mod::kCount);

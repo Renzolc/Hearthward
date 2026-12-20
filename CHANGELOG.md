@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.55.6 (spinning wheel)
+Request (Renzo, Dec 20): "add spinning wheel to hearthward, no need for fryssas guide to be in the inventory".
+- **Spinning Wheel added to camp crafting** (Builder Workbench -> Crafting, needs Cloaks of Skyrim via soft runtime lookup of CraftingCloaksWheel 0x017854 in Cloaks - No Imperial.esp or Cloaks.esp, no master dependency; hidden when Cloaks of Skyrim is not installed or switched off under Mod Support -> bModCloaks). Places at the back-right of camp ((480, 380)).
+- **No Fryssa's Guide needed in inventory:** while Cloaks of Skyrim support is on, Hearthward relaxes the GetItemCount(BookCloaksofSkyrim) >= 1 condition on Spinning Wheel (CoSWheelCrafting) recipes in place (reversible if switched off in Mod Support). Tests: tests/test_spinning_wheel.py.
+
 ## 0.55.5 (outer ring)
 Request (Renzo, Dec 20): "yes the need to be on the outer ring".
 - **The drying rack, wood chopping block and smelter stand on the outer ring again**, outside the foundation wall (src/RingSlotMath.h): drying rack 76 deg (between the tanning rack and the bench), chopping block 258 deg (beside the firewood), smelter 306 deg (between the firewood and the Hunter's Totem). They stay auto-placed. In an existing camp, the ones standing on the pad are re-seated onto their ring spots on load (FoundReseat), unless you set them down yourself. Tests: tests/test_ring_slot.cpp.

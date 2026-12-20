@@ -40,3 +40,4 @@
     { 860.0f, 360.0f, 170.0f },  // planters
     { -900.0f, -560.0f, 110.0f },  // route table
     { 700.0f, 615.0f, 110.0f },  // prayer mat
+    { 480.0f, 380.0f, 110.0f },  // spinning wheel

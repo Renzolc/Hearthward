@@ -177,14 +177,84 @@ bool ShrinePieceUnlocked(std::uint16_t a_piece)
     if (std::string_view(Catalog::kPieces[a_piece].label) == "Camp wayshrine") {  // 0.53.4: HW_HasWayshrines (Wayshrines of the Holds loaded, switched on)
         return ::HW::Integrations::On(::HW::Integrations::Mod::kWayshrines);
     }
+    if (std::string_view(Catalog::kPieces[a_piece].label) == "Spinning wheel") {  // 0.55.6: HW_HasCloaks (Cloaks of Skyrim loaded, switched on)
+        return ::HW::Integrations::On(::HW::Integrations::Mod::kCloaks);
+    }
     auto* base = BaseOf(a_piece, 0);
     const auto d = base ? Shrines::DeityOfBase(base->GetFormID()) : -1;
     return Shrines::ShrinesOn() && d >= 0 && Shrines::ShrineUnlocked(static_cast<std::size_t>(d));
+}
+// 0.55.6 Cloaks of Skyrim Spinning Wheel: relax the GetItemCount(BookCloaksofSkyrim) >= 1 condition on Spinning Wheel
+// recipes (bench keyword CoSWheelCrafting, 0x017855) so Fryssa's Guide does not need to sit in the player's inventory.
+// Modifies comparisonValue/opCode in place (reversible when Mod Support -> Cloaks of Skyrim is toggled off).
+struct CloaksCondSlot
+{
+    RE::TESConditionItem*           item{ nullptr };
+    RE::CONDITION_ITEM_DATA::OpCode origOp{ RE::CONDITION_ITEM_DATA::OpCode::kGreaterThanOrEqualTo };
+    float                           origVal{ 1.0f };
+};
+std::vector<CloaksCondSlot> g_cloaksConds;
+bool                        g_cloaksScanned{ false };
+bool                        g_cloaksRelaxed{ false };
+void SyncCloaksRecipes()
+{
+    const bool want = ::HW::Integrations::On(::HW::Integrations::Mod::kCloaks);
+    if (!g_cloaksScanned && want) {
+        g_cloaksScanned = true;
+        auto* dh = RE::TESDataHandler::GetSingleton();
+        if (dh) {
+            constexpr RE::FormID kWheelKw = 0x017855u;   // CoSWheelCrafting (KYWD)
+            constexpr RE::FormID kGuideBook = 0x01682Au; // BookCloaksofSkyrim (BOOK, Fryssa's Guide)
+            RE::BGSKeyword* wheelKw = nullptr;
+            RE::TESForm*    guideBook = nullptr;
+            for (const char* plug : { "Cloaks - No Imperial.esp", "Cloaks.esp" }) {
+                if (::HW::Integrations::LookupModByName(dh, plug)) {
+                    wheelKw = ::HW::Integrations::LookupForm<RE::BGSKeyword>(dh, kWheelKw, plug);
+                    guideBook = ::HW::Integrations::LookupForm(dh, kGuideBook, plug);
+                    if (wheelKw && guideBook) {
+                        break;
+                    }
+                }
+            }
+            if (wheelKw && guideBook) {
+                for (auto* c : dh->GetFormArray<RE::BGSConstructibleObject>()) {
+                    if (!c || c->benchKeyword != wheelKw) {
+                        continue;
+                    }
+                    for (auto* k = c->conditions.head; k; k = k->next) {
+                        if (k->data.functionData.function.get() == RE::FUNCTION_DATA::FunctionID::kGetItemCount &&
+                            static_cast<RE::TESForm*>(k->data.functionData.params[0]) == guideBook && !k->data.flags.global) {
+                            g_cloaksConds.push_back({ k, k->data.flags.opCode, k->data.comparisonValue.f });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (want == g_cloaksRelaxed || g_cloaksConds.empty()) {
+        return;
+    }
+    for (auto& s : g_cloaksConds) {
+        if (!s.item) {
+            continue;
+        }
+        if (want) {
+            s.item->data.flags.opCode = RE::CONDITION_ITEM_DATA::OpCode::kGreaterThanOrEqualTo;
+            s.item->data.comparisonValue.f = 0.0f;
+        } else {
+            s.item->data.flags.opCode = s.origOp;
+            s.item->data.comparisonValue.f = s.origVal;
+        }
+    }
+    g_cloaksRelaxed = want;
+    logger::info("Cloaks of Skyrim: {} Fryssa's Guide inventory requirement on {} Spinning Wheel recipe condition(s)",
+        want ? "relaxed" : "restored", g_cloaksConds.size());
 }
 void SyncShrineGlobs()
 {
     Shrines::Tick();
     Missives::Tick();  // 0.51.0 the camp Missive Board's walk-up refresh
+    SyncCloaksRecipes();  // 0.55.6 Cloaks of Skyrim Spinning Wheel
     if (auto* g = KitGlob(kHasWintersunGlob)) {
         g->value = Shrines::Active() ? 1.0f : 0.0f;
     }
@@ -217,6 +287,7 @@ bool RefundLockedShrine(RE::PlayerCharacter* a_p, std::uint16_t a_piece, std::in
     logger::info("Camp crafting: {} x{} crafted while locked (Wintersun off or not unlocked): nothing built, materials given back", label, a_n);
     Notify(label == "Missive board" ? std::format("{} needs Missives (installed and switched on in Mod Support). Your materials are back in your pack.", label)
            : label == "Camp wayshrine" ? std::format("{} needs Wayshrines of the Holds (installed and switched on in Mod Support). Your materials are back in your pack.", label)
+           : label == "Spinning wheel" ? std::format("{} needs Cloaks of Skyrim (installed and switched on in Mod Support). Your materials are back in your pack.", label)
                                     : std::format("{} is locked (it needs Wintersun and a prayer at that shrine). Your materials are back in your pack.", label));
     return true;
 }
@@ -350,6 +421,7 @@ void InstallKits()
     logger::info("Building menu: {} of {} take-down recipes found", g_takeOf.size(), kTakeTokens.size());
     logger::info("Building menu: {} of {} kit recipes found in Hearthward.esp{}", g_kitOf.size(), kKitTokens.size(),
         g_kitOf.empty() ? " (the esp is older than the DLL: the workbench shows no camp pieces)" : "");
+    SyncCloaksRecipes();  // 0.55.6: relax Fryssa's Guide condition on Spinning Wheel recipes at kDataLoaded
 }
 std::string SlotText(std::uint16_t a_piece);  // Slots.inl
 std::string CostText(const std::array<Catalog::Cost, 3>& a_cost)

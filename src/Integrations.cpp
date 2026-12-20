@@ -82,6 +82,10 @@ namespace HW::Integrations
                 "The camp wayshrine (Camp basics at the Builder Workbench): it travels to the nine hold wayshrines for an Attunement Stone, and "
                 "from any hold wayshrine the Hearthward page takes you back to it.",
                 "The camp wayshrine recipe is hidden and a built one stays quiet.", false },
+            // 0.55.6: Cloaks of Skyrim (Nexus 6369), found by its plugin (standard or No Imperial); camp Spinning Wheel without Fryssa's Guide
+            { M::kCloaks, "Cloaks", "Cloaks of Skyrim", { "Cloaks - No Imperial.esp", "Cloaks.esp" },
+                "The Spinning Wheel (Crafting at the Builder Workbench); its recipes do not need Fryssa's Guide in your pack.",
+                "The Spinning Wheel recipe is hidden and its recipes keep their Fryssa's Guide requirement.", false },
         } };
 
         std::array<std::string, kCount>       g_found{};    // the file it was found by

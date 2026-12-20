@@ -2204,6 +2204,22 @@ bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ
         if (a_id & Catalog::kMS) {
             return Missives::BoardBase();  // custom compact HW_CampMissiveBoard CONT when Missives is active
         }
+        if (a_id & Catalog::kCOS) {
+            if (!::HW::Integrations::On(::HW::Integrations::Mod::kCloaks)) {
+                return nullptr;
+            }
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            if (!dh) {
+                return nullptr;
+            }
+            const auto lid = Catalog::LocalOf(a_id);
+            for (const char* plug : { "Cloaks - No Imperial.esp", "Cloaks.esp" }) {
+                if (auto* f = AsBound(::HW::Integrations::LookupForm(dh, lid, plug))) {
+                    return f;
+                }
+            }
+            return nullptr;
+        }
         if (a_id == kFirePitBase) {
             if (auto* ch = CampfireHearthForm()) {
                 return ch;  // custom Nordic CampfireHearth.nif STAT at 1:1 scale

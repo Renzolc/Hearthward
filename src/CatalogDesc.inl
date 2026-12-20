@@ -271,6 +271,9 @@
         if (a_label == "Camp wayshrine"sv) {  // 0.53.4
             return "A wayshrine for your camp (needs Wayshrines of the Holds). Use it to travel to any of the nine hold wayshrines for an Attunement Stone, or to receive Blessing of the Traveler (the hold wayshrines' own blessing). From any hold wayshrine, the Hearthward page takes you back to it."sv;
         }
+        if (a_label == "Spinning wheel"sv) {  // 0.55.6
+            return "A Spinning Wheel for your camp (needs Cloaks of Skyrim). Craft linen cloaks and capes here without needing Fryssa's Guide in your pack."sv;
+        }
         if (a_label == "Hide lean-to"sv) {
             return "A hide lean-to. A little shelter; stand under it at camp and it helps keep the cold out (if camp warmth is enabled)."sv;
         }
