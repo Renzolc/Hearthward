@@ -354,25 +354,26 @@ void Initialize() {
                   REL::RelocationID(74607, 76339).address() + 0xED};
   const auto vtable = reinterpret_cast<void **>(
       RE::VTABLE_BSShaderResourceManager[0].address());
-  auto create = vtable[0x1E], release = vtable[0x1F];
-  const auto status = MH_Initialize();
-  if (status != MH_OK && status != MH_ERROR_ALREADY_INITIALIZED)
-    return;
-  if (MH_CreateHook(create, reinterpret_cast<void *>(&Create),
-                    reinterpret_cast<void **>(&createOriginal)) != MH_OK)
-    return;
-  if (MH_CreateHook(release, reinterpret_cast<void *>(&Free),
-                    reinterpret_cast<void **>(&freeOriginal)) != MH_OK) {
-    MH_RemoveHook(create);
+  // 0.54.1: direct vtable slot swap instead of MinHook. MinHook suspends
+  // every thread while patching, which deadlocked against SkyLine's boot
+  // sampler (both inside NtSuspendThread). The slot write is an aligned
+  // 8-byte store, so no thread freeze is needed; whatever was in the slot
+  // (vanilla or another plugin) stays in the chain as the original.
+  auto **createSlot = &vtable[0x1E], **releaseSlot = &vtable[0x1F];
+  createOriginal = reinterpret_cast<CreateFn>(*createSlot);
+  freeOriginal = reinterpret_cast<FreeFn>(*releaseSlot);
+  if (!createOriginal || !freeOriginal) {
+    spdlog::error("Terrain grass buffer hooks could not be enabled.");
     return;
   }
-  if (MH_QueueEnableHook(create) != MH_OK ||
-      MH_QueueEnableHook(release) != MH_OK || MH_ApplyQueued() != MH_OK) {
-    MH_DisableHook(create);
-    MH_DisableHook(release);
-    MH_RemoveHook(create);
-    MH_RemoveHook(release);
-    spdlog::error("Terrain grass buffer hooks could not be enabled.");
+  REL::safe_write(reinterpret_cast<std::uintptr_t>(createSlot),
+                  reinterpret_cast<std::uintptr_t>(&Create));
+  REL::safe_write(reinterpret_cast<std::uintptr_t>(releaseSlot),
+                  reinterpret_cast<std::uintptr_t>(&Free));
+  const auto status = MH_Initialize();
+  if (status != MH_OK && status != MH_ERROR_ALREADY_INITIALIZED) {
+    installed = true;
+    RendererCapture::Initialize(groupLock);
     return;
   }
   installed = true;

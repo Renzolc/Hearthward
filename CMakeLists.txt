@@ -54,6 +54,7 @@ add_library(HWMinHook STATIC
     third_party/minhook/src/hook.c
     third_party/minhook/src/trampoline.c
     third_party/minhook/src/hde/hde64.c)
+target_compile_definitions(HWMinHook PRIVATE HW_MINHOOK_NO_FREEZE)
 target_include_directories(HWMinHook PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/minhook/include")
 
 add_library(HWMC33 STATIC third_party/mc33/source/libMC33++.cpp)

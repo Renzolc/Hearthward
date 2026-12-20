@@ -458,8 +458,8 @@ void Initialize(RE::BSNonReentrantSpinLock *) {
     return;
   // Standard ID3D11DeviceContext ABI, verified against the Windows SDK header.
   const auto contextTable = *reinterpret_cast<void ***>(context);
-  const std::array<void *, 3> targets{contextTable[48], contextTable[46],
-                                      contextTable[67]};
+  // 0.54.1: swap the context vtable slots directly (no MinHook thread freeze).
+  const std::array<std::size_t, 3> slotIndex{48, 46, 67};
   const std::array<void *, 3> detours{reinterpret_cast<void *>(&Update),
                                       reinterpret_cast<void *>(&Copy),
                                       reinterpret_cast<void *>(&Bind)};
@@ -467,23 +467,16 @@ void Initialize(RE::BSNonReentrantSpinLock *) {
       reinterpret_cast<void **>(&updateOriginal),
       reinterpret_cast<void **>(&copyOriginal),
       reinterpret_cast<void **>(&bindOriginal)};
-  std::size_t created{};
-  for (; created < targets.size(); ++created)
-    if (MH_CreateHook(targets[created], detours[created], originals[created]) !=
-        MH_OK)
-      break;
-  bool enabled = created == targets.size();
-  for (std::size_t i = 0; enabled && i < created; ++i)
-    enabled = MH_QueueEnableHook(targets[i]) == MH_OK;
-  enabled = enabled && MH_ApplyQueued() == MH_OK;
-  if (!enabled) {
-    for (std::size_t i = 0; i < created; ++i) {
-      MH_DisableHook(targets[i]);
-      MH_RemoveHook(targets[i]);
+  for (std::size_t i = 0; i < slotIndex.size(); ++i)
+    if (!contextTable[slotIndex[i]]) {
+      spdlog::error(
+          "Terrain grass: legacy in-place GPU hooks could not be installed.");
+      return;
     }
-    spdlog::error(
-        "Terrain grass: legacy in-place GPU hooks could not be installed.");
-    return;
+  for (std::size_t i = 0; i < slotIndex.size(); ++i) {
+    *originals[i] = contextTable[slotIndex[i]];
+    REL::safe_write(reinterpret_cast<std::uintptr_t>(&contextTable[slotIndex[i]]),
+                    reinterpret_cast<std::uintptr_t>(detours[i]));
   }
   installed = true;
 }

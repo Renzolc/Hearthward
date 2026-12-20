@@ -332,6 +332,13 @@ static MH_STATUS Freeze(PFROZEN_THREADS pThreads, UINT pos, UINT action)
     pThreads->pItems   = NULL;
     pThreads->capacity = 0;
     pThreads->size     = 0;
+#ifdef HW_MINHOOK_NO_FREEZE
+    // Hearthward 0.54.1: never enumerate or suspend threads. Hooks are only
+    // installed at kDataLoaded on the main thread, before any patched routine
+    // can run; suspending every thread deadlocked against SkyLine's sampler.
+    (void)pos; (void)action;
+    return status;
+#endif
     if (!EnumerateThreads(pThreads))
     {
         status = MH_ERROR_MEMORY_ALLOC;
