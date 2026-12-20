@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.55.7 (campfire persistence)
+Request (Renzo, Dec 20): "keep the campfires state in between breakdown and setup, if theres still an active campfire restore it".
+- **Active campfire state persists across breakdown and setup** (co-save record HWCF, src/CampfireStateMath.h, src/Bundles.cpp). Before breaking down camp (or moving/re-seating the fire, or breaking down from afar), Hearthward snapshots the live CampCampfire's stage, size (fragile/flickering/crackling/roaring), lit/unlit fuel and light forms, supplied fuel counts, and exact burn-end game time.
+- **Time-accurate restore:** On the next camp setup, if the saved campfire still has remaining burn time after elapsed game hours, Hearthward restores its exact size, fuel, light, supplied counts, and remaining burn duration (compensating for Campfire's Resourceful perk multiplier) via SetFuel + LightFire(true) so its burn-down timer re-arms naturally. If it burned out while packed up (or was put out before breakdown), the new campfire is laid cold. Tests: tests/test_campfire_state.cpp.
+
 ## 0.55.6 (spinning wheel)
 Request (Renzo, Dec 20): "add spinning wheel to hearthward, no need for fryssas guide to be in the inventory".
 - **Spinning Wheel added to camp crafting** (Builder Workbench -> Crafting, needs Cloaks of Skyrim via soft runtime lookup of CraftingCloaksWheel 0x017854 in Cloaks - No Imperial.esp or Cloaks.esp, no master dependency; hidden when Cloaks of Skyrim is not installed or switched off under Mod Support -> bModCloaks). Places at the back-right of camp ((480, 380)).

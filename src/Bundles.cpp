@@ -34,6 +34,7 @@
 #include "ClearGuard.h"
 #include "PlacementMath.h"
 #include "Ground.h"
+#include "CampfireStateMath.h"
 #include "HorseMath.h"
 #include "Lair.h"
 #include "Settings.h"
@@ -724,6 +725,148 @@ namespace HW::Bundles
         std::unordered_map<RE::FormID, clock::time_point> g_fireSeen;  // fire ref -> when it was first seen (lit once, 2.5 s later)
         std::unordered_set<RE::FormID>                    g_fireLit;
         std::unordered_set<std::int32_t>                  g_fireRelight;  // 0.45.0: camp kinds whose fire was burning when it was taken down to be laid again
+        // 0.55.7: preserve active Campfire state across camp breakdown & setup (co-save record 'HWCF')
+        struct SavedFire
+        {
+            bool         active{ false };
+            std::int32_t size{ 3 };            // 1=fragile, 2=flickering, 3=crackling, 4=roaring
+            float        burnEndDays{ 0.0f };  // game days passed when this fire burns down to embers
+            RE::FormID   litForm{ 0 };         // base TESObjectACTI of myFuelLit
+            RE::FormID   unlitForm{ 0 };       // base TESObjectACTI of myFuelUnlit
+            RE::FormID   lightForm{ 0 };       // base TESObjectLIGH of myLight
+            std::int32_t branches{ 0 };
+            std::int32_t kindling{ 0 };
+            std::int32_t books{ 0 };
+            std::int32_t deadwood{ 0 };
+            std::int32_t firewood{ 0 };
+        };
+        std::array<SavedFire, kKinds>                     g_savedFire{};
+        std::unordered_map<RE::FormID, clock::time_point> g_fireRestoreUntil;
+
+        float CampfireNowDays()
+        {
+            auto* cal = RE::Calendar::GetSingleton();
+            return cal ? cal->GetDaysPassed() : 0.0f;
+        }
+        RE::FormID CampfireRefBase(RE::BSScript::Object* a_obj, const char* a_varName)
+        {
+            auto* v = a_obj ? a_obj->GetVariable(a_varName) : nullptr;
+            if (!v || !v->IsObject() || v->IsNoneObject()) {
+                return 0;
+            }
+            auto* r = v->Unpack<RE::TESObjectREFR*>();
+            auto* b = r ? r->GetBaseObject() : nullptr;
+            return b ? b->GetFormID() : 0;
+        }
+        std::int32_t CampfireIntVar(RE::BSScript::Object* a_obj, const char* a_varName, std::int32_t a_def = 0)
+        {
+            auto* v = a_obj ? a_obj->GetVariable(a_varName) : nullptr;
+            return v && v->IsInt() ? v->GetSInt() : a_def;
+        }
+        float CampfireFloatVar(RE::BSScript::Object* a_obj, const char* a_varName, float a_def = 0.0f)
+        {
+            auto* v = a_obj ? a_obj->GetVariable(a_varName) : nullptr;
+            return v && v->IsFloat() ? v->GetFloat() : a_def;
+        }
+        void SnapshotCampfire(std::int32_t a_kind, RE::TESObjectREFR* a_fire)
+        {
+            if (a_kind < 0 || a_kind >= kKinds || !a_fire || a_fire->IsDeleted() || a_fire->IsDisabled()) {
+                return;
+            }
+            auto* obj = CampfireObject(a_fire);
+            if (!obj) {
+                return;  // script not bound / cell unloading: keep last good snapshot
+            }
+            const auto stage = CampfireIntVar(obj, "::campfire_stage_var", -1);
+            if (stage != 2) {
+                if (const auto it = g_fireRestoreUntil.find(a_fire->GetFormID()); it != g_fireRestoreUntil.end() && clock::now() < it->second) {
+                    return;  // Papyrus VM is still executing SetFuel/LightFire from a restore
+                }
+                if (stage >= 0) {
+                    g_savedFire[a_kind] = SavedFire{};
+                }
+                return;
+            }
+            const float nowDays = CampfireNowDays();
+            const float remTime = CampfireFloatVar(obj, "remaining_time", 0.0f);
+            const float lastReg = CampfireFloatVar(obj, "last_update_registration_time", nowDays);
+            const float burnDur = CampfireFloatVar(obj, "burn_duration", 0.0f);
+            const float remHours = CampfireState::RemainingBurnHours(remTime, lastReg, burnDur, nowDays);
+            if (remHours <= CampfireState::kMinActiveHours) {
+                g_savedFire[a_kind] = SavedFire{};
+                return;
+            }
+            SavedFire s{};
+            s.active = true;
+            s.size = CampfireState::ClampSize(CampfireIntVar(obj, "::campfire_size_var", 3));
+            s.burnEndDays = CampfireState::BurnEndDays(remHours, nowDays);
+            s.litForm = CampfireRefBase(obj, "::myFuelLit_var");
+            s.unlitForm = CampfireRefBase(obj, "::myFuelUnlit_var");
+            s.lightForm = CampfireRefBase(obj, "::myLight_var");
+            s.branches = std::max<std::int32_t>(0, CampfireIntVar(obj, "::supplied_branches_var", 0));
+            s.kindling = std::max<std::int32_t>(0, CampfireIntVar(obj, "::supplied_kindling_var", 0));
+            s.books = std::max<std::int32_t>(0, CampfireIntVar(obj, "::supplied_books_var", 0));
+            s.deadwood = std::max<std::int32_t>(0, CampfireIntVar(obj, "::supplied_deadwood_var", 0));
+            s.firewood = std::max<std::int32_t>(0, CampfireIntVar(obj, "::supplied_firewood_var", 0));
+            g_savedFire[a_kind] = s;
+        }
+        bool CampfireRestore(RE::TESObjectREFR* a_ref, const SavedFire& a_s, float a_remHours)
+        {
+            auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            const auto handle = vm && a_ref ? HandleOf(a_ref) : 0;
+            auto*      dh = RE::TESDataHandler::GetSingleton();
+            if (!handle || !dh) {
+                return false;
+            }
+            auto* lit = a_s.litForm ? RE::TESForm::LookupByID<RE::TESObjectACTI>(a_s.litForm) : nullptr;
+            auto* unlit = a_s.unlitForm ? RE::TESForm::LookupByID<RE::TESObjectACTI>(a_s.unlitForm) : nullptr;
+            auto* light = a_s.lightForm ? RE::TESForm::LookupByID<RE::TESObjectLIGH>(a_s.lightForm) : nullptr;
+            if (!lit) {
+                auto* f = ::HW::Integrations::LookupForm(dh, 0x000A21, kCampfirePlugin);
+                lit = f ? f->As<RE::TESObjectACTI>() : nullptr;
+            }
+            if (!unlit) {
+                auto* f = ::HW::Integrations::LookupForm(dh, 0x000A22, kCampfirePlugin);
+                unlit = f ? f->As<RE::TESObjectACTI>() : nullptr;
+            }
+            if (!light) {
+                auto* f = ::HW::Integrations::LookupForm(dh, 0x000841, kCampfirePlugin);
+                light = f ? f->As<RE::TESObjectLIGH>() : nullptr;
+            }
+            if (!lit || !unlit || !light) {
+                return false;
+            }
+            std::int32_t resourceful = 0;
+            if (auto* obj = CampfireObject(a_ref)) {
+                auto setInt = [&](const char* a_name, std::int32_t a_val) {
+                    if (auto* v = obj->GetVariable(a_name); v && v->IsInt()) {
+                        v->SetSInt(a_val);
+                    }
+                };
+                setInt("::campfire_size_var", CampfireState::ClampSize(a_s.size));
+                setInt("::supplied_branches_var", a_s.branches);
+                setInt("::supplied_kindling_var", a_s.kindling);
+                setInt("::supplied_books_var", a_s.books);
+                setInt("::supplied_deadwood_var", a_s.deadwood);
+                setInt("::supplied_firewood_var", a_s.firewood);
+                if (auto* v = obj->GetVariable("::_Camp_PerkRank_Resourceful_var"); v && v->IsObject() && !v->IsNoneObject()) {
+                    if (auto* g = v->Unpack<RE::TESGlobal*>()) {
+                        resourceful = static_cast<std::int32_t>(g->value);
+                    }
+                }
+            }
+            const auto baseHours = CampfireState::SetFuelHours(a_remHours, resourceful);
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            auto* fuel = RE::MakeFunctionArguments(static_cast<RE::TESObjectACTI*>(lit), static_cast<RE::TESObjectACTI*>(unlit),
+                static_cast<RE::TESObjectLIGH*>(light), static_cast<std::int32_t>(baseHours), true);
+            const bool a = vm->DispatchMethodCall(handle, "CampCampfire", "SetFuel", fuel, cb);
+            auto*      args = RE::MakeFunctionArguments(true);
+            const bool b = a && vm->DispatchMethodCall(handle, "CampCampfire", "LightFire", args, cb);
+            if (b) {
+                g_fireRestoreUntil[a_ref->GetFormID()] = clock::now() + 5s;
+            }
+            return b;
+        }
         // 0.45.0: bRespectCampfireLegality (default 0). Campfire's CampUtil.LegalToCampHere(abIgnoreSetting = true): the legality of the
         // player's spot whatever Campfire's own "camping illegal in settled areas" setting says. Only API 1 functions; the answer comes
         // back on the VM's thread, the warning is shown from the main thread. Without Campfire nothing happens.
@@ -760,6 +903,7 @@ namespace HW::Bundles
         // 0.45.0: remember a burning fire before Hearthward takes it down to lay it again (a move, a new foundation height)
         void NoteBurning(std::int32_t a_kind, RE::TESObjectREFR* a_fire)
         {
+            SnapshotCampfire(a_kind, a_fire);
             if (a_fire && CampfireStage(a_fire) == 2) {
                 g_fireRelight.insert(a_kind);
             }
@@ -2537,6 +2681,9 @@ namespace HW::Bundles
                     }
                 }
             }
+            if (auto* fire = Ref(c.campfireRef)) {  // 0.55.7: preserve active campfire state across breakdown & setup
+                SnapshotCampfire(a_kind, fire);
+            }
             RemovePlaced(c.objects);
             Arrange::OwnerGone(c.center, Settings::Get().arrangeMaxMeters * Settings::kUnitsPerMeter + 100.0f);  // 0.28.0: built pieces into the stash
             if (a_kind == kNeutral) {
@@ -2653,6 +2800,9 @@ namespace HW::Bundles
                 return;
             }
             EmptyHunterContainers();
+            if (auto* fire = Ref(c.campfireRef)) {
+                SnapshotCampfire(kHunter, fire);
+            }
             RemovePlaced(c.objects);
             c.objects.clear();
             c.items.clear();
@@ -4269,16 +4419,35 @@ namespace HW::Bundles
                         const bool auto_ = Settings::Get().autoLightCampfire;
                         const bool first = !g_fireLit.contains(ref->GetFormID());
                         const bool carry = first && g_fireRelight.erase(a_kind) > 0;
-                        const auto stage = first ? -1 : CampfireStage(ref);
-                        const bool burnt = auto_ && !first && (stage == 0 || stage == 1) && now - s_relit[ref->GetFormID()] > 30s;
-                        if (first && !auto_ && !carry) {
-                            g_fireLit.insert(ref->GetFormID());
-                            logger::info("{}: camp fire {:08X} laid cold (bAutoLightCampfire=0); Campfire lights it when you activate it", kDefs[a_kind].id, ref->GetFormID());
-                        } else if (first || burnt) {
-                            g_fireLit.insert(ref->GetFormID());
-                            s_relit[ref->GetFormID()] = now;
-                            logger::info("{}: lighting the camp fire {:08X} ({}{})", kDefs[a_kind].id, ref->GetFormID(), CampfireLight(ref) ? "SetFuel and LightFire sent" : "script or forms not found",
-                                carry ? ", it was burning before it was laid again" : first ? "" : ", it had burnt out");
+                        bool       restored = false;
+                        if (first && g_savedFire[a_kind].active) {  // 0.55.7: restore active campfire from before breakdown/move
+                            const float remHours = CampfireState::RemainingAtSetup(g_savedFire[a_kind].burnEndDays, CampfireNowDays());
+                            if (remHours > CampfireState::kMinActiveHours) {
+                                g_fireLit.insert(ref->GetFormID());
+                                s_relit[ref->GetFormID()] = now;
+                                const bool ok = CampfireRestore(ref, g_savedFire[a_kind], remHours);
+                                logger::info("{}: restored active campfire {:08X} (size {}, {:.1f} h left; {})", kDefs[a_kind].id, ref->GetFormID(), g_savedFire[a_kind].size, remHours,
+                                    ok ? "SetFuel and LightFire sent" : "script or forms not found");
+                                restored = true;
+                            } else {
+                                g_savedFire[a_kind] = SavedFire{};
+                                logger::info("{}: saved campfire burned out while packed up ({:.1f} h past end)", kDefs[a_kind].id, -remHours);
+                            }
+                        }
+                        if (!restored) {
+                            const auto stage = first ? -1 : CampfireStage(ref);
+                            const bool burnt = auto_ && !first && (stage == 0 || stage == 1) && now - s_relit[ref->GetFormID()] > 30s;
+                            if (first && !auto_ && !carry) {
+                                g_fireLit.insert(ref->GetFormID());
+                                logger::info("{}: camp fire {:08X} laid cold (bAutoLightCampfire=0); Campfire lights it when you activate it", kDefs[a_kind].id, ref->GetFormID());
+                            } else if (first || burnt) {
+                                g_fireLit.insert(ref->GetFormID());
+                                s_relit[ref->GetFormID()] = now;
+                                logger::info("{}: lighting the camp fire {:08X} ({}{})", kDefs[a_kind].id, ref->GetFormID(), CampfireLight(ref) ? "SetFuel and LightFire sent" : "script or forms not found",
+                                    carry ? ", it was burning before it was laid again" : first ? "" : ", it had burnt out");
+                            } else if (!first) {
+                                SnapshotCampfire(a_kind, ref);  // keep live campfire snapshot fresh for breakdown/remote breakdown
+                            }
                         }
                     }
                 }
@@ -5577,6 +5746,24 @@ namespace HW::Bundles
             a_intfc->WriteRecordData(g_hitch.horse);
             a_intfc->WriteRecordData(g_hitch.post);
         }
+        if (std::ranges::any_of(g_savedFire, [](const SavedFire& a_s) { return a_s.active; }) && a_intfc->OpenRecord('HWCF', 1)) {  // 0.55.7: active campfire state
+            const auto nk = static_cast<std::uint32_t>(kKinds);
+            a_intfc->WriteRecordData(nk);
+            for (const auto& s : g_savedFire) {
+                const std::uint8_t act = s.active ? 1 : 0;
+                a_intfc->WriteRecordData(act);
+                a_intfc->WriteRecordData(s.size);
+                a_intfc->WriteRecordData(s.burnEndDays);
+                a_intfc->WriteRecordData(s.litForm);
+                a_intfc->WriteRecordData(s.unlitForm);
+                a_intfc->WriteRecordData(s.lightForm);
+                a_intfc->WriteRecordData(s.branches);
+                a_intfc->WriteRecordData(s.kindling);
+                a_intfc->WriteRecordData(s.books);
+                a_intfc->WriteRecordData(s.deadwood);
+                a_intfc->WriteRecordData(s.firewood);
+            }
+        }
         if (g_lastHorse && a_intfc->OpenRecord('HWV1', 1)) {  // 0.37.4: the horse you were seen to mount
             a_intfc->WriteRecordData(g_lastHorse);
         }
@@ -5675,6 +5862,42 @@ namespace HW::Bundles
                     l = v && a_intfc->ResolveFormID(v, nv) ? nv : 0;
                 }
                 logger::info("Co-save: HWU5 {} piece(s) waiting to be taken down (remote break-down)", g_doomed.size());
+            }
+            return true;
+        }
+        if (a_type == 'HWCF') {  // 0.55.7: active campfire state across breakdown & setup
+            if (a_version != 1) {
+                logger::warn("Co-save: HWCF version {} not understood; skipped", a_version);
+                return true;
+            }
+            std::uint32_t nk = 0;
+            a_intfc->ReadRecordData(nk);
+            g_savedFire = {};
+            for (std::uint32_t k = 0; k < nk; ++k) {
+                SavedFire    s{};
+                std::uint8_t act = 0;
+                a_intfc->ReadRecordData(act);
+                a_intfc->ReadRecordData(s.size);
+                a_intfc->ReadRecordData(s.burnEndDays);
+                a_intfc->ReadRecordData(s.litForm);
+                a_intfc->ReadRecordData(s.unlitForm);
+                a_intfc->ReadRecordData(s.lightForm);
+                a_intfc->ReadRecordData(s.branches);
+                a_intfc->ReadRecordData(s.kindling);
+                a_intfc->ReadRecordData(s.books);
+                a_intfc->ReadRecordData(s.deadwood);
+                a_intfc->ReadRecordData(s.firewood);
+                s.active = act != 0;
+                auto resolveId = [&](RE::FormID& a_id) {
+                    RE::FormID r = 0;
+                    a_id = (a_id && a_intfc->ResolveFormID(a_id, r)) ? r : 0;
+                };
+                resolveId(s.litForm);
+                resolveId(s.unlitForm);
+                resolveId(s.lightForm);
+                if (k < static_cast<std::uint32_t>(kKinds)) {
+                    g_savedFire[k] = s;
+                }
             }
             return true;
         }
@@ -5874,6 +6097,9 @@ namespace HW::Bundles
         g_lastHorse = 0;
         g_mountCand = 0;
         g_doomed.clear();  // 0.53.5
+        g_savedFire = {};  // 0.55.7
+        g_fireRestoreUntil.clear();
+        g_fireRelight.clear();
         g_campLoc.fill(0);
         g_hm = HorseMods{};
         g_oldHides.clear();
