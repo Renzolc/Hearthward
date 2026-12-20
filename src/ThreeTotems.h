@@ -443,7 +443,7 @@ namespace HW::ThreeTotems
         if (g_state.runicStage[i] != 10) return;
         g_state.runicStage[i] = 20;
         SyncJournalQuest(kRunicQuestIds[i], 20);
-        Notify(std::format("Runes of the Ward ({}): ready — examine the Runic Ward Totem to mount Layer {}/5.",
+        Notify(std::format("Runes of the Ward ({}): ready - examine the Runic Ward Totem to mount Layer {}/5.",
             kRunicTierNames[i], a_idx + 1));
     }
 
@@ -454,7 +454,7 @@ namespace HW::ThreeTotems
         if (g_state.wayfarerStage[i] != 10) return;
         g_state.wayfarerStage[i] = 20;
         SyncJournalQuest(kWayfarerQuestIds[i], 20);
-        Notify(std::format("Road of the Wayfarer ({}): ready — examine the Wayfarer Totem to mount Layer {}/5.",
+        Notify(std::format("Road of the Wayfarer ({}): ready - examine the Wayfarer Totem to mount Layer {}/5.",
             kWayfarerTierNames[i], a_idx + 1));
     }
 
@@ -469,7 +469,7 @@ namespace HW::ThreeTotems
         }
         SyncJournalQuest(kRunicQuestIds[i], 100);
         RequestVisualSync();
-        Notify(std::format("Runic Ward Totem (Layer {}/5 — {}): {} unlocked!",
+        Notify(std::format("Runic Ward Totem (Layer {}/5 - {}): {} unlocked!",
             g_state.runicLevel, kRunicTierNames[i], kRunicUnlockNames[i]));
     }
 
@@ -484,7 +484,7 @@ namespace HW::ThreeTotems
         }
         SyncJournalQuest(kWayfarerQuestIds[i], 100);
         RequestVisualSync();
-        Notify(std::format("Wayfarer Totem (Layer {}/5 — {}): {} unlocked!",
+        Notify(std::format("Wayfarer Totem (Layer {}/5 - {}): {} unlocked!",
             g_state.wayfarerLevel, kWayfarerTierNames[i], kWayfarerUnlockNames[i]));
     }
 
@@ -504,7 +504,7 @@ namespace HW::ThreeTotems
             const auto next = RunicCurrentIndex();
             if (next >= 0 && g_state.runicStage[static_cast<std::size_t>(next)] == 0 && a_showButtons) {
                 const auto ni = static_cast<std::size_t>(next);
-                const auto title = std::format("Runic Ward Totem (Layer {}/5)\n\nNext tier — {}: {}.\nUnlocks: {}.",
+                const auto title = std::format("Runic Ward Totem (Layer {}/5)\n\nNext tier - {}: {}.\nUnlocks: {}.",
                     g_state.runicLevel, kRunicTierNames[ni], kRunicObjectives[ni], kRunicUnlockNames[ni]);
                 a_showButtons(title, { "Accept", "Not now" }, { [next] { AcceptRunicQuest(next); }, [] {} });
             }
@@ -540,7 +540,7 @@ namespace HW::ThreeTotems
             const auto next = WayfarerCurrentIndex();
             if (next >= 0 && g_state.wayfarerStage[static_cast<std::size_t>(next)] == 0 && a_showButtons) {
                 const auto ni = static_cast<std::size_t>(next);
-                const auto title = std::format("Wayfarer Totem (Layer {}/5)\n\nNext tier — {}: {}.\nUnlocks: {}.",
+                const auto title = std::format("Wayfarer Totem (Layer {}/5)\n\nNext tier - {}: {}.\nUnlocks: {}.",
                     g_state.wayfarerLevel, kWayfarerTierNames[ni], kWayfarerObjectives[ni], kWayfarerUnlockNames[ni]);
                 a_showButtons(title, { "Accept", "Not now" }, { [next] { AcceptWayfarerQuest(next); }, [] {} });
             }
@@ -692,7 +692,7 @@ namespace HW::ThreeTotems
             g_state.runicBuilt = true;
             RequestVisualSync();
             if (g_state.runicLevel == 0 && g_state.runicStage[0] == 0) {
-                Notify("Runic Ward Totem placed — examine it to begin Runes of the Ward.");
+                Notify("Runic Ward Totem placed - examine it to begin Runes of the Ward.");
             }
             return;
         }
@@ -700,7 +700,7 @@ namespace HW::ThreeTotems
             g_state.wayfarerBuilt = true;
             RequestVisualSync();
             if (g_state.wayfarerLevel == 0 && g_state.wayfarerStage[0] == 0) {
-                Notify("Wayfarer Totem placed — examine it to begin Road of the Wayfarer.");
+                Notify("Wayfarer Totem placed - examine it to begin Road of the Wayfarer.");
             }
             return;
         }

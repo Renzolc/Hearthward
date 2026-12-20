@@ -124,7 +124,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "grindstone", "front left", { "Grindstone" }, { { -560, -160 } } },
         { "smithing workbench", "front right", { "Workbench" }, { { 560, -160 } } },
         { "anvil", "on the right", { "Anvil" }, { { 620, 60, 270 } } },
-        { "smelter", "outer ring (E 78°)", { "Smelter" }, { { 783, 166, 258 } } },
+        { "smelter", "along the back-right foundation rim", { "Smelter" }, { { 265, 225, 225 } } },
         { "alchemy lab", "at the back, left", { "Alchemy lab" }, { { -240, 310 } } },
         { "arcane enchanter", "at the back, right", { "Arcane enchanter" }, { { 260, 560 } } },
         { "arcane altar", "at the back", { "Arcane altar" }, { { 0, 640, 180 } } },
@@ -490,7 +490,7 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
         CentrePitsOnFire(h.owner, "crafted");
         logger::info("Camp crafting: the stone fire pit is at ({:.0f},{:.0f},{:.0f}), scale {:.2f}", r->GetPosition().x, r->GetPosition().y, r->GetPosition().z, r->GetScale());
     }
-    g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit" || label == "Cooking pot" || label == "Drying rack" || label == "Wood chopping block") ? 0 : r->GetFormID();  // auto-placed pieces stay in their camp slot
+    g_lastBuilt = (WardRadius(a_piece) > 0.0f || label == "Stone fire pit" || label == "Cooking pot" || label == "Drying rack" || label == "Wood chopping block" || label == "Smelter") ? 0 : r->GetFormID();  // auto-placed pieces stay in their camp slot
     MoveExtras(f, r);
     Changed(r);
     if (std::string_view(g->name) == "shelter") {

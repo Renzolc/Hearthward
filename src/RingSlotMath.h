@@ -46,7 +46,6 @@ namespace HW::RingSlot
         { "wayfarer totem", 28.0f, 52.0f },     // NE north-arc: Wayfarer Totem
         // East outer ring (54°..134°; Builder Workbench sits at 100° via BundleLayouts.h)
         { "tanning rack", 54.0f, 80.0f },       // ENE
-        { "smelter", 78.0f, 95.0f },            // E
         { "training dummy", 118.0f, 55.0f },    // ESE
         { "missive board", 134.0f, 55.0f },     // SE
         // West outer ring (234°..306°; Well at 208° SSW & Hitching Post at 152° SSE)
@@ -54,7 +53,7 @@ namespace HW::RingSlot
         { "woodpile", 284.0f, 55.0f },          // WNW
     };
     // the groups 0.53.3 put on the ring that are on their own spots again (FoundReseat brings an existing camp's back)
-    inline constexpr const char* kRetired[] = { "anvil", "blood chalice", "smithing workbench", "grindstone", "weapon rack", "bow rack", "fletching bench", "drying rack", "chopping block" };
+    inline constexpr const char* kRetired[] = { "anvil", "blood chalice", "smithing workbench", "grindstone", "weapon rack", "bow rack", "fletching bench", "drying rack", "chopping block", "smelter" };
     inline bool WasOnRing(std::string_view a_group)
     {
         for (const auto* g : kRetired) {

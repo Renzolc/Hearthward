@@ -183,7 +183,7 @@ LivePlace::Box BoxAt(RE::TESObjectREFR* a_ref, const RE::NiPoint3& a_pos, float 
     if (bo) {
         const auto& bd = bo->boundData;
         b.minX = bd.boundMin.x * s, b.maxX = bd.boundMax.x * s, b.minY = bd.boundMin.y * s, b.maxY = bd.boundMax.y * s;
-        b.zLo = a_pos.z + bd.boundMin.z * s, b.zHi = a_pos.z + bd.boundMax.z * s;
+        b.zLo = a_pos.z + PieceMinZ(bo) * s, b.zHi = a_pos.z + PieceMaxZ(bo) * s;
     } else {
         b.zLo = b.zHi = a_pos.z;
     }
