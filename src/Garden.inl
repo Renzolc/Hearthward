@@ -718,9 +718,21 @@ public:
     }
     RE::BSEventNotifyControl ProcessEvent(const RE::ItemCrafted::Event* a_e, RE::BSTEventSource<RE::ItemCrafted::Event>*) override
     {
-        if (a_e && a_e->item && a_e->item->Is(RE::FormType::AlchemyItem) && g_brewLive.load()) {
-            const auto id = a_e->item->GetFormID();
-            SKSE::GetTaskInterface()->AddTask([id] { BrewCrafted(id); });
+        if (a_e && a_e->item) {
+            if (a_e->item->Is(RE::FormType::AlchemyItem)) {
+                const auto id = a_e->item->GetFormID();
+                const bool live = g_brewLive.load();
+                SKSE::GetTaskInterface()->AddTask([id, live] {
+                    ThreeTotems::OnPotionBrewed(1);
+                    if (live) {
+                        BrewCrafted(id);
+                    }
+                });
+            } else if (a_e->unk09) {
+                SKSE::GetTaskInterface()->AddTask([] { ThreeTotems::OnItemEnchanted(1); });
+            } else {
+                SKSE::GetTaskInterface()->AddTask([] { ThreeTotems::OnItemCraftedOrTempered(1); });
+            }
         }
         return RE::BSEventNotifyControl::kContinue;
     }
@@ -1490,6 +1502,9 @@ void UsePlanter(RE::FormID a_ref)
                 text += std::format("{}{} {}", text.empty() ? "" : ", ", n, o->GetName());
             }
         }
+        std::int32_t harvestedTotal = 0;
+        for (const auto& [id, n] : got) harvestedTotal += n;
+        ThreeTotems::OnIngredientHarvested(std::max(1, harvestedTotal));
         Sounds::Play(Sounds::Cue::Craft);
         Notify(std::format("You harvest {}. It grows again: next harvest in about {:.0f} hours.", text, BedNeed(b)));
         logger::info("Garden: harvested {} from bed {:08X}/{}", text, BedOwner(key), BedSpot(key));

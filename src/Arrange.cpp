@@ -1334,7 +1334,14 @@ namespace HW::Arrange
             EnsureExtras(f, ref.get());
             g_free[ref->GetFormID()] = f;
             if (IsCat(a_piece) && a_piece < Catalog::kPieces.size()) {
+                const std::string_view lbl = Catalog::kPieces[a_piece].label;
                 Sites::CampPieceBuilt(a_piece, Catalog::kPieces[a_piece].label);  // 0.37.2: +2 camp points the first time this kind of piece is built
+                ThreeTotems::OnCampPieceBuilt(lbl);
+                if (lbl == "Ward totem") {
+                    ThreeTotems::SyncTotemVisuals(ref.get(), true);
+                } else if (lbl == "Wayfarer totem") {
+                    ThreeTotems::SyncTotemVisuals(ref.get(), false);
+                }
             }
             return ref.get();
         }
@@ -1611,6 +1618,9 @@ bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ
 
     void Install()
     {
+        ThreeTotems::SetSyncVisualsCallback([] {
+            ThreeTotems::SyncAllVisuals(BuiltRefs("Ward totem"), BuiltRefs("Wayfarer totem"));
+        });
         if (auto* dh = RE::TESDataHandler::GetSingleton()) {
             for (std::size_t i = 0; i < g_benches.size(); ++i) {
                 g_benches[i] = ::HW::Integrations::LookupFormID(dh, static_cast<RE::FormID>(0x870 + i), "Hearthward.esp");
@@ -1655,6 +1665,24 @@ bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ
         BrewTick(a_player, now);    // 0.38.0: Alchemy totems built, camp brews
         BenchGuardTick(a_player, now);  // 0.40.2: leave a bench the game did not, let go of a vanished piece, log a menu key that did nothing
         GardenTick(a_player, now);  // 0.38.0: the planters' plants
+        {
+            static auto s_totemSyncAt = clock::now() - 2s;
+            if (now - s_totemSyncAt >= 1s) {
+                s_totemSyncAt = now;
+                const auto rwRefs = BuiltRefs("Ward totem");
+                const auto wfRefs = BuiltRefs("Wayfarer totem");
+                ThreeTotems::SyncAllVisuals(rwRefs, wfRefs);
+                if (a_player && !wfRefs.empty()) {
+                    if (auto* loc = a_player->GetCurrentLocation()) {
+                        auto* cur = loc;
+                        while (cur && cur->parentLoc && cur->parentLoc->parentLoc) {
+                            cur = cur->parentLoc;
+                        }
+                        ThreeTotems::OnCampHoldVisited(cur ? cur->GetFormID() : loc->GetFormID());
+                    }
+                }
+            }
+        }
         if (!g_snapQueue.empty()) {
             SnapQueue();
         }
@@ -2097,9 +2125,20 @@ bool FoundDeckClamp(std::uint32_t a_owner, float& a_x, float& a_y, float& a_topZ
             }
         }
         auto* dh = RE::TESDataHandler::GetSingleton();
-        if (a_id == 0x000BD06Eu && dh) {  // Ward totem -> custom magical RunicWardTotem.nif STAT
+        if (a_id == 0x000BD06Eu && dh) {  // Ward totem -> interactive 5-layer RunicWardTotem.nif ACTI (fallback STAT)
+            if (auto* rwa = AsBound(::HW::Integrations::LookupForm(dh, ThreeTotems::kRunicWardTotemActi, "Hearthward.esp"))) {
+                return rwa;
+            }
             if (auto* rw = AsBound(::HW::Integrations::LookupForm(dh, kRunicWardTotemStat, "Hearthward.esp"))) {
                 return rw;
+            }
+        }
+        if (a_id == 0x80000F88u && dh) {  // Wayfarer totem -> interactive 5-layer WayfarerTotem.nif ACTI (fallback STAT)
+            if (auto* wfa = AsBound(::HW::Integrations::LookupForm(dh, ThreeTotems::kWayfarerTotemActi, "Hearthward.esp"))) {
+                return wfa;
+            }
+            if (auto* wf = AsBound(::HW::Integrations::LookupForm(dh, kWayfarerTotemStat, "Hearthward.esp"))) {
+                return wf;
             }
         }
         if (a_id == 0x0008074Cu && dh) {  // Dog bed -> soft runtime lookup for A Dog's Life ADLDogBedRedAct (0x0B1C32), fallback vanilla rug

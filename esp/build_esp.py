@@ -892,9 +892,78 @@ def camp_wolf_subs():
     return out
 
 
+
+# 0.55.0: Runic Ward Totem (Runes of the Ward, 5 quests) & Wayfarer Totem (Road of the Wayfarer, 5 quests)
+# Each totem grows layer-by-layer (HW_RW_Tier_1..5 / HW_WF_Tier_1..5 + HW_Crown_0..5) as each quest is mounted.
+TOTEM_QUESTS = [
+    (0x803, 'HW_RunicQ1', 'Runes of the Ward: Awakened Stone', [
+        (10, 'The Runic Ward Totem stands dormant at my camp. Brewing 3 potions or poisons (or harvesting 3 ingredients) will awaken its first runic layer.', False),
+        (20, 'The first runes are charged. I should activate the Runic Ward Totem at camp to mount the Awakened Stone layer.', False),
+        (100, 'The Awakened Stone layer is mounted on the Runic Ward Totem, unlocking the Alchemy Lab, Ward Anchor, and Brew Mastery I.', True)],
+     [(10, 'Brew 3 potions or harvest 3 ingredients', None),
+      (20, 'Mount the Awakened Stone layer at the Runic Ward Totem', None)], [], False, []),
+    (0x816, 'HW_RunicQ2', "Runes of the Ward: Herbalist's Circle", [
+        (10, "To raise the Herbalist's Circle collar, I must harvest 6 plants or ingredients, or brew 3 more potions.", False),
+        (20, "The herbal reagents are attuned. I should activate the Runic Ward Totem to mount the Herbalist's Circle layer.", False),
+        (100, "The Herbalist's Circle layer is mounted on the Runic Ward Totem, unlocking Garden Planters and Brew Mastery II.", True)],
+     [(10, 'Harvest 6 ingredients or brew 3 potions', None),
+      (20, "Mount the Herbalist's Circle layer at the Runic Ward Totem", None)], [], False, []),
+    (0x826, 'HW_RunicQ3', 'Runes of the Ward: Arcane Conduit', [
+        (10, 'To bind the Arcane Conduit rings, I must enchant 2 items or brew 4 more potions.', False),
+        (20, 'The arcane conduit resonates. I should activate the Runic Ward Totem to mount the Arcane Conduit layer.', False),
+        (100, 'The Arcane Conduit layer is mounted on the Runic Ward Totem, unlocking Arcane & Staff Enchanters and the Ward Bubble.', True)],
+     [(10, 'Enchant 2 items or brew 4 potions', None),
+      (20, 'Mount the Arcane Conduit layer at the Runic Ward Totem', None)], [], False, []),
+    (0x8AE, 'HW_RunicQ4', 'Runes of the Ward: Sanctum of Sigils', [
+        (10, 'To carve the Sanctum of Sigils, I must defeat 3 magical or undead foes (draugr, mages, spriggans, atronachs) or brew 4 more potions.', False),
+        (20, 'The sigil tablets are empowered. I should activate the Runic Ward Totem to mount the Sanctum of Sigils layer.', False),
+        (100, 'The Sanctum of Sigils layer is mounted on the Runic Ward Totem, unlocking Lair Hearts and Brew Mastery III.', True)],
+     [(10, 'Defeat 3 magical/undead foes or brew 4 potions', None),
+      (20, 'Mount the Sanctum of Sigils layer at the Runic Ward Totem', None)], [], False, []),
+    (0xDA5, 'HW_RunicQ5', "Runes of the Ward: Archmage's Wardstone", [
+        (10, "To crown the totem with the Archmage's Wardstone, I must brew 5 potions, enchant 2 items, or slay a dragon or dragon priest.", False),
+        (20, "The wardstone crystal is ready. I should activate the Runic Ward Totem to mount the Archmage's Wardstone crown.", False),
+        (100, "The Archmage's Wardstone crowns the Runic Ward Totem, granting Full Ward Mastery and +500g Twin Brews.", True)],
+     [(10, 'Brew 5 potions, enchant 2 items, or slay a dragon/dragon priest', None),
+      (20, "Mount the Archmage's Wardstone crown at the Runic Ward Totem", None)], [], False, []),
+    (0x9D4, 'HW_WayfarerQ1', 'Road of the Wayfarer: Milestone Lit', [
+        (10, "The Wayfarer Totem's base stone is set. Building 3 camp pieces or crafting 3 items will raise its first milestone shaft.", False),
+        (20, 'The milestone shaft is ready. I should activate the Wayfarer Totem at camp to mount the Milestone Lit layer.', False),
+        (100, 'The Milestone Lit layer stands on the Wayfarer Totem, unlocking the Hitching Post and Wayfarer Storage.', True)],
+     [(10, 'Build 3 camp pieces or craft 3 items', None),
+      (20, 'Mount the Milestone Lit layer at the Wayfarer Totem', None)], [], False, []),
+    (0x9D5, 'HW_WayfarerQ2', "Road of the Wayfarer: Tinker's Bench", [
+        (10, "To forge the Tinker's Bench tier, I must craft or temper 5 items (smithing, tanning, cooking, or camp crafting).", False),
+        (20, "The iron bands and signpost are forged. I should activate the Wayfarer Totem to mount the Tinker's Bench layer.", False),
+        (100, "The Tinker's Bench layer is mounted on the Wayfarer Totem, unlocking Smithing & Tanning Stations and the Route Table.", True)],
+     [(10, 'Craft or temper 5 items', None),
+      (20, "Mount the Tinker's Bench layer at the Wayfarer Totem", None)], [], False, []),
+    (0x9DA, 'HW_WayfarerQ3', 'Road of the Wayfarer: Bounty & Road', [
+        (10, 'To hang the road lantern and bounty ring, I must discover 3 map locations or craft 6 road supplies or camp pieces.', False),
+        (20, 'The road lantern is lit. I should activate the Wayfarer Totem to mount the Bounty & Road layer.', False),
+        (100, 'The Bounty & Road layer is mounted on the Wayfarer Totem, unlocking the Camp Missives Board, Shrines, and Lanterns.', True)],
+     [(10, 'Discover 3 locations or craft 6 supplies/camp pieces', None),
+      (20, 'Mount the Bounty & Road layer at the Wayfarer Totem', None)], [], False, []),
+    (0x9DB, 'HW_WayfarerQ4', 'Road of the Wayfarer: Waystone Network', [
+        (10, 'To raise the Waystone Network collar, I must camp in 2 holds, discover 4 locations, or build 5 camp structures.', False),
+        (20, 'The hold waystone is carved. I should activate the Wayfarer Totem to mount the Waystone Network layer.', False),
+        (100, 'The Waystone Network layer is mounted on the Wayfarer Totem, unlocking the Camp Wayshrine, Halls, and Walls.', True)],
+     [(10, 'Camp in 2 holds, discover 4 locations, or build 5 camp structures', None),
+      (20, 'Mount the Waystone Network layer at the Wayfarer Totem', None)], [], False, []),
+    (0x9FB, 'HW_WayfarerQ5', 'Road of the Wayfarer: Master Wayfarer', [
+        (10, 'To crown the Wayfarer Totem with the beacon lantern finial, I must discover 6 locations or craft 8 items.', False),
+        (20, 'The master beacon is complete. I should activate the Wayfarer Totem to mount the Master Wayfarer crown.', False),
+        (100, "The Master Wayfarer beacon crowns the Wayfarer Totem, granting the Wayfarer's Stride capstone.", True)],
+     [(10, 'Discover 6 locations or craft 8 items', None),
+      (20, 'Mount the Master Wayfarer crown at the Wayfarer Totem', None)], [], False, []),
+]
+
+RUNIC_ACTI_BOUNDS = (-35, -35, 0, 35, 35, 242)
+WAYFARER_ACTI_BOUNDS = (-46, -30, 0, 50, 46, 249)
+
 def hunter_090_records():
     g = lq_glob_ids()
-    qs = [qust(*q[:7], globs=[g[e] for e in q[7]]) for q in QUESTS]
+    qs = [qust(*q[:7], globs=[g[e] for e in q[7]]) for q in QUESTS] + [qust(*q[:7], globs=[]) for q in TOTEM_QUESTS]
     perks = [sneak_bow_perk()]
     mgefs = hunter_mgefs()
     spels = [quest_buffs()]
@@ -902,7 +971,9 @@ def hunter_090_records():
     globs += [glob(g[e], e) for e in LQ_GLOBS]  # 0.52.0
     r_perks, r_spels, r_actis = ledger_rewards()  # 0.52.0 the Trophy Rack (0.53.0 the Hunter's Totem) and the Ledger rewards
     miscs = []  # 0.53.0: Greymantle's Pelt (0xF40) and the White Stag Pelt (0xF41) are gone with the pelt hand-ins
-    actis = [acti(0xF48, 'HW_ClawMarkedTree', 'Claw-marked Stump', 'Landscape\\Trees\\TreePineForestStump02A.nif', (-80, -80, -10, 80, 80, 140), 'Examine')]
+    actis = [acti(0xF48, 'HW_ClawMarkedTree', 'Claw-marked Stump', 'Landscape\\Trees\\TreePineForestStump02A.nif', (-80, -80, -10, 80, 80, 140), 'Examine'),
+             acti(0x9FC, 'HW_RunicWardTotemActi', 'Runic Ward Totem', 'Renzo\\Hearthward\\RunicWardTotem.nif', RUNIC_ACTI_BOUNDS, 'Examine'),
+             acti(0x9FE, 'HW_WayfarerTotemActi', 'Wayfarer Totem', 'Renzo\\Hearthward\\WayfarerTotem.nif', WAYFARER_ACTI_BOUNDS, 'Examine')]
     # Greymantle: unique, levelled to the player (PC level mult 1.0, min 6), 1.35 scale. White Stag: unique, protected (DLL lifts it on "Hunt").
     npcs = [npc_copy(0xF50, 'HW_Greymantle', 'Greymantle', GREYMANTLE, 1.35, 0x20 | 0x10 | 0x80, 1000, 6),
             npc_copy(0xF51, 'HW_WhiteStag', 'White Stag', ENCELK, 1.1, 0x20 | 0x10 | 0x800, 4, 0),

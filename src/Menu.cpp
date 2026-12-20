@@ -974,9 +974,43 @@ namespace HW::Menu
             if (const auto hl = Bundles::CachedHunterLedger(); !hl.empty()) {  // 0.52.0
                 ImGui::SeparatorText("Hunter's Totem quests");
                 ImGui::TextWrapped("%s", hl.c_str());
-                ImGui::TextDisabled("Hearthward's three camp totems each have 5 levels and a dedicated quest: Hunting Totem, Runic Ward Totem, and Wayfarer Totem.");
-                ImGui::Text("Runic Ward Totem (Runes of the Ward): Level %d / 5  (%d / %d brews)", ThreeTotems::RunicLevel(), ThreeTotems::RunicCount(), ThreeTotems::RunicNextTarget());
-                ImGui::Text("Wayfarer Totem (Road of the Wayfarer): Level %d / 5  (%d / %d crafts)", ThreeTotems::WayfarerLevel(), ThreeTotems::WayfarerCount(), ThreeTotems::WayfarerNextTarget());
+                ImGui::TextDisabled("Hearthward's three camp totems each grow layer-by-layer (Levels 1-5) through 5 journal quests each.");
+                {
+                    const auto rIdx = ThreeTotems::RunicCurrentIndex();
+                    const auto rProg = ThreeTotems::RunicProgressText(rIdx);
+                    ImGui::Text("Runic Ward Totem (Runes of the Ward): Layer %d / 5 — %s", ThreeTotems::RunicLevel(), rProg.c_str());
+                    if (rIdx >= 0) {
+                        const auto rSt = ThreeTotems::RunicStage(rIdx);
+                        if (rSt == 0) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton("Accept##runic")) {
+                                if (auto* tasks = SKSE::GetTaskInterface()) tasks->AddTask([rIdx] { ThreeTotems::AcceptRunicQuest(rIdx); });
+                            }
+                        } else if (rSt == 20) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton("Mount Layer##runic")) {
+                                if (auto* tasks = SKSE::GetTaskInterface()) tasks->AddTask([rIdx] { ThreeTotems::MountRunicTier(rIdx); });
+                            }
+                        }
+                    }
+                    const auto wIdx = ThreeTotems::WayfarerCurrentIndex();
+                    const auto wProg = ThreeTotems::WayfarerProgressText(wIdx);
+                    ImGui::Text("Wayfarer Totem (Road of the Wayfarer): Layer %d / 5 — %s", ThreeTotems::WayfarerLevel(), wProg.c_str());
+                    if (wIdx >= 0) {
+                        const auto wSt = ThreeTotems::WayfarerStage(wIdx);
+                        if (wSt == 0) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton("Accept##wayfarer")) {
+                                if (auto* tasks = SKSE::GetTaskInterface()) tasks->AddTask([wIdx] { ThreeTotems::AcceptWayfarerQuest(wIdx); });
+                            }
+                        } else if (wSt == 20) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton("Mount Layer##wayfarer")) {
+                                if (auto* tasks = SKSE::GetTaskInterface()) tasks->AddTask([wIdx] { ThreeTotems::MountWayfarerTier(wIdx); });
+                            }
+                        }
+                    }
+                }
                 if (const auto acts = Bundles::CachedQuestActions(); !acts.empty()) {  // 0.53.3: were the totem's Quest actions pop-up
                     ImGui::TextUnformatted("Quest actions:");
                     for (const auto& a : acts) {

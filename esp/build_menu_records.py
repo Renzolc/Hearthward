@@ -57,7 +57,7 @@ FREE_POOL = [(0x905, 0x93F), (0x9D0, 0x9FF), (0xAC5, 0xAFF), (0xBC5, 0xBFF), (0x
 # the inventory): kept out of the pool so they never come back as a different record. The two Trophy Board recipes (0xBDF,
 # 0xBE0) went back to the pool: nothing in a save points at a recipe.
 #   0x8FC-0x8FF STAT HW_PeltHangGrey/Light/Dark/Tawny, 0xF40 MISC HW_GreymantlePelt, 0xF41 MISC HW_WhiteStagPelt
-QUARANTINED_IDS = {0x8FC, 0x8FD, 0x8FE, 0x8FF, 0xF40, 0xF41}
+QUARANTINED_IDS = {0x8FC, 0x8FD, 0x8FE, 0x8FF, 0xF40, 0xF41, 0x803, 0x816, 0x826, 0x8AE, 0xDA5, 0x9D4, 0x9D5, 0x9DA, 0x9DB, 0x9FB, 0x9FC, 0x9FE}
 # 0.37.1 quest gates: a camp piece that belongs to a faction or a story is built only once its quest stage is done (Renzo: the
 # Imperial pieces need the Legion, the Stormcloak banner the Stormcloaks, the Blood chalice the Bloodstone Chalice). One GLOB a
 # gate, kept by the DLL (src/BuildKits.inl GateTick, from the quest's executed stages: nothing is hard-wired to a DLC master);
@@ -197,8 +197,8 @@ OWN_MODELS = {'HW_BuilderCamp': ('_BYOH\\Furniture\\CraftingWorkbench01.nif', [-
               'WallMountedSabreCat01': ('Clutter\\DeadAnimals\\WallMountedSabreCat01.nif', [-28, -54, -37, 28, 0, 37]),
               'RuinsAltar': ('Clutter\\Ruins\\Ruins_Altar01.nif', [-141, -97, -50, 141, 97, 41]),
               # 0.34.0 the Ward totem and the Lair Hearts (vanilla statics)
-              'SOVStoneTotem01': ('Renzo\\Hearthward\\RunicWardTotem.nif', [-34, -34, 0, 34, 34, 215]),
-              'HW_WayfarerTotem': ('Renzo\\Hearthward\\WayfarerTotem.nif', [-30, -30, 0, 30, 49, 192]),
+              'SOVStoneTotem01': ('Renzo\\Hearthward\\RunicWardTotem.nif', [-35, -35, 0, 35, 35, 242]),
+              'HW_WayfarerTotem': ('Renzo\\Hearthward\\WayfarerTotem.nif', [-46, -30, 0, 50, 46, 249]),
               'WRRug01': ('Clutter\\Common\\Rug01.nif', [-48, -32, 0, 48, 32, 8]),
               'RiftenTempleofMaraBowl01': ('Architecture\\Riften\\Clutter\\RiftenTempleofMaraBowl01.nif', [-39, -35, -1, 39, 35, 87]),
               'GiantObeliskBlue04': ('Clutter\\Giant\\GiantObeliskBlue04.nif', [-35, -45, -14, 56, 43, 122]),
@@ -332,9 +332,10 @@ def records(B):
     for i, p in enumerate(pieces):
         key = f"{p['edid']}"
         tok = get(f'MISC:{key}')
-        rec = get(f'COBJ:{key}')
+        no_recipe = p['edid'] in RETIRED_RECIPES or p['edid'] == 'HW_BuilderCamp'
+        rec = None if no_recipe else get(f'COBJ:{key}')
         catname, rank = cats[p['cat']]
-        frec = get(f'COBJ:free:{key}') if catname != 'Shrines' else None  # 0.50.0: the shrines have no free twin (0.53.2: the Missive Board has one again)
+        frec = None if (no_recipe or catname == 'Shrines') else get(f'COBJ:free:{key}')  # 0.50.0: the shrines have no free twin (0.53.2: the Missive Board has one again)
         folder = FOLDER_OF.get(p['label'], 'Storage' if p['type'] == 'CONT' else CAT_FOLDER.get(catname, 'Decor'))  # 0.47.0: the racks are decor
         if p['label'] in TIER_OF:
             folder = TIER_FOLDER[TIER_OF[p['label']]]
@@ -544,9 +545,9 @@ def records(B):
     cf_hearth = get('STAT:HW_CampfireHearth')
     out['STAT'].append(B.stat(cf_hearth, 'HW_CampfireHearth', 'Renzo\\Hearthward\\CampfireHearth.nif', [-74, -74, 0, 74, 74, 22]))
     rw_totem = get('STAT:HW_RunicWardTotem')
-    out['STAT'].append(B.stat(rw_totem, 'HW_RunicWardTotem', 'Renzo\\Hearthward\\RunicWardTotem.nif', [-34, -34, 0, 34, 34, 215]))
+    out['STAT'].append(B.stat(rw_totem, 'HW_RunicWardTotem', 'Renzo\\Hearthward\\RunicWardTotem.nif', [-35, -35, 0, 35, 35, 242]))
     wf_totem = get('STAT:HW_WayfarerTotem')
-    out['STAT'].append(B.stat(wf_totem, 'HW_WayfarerTotem', 'Renzo\\Hearthward\\WayfarerTotem.nif', [-30, -30, 0, 30, 49, 192]))
+    out['STAT'].append(B.stat(wf_totem, 'HW_WayfarerTotem', 'Renzo\\Hearthward\\WayfarerTotem.nif', [-46, -30, 0, 50, 46, 249]))
     # 0.48.0 (GGMA-197 #7): HW_CatsEyeFallback (GLOB): the Cat's Eye Night Eye (0xF15, a MagicNightEye effect) applies only while it is 1.
     # The DLL sets it to 1 only when Predator Vision is not loaded: a second MagicNightEye effect dispels Predator Vision's own
     # dispel-check effect, which switches its vision off.

@@ -19,6 +19,7 @@
 #include "Bundles.h"
 #include "Menu.h"  // 0.53.12 the naming window for the camp wolf
 #include "Arrange.h"
+#include "ThreeTotems.h"
 #include "Sounds.h"
 #include <set>
 #include <atomic>
@@ -329,6 +330,8 @@ namespace HW::Bundles
             RE::TESGlobal*                          learnedCamp{ nullptr };
             RE::TESBoundObject*                     trophyBoard{ nullptr };
             RE::TESBoundObject*                     trophyRack{ nullptr };  // 0.52.0
+        RE::TESBoundObject*                     runicTotemActi{ nullptr };     // 0.55.0
+        RE::TESBoundObject*                     wayfarerTotemActi{ nullptr };  // 0.55.0
             RE::TESBoundObject*                     hunterChest{ nullptr };
             RE::TESBoundObject*                     fletch{ nullptr };
             RE::TESBoundObject*                     hunterBowRack{ nullptr };
@@ -4838,6 +4841,9 @@ namespace HW::Bundles
                         auto*      k = killer ? RE::TESForm::LookupByID<RE::Actor>(killer) : nullptr;
                         const bool byPlayer = k && (k->IsPlayerRef() || k->IsPlayerTeammate());
                         LedgerOnDeath(Ref(id), byPlayer);
+                        if (byPlayer) {
+                            ThreeTotems::OnEnemyKilled(Ref(id));
+                        }
                     });
                 }
                 return RE::BSEventNotifyControl::kContinue;
@@ -4873,6 +4879,13 @@ namespace HW::Bundles
                             player->RemoveItem(f.bundle[kHunter], n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                         }
                     });
+                }
+                if (a_event->newContainer == 0x14 && a_event->oldContainer == 0 && a_event->itemCount > 0) {
+                    const auto baseId = a_event->baseObj;
+                    const auto cnt = a_event->itemCount;
+                    if (auto* bf = RE::TESForm::LookupByID(baseId); bf && bf->Is(RE::FormType::Ingredient)) {
+                        QueueMain([cnt] { ThreeTotems::OnIngredientHarvested(cnt); });
+                    }
                 }
                 if (a_event->newContainer == 0x14 && a_event->oldContainer != 0x14) {
                     const auto base = a_event->baseObj;
@@ -4926,6 +4939,20 @@ namespace HW::Bundles
                     }
                 } else if (base && f.trophyRack && base == f.trophyRack) {
                     QueueMain([] { UseTotem(); });  // 0.52.0 the Trophy Rack, 0.53.0 the Hunter's Totem (one quest at a time, in order)
+                } else if (base && f.runicTotemActi && base == f.runicTotemActi) {
+                    QueueMain([] {
+                        ThreeTotems::UseRunicTotem([](const std::string& t, const std::vector<std::string>& lbls, std::vector<std::function<void()>> acts) {
+                            g_boardActs = std::move(acts);
+                            ShowButtons(t, lbls);
+                        });
+                    });
+                } else if (base && f.wayfarerTotemActi && base == f.wayfarerTotemActi) {
+                    QueueMain([] {
+                        ThreeTotems::UseWayfarerTotem([](const std::string& t, const std::vector<std::string>& lbls, std::vector<std::function<void()>> acts) {
+                            g_boardActs = std::move(acts);
+                            ShowButtons(t, lbls);
+                        });
+                    });
                 } else if (base && f.trophyBoard && base == f.trophyBoard) {  // 0.53.0: retired (an older camp may still have one standing)
                     QueueMain([] { Notify("The Trophy Board is retired: nothing is offered here any more. The Hunter's Totem at your camp offers its quests."); });
                 } else if (base && f.fletch && base == f.fletch && (Arrange::IsFree(id) || std::ranges::find(g_camps[kHunter].objects, id) != g_camps[kHunter].objects.end())) {
@@ -5240,6 +5267,8 @@ namespace HW::Bundles
         f.learnedCamp = ::HW::Integrations::LookupForm<RE::TESGlobal>(dh, BundleLayouts::kLearnedCamp, kPlugin);
         f.trophyBoard = Bound(BundleLayouts::kTrophyBoard, kPlugin);
         f.trophyRack = Bound(BundleLayouts::kTrophyRack, kPlugin);
+        f.runicTotemActi = Bound(ThreeTotems::kRunicWardTotemActi, kPlugin);
+        f.wayfarerTotemActi = Bound(ThreeTotems::kWayfarerTotemActi, kPlugin);
         f.hunterChest = Bound(BundleLayouts::kHunterChest, kPlugin);
         f.fletch = Bound(BundleLayouts::kFletchingBench, kPlugin);
         f.hunterBowRack = Bound(BundleLayouts::kHunterBowRack, kPlugin);
@@ -5275,6 +5304,23 @@ namespace HW::Bundles
         holder->AddEventSink<RE::TESSpellCastEvent>(Sinks::Get());  // 0.47.0 GGMA-187
         if (auto* ui = RE::UI::GetSingleton()) {
             ui->AddEventSink<RE::MenuOpenCloseEvent>(RouteMenuSink::Get());  // 0.40.0 the Route Planning Table's map
+        }
+        class LocDiscoverySink : public RE::BSTEventSink<RE::LocationDiscovery::Event>
+        {
+        public:
+            static LocDiscoverySink* Get()
+            {
+                static LocDiscoverySink s;
+                return &s;
+            }
+            RE::BSEventNotifyControl ProcessEvent(const RE::LocationDiscovery::Event*, RE::BSTEventSource<RE::LocationDiscovery::Event>*) override
+            {
+                QueueMain([] { ThreeTotems::OnLocationDiscovered(); });
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+        if (auto* ld = RE::LocationDiscovery::GetEventSource()) {
+            ld->AddEventSink(LocDiscoverySink::Get());
         }
         CampWell::Install();  // 0.41.0 the camp well: Tears of Kyne's refill keyword on its base, or CACO's jug
     }
