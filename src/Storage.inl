@@ -178,11 +178,43 @@ bool Borrowable(RE::TESBoundObject* a_obj)
     if (!a_obj || a_obj->GetFormID() == 0x00000F) {  // never gold
         return false;
     }
-    if (a_obj->Is(RE::FormType::Misc) || a_obj->Is(RE::FormType::Ingredient) || a_obj->Is(RE::FormType::SoulGem)) {
+    // 0.55.9: plain Misc, Ingredient, SoulGem, AlchemyItem (food, oils, potions used in recipes/Campfire tinder), and Light (torches)
+    if (a_obj->Is(RE::FormType::Misc) || a_obj->Is(RE::FormType::Ingredient) || a_obj->Is(RE::FormType::SoulGem) ||
+        a_obj->Is(RE::FormType::AlchemyItem) || a_obj->Is(RE::FormType::Light)) {
         return true;
     }
-    if (auto* al = a_obj->As<RE::AlchemyItem>()) {
-        return al->IsFood();
+    return false;
+}
+bool IsCampfireRef(RE::TESObjectREFR* a_ref)
+{
+    if (!a_ref) {
+        return false;
+    }
+    auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+    auto* pol = vm ? vm->GetObjectHandlePolicy() : nullptr;
+    if (pol) {
+        const auto handle = pol->GetHandleForObject(RE::TESObjectREFR::FORMTYPE, a_ref);
+        RE::BSTSmartPointer<RE::BSScript::Object> obj;
+        if (handle && vm->FindBoundObject(handle, "CampCampfire", obj) && obj) {
+            return true;
+        }
+    }
+    if (const auto* base = a_ref->GetBaseObject()) {
+        if (const char* nm = base->GetName(); nm && *nm) {
+            std::string s(nm);
+            for (char& c : s) {
+                if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+            }
+            if (s.find("campfire") != std::string::npos || s.find("fire pit") != std::string::npos ||
+                s.find("cooking") != std::string::npos || s.find("drying rack") != std::string::npos ||
+                s.find("spinning wheel") != std::string::npos || s.find("tanning") != std::string::npos ||
+                s.find("smelter") != std::string::npos || s.find("forge") != std::string::npos ||
+                s.find("anvil") != std::string::npos || s.find("workbench") != std::string::npos ||
+                s.find("grindstone") != std::string::npos || s.find("enchanter") != std::string::npos ||
+                s.find("alchemy") != std::string::npos) {
+                return true;
+            }
+        }
     }
     return false;
 }
@@ -196,21 +228,29 @@ void BorrowSettle(const char* a_why);
 void ChopTick(RE::PlayerCharacter* a_p, clock::time_point a_now);
 void ChopStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);
 // the player is about to use a crafting station a_furn (a_ref): lend the site's storage
-void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
+void StorageBorrowForRef(RE::TESObjectREFR* a_ref, bool a_forceStation)
 {
     const auto& st = Settings::Get();
     auto*       p = RE::PlayerCharacter::GetSingleton();
-    ChopStart(a_furn, a_ref);  // the wood chopping block (not a crafting station)
-    if (!p || !a_furn || !a_ref || !st.craftFromStorage || !g_cfcMod.empty() || a_furn->workBenchData.benchType == RE::TESFurniture::WorkBenchData::BenchType::kNone) {
+    if (!p || !a_ref || !st.craftFromStorage || !g_cfcMod.empty()) {
         return;
     }
-    if (g_borrow.Open()) {
-        BorrowSettle("a new station was used before the last loan was settled");
+    if (!a_forceStation && !IsCampfireRef(a_ref)) {
+        return;
     }
     Sites::CraftHome h;
     Frame            fr;
     if (!SlotHome(p, h, fr) || !h.owner) {
         return;
+    }
+    // 0.55.9: CampCampfire re-activates itself after the player picks "Use" in its MessageBoxMenu; refresh the open loan instead of settling mid-script
+    if (g_borrow.Open() && g_borrow.owner == h.owner) {
+        g_borrowAt = clock::now();
+        g_borrowIdle = {};
+        return;
+    }
+    if (g_borrow.Open()) {
+        BorrowSettle("a new station was used before the last loan was settled");
     }
     std::vector<RE::TESObjectREFR*> sources;
     for (const auto& [id, f] : g_free) {
@@ -280,6 +320,15 @@ void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
     g_borrowMenuSeen = false;
     logger::info("Storage: {} lent {} item(s) of {} kind(s) from {} container(s) of site {:08X} for crafting{}", a_ref->GetName(), lent, kinds, sources.size(), h.owner,
         skipped ? std::format("; {} left in storage (more than you can carry)", skipped) : std::string{});
+}
+void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref)
+{
+    ChopStart(a_furn, a_ref);  // the wood chopping block (not a crafting station)
+    if (!a_furn || !a_ref) {
+        return;
+    }
+    const bool isBench = a_furn->workBenchData.benchType != RE::TESFurniture::WorkBenchData::BenchType::kNone;
+    StorageBorrowForRef(a_ref, isBench || IsCampfireRef(a_ref));
 }
 // the loan comes back: what is left of each lent item, to the container it came from (its site's holding container if that
 // one is gone; your pack keeps it if the site has none)
@@ -417,14 +466,16 @@ void StorageTick(RE::PlayerCharacter* a_p)
     const auto now = clock::now();
     auto*      ui = RE::UI::GetSingleton();
     const bool crafting = ui && ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME);
+    const bool msgBox = ui && ui->IsMenuOpen(RE::MessageBoxMenu::MENU_NAME);
+    const bool busy = crafting || msgBox;
     // game time running since the last tick (a pausing menu, a message box, does not count): capped per tick
     const auto step = g_storeLastTick == clock::time_point{} ? clock::duration{} : std::min<clock::duration>(now - g_storeLastTick, 100ms);
     g_storeLastTick = now;
-    if (g_borrow.Open() && !crafting) {
+    if (g_borrow.Open() && !busy) {
         g_borrowIdle += step;
         if (g_borrowLoaded) {
             BorrowSettle("a game saved with the crafting menu open was loaded");
-        } else if (g_borrowMenuSeen || g_borrowIdle > 6s) {  // the menu closed unseen, or never opened (6 s of play after using the station)
+        } else if (g_borrowMenuSeen || g_borrowIdle > 10s) {  // 0.55.9: 10s grace for Campfire MessageBoxMenu / Place Cooking Pot / Add Fuel scripts
             BorrowSettle(g_borrowMenuSeen ? "crafting menu gone" : "no crafting menu opened");
         }
     }

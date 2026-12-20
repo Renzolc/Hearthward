@@ -35,6 +35,7 @@
 #include "PlacementMath.h"
 #include "Ground.h"
 #include "CampfireStateMath.h"
+#include "WolfNameMath.h"
 #include "HorseMath.h"
 #include "Lair.h"
 #include "Settings.h"
@@ -3840,7 +3841,78 @@ namespace HW::Bundles
             Notify("Your horse is hitched to the post. It waits here until you mount it.");
         }
         // held at the post; let go when you take it or the post is gone (called about once a second)
-        void HitchTick(RE::PlayerCharacter* a_player)
+                // 0.55.9: automatically feed & rest owned horses (A Horse's Life + Health/Stamina restore) whenever near an active camp
+        void CampHorseCareTick(RE::PlayerCharacter* a_player)
+        {
+            if (!a_player) {
+                return;
+            }
+            const auto ws = a_player->GetWorldspace() ? a_player->GetWorldspace()->GetFormID() : 0;
+            std::vector<RE::NiPoint3> campCenters;
+            for (const auto& c : g_camps) {
+                if (c.active && c.worldspace == ws) {
+                    campCenters.push_back(c.center);
+                }
+            }
+            if (campCenters.empty()) {
+                return;
+            }
+            auto* pl = RE::ProcessLists::GetSingleton();
+            if (!pl) {
+                return;
+            }
+            static std::unordered_map<RE::FormID, clock::time_point> s_lastCare;
+            const auto now = clock::now();
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            auto* ahlQuest = dh ? ::HW::Integrations::LookupForm<RE::TESQuest>(dh, 0x001, "AHorsesLife.esl") : nullptr;  // AHLQuestHorses
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            auto* pol = vm ? vm->GetObjectHandlePolicy() : nullptr;
+            RE::BSTSmartPointer<RE::BSScript::Object> ahlObj;
+            RE::VMHandle ahlHandle = 0;
+            if (ahlQuest && pol) {
+                ahlHandle = pol->GetHandleForObject(RE::TESQuest::FORMTYPE, ahlQuest);
+                if (ahlHandle) {
+                    vm->FindBoundObject(ahlHandle, "AHLFunctions", ahlObj);
+                }
+            }
+            constexpr float kCareRadius = 1200.0f;
+            pl->ForEachHighActor([&](RE::Actor* a_act) {
+                if (!a_act || a_act->IsDead(false) || !HorseLike(a_act) || !PlayerHorse(a_act, a_player)) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const auto pos = a_act->GetPosition();
+                bool nearCamp = false;
+                for (const auto& cc : campCenters) {
+                    if (Dist2D(pos, cc) <= kCareRadius) {
+                        nearCamp = true;
+                        break;
+                    }
+                }
+                if (!nearCamp) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const auto fid = a_act->GetFormID();
+                if (const auto it = s_lastCare.find(fid); it != s_lastCare.end() && now - it->second < 30s) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                s_lastCare[fid] = now;
+                if (auto* avo = a_act->AsActorValueOwner()) {
+                    avo->RestoreActorValue(RE::ActorValue::kHealth, 10000.0f);
+                    avo->RestoreActorValue(RE::ActorValue::kStamina, 10000.0f);
+                }
+                if (ahlObj && ahlHandle && vm) {
+                    RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+                    auto* argsS = RE::MakeFunctionArguments(std::move(a_act), 100.0f, false, false);
+                    vm->DispatchMethodCall(ahlHandle, "AHLFunctions", "ModSustenance", argsS, cb);
+                    auto* argsM = RE::MakeFunctionArguments(std::move(a_act), 100.0f, false, false);
+                    vm->DispatchMethodCall(ahlHandle, "AHLFunctions", "ModMood", argsM, cb);
+                }
+                logger::info("Horses: camp auto-care fed & rested {} ({:08X}) near camp{}", a_act->GetDisplayFullName(), fid, ahlObj ? " (AHL ModSustenance + ModMood)" : "");
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+
+void HitchTick(RE::PlayerCharacter* a_player)
         {
             if (!g_hitch.horse) {
                 return;
@@ -4897,6 +4969,7 @@ namespace HW::Bundles
                 s_hitchAt = clock::now();
                 MountWatch(player);
                 HitchTick(player);  // 0.37.2
+                CampHorseCareTick(player);  // 0.55.9: auto-feed & rest owned horses near camp
                 GroundKeep();       // 0.37.4
                 CampStones(Arrange::FirePitStanding());  // 0.37.4
             }
@@ -5907,7 +5980,7 @@ namespace HW::Bundles
             if (a_version == 1 && n > 0 && n <= 256) {
                 std::string name(n, '\0');
                 a_intfc->ReadRecordData(name.data(), n);
-                g_hunter.wolfName = std::move(name);
+                g_hunter.wolfName = WolfNameMath::Normalize(name);
                 logger::info("Co-save: HWWN the camp wolf is called '{}'", g_hunter.wolfName);
             }
             return true;

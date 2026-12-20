@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.55.9
+
+- **Camp chest (Store All removed, persistent storage, universal camp crafting + Campfire draw)**: removed the Store all supplies popup/menu so activating any camp storage chest opens the container directly while keeping its persistent holding container across camp breakdown, setup, fast travel, and reloads. Broadened crafting-from-storage borrowing to lend plain Misc, Ingredient, SoulGem, AlchemyItem, and Light items at every camp crafting station including CampCampfire (hooking both TESFurniture::Activate and TESObjectACTI::Activate, keeping loans open through MessageBoxMenu + a 10 s Campfire script grace window, and refreshing in-place when Campfire re-activates itself).
+- **Horse auto-eat & rest near camp**: owned/player horses within 1,200 u of an active Hearthward camp automatically restore Health & Stamina and satisfy A Horse's Life needs (AHLFunctions::ModSustenance(100) + ModMood(100), silent, rate-limited every 30 s, soft-detected with no master).
+- **A Dog's Life armor/backpacks display on camp wolf**: at data load (soft-detecting ADogsLife.esp), non-skin TESObjectARMA dog gear addons (armor, harnesses, backpacks, lanterns, books; skipping slot-32 body skins) now include WolfRace and HW_CampWolfRace in additionalRaces, with a one-time Update3DModel() refresh on the loaded camp wolf so already-equipped gear renders immediately.
+- **Wolf name auto-capitalization**: added WolfNameMath::Normalize() to auto-capitalize the start of each word when renaming the camp wolf, loading co-save record HWWN, and displaying the name.
+
 ## 0.55.8 (dog bed, wolf/horse peace, tanning rack)
 Requests (Renzo, Dec 20): "dog bed is still showing e to activate", "also dog is still trying to run off, have him stay idle on the dog bed once its placed", "also still trying to attack my horse, fix that", "check if the horse is attacking him and stop that", "cant interact with tanning rack".
 - **Dog bed has no "E Activate" prompt:** Switched camp Dog bed from A Dog's Life's ACTI (ADLDogBedRedAct) to a real Hearthward STAT (HW_CampDogBed) that soft-copies ADLDogBedRed.nif at runtime when ADogsLife.esp is loaded (vanilla Rug01 fallback). Existing ACTI dog beds in camp are swapped in place on load (SwapActiDogBeds).

@@ -43,7 +43,7 @@ def pages(ctx):
     P.append(c)
     sz = ctx['found_sizes']
     P.append("Foundations and clearing\n\nEvery camp stands on a round foundation (small " + f"{sz[0]} m, medium {sz[1]} m, or large {sz[2]} m) in dirt, wood plank, flagstone, dressed stone, or Nordic carved stone. Swapping refunds the old materials and keeps your pieces standing.\n\nGrass, shrubs, flora, loose rocks and clutter across the entire camp and its perimeter are completely hidden while pitched and restored cleanly when you pack up. Move the campfire with the move key; its cooking spit and stone fire pit follow it.")
-    P.append("Storage, crafting and sleeping\n\nStorage chests keep their contents across pack-ups, and camp crafting stations pull materials straight from camp storage. The Supplies Chest offers 'Store all supplies' (keeping favorited items).\n\nSleeping in a Hearthward bed grants:\nRough (Bedroll): no bonus.\nCommon (Bed): Rested, 8 hours.\nFine bed: Well Rested, 8 hours.\nNoble bed: Well Rested, 12 hours, plus full health, magicka and stamina.")
+    P.append("Storage, crafting and sleeping\n\nStorage chests keep their contents across pack-ups, and camp crafting stations pull materials straight from camp storage.\n\nSleeping in a Hearthward bed grants:\nRough (Bedroll): no bonus.\nCommon (Bed): Rested, 8 hours.\nFine bed: Well Rested, 8 hours.\nNoble bed: Well Rested, 12 hours, plus full health, magicka and stamina.")
     t = ["Furniture tiers\n\nBeds, chairs, benches, tables and shelves come in four tiers (Rough, Common, Fine, Noble):"]
     for fam, labs in TIERS.items():
         t.append(f"{fam.capitalize()}: " + ', '.join(labs) + ".")

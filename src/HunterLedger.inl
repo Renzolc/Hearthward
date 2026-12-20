@@ -609,7 +609,7 @@
             if (g_q.stage[1] < 50) {
                 return "Wolf Pup";
             }
-            return g_hunter.wolfName.empty() ? std::string("Camp Wolf") : g_hunter.wolfName;
+            return g_hunter.wolfName.empty() ? std::string("Camp Wolf") : WolfNameMath::Normalize(g_hunter.wolfName);
         }
         bool CallFollowerScript(const char* a_fn, RE::Actor* a_arg)
         {
@@ -777,6 +777,17 @@
                 if (log) {
                     ++s_logs;
                     logger::info("Pup: {:08X} aggression 0 (unaggressive), confidence 4 (foolhardy, never flees)", a_pup->GetFormID());
+                }
+            }
+            {
+                // 0.55.9: refresh camp wolf 3D once per loaded ref when ADogsLife.esp is present so already-equipped dog armor renders
+                static RE::FormID s_wolf3dRef{ 0 };
+                if (a_pup->Get3D() && s_wolf3dRef != a_pup->GetFormID()) {
+                    if (auto* dh = RE::TESDataHandler::GetSingleton(); dh && ::HW::Integrations::LookupModByName(dh, "ADogsLife.esp")) {
+                        s_wolf3dRef = a_pup->GetFormID();
+                        a_pup->Update3DModel();
+                        logger::info("Camp wolf: refreshed 3D model on {:08X} for ADogsLife gear display", a_pup->GetFormID());
+                    }
                 }
             }
             KeepWolfNearCamp(a_pup);
@@ -3030,24 +3041,7 @@
         }
         void ApplyWolfName(std::string a_name)
         {
-            std::string n;
-            for (const char ch : a_name) {
-                const auto u = static_cast<unsigned char>(ch);
-                if (u >= 0x20 && u != 0x7F) {
-                    n.push_back(ch);
-                }
-            }
-            const auto b = n.find_first_not_of(' ');
-            n = b == std::string::npos ? std::string() : n.substr(b, n.find_last_not_of(' ') - b + 1);
-            if (n.size() > 32) {  // cut on a UTF-8 character boundary
-                n.resize(32);
-                while (!n.empty() && (static_cast<unsigned char>(n.back()) & 0xC0) == 0x80) {
-                    n.pop_back();
-                }
-                if (!n.empty() && (static_cast<unsigned char>(n.back()) & 0xC0) == 0xC0) {
-                    n.pop_back();
-                }
-            }
+            const std::string n = WolfNameMath::Normalize(a_name);
             g_hunter.wolfName = n;
             SyncWolfNamedGlob();
             if (auto* w = LiveActor(g_hunter.wolfRef); w && g_q.stage[1] >= 50) {
@@ -3065,6 +3059,34 @@
             auto* rf = QuestsForm(kWolfMateRace);
             auto* mine = rf ? rf->As<RE::TESRace>() : nullptr;
             auto* wolf = RE::TESForm::LookupByID<RE::TESRace>(kWolfRace);
+            if (dh && wolf) {
+                // 0.55.9: patch A Dog's Life non-skin armor/backpack/harness/lantern/book ARMA addons so they render on WolfRace & HW_CampWolfRace
+                if (const auto* adlFile = ::HW::Integrations::LookupModByName(dh, "ADogsLife.esp")) {
+                    int adlPatched = 0;
+                    for (auto* aa : dh->GetFormArray<RE::TESObjectARMA>()) {
+                        if (!aa || aa->GetFile(0) != adlFile) {
+                            continue;
+                        }
+                        if (aa->HasPartOf(RE::BGSBipedObjectForm::BipedObjectSlot::kBody)) {
+                            continue;  // skip full-body dog skin addons (slot 32); only patch gear/armor/backpacks/addons
+                        }
+                        auto& add = aa->additionalRaces;
+                        bool  changed = false;
+                        if (aa->race != wolf && std::ranges::find(add, wolf) == add.end()) {
+                            add.push_back(wolf);
+                            changed = true;
+                        }
+                        if (mine && aa->race != mine && std::ranges::find(add, mine) == add.end()) {
+                            add.push_back(mine);
+                            changed = true;
+                        }
+                        if (changed) {
+                            ++adlPatched;
+                        }
+                    }
+                    logger::info("Camp wolf: ADogsLife.esp detected; patched {} non-skin dog gear armor addon(s) for WolfRace{}", adlPatched, mine ? " + HW_CampWolfRace" : "");
+                }
+            }
             if (!dh || !mine || !wolf) {
                 logger::info("Camp wolf: no HW_CampWolfRace (Hearthward - Quests.esp not loaded): the companion wolf walks with you as in 0.53.7");
                 return;

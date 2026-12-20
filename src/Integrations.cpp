@@ -51,7 +51,7 @@ namespace HW::Integrations
             { M::kTearsOfKyne, "TearsOfKyne", "Tears of Kyne", { "Tears of Kyne.esp" },
                 "The camp well is one of its refill points (waterskins and bottles).", "The well gives a CACO Jug of Water, or just a drink.", true },
             { M::kGourmet, "Gourmet", "Gourmet - A Cooking Overhaul", { "Gourmet.esp" },
-                "Its recipes show at the camp's cooking pot; its ingredients are camp supplies (Store all supplies, crafting loans).",
+                "Its recipes show at the camp's cooking pot; its ingredients are camp supplies (crafting loans from camp storage).",
                 "Vanilla cooking pot recipes and supplies only.", false },
             { M::kCACO, "CACO", "Complete Alchemy & Cooking Overhaul", { "Complete Alchemy & Cooking Overhaul.esp" },
                 "Its recipes and ingredients at camp; the camp well draws a Jug of Water.", "Vanilla recipes and supplies; the well is only a drink.", false },

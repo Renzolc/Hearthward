@@ -30,7 +30,7 @@
             return "A cooking spit with two pots and a roast. It sets itself over your campfire, centred and square on it (you never place it by hand), and moves with the fire. Cook food at camp."sv;
         }
         if (a_label == "Storage chest"sv) {
-            return "A sturdy chest for your camp's stores. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
+            return "A sturdy chest for your camp's stores. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Firewood pile"sv) {
             return "Split logs stacked by the fire, so the camp looks lived-in."sv;
@@ -191,7 +191,7 @@
             return "A finer table, fit for a hall."sv;
         }
         if (a_label == "Chest of drawers"sv) {
-            return "A chest of drawers. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
+            return "A chest of drawers. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Anvil"sv) {
             return "A blacksmith's anvil, for forging at your camp or home."sv;
@@ -300,16 +300,16 @@
             return "Retired: no longer crafted. Completing the Hunter's Path (every tier of the Hunter's Totem mounted) grants its night sight: with the Predator Vision mod, Night Vision and Predator Vision; without it, the Night Eye power."sv;
         }
         if (a_label == "Hunter's chest"sv) {
-            return "A hunter's chest for pelts, arrows and tools. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
+            return "A hunter's chest for pelts, arrows and tools. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Bow rack"sv) {
             return "A rack for bows, a piece of decor that holds a few bows. When you break camp, what it holds goes into your pack."sv;
         }
         if (a_label == "Caravan trunk"sv) {
-            return "A travel trunk for the road's goods. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
+            return "A travel trunk for the road's goods. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Supplies chest"sv) {  // 0.46.0
-            return "The camp's large supply chest. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Activate it to open it or to Store all supplies (every crafting material, ingredient and food you carry; favorites stay with you). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
+            return "The camp's large supply chest. Your camp keeps one store: every chest style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest) opens the same contents, and building another style swaps it in with everything still inside (the old one's materials come back). Crafting at the camp's stations uses what it holds, and its contents stay with the camp when you break camp."sv;
         }
         if (a_label == "Arcane altar"sv) {
             return "A stone altar for study. While it stands at your camp, sleep nearby grants the arcane rest blessing."sv;

@@ -123,54 +123,6 @@ bool IsSupplyItem(RE::TESBoundObject* a_obj)
     return g_craftInputs.contains(a_obj->GetFormID()) && Borrowable(a_obj);
 }
 
-// "Store all supplies": crafting inputs from your pack into a_chest (favourites and quest items stay)
-std::int32_t StoreAllSupplies(RE::TESObjectREFR* a_chest)
-{
-    auto* p = RE::PlayerCharacter::GetSingleton();
-    if (!p || !a_chest) {
-        return 0;
-    }
-    BuildCraftInputs();
-    if (g_borrow.Open()) {
-        BorrowSettle("store all supplies");  // a loan is settled by counts in your pack: settle it before anything moves
-    }
-    auto         inv = p->GetInventory([](RE::TESBoundObject& a_o) { return IsSupplyItem(&a_o); });
-    std::int32_t moved = 0, kinds = 0, kept = 0;
-    for (auto& [obj, data] : inv) {
-        auto& [count, entry] = data;
-        if (count <= 0 || !entry) {
-            continue;
-        }
-        if (entry->IsQuestObject() || entry->IsFavorited() || entry->IsWorn()) {
-            ++kept;
-            continue;
-        }
-        std::int32_t left = count, n = 0;
-        if (entry->extraLists) {
-            std::vector<RE::ExtraDataList*> lists(entry->extraLists->begin(), entry->extraLists->end());
-            for (auto* xl : lists) {
-                const auto k = xl ? std::min(xl->GetCount(), left) : 0;
-                if (k > 0) {
-                    p->RemoveItem(obj, k, RE::ITEM_REMOVE_REASON::kStoreInContainer, xl, a_chest);
-                    left -= k, n += k;
-                }
-            }
-        }
-        if (left > 0) {
-            p->RemoveItem(obj, left, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, a_chest);
-            n += left;
-        }
-        if (n > 0) {
-            moved += n, ++kinds;
-        }
-    }
-    logger::info("Supplies: stored {} item(s) of {} kind(s) in {:08X}; {} kind(s) kept (favourite, quest or worn)", moved, kinds, a_chest->GetFormID(), kept);
-    const char* chestName = a_chest->GetName() && *a_chest->GetName() ? a_chest->GetName() : "camp storage";
-    Notify(moved > 0 ? std::format("Stored {} supplies ({} kind{}) in the {}. Favorites stay in your pack.", moved, kinds, kinds == 1 ? "" : "s", chestName)
-                     : std::string("You carry no crafting supplies to store (favorites stay in your pack)."));
-    return moved;
-}
-
 // a site's storage: its standing storage chests, then its holding container
 std::vector<RE::TESObjectREFR*> StoreSources(std::uint32_t a_owner)
 {
@@ -240,79 +192,6 @@ std::int32_t TakeFromStores(std::uint32_t a_owner, RE::TESBoundObject* a_obj, st
     return taken;
 }
 
-void ChestChoice(std::uint8_t a_button)
-{
-    if (a_button < g_chestActs.size()) {
-        auto fn = g_chestActs[a_button];
-        SKSE::GetTaskInterface()->AddTask([fn] { fn(); });
-    }
-}
-void OpenChestPlain(RE::FormID a_id)
-{
-    auto* r = Ref(a_id);
-    auto* p = RE::PlayerCharacter::GetSingleton();
-    if (!r || !p) {
-        return;
-    }
-    g_chestPass = a_id;
-    r->ActivateRef(p, 0, nullptr, 1, false);
-    g_chestPass = 0;
-}
-bool SuppliesMenu(RE::FormID a_id)
-{
-    g_chestActs.clear();
-    std::vector<std::string> l;
-    l.emplace_back("Open");
-    g_chestActs.emplace_back([a_id] { OpenChestPlain(a_id); });
-    l.emplace_back("Store all supplies");
-    g_chestActs.emplace_back([a_id] {
-        if (auto* r = Ref(a_id)) {
-            StoreAllSupplies(r);
-        }
-    });
-    if (Bundles::VanillaFireCold()) {
-        l.emplace_back("Light the camp fire (1 Firewood)");
-        g_chestActs.emplace_back([] { Bundles::LightVanillaFire(); });
-    }
-    l.emplace_back("Cancel");
-    g_chestActs.emplace_back([] {});
-    auto b = [&](std::size_t i) { return l[i].c_str(); };
-    auto*             r = Ref(a_id);
-    const std::string title = r && r->GetName() && *r->GetName() ? r->GetName() : "Supplies Chest";  // 0.47.0: every storage style has this menu
-    switch (l.size()) {
-    case 3: return RE::MessageBoxMenu::Create(title.c_str(), ChestChoice, 0, 4, 10, b(0), b(1), b(2));
-    default: return RE::MessageBoxMenu::Create(title.c_str(), ChestChoice, 0, 4, 10, b(0), b(1), b(2), b(3));
-    }
-}
-// 0.47.0 (GGMA-196 #13): every camp storage style (Storage chest, Hunter's chest, Caravan trunk, Chest of drawers, Supplies chest)
-// is the camp's one store and has the Supplies chest's menu
-bool IsCampStoreRef(RE::TESObjectCONT* a_base, RE::TESObjectREFR* a_target)
-{
-    if (g_suppliesBase && a_base->GetFormID() == g_suppliesBase) {
-        return true;
-    }
-    const auto it = g_free.find(a_target->GetFormID());
-    return it != g_free.end() && it->second.placed && it->second.spot.owner && IsStoragePiece(it->second.piece) && !g_reg.contains(a_target->GetFormID());
-}
-struct ChestActivate
-{
-    static bool Thunk(RE::TESObjectCONT* a_this, RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_activator, std::uint8_t a_arg3, RE::TESBoundObject* a_obj, std::int32_t a_count)
-    {
-        if (a_this && a_target && a_activator && a_activator->IsPlayerRef() && IsCampStoreRef(a_this, a_target) && a_target->GetFormID() != g_chestPass &&
-            !g_holding && Settings::Get().suppliesChestMenu && !Settings::Get().prepareUninstall) {
-            const auto id = a_target->GetFormID();
-            SKSE::GetTaskInterface()->AddTask([id] {
-                if (!SuppliesMenu(id)) {
-                    logger::warn("Supplies: the chest's menu could not be shown; opening it");
-                    OpenChestPlain(id);
-                }
-            });
-            return true;
-        }
-        return func(a_this, a_target, a_activator, a_arg3, a_obj, a_count);
-    }
-    static inline REL::Relocation<decltype(Thunk)> func;
-};
 // 0.46.0 soft integrations: Gourmet and CACO are found by plugin and keyword EDID at run time (no masters). Their cooking pot
 // recipes (CraftingCookpot) already show at the camp's cooking pot (the vanilla cooking spit carries that keyword), their
 // ingredients count for "Store all supplies" (COBJ inputs) and are lent like any crafting input. Logged once.
@@ -346,10 +225,8 @@ void SuppliesInstall()
     if (auto* dh = RE::TESDataHandler::GetSingleton()) {
         g_suppliesBase = ::HW::Integrations::LookupFormID(dh, kSuppliesChestId, "Hearthward.esp");
     }
-    REL::Relocation<std::uintptr_t> vt{ RE::VTABLE_TESObjectCONT[0] };
-    ChestActivate::func = vt.write_vfunc(0x37, ChestActivate::Thunk);
-    logger::info("Supplies: Supplies Chest {:08X}, activation hook installed (TESObjectCONT::Activate); menu {}", g_suppliesBase,
-        Settings::Get().suppliesChestMenu ? "on" : "off (bSuppliesChestMenu=0)");
+    // 0.55.9: camp chests open directly with persistent storage (no Store All popup menu)
+    logger::info("Supplies: Supplies Chest {:08X}, camp chests open directly (persistent storage; Store All removed)", g_suppliesBase);
     BuildCraftInputs();
     LogCookingMods();
 }

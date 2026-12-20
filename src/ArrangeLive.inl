@@ -675,6 +675,7 @@ void PushAct(Act a_a);
 void KeyDiagNote(std::uint32_t a_code);                 // 0.40.2 BenchGuard.inl
 void BenchExitArm(const char* a_why, bool a_noGrace);   // 0.40.2 BenchGuard.inl
 void StorageBorrowFor(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);  // 0.37.3 Storage.inl
+void StorageBorrowForRef(RE::TESObjectREFR* a_ref, bool a_forceStation);    // 0.55.9 Storage.inl (Campfire & ACTI stations)
 void BrewStart(RE::TESFurniture* a_furn, RE::TESObjectREFR* a_ref);  // 0.38.0 Garden.inl
 struct BenchActivate
 {
@@ -698,11 +699,24 @@ struct BenchActivate
     }
     static inline REL::Relocation<decltype(Thunk)> func;
 };
+struct ActiActivate
+{
+    static bool Thunk(RE::TESObjectACTI* a_this, RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_activator, std::uint8_t a_arg3, RE::TESBoundObject* a_obj, std::int32_t a_count)
+    {
+        if (a_this && a_target && a_activator && a_activator->IsPlayerRef()) {
+            StorageBorrowForRef(a_target, false);  // 0.55.9: Campfire / ACTI crafting stations at camp lend camp storage
+        }
+        return func(a_this, a_target, a_activator, a_arg3, a_obj, a_count);
+    }
+    static inline REL::Relocation<decltype(Thunk)> func;
+};
 void InstallBenchHook()
 {
     REL::Relocation<std::uintptr_t> vt{ RE::VTABLE_TESFurniture[0] };
     BenchActivate::func = vt.write_vfunc(0x37, BenchActivate::Thunk);
-    logger::info("Arrange: workbench activation hook installed (TESFurniture::Activate); E on a builder workbench opens the building menu ({})",
+    REL::Relocation<std::uintptr_t> avt{ RE::VTABLE_TESObjectACTI[0] };
+    ActiActivate::func = avt.write_vfunc(0x37, ActiActivate::Thunk);
+    logger::info("Arrange: workbench + activator hooks installed (TESFurniture/TESObjectACTI::Activate); E on a builder workbench opens the building menu ({})",
         Settings::Get().arrangeWorkbenchMenu ? "on" : "off: bArrangeWorkbenchMenu=0");
 }
 
