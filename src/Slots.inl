@@ -120,11 +120,11 @@ const std::vector<SlotGroup>& SlotGroups()
         { "hitching post", "south-east approach (SSE 152°)", { "Hitching post" }, { { 357, -671, 332 } } },
         // the crafting stations, each its own spot in a ring around the camp
         { "tanning rack", "outer ring (ENE 54°)", { "Tanning rack" }, { { 647, 470, 234 } } },
-        { "drying rack", "on the left of the shelter", { "Drying rack" }, { { -250, 215, 135 } } },
+        { "drying rack", "outer ring (ENE 76°)", { "Drying rack" }, { { 776, 194, 256 } } },  // 0.55.5: back on the outer ring
         { "grindstone", "front left", { "Grindstone" }, { { -560, -160 } } },
         { "smithing workbench", "front right", { "Workbench" }, { { 560, -160 } } },
         { "anvil", "on the right", { "Anvil" }, { { 620, 60, 270 } } },
-        { "smelter", "along the back-right foundation rim", { "Smelter" }, { { 265, 225, 225 } } },
+        { "smelter", "outer ring (NW 306°)", { "Smelter" }, { { -647, 470, 126 } } },  // 0.55.5: back on the outer ring
         { "alchemy lab", "at the back, left", { "Alchemy lab" }, { { -240, 310 } } },
         { "arcane enchanter", "at the back, right", { "Arcane enchanter" }, { { 260, 560 } } },
         { "arcane altar", "at the back", { "Arcane altar" }, { { 0, 640, 180 } } },
@@ -152,7 +152,7 @@ const std::vector<SlotGroup>& SlotGroups()
         { "long bench", "in front of the fire", { "Noble bench" }, { { 0, -420, 0 } } },  // 0.37.2: 238 wide, so on its own spot (a bench of any other tier fits the seats)
         // 0.37.3 (appended)
         { "fire pit", "around the campfire", { "Stone fire pit" }, { { 0, -60, 0 } } },  // snapped to the campfire itself (Slots.inl SlotBuild), fixed
-        { "chopping block", "along the front-right foundation rim", { "Wood chopping block" }, { { 260, -240, 315 } } },  // 0.55.2: auto-placed on the foundation ring
+        { "chopping block", "outer ring (W 258°)", { "Wood chopping block" }, { { -783, -166, 78 } } },  // 0.55.5: auto-placed on the outer ring
         // 0.38.0 (appended): the Alchemy totem beside the alchemy lab, and the garden planters in a row down the right of the camp (a small
         // and a large planter share the row: three spots, either kind in each; the large one lies along the row)
         { "alchemy totem", "retired (replaced by Runic Ward Totem)", { "Alchemy totem" }, { { -1450, 900, 0 } } },

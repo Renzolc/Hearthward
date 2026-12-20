@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.55.5 (outer ring)
+Request (Renzo, Dec 20): "yes the need to be on the outer ring".
+- **The drying rack, wood chopping block and smelter stand on the outer ring again**, outside the foundation wall (src/RingSlotMath.h): drying rack 76 deg (between the tanning rack and the bench), chopping block 258 deg (beside the firewood), smelter 306 deg (between the firewood and the Hunter's Totem). They stay auto-placed. In an existing camp, the ones standing on the pad are re-seated onto their ring spots on load (FoundReseat), unless you set them down yourself. Tests: tests/test_ring_slot.cpp.
+
 ## 0.55.4 (prayer mat)
 Request (Renzo, Dec 20): "prayer mat wont place".
 - **The Prayer mat is a real rug again.** Since 0.54.0 its base was swapped at runtime for Wintersun's FURN 0x00F943, which is "Cancel Meditation", a marker with no mesh. The mat was built and set down invisible, and every craft after that was refused ("a Prayer mat already stands"). It is the Rug12 rug now; Wintersun still puts its own prayer furniture down where you pray, and the favor boost checks the rug under you. An invisible mat already built is replaced by the rug in place, keeping its spot. Tests: tests/test_prayer_mat.py.
