@@ -19,6 +19,8 @@ int main()
     }
     // a wild horse in a horse mod's wild faction is never taken, even if it is the only one
     { auto w = C(20, 100); w.wild = true; CHECK(Pick(std::nullopt, std::nullopt, { w }).source == Source::None); }
+    // A Horse's Life: your tamed horse is in AHLCurrentHorsesFaction AND AHLWildHorseFaction: still yours
+    { auto w = C(21, 120); w.wild = true; w.playerOwned = true; CHECK(Pick(w, w, { w }).source != Source::None); CHECK(Pick(std::nullopt, std::nullopt, { w }).source != Source::None); }
     // fallback: nearest tame, not someone else's, not hostile, not being ridden, in range
     {
         auto a = C(30, 200); a.ownedByOther = true;

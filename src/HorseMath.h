@@ -51,7 +51,7 @@ namespace HorseMath
     constexpr float kNearestRange = 2400.0f;  // the fallback only takes a horse this close (about 34 m), so a stranger's far-off nag is never picked
 
     // a horse you rode, or that Hearthward saw you mount, is yours whatever mod owns it, unless it is dead or turned on you
-    inline bool UsableOwn(const Cand& a_c) { return a_c.id != 0 && a_c.alive && !a_c.hostile && !a_c.wild; }
+    inline bool UsableOwn(const Cand& a_c) { return a_c.id != 0 && a_c.alive && !a_c.hostile && (!a_c.wild || a_c.playerOwned); }  // A Horse's Life keeps a tamed horse in its wild faction too
 
     inline Result Pick(const std::optional<Cand>& a_engine, const std::optional<Cand>& a_remembered, const std::vector<Cand>& a_scan, float a_range = kNearestRange)
     {
@@ -63,7 +63,7 @@ namespace HorseMath
         }
         const Cand* best = nullptr;
         for (const auto& c : a_scan) {
-            if (c.id && c.alive && c.mountable && c.playerOwned && !c.wild && !c.hostile && (!best || c.dist < best->dist)) {
+            if (c.id && c.alive && c.mountable && c.playerOwned && !c.hostile && (!best || c.dist < best->dist)) {
                 best = &c;
             }
         }
