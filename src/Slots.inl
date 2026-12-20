@@ -496,7 +496,9 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
     if (std::string_view(g->name) == "shelter") {
         SlotRelayout(h.owner, fr);  // the bed under it goes where this shelter wants it
     }
-    Sounds::Play(Sounds::Cue::Craft);
+    if (a_crafted) {
+        Sounds::Play(Sounds::Cue::Craft);
+    }
     if (a_crafted || !swapped.empty()) {
         Notify(swapped.empty() ? std::format("{} built {}.", label, g->where) : std::format("{} built {}; it replaces the {}.", label, g->where, swapped));
     }
@@ -510,6 +512,47 @@ bool SlotBuild(std::uint16_t a_piece, bool a_crafted)
 std::size_t EnsureCampBoard(std::uint32_t)
 {
     return 0;
+}
+
+// 0.55.2 (Renzo: "totem should auto place not manual"): auto-place the Runic Ward Totem (NW 332°) and Wayfarer Totem (NE 28°)
+// flanking the Hunter's Totem whenever a camp is pitched, loaded, or reset. Skips if already standing or stashed for this camp.
+std::size_t EnsureCampTotems(std::uint32_t a_owner)
+{
+    std::size_t placed = 0;
+    for (const std::string_view want : { std::string_view("Ward totem"), std::string_view("Wayfarer totem") }) {
+        std::uint16_t piece = kFormPiece;
+        for (std::uint16_t i = 0; i < Catalog::kPieces.size(); ++i) {
+            if (std::string_view(Catalog::kPieces[i].label) == want) {
+                piece = i;
+                break;
+            }
+        }
+        if (piece == kFormPiece) {
+            continue;
+        }
+        bool exists = false;
+        for (const auto& [id, f] : g_free) {
+            if (f.piece == piece && f.placed && f.spot.owner == a_owner && Ref(id)) {
+                exists = true;
+                break;
+            }
+        }
+        if (exists) {
+            continue;
+        }
+        if (std::ranges::any_of(g_stash, [&](const Stashed& s) { return s.piece == piece && s.hasSpot && s.spot.owner == a_owner; })) {
+            continue;  // it comes back with the camp's other pieces
+        }
+        const bool ok = SlotBuild(piece, false);
+        logger::info("ThreeTotems: {} {} at camp", want, ok ? "auto-placed" : "could not be auto-placed");
+        if (ok) {
+            ++placed;
+        }
+    }
+    if (placed > 0) {
+        ThreeTotems::RequestVisualSync();
+    }
+    return placed;
 }
 
 // 0.36.3 take a piece down: the "Take down: <group>" recipe at the bench removes what stands in that group's last filled spot (the
@@ -943,7 +986,8 @@ void SlotsTick(RE::PlayerCharacter* a_p)
         if (up && SlotHome(a_p, h, fr)) {
             g_slotRelayoutAt = {};
             StorageMergeExtras(h.owner);  // 0.47.0 (GGMA-196 #13)
-            EnsureCampBoard(h.owner);  // 0.53.5
+            EnsureCampBoard(h.owner);  // 0.55.2: no-op (Missive Board is manual craft only)
+            EnsureCampTotems(h.owner);  // 0.55.2: auto-place Runic Ward & Wayfarer totems on the north arc
             if (const auto n = SlotRelayout(h.owner, fr); n > 0) {
                 logger::info("Camp crafting: {} built piece(s) set in the layout's spots", n);
                 Notify(std::format("Your camp is tidied: {} piece{} set in the layout's spots.", n, n == 1 ? "" : "s"));

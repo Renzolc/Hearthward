@@ -251,24 +251,69 @@ namespace HW::ThreeTotems
         return dh ? ::HW::Integrations::LookupForm<RE::TESQuest>(dh, a_localId, kPlugin) : nullptr;
     }
 
-    template <class... Args>
-    inline void DispatchQuestMethod(RE::TESQuest* a_q, const char* a_fn, Args&&... a_args)
+    // 0.55.2: chain Quest VM calls sequentially (SetCurrentStageID -> SetObjectiveCompleted -> SetObjectiveDisplayed -> SetActive),
+    // matching HunterLedger.inl NativeThen so SetObjectiveDisplayed never fires before SetCurrentStageID settles.
+    class QuestStepCb : public RE::BSScript::IStackCallbackFunctor
     {
-        if (!a_q) return;
+    public:
+        QuestStepCb(std::shared_ptr<std::atomic<bool>> a_fired, std::function<void()> a_next)
+            : m_fired(std::move(a_fired)), m_next(std::move(a_next)) {}
+        void operator()(RE::BSScript::Variable) override
+        {
+            if (!m_fired->exchange(true) && m_next) {
+                auto fn = m_next;
+                if (auto* t = SKSE::GetTaskInterface()) {
+                    t->AddTask([fn] { fn(); });
+                }
+            }
+        }
+        bool CanSave() const override { return false; }
+        void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+    private:
+        std::shared_ptr<std::atomic<bool>> m_fired;
+        std::function<void()>              m_next;
+    };
+
+    template <class... Args>
+    inline void DispatchQuestThen(RE::TESQuest* a_q, const char* a_fn, std::function<void()> a_next, Args... a_args)
+    {
+        if (!a_q) {
+            if (a_next) a_next();
+            return;
+        }
         auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
         auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
         const auto handle = policy ? policy->GetHandleForObject(a_q->GetFormType(), a_q) : 0;
-        if (!handle) return;
         RE::BSTSmartPointer<RE::BSScript::Object> obj;
-        if (!vm->FindBoundObject(handle, "Quest", obj)) {
+        if (handle && !vm->FindBoundObject(handle, "Quest", obj)) {
             if (vm->CreateObject("Quest", obj) && obj) {
                 vm->BindObject(obj, handle, false);
             }
         }
-        if (!obj) return;
-        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+        if (!obj) {
+            logger::warn("ThreeTotems: Quest.{} on {:08X}: no VM object", a_fn, a_q->GetFormID());
+            if (a_next) a_next();
+            return;
+        }
+        auto fired = std::make_shared<std::atomic<bool>>(false);
+        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new QuestStepCb(fired, a_next));
         auto* args = RE::MakeFunctionArguments(std::forward<Args>(a_args)...);
-        vm->DispatchMethodCall(obj, a_fn, args, cb);
+        const bool ok = vm->DispatchMethodCall(obj, a_fn, args, cb);
+        if (!ok) {
+            logger::warn("ThreeTotems: Quest.{} on {:08X} was not dispatched", a_fn, a_q->GetFormID());
+            if (!fired->exchange(true) && a_next) a_next();
+            return;
+        }
+        if (a_next) {
+            std::thread([fired, a_next] {
+                std::this_thread::sleep_for(std::chrono::milliseconds(4000));
+                if (!fired->exchange(true)) {
+                    if (auto* t = SKSE::GetTaskInterface()) {
+                        t->AddTask([a_next] { a_next(); });
+                    }
+                }
+            }).detach();
+        }
     }
 
     inline void SyncJournalQuest(std::uint32_t a_localId, std::int32_t a_stage)
@@ -279,24 +324,45 @@ namespace HW::ThreeTotems
             q->Reset();
         }
         if (!q->IsRunning() && a_stage < 100) {
-            q->Start();
+            const bool started = q->Start();
+            logger::info("ThreeTotems: quest {:08X} ({}) started for journal: {} (running {})",
+                q->GetFormID(), q->GetFormEditorID(), started, q->IsRunning());
         }
-        if (q->GetCurrentStageID() < static_cast<std::uint16_t>(a_stage)) {
-            DispatchQuestMethod(q, "SetCurrentStageID", static_cast<std::int32_t>(a_stage));
-        }
-        if (a_stage == 10) {
-            DispatchQuestMethod(q, "SetObjectiveDisplayed", 10, true, true);
-            DispatchQuestMethod(q, "SetActive", true);
-        } else if (a_stage == 20) {
-            DispatchQuestMethod(q, "SetObjectiveCompleted", 10, true);
-            DispatchQuestMethod(q, "SetObjectiveDisplayed", 20, true, true);
-            DispatchQuestMethod(q, "SetActive", true);
-        } else if (a_stage >= 100) {
-            DispatchQuestMethod(q, "SetObjectiveCompleted", 10, true);
-            DispatchQuestMethod(q, "SetObjectiveCompleted", 20, true);
-            if (!q->IsCompleted()) {
-                DispatchQuestMethod(q, "CompleteQuest");
+        auto finishObjectives = [a_localId, a_stage]() {
+            auto* q2 = LookupQuest(a_localId);
+            if (!q2) return;
+            if (a_stage == 10) {
+                DispatchQuestThen(q2, "SetObjectiveDisplayed", [a_localId]() {
+                    if (auto* q3 = LookupQuest(a_localId)) {
+                        DispatchQuestThen(q3, "SetActive", nullptr, true);
+                    }
+                }, 10, true, true);
+            } else if (a_stage == 20) {
+                DispatchQuestThen(q2, "SetObjectiveCompleted", [a_localId]() {
+                    if (auto* q3 = LookupQuest(a_localId)) {
+                        DispatchQuestThen(q3, "SetObjectiveDisplayed", [a_localId]() {
+                            if (auto* q4 = LookupQuest(a_localId)) {
+                                DispatchQuestThen(q4, "SetActive", nullptr, true);
+                            }
+                        }, 20, true, true);
+                    }
+                }, 10, true);
+            } else if (a_stage >= 100) {
+                DispatchQuestThen(q2, "SetObjectiveCompleted", [a_localId]() {
+                    if (auto* q3 = LookupQuest(a_localId)) {
+                        DispatchQuestThen(q3, "SetObjectiveCompleted", [a_localId]() {
+                            if (auto* q4 = LookupQuest(a_localId); q4 && !q4->IsCompleted()) {
+                                DispatchQuestThen(q4, "CompleteQuest", nullptr);
+                            }
+                        }, 20, true);
+                    }
+                }, 10, true);
             }
+        };
+        if (q->GetCurrentStageID() < static_cast<std::uint16_t>(a_stage)) {
+            DispatchQuestThen(q, "SetCurrentStageID", finishObjectives, static_cast<std::int32_t>(a_stage));
+        } else {
+            finishObjectives();
         }
     }
 

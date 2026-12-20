@@ -1335,8 +1335,11 @@ namespace HW::Arrange
             g_free[ref->GetFormID()] = f;
             if (IsCat(a_piece) && a_piece < Catalog::kPieces.size()) {
                 const std::string_view lbl = Catalog::kPieces[a_piece].label;
-                Sites::CampPieceBuilt(a_piece, Catalog::kPieces[a_piece].label);  // 0.37.2: +2 camp points the first time this kind of piece is built
-                ThreeTotems::OnCampPieceBuilt(lbl);
+                const bool autoTotem = (lbl == "Ward totem" || lbl == "Wayfarer totem");
+                if (!autoTotem) {
+                    Sites::CampPieceBuilt(a_piece, Catalog::kPieces[a_piece].label);  // 0.37.2: +2 camp points the first time this kind of piece is built
+                    ThreeTotems::OnCampPieceBuilt(lbl);
+                }
                 if (lbl == "Ward totem") {
                     ThreeTotems::SyncTotemVisuals(ref.get(), true);
                 } else if (lbl == "Wayfarer totem") {

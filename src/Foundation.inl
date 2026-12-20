@@ -1864,7 +1864,8 @@ std::size_t ResetLayoutImpl()
             ++moved;
         }
         moved += static_cast<std::size_t>(std::max(0, ResetWithin(fr.center, 1200.0f)));
-        moved += EnsureCampBoard(owner);  // 0.53.5: the Missive Board on the west edge (Missives on)
+        moved += EnsureCampBoard(owner);  // 0.55.2: no-op (Missive Board is manual craft only)
+        moved += EnsureCampTotems(owner);  // 0.55.2: auto-place Runic Ward & Wayfarer totems on the north arc
     }
     logger::info("Layout: reset ({} remembered spot(s) forgotten, {} piece(s) back in their spots)", n, moved);
     return n + moved;

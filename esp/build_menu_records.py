@@ -152,7 +152,7 @@ RETIRED_FOUND_MATERIALS = {'Pelt-covered wood'}
 # 0.46.0 (bug 6): recipes listed even while locked. Their material recipe has no rank condition, so the bench always lists them;
 # the DLL names the kit "<piece> (locked: camp rank II)" while the camp's rank is below the category's, and crafting one while
 # locked builds nothing and gives the materials back (src/BuildKits.inl). The free twin keeps its rank condition.
-LOCK_LISTED = {'HW_WardBubble', 'SOVStoneTotem01'}
+LOCK_LISTED = {'HW_WardBubble'}  # 0.55.2: Runic Ward Totem (SOVStoneTotem01) auto-places with camp (no manual recipe)
 # 0.37.0 the ward bubble's colour is picked at the bench (src/Slots.inl kWardColours, same order)
 WARD_COLOURS = ['Azure', 'Sun gold', 'Emerald', 'Crimson', 'Violet', 'Frost', 'Ember', 'Dusk']
 # 0.37.2 furniture tiers (esp/guide_data.py TIERS): a piece of a tier lists under that tier's category
@@ -332,7 +332,7 @@ def records(B):
     for i, p in enumerate(pieces):
         key = f"{p['edid']}"
         tok = get(f'MISC:{key}')
-        no_recipe = p['edid'] in RETIRED_RECIPES or p['edid'] == 'HW_BuilderCamp'
+        no_recipe = p['edid'] in RETIRED_RECIPES or p['edid'] in ('HW_BuilderCamp', 'SOVStoneTotem01', 'HW_WayfarerTotem')
         rec = None if no_recipe else get(f'COBJ:{key}')
         catname, rank = cats[p['cat']]
         frec = None if (no_recipe or catname == 'Shrines') else get(f'COBJ:free:{key}')  # 0.50.0: the shrines have no free twin (0.53.2: the Missive Board has one again)
@@ -354,7 +354,7 @@ def records(B):
         if p['edid'] in RETIRED_RECIPES:  # 0.37.3: wards have no levels (the tokens stay: catalog indices are saved)
             defs.append((tok, i, name, folder, rank, value, weight))
             continue
-        if p['edid'] == 'HW_BuilderCamp':  # 0.36.2: the basic camp has its own builder bench; no recipe to craft another (the token stays: catalog indices are saved)
+        if p['edid'] in ('HW_BuilderCamp', 'SOVStoneTotem01', 'HW_WayfarerTotem'):  # auto-placed with camp (tokens stay: catalog indices are saved)
             defs.append((tok, i, name, folder, rank, value, weight))
             continue
         conds_rank = [B.ctda(B.OWN | g_rank, 3, rank)] if rank > 0 else []
